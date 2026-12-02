@@ -163,7 +163,7 @@ RETURN p.name AS project, chain ORDER BY project
 | node-red | json-stringify-safe |
 | uptime-kuma | tar |
 
-**Did Shai-Hulud 2.0 travel along these chains?** We asked the people-and-packages graph with the real victim list (795 packages from seven research teams, publish times from npm): could each compromised account have caught the worm by installing an earlier victim through a package it maintains? Only 3 of 106 account groups, no more than with shuffled times. The public graph does not show how this worm spread; it most likely travelled through private apps and CI. The data, the Cypher query and the control are in [docs/worm-reach.md](docs/worm-reach.md) and [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl).
+**Did Shai-Hulud 2.0 travel along these chains?** We asked the people-and-packages graph with the real victim list (795 packages from seven research teams, publish times from npm): could each compromised account have caught the worm by installing an earlier victim through a package it maintains? Only 3 of 106 account groups, no more than with shuffled times. The public graph cannot show how this worm spread (it ran on any machine that installed it, mostly private apps and CI), so no tool can predict its next victim from public data. That is why Keyholders works at install time: who can publish what you are about to run. The data, the Cypher query and the control are in [docs/worm-reach.md](docs/worm-reach.md) and [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl).
 
 ## What npm ls and npm audit cannot see
 

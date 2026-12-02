@@ -14,7 +14,7 @@ That is a question only a graph that holds accounts and packages together can as
 
 ## Data
 
-- **Victims:** the consolidated list that Datadog publishes from seven research teams (Datadog, HelixGuard, Koi, ReversingLabs, Socket, StepSecurity, Wiz): 795 packages with their malicious versions.
+- **Victims:** the consolidated list that Datadog publishes from seven research teams (Datadog, HelixGuard, Koi, ReversingLabs, Socket, StepSecurity, Wiz): 795 packages with their malicious versions. Source: [`shai-hulud-2.0/consolidated_iocs.csv`](https://github.com/DataDog/indicators-of-compromise/blob/main/shai-hulud-2.0/consolidated_iocs.csv) in DataDog/indicators-of-compromise, Apache License 2.0, retrieved 2 Dec 2026 (SHA-256 of the file starts `6e23c118af47e028`). `stores/shai-hulud-2.rl` is derived from it and from npm's public registry data.
 - **Time:** npm keeps the publish time of removed versions, so 749 victims have the time of their first malicious publish. The other 46 have no record left on npm. All 749 were published on 24 Nov 2025 between 03:10 and 17:54 UTC.
 - **Accounts:** the maintainers npm lists for each victim today (242 accounts). `npm-support`, npm's own staff account, which took over affected packages during the cleanup, is left out.
 - **What else those accounts maintain:** npm search, 2,498 packages.
@@ -51,8 +51,11 @@ The first is almost certainly not an install: 11 seconds after its "source", in 
 
 ## What it means
 
+**The test is weak by design, so a negative result was likely.** The worm ran on any machine that installed an infected package: a private app, a CI job, a laptop with a dozen projects. A maintainer's own published packages and their dependencies are a small part of what that maintainer installs. And the maintainer lists are today's, after npm's cleanup, not those of 24 Nov 2025. So read the result as "the public graph cannot show the path", not as "the worm did not travel through installs".
+
+
 - Most compromised accounts are **not** one or two installs away from an earlier victim in the public graph. They probably caught the worm in places no registry shows: private applications, CI pipelines, and stolen tokens reused from GitHub. That fits the published reports, and it is a limit of every graph built from public package data, this one included.
-- For Keyholders this is a reason not to sell "worm prediction". The tool answers who *can* publish code you run, and the people layer is still the right place to ask the question. The answer here is that the public data does not show the path.
+- **For Keyholders this is the product argument.** No graph of public data can predict the worm's next victim, so the defence has to sit at install time: know who can publish what you are about to run (`keyholders --add`, the `trust_diff_install` MCP tool), keep the lockfile, and install with `npm ci`. Keyholders does not claim to predict or detect anything.
 - The overlap with ordinary projects is small. Of the 834 accounts that can publish code in the five real projects ([stores/projects.rl](../stores/projects.rl)), one maintains a package the worm republished, and none of their installed packages was a victim.
 
 ## Rerun it
