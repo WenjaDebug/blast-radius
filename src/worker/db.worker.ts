@@ -28,13 +28,42 @@ export type Request =
   | { op: "maintained"; person: string }
   | { op: "cypher"; query: string; params?: Record<string, unknown> };
 
+// Progress of the engine download, sent to the page without a request id.
+export type EngineState = { loaded: number; total: number; ready: boolean };
+const report = (state: EngineState) => self.postMessage({ engine: state });
+
+// Fetch the engine ourselves so the page can show how far the download is.
+// The bytes are counted on their way into streaming compilation.
+async function fetchEngine(): Promise<Response | string> {
+  const res = await fetch(wasmUrl);
+  if (!res.ok) throw new Error(`could not download the Relate engine (HTTP ${res.status})`);
+  if (!res.body) return wasmUrl;
+  const total = __RELATE_WASM_BYTES__;
+  let loaded = 0;
+  let last = 0;
+  const counter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, out) {
+      loaded += chunk.byteLength;
+      if (loaded - last > total / 50) { last = loaded; report({ loaded, total, ready: false }); }
+      out.enqueue(chunk);
+    },
+  });
+  return new Response(res.body.pipeThrough(counter), { headers: { "Content-Type": "application/wasm" } });
+}
+
 let ready: Promise<Record<Scope, GraphDb>> | null = null;
 const start = () =>
-  (ready ??= init({ module_or_path: wasmUrl }).then(() => ({ prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) })));
+  (ready ??= fetchEngine()
+    .then((module_or_path) => init({ module_or_path }))
+    .then(() => {
+      report({ loaded: __RELATE_WASM_BYTES__, total: __RELATE_WASM_BYTES__, ready: true });
+      return { prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) };
+    })
+    .catch((e) => { ready = null; throw e; }));
 let scope: Scope = "prod";
 // Start downloading and compiling the 7 MB engine as soon as the page opens,
 // so it is usually ready by the time someone clicks "Try the example".
-void start();
+start().catch(() => { /* reported on the first request */ });
 
 function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
   const g = dbs[scope];

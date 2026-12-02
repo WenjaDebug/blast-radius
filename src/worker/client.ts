@@ -1,5 +1,5 @@
 // Promise wrapper around the Relate worker.
-import type { Request, Scope } from "./db.worker";
+import type { EngineState, Request, Scope } from "./db.worker";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "../core/graphdb";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
@@ -13,9 +13,23 @@ export class RelateClient {
   private seq = 0;
   private pending = new Map<number, Pending>();
   lastMs = 0;
+  // Download progress of the Relate engine; the worker starts it on page load.
+  engine: EngineState = { loaded: 0, total: __RELATE_WASM_BYTES__, ready: false };
+  private listeners = new Set<(s: EngineState) => void>();
+
+  onEngine(fn: (s: EngineState) => void) {
+    this.listeners.add(fn);
+    fn(this.engine);
+    return () => { this.listeners.delete(fn); };
+  }
 
   constructor() {
     this.worker.onmessage = (ev) => {
+      if (ev.data.engine) {
+        this.engine = ev.data.engine;
+        for (const fn of this.listeners) fn(this.engine);
+        return;
+      }
       const { id, ok, result, error, ms } = ev.data;
       const p = this.pending.get(id);
       if (!p) return;

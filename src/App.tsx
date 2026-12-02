@@ -3,7 +3,7 @@ import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type Dependency
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
-import type { Scope } from "./worker/db.worker";
+import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
 import { QueryPanel } from "./components/QueryPanel";
 
@@ -30,6 +30,8 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [engine, setEngine] = useState<EngineState>(client.engine);
+  useEffect(() => client.onEngine(setEngine), [client]);
   const focusBox = useRef<HTMLDivElement>(null);
   // On a phone or tablet the answer appears below the fold; bring it into view.
   useEffect(() => { if (focus) focusBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [focus]);
@@ -177,6 +179,13 @@ export default function App() {
             <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} />
           </label>
         </div>
+        {!engine.ready && (
+          <p className={status ? "status engine" : "hint engine"}>
+            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
+            (about 3 MB):{" "}
+            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
+          </p>
+        )}
         {status && <p className="status">{status}</p>}
         {error && <p className="error">{error}</p>}
       </header>

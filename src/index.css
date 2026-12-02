@@ -55,3 +55,6 @@ tr:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .cypher summary { color: var(--amber); cursor: pointer; font-size: 0.9rem; }
 .cypher pre { background: #05070c; border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 0.8rem; line-height: 1.45; margin: 4px 0 10px; }
 .worst summary { color: var(--muted); cursor: pointer; font-size: 0.85rem; }
+
+.engine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.engine progress { width: 140px; height: 8px; accent-color: var(--amber); }
