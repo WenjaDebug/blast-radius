@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: WenjaDebug/blast-radius@PIN_SHA
+      - uses: WenjaDebug/blast-radius@6b52b4634ef2fc253a8afb019433416a631698b2
         with:
           lockfile: package-lock.json   # or pnpm-lock.yaml, yarn.lock
           max-new-accounts: 0           # leave empty to report only
