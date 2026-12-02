@@ -1,0 +1,80 @@
+// One Relate store for several real projects: stores/projects.rl.
+// Packages are shared nodes (one per name@version, the same code wherever it
+// is installed), accounts are shared Person nodes, and every DEPENDS_ON edge
+// lists the projects whose lockfile has it, so a path can be kept inside one
+// project: -[e:DEPENDS_ON WHERE p.name IN e.projects]->+
+// Production packages for Linux x64, from lockfiles at pinned commits, with
+// npm's write-access lists as of the build.
+//   npx tsx scripts/build-projects-store.ts
+import { existsSync, rmSync } from "node:fs";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
+import { fetchMaintainers, type Publishers } from "../src/core/npmMeta";
+import { GraphDb } from "../src/core/graphdb";
+import { openNativeStore } from "../src/cli/relate-node";
+
+const PROJECTS = [
+  { name: "uptime-kuma", repo: "louislam/uptime-kuma", sha: "e24ab8732dc395234c8824c47a57465f86f9ecd1" },
+  { name: "juice-shop", repo: "juice-shop/juice-shop", sha: "bbcf269708853b5b0456566e66f812e9104117cc" },
+  { name: "node-red", repo: "node-red/node-red", sha: "cb41af94cd1e0bece24280e49b846ec5d6e85e47" },
+  { name: "jellyfin-web", repo: "jellyfin/jellyfin-web", sha: "6d967b1e8b1662bcbe03d27c41f391dd3288fcae" },
+  { name: "nest", repo: "nestjs/nest", sha: "61580e2bd747fe8af8679443c27d856863701d25" },
+];
+
+const packages = new Map<string, { key: string; name: string; version: string; license: string; projects: string[] }>();
+const edges = new Map<string, { a: string; b: string; kind: string; projects: string[] }>();
+const direct: Array<{ project: string; key: string; kind: string; range: string }> = [];
+const known = new Map<string, Publishers>();
+const owners = new Map<string, string[]>(); // package key -> accounts
+
+for (const p of PROJECTS) {
+  const res = await fetch(`https://raw.githubusercontent.com/${p.repo}/${p.sha}/package-lock.json`);
+  if (!res.ok) throw new Error(`${p.repo}: ${res.status}`);
+  const graph = productionOnly(forPlatform(parseLockfile(await res.text()), DEFAULT_PLATFORM));
+  const inProject = new Set<string>();
+  for (const k of graph.packages) {
+    if (k.key === ROOT_KEY || k.workspace) continue;
+    const row = packages.get(k.key) ?? { key: k.key, name: k.name, version: k.version, license: k.license, projects: [] };
+    row.projects.push(p.name);
+    packages.set(k.key, row);
+    inProject.add(k.key);
+  }
+  for (const [a, b, range, kind] of graph.edges) {
+    if (!inProject.has(b)) continue;
+    if (a === ROOT_KEY) { direct.push({ project: p.name, key: b, kind: kind ?? "prod", range: range ?? "" }); continue; }
+    if (!inProject.has(a)) continue;
+    const id = `${a}\n${b}`;
+    const row = edges.get(id) ?? { a, b, kind: kind ?? "prod", projects: [] };
+    if (!row.projects.includes(p.name)) row.projects.push(p.name);
+    edges.set(id, row);
+  }
+  const m = await fetchMaintainers(graph.packages, {
+    source: "collaborators",
+    cache: { get: (k) => known.get(k), set: (k, v) => void known.set(k, v) },
+  });
+  for (const [key, info] of Object.entries(m)) owners.set(key, info.maintainers);
+  console.log(p.name, inProject.size, "packages");
+}
+
+const file = new URL("../stores/projects.rl", import.meta.url).pathname;
+for (const f of [file, file + "-wal", file + ".lock"]) if (existsSync(f)) rmSync(f);
+const store = openNativeStore(file);
+const g = new GraphDb(store);
+g.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
+g.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
+g.run("CREATE INDEX project_name IF NOT EXISTS FOR (p:Project) ON (p.name)");
+g.run("UNWIND $rows AS r CREATE (:Project {name: r.name, repo: r.repo, commit: r.sha})", { rows: PROJECTS });
+g.run("UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, projects: r.projects})", { rows: [...packages.values()] });
+g.run(
+  "UNWIND $rows AS r MATCH (a:Package {key: r.a}), (b:Package {key: r.b}) CREATE (a)-[:DEPENDS_ON {kind: r.kind, projects: r.projects}]->(b)",
+  { rows: [...edges.values()] },
+);
+g.run(
+  "UNWIND $rows AS r MATCH (p:Project {name: r.project}), (b:Package {key: r.key}) CREATE (p)-[:DEPENDS_ON {kind: r.kind, range: r.range, projects: [r.project]}]->(b)",
+  { rows: direct },
+);
+g.run(
+  "UNWIND $rows AS r MATCH (k:Package {key: r[1]}) MERGE (m:Person {name: r[0]}) CREATE (m)-[:MAINTAINS]->(k)",
+  { rows: [...owners].flatMap(([key, people]) => people.map((person) => [person, key])) },
+);
+store.checkpoint();
+console.log(g.run("MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n"));

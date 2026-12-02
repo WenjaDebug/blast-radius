@@ -34,6 +34,8 @@ Options:
                    resolved with --package-lock-only --ignore-scripts (nothing runs, nothing
                    changes in your folder); repeat for several packages
   --max-new-accounts <n>  with --diff or --add: exit with code 1 if more than n accounts are added
+  --max-new-reach <n>     with --diff or --add: exit with code 1 if a new account could put
+                          its code into more than n packages
   --json           print the answers as JSON
   --mcp            serve the graph to a coding agent over MCP (stdio), with a
                    trust_diff_install tool to call before \`npm install\`
@@ -45,7 +47,7 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; add: string[]; maxNew?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
   const o: Options = { store: true, dev: false, add: [], json: false, mcp: false };
@@ -63,6 +65,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--diff") o.diff = value();
     else if (a === "--add") o.add.push(value());
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
+    else if (a === "--max-new-reach") o.maxReach = Number(value());
     else if (a === "--json") o.json = true;
     else if (a === "--mcp") o.mcp = true;
     else if (a.startsWith("-")) fail(`unknown option ${a}`);
@@ -71,6 +74,7 @@ function parseArgs(argv: string[]): Options {
   }
   if (!o.target) { console.log(HELP); process.exit(2); }
   if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
+  if (o.maxReach !== undefined && (!Number.isInteger(o.maxReach) || o.maxReach < 0)) fail("--max-new-reach needs a whole number");
   if (o.add.length && o.diff) fail("use --add or --diff, not both");
   if (o.add.length && !o.out) o.store = false; // a what-if: no store unless asked for
   return o;
@@ -224,10 +228,17 @@ async function main() {
     console.log(lines.join("\n"));
   }
 
+  let refused = false;
   if (diff && o.maxNew !== undefined && diff.added.length > o.maxNew) {
     console.error(`\nkeyholders: ${diff.added.length} new ${diff.added.length === 1 ? "account" : "accounts"}, more than the allowed ${o.maxNew}.`);
-    process.exit(1);
+    refused = true;
   }
+  const wide = diff && o.maxReach !== undefined ? diff.added.filter((a) => a.reach > o.maxReach!) : [];
+  if (wide.length) {
+    console.error(`\nkeyholders: ${wide.map((a) => `${a.person} (reach ${a.reach})`).join(", ")} ${wide.length === 1 ? "is a new account" : "are new accounts"} with a reach over the allowed ${o.maxReach}.`);
+    refused = true;
+  }
+  if (refused) process.exit(1);
 }
 
 export function formatDiff(d: TrustDiff): string[] {

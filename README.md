@@ -129,7 +129,7 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 
 ## On real projects
 
-Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists; the browser uses each package's latest maintainers, so its numbers can differ by a few). Each opens in the live demo with one tap.
+Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists; the browser uses each package's latest maintainers and [counts more accounts](docs/maintainer-sources.md)). Each opens in the live demo with one tap.
 
 | Project | Packages in production | npm accounts | Widest reach of one account | Dependency that alone brings the most accounts | Uploaded straight from an account / with provenance | Time |
 | --- | --: | --: | --- | --- | --- | --: |
@@ -140,6 +140,25 @@ Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |
 
 In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does.
+
+**All five in one graph.** [`stores/projects.rl`](stores/projects.rl) holds the five projects together (lockfiles at pinned commits, production, Linux x64): 1,446 package versions shared across projects, 855 accounts, and `DEPENDS_ON` edges that list the projects whose lockfile has them, so a path can stay inside one project. Built with `npx tsx scripts/build-projects-store.ts`. **37 accounts can publish code that runs in all five projects.** Where one of them, `isaacs`, gets in:
+
+```cypher
+MATCH (m:Person {name: 'isaacs'}), (p:Project)
+CALL (m, p) {
+  MATCH path = ANY SHORTEST (p)-[e:DEPENDS_ON WHERE p.name IN e.projects]->+(:Package)<-[:MAINTAINS]-(m)
+  RETURN [n IN nodes(path) WHERE n:Package | n.name] AS chain ORDER BY length(path) LIMIT 1
+}
+RETURN p.name AS project, chain ORDER BY project
+```
+
+| Project | Shortest way in |
+| --- | --- |
+| jellyfin-web | epubjs → jszip → readable-stream → inherits |
+| juice-shop | proxy-agent → lru-cache |
+| nest | express → once |
+| node-red | json-stringify-safe |
+| uptime-kuma | tar |
 
 ## What npm ls and npm audit cannot see
 
@@ -345,7 +364,7 @@ Disclosed as required by the hackathon rules:
 ## Limitations
 
 - npm only (no yarn or pnpm lockfiles yet).
-- "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile or a repository the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests; the command-line tool runs in Node and uses that exact endpoint, so its account counts can differ slightly from the page. Neither is a measure of trust or of who wrote the code.
+- "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile or a repository the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests; the command-line tool runs in Node and uses that exact endpoint. On five real lockfiles the two lists were identical for 86% of package names, and the browser's lists named 18% to 55% more accounts in total, mostly people listed on the latest release who are not in today's write-access list ([measurement](docs/maintainer-sources.md)). The page's account counts are therefore usually higher than the command line's. Neither is a measure of trust or of who wrote the code.
 - Who published a version (`_npmUser`) and whether it has provenance come from npm's record of that exact version. Older versions often have neither, so a low provenance count says more about the age of a lockfile than about its maintainers.
 - npm workspaces are supported: each workspace counts as part of your project, and what it asks for counts as a direct dependency. Lockfiles of other package managers are named and refused.
 - Peer dependencies count as dependencies (a Babel plugin runs inside `@babel/core`).
