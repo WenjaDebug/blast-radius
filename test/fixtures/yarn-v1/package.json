@@ -1,0 +1,7 @@
+{
+  "name": "shop",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "dependencies": { "debug": "^4.4.0", "string-width-cjs": "npm:string-width@^4.2.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

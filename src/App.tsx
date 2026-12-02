@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
+import type { Manifests } from "./core/yarn";
 import { localPublisherCache, localReleaseCache } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
@@ -32,7 +33,7 @@ const snapshotFor = (input: string) => {
 };
 
 // Where the graph on screen came from.
-type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string; snapshot?: { takenAt: string; commit: string; repo: string } };
+type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string; note?: string; snapshot?: { takenAt: string; commit: string; repo: string } };
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
@@ -110,6 +111,7 @@ export default function App() {
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
   const loadedMaint = useRef<Maintainers>({});
+  const loadedManifests = useRef<Manifests | undefined>(undefined);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -221,6 +223,7 @@ export default function App() {
         return res.text();
       };
       const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
+      loadedManifests.current = undefined;
       await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
       await applyReleases(JSON.parse(rel));
       setUrlRepo(null);
@@ -244,8 +247,9 @@ export default function App() {
   // package. Production packages first, so the answer shows as soon as they
   // are known; dev tools follow in the background, then how each installed
   // version was published.
-  const fromLockfile = async (text: string, from: Source, ctl: AbortController) => {
-    const g = parseLockfile(text, from.label.replace(/\.(json|ya?ml)$/, "").split("/").pop());
+  const fromLockfile = async (text: string, from: Source, ctl: AbortController, manifests?: Manifests) => {
+    const g = parseLockfile(text, from.label.replace(/\.(json|ya?ml|lock)$/, "").split("/").pop(), manifests);
+    loadedManifests.current = manifests;
     const mine = forPlatform(g, DEFAULT_PLATFORM);
     const prodKeys = new Set(productionOnly(mine).packages.map((p) => p.key));
     const prodPkgs = mine.packages.filter((p) => prodKeys.has(p.key));
@@ -281,7 +285,7 @@ export default function App() {
     } finally {
       cache.flush();
     }
-    await ingest(g, first.maint, from);
+    await ingest(g, first.maint, g.note ? { ...from, note: g.note } : from);
     const blocked = warnIf(first.last);
     setNoAccounts(blocked);
     if (blocked || ctl.signal.aborted) return;
@@ -310,10 +314,18 @@ export default function App() {
     })();
   };
 
-  const loadFile = (file: File) => guard(async () => {
+  // A lockfile, and for a yarn.lock also the package.json next to it (both can
+  // be dropped or chosen together).
+  const loadFile = (files: File[]) => guard(async () => {
+    const lock = files.find((f) => f.name !== "package.json") ?? files[0];
+    const pj = files.find((f) => f.name === "package.json" && f !== lock);
     const ctl = startLoad();
     try {
-      await fromLockfile(await file.text(), { kind: "file", label: file.name }, ctl);
+      let manifests: Manifests | undefined;
+      if (pj) {
+        try { manifests = { ".": JSON.parse(await pj.text()) }; } catch { throw new Error("That package.json is not valid JSON."); }
+      }
+      await fromLockfile(await lock.text(), { kind: "file", label: lock.name }, ctl, manifests);
       setUrlRepo(null);
     } finally {
       endLoad(ctl);
@@ -330,9 +342,10 @@ export default function App() {
         if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
         return res.text();
       };
-      const [lock, maint, rel, snap] = await Promise.all([get(p.lockfile), get("maintainers.json"), get("releases.json"), get("snapshot.json")]);
+      const [lock, maint, rel, snap, man] = await Promise.all([get(p.lockfile), get("maintainers.json"), get("releases.json"), get("snapshot.json"), p.lockfile === "yarn.lock" ? get("manifests.json") : undefined]);
       const { takenAt } = JSON.parse(snap) as { takenAt: string };
-      await ingest(parseLockfile(lock, p.repo.split("/")[1]), JSON.parse(maint), {
+      loadedManifests.current = man ? (JSON.parse(man) as Manifests) : undefined;
+      await ingest(parseLockfile(lock, p.repo.split("/")[1], loadedManifests.current), JSON.parse(maint), {
         kind: "repo",
         label: p.repo,
         url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/${p.lockfile}`,
@@ -357,7 +370,7 @@ export default function App() {
       setRepoInput(input);
       setStatus("Fetching the lockfile from GitHub…");
       const got = await fetchRepoLockfile(input, fetch, ctl.signal);
-      await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl);
+      await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl, got.manifests);
       setUrlRepo(input.trim());
     } finally {
       endLoad(ctl);
@@ -379,7 +392,7 @@ export default function App() {
   // Trust diff: an earlier lockfile of the same project against the loaded one.
   const compare = (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => guard(async () => {
     setStatus(`Reading ${label}…`);
-    const before = forPlatform(parseLockfile(await text), DEFAULT_PLATFORM);
+    const before = forPlatform(parseLockfile(await text, undefined, loadedManifests.current), DEFAULT_PLATFORM);
     let maint: Maintainers = { ...(exampleMaint ?? {}) };
     if (!exampleMaint) {
       const have = loadedMaint.current;
@@ -496,8 +509,8 @@ export default function App() {
     const prevent = (e: DragEvent) => e.preventDefault();
     const drop = (e: DragEvent) => {
       e.preventDefault();
-      const f = e.dataTransfer?.files?.[0];
-      if (f) void loadFile(f);
+      const f = [...(e.dataTransfer?.files ?? [])];
+      if (f.length) void loadFile(f);
     };
     window.addEventListener("dragover", prevent);
     window.addEventListener("drop", drop);
@@ -556,6 +569,7 @@ export default function App() {
           {source && (
             <p className="source">
               {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.note && <> {source.note}</>}
             </p>
           )}
           {noAccounts && (
@@ -635,8 +649,8 @@ export default function App() {
             <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
           </div>
           <p className="hint drop">
-            Or drop a <code>package-lock.json</code> or <code>pnpm-lock.yaml</code> anywhere on this page, or{" "}
-            <label className="file">choose one<input type="file" accept=".json,.yaml,.yml,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>.
+            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
             Your file never leaves the browser.
           </p>
         </form>
@@ -794,7 +808,7 @@ export default function App() {
               )}
               <label className="file link-like">
                 {source?.kind === "file" ? "Choose the earlier lockfile" : "or choose an earlier lockfile"}
-                <input type="file" accept=".json,.yaml,.yml,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
+                <input type="file" accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
               </label>
             </div>
             {diff && (

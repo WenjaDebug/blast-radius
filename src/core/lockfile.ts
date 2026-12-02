@@ -4,6 +4,7 @@
 // in node_modules is one package for the questions this app asks.
 
 import { looksLikePnpm, parsePnpmLock } from "./pnpm";
+import { looksLikeYarn, parseYarnLock, type Manifests } from "./yarn";
 
 export const ROOT_KEY = "<root>";
 
@@ -45,6 +46,7 @@ export interface DependencyGraph {
   projectName: string;
   packages: PackageNode[];
   edges: Edge[];
+  note?: string; // what the lockfile could not tell (yarn.lock without its package.json files)
 }
 
 export class LockfileError extends Error {
@@ -73,14 +75,17 @@ interface LockEntry {
 // (sass-embedded says `"libc": "glibc"`); the lockfile copies it as is.
 const asList = (v: string[] | string): string[] => (Array.isArray(v) ? v : [v]);
 
-export function parseLockfile(text: string, nameHint?: string): DependencyGraph {
-  // pnpm-lock.yaml goes to its own parser (src/core/pnpm.ts).
+// `manifests`: the package.json files next to a yarn.lock, by folder ("." for
+// the project); npm and pnpm lockfiles do not need them.
+export function parseLockfile(text: string, nameHint?: string, manifests?: Manifests): DependencyGraph {
+  // pnpm-lock.yaml and yarn.lock go to their own parsers (pnpm.ts, yarn.ts).
   if (looksLikePnpm(text)) return parsePnpmLock(text, nameHint);
+  if (looksLikeYarn(text)) return parseYarnLock(text, nameHint, manifests);
   let lock: { name?: string; lockfileVersion?: number; packages?: Record<string, LockEntry> };
   try {
     lock = JSON.parse(text);
   } catch {
-    throw new LockfileError("This file is not a lockfile Keyholders can read. Drop a package-lock.json or a pnpm-lock.yaml.");
+    throw new LockfileError("This file is not a lockfile Keyholders can read. Drop a package-lock.json, pnpm-lock.yaml or yarn.lock.");
   }
   if (!lock || typeof lock !== "object" || !lock.packages) {
     if (lock?.lockfileVersion === 1) {
@@ -210,7 +215,7 @@ export function parseLockfile(text: string, nameHint?: string): DependencyGraph 
 export function productionOnly(graph: DependencyGraph): DependencyGraph {
   const keep = new Set(graph.packages.filter((p) => !p.dev || p.key === ROOT_KEY).map((p) => p.key));
   return {
-    projectName: graph.projectName,
+    ...graph,
     packages: graph.packages.filter((p) => keep.has(p.key)),
     edges: graph.edges.filter(([a, b, , kind]) => kind !== "dev" && keep.has(a) && keep.has(b)),
   };
@@ -235,7 +240,7 @@ export function installsOn(p: PackageNode, platform: Platform): boolean {
 export function forPlatform(graph: DependencyGraph, platform: Platform = DEFAULT_PLATFORM): DependencyGraph {
   const keep = new Set(graph.packages.filter((p) => p.key === ROOT_KEY || installsOn(p, platform)).map((p) => p.key));
   return {
-    projectName: graph.projectName,
+    ...graph,
     packages: graph.packages.filter((p) => keep.has(p.key)),
     edges: graph.edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
   };

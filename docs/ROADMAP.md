@@ -19,10 +19,11 @@ Priority order. Done items move to the bottom with the date.
 
 - MCP: a small Node script that serves the graph with `relate serve --mcp`, so a coding agent can ask "what is the blast radius if I add package X?" Requires the `relate` CLI.
 - Export the graph as a Relate single-file store for download.
-- pnpm and yarn lockfiles.
 
 ## Done
 
+- 2026-12-02: Yarn lockfiles, Yarn 1 and Yarn 2+ (Berry), with the `package.json` files for the dev split (GitHub, upload, CLI, git revisions). Same production packages as npm for webpack (Yarn 1 and Yarn 4) and prettier. Outline as a Yarn snapshot.
+- 2026-12-02: pnpm lockfiles, v6 to v9. Excalidraw as a pnpm snapshot.
 - 2026-12-02: Bundled dependencies: `Package.bundled` and `(:Package)-[:BUNDLES]->(:Package)`; a bundled package has no `MAINTAINS` edges, because only the bundler can change that copy. Node-RED: 171 accounts instead of 203. `stores/projects.rl` lists `bundledIn` per package (834 accounts instead of 855; still 37 reach all five).
 
 - 2026-12-02: Agent evaluation set B (multi-hop, three projects at once), committed before it ran: 13/14 with the graph and without. `keyholders --mcp` stops each `read_cypher` query after 30 s or 2 GB of memory, in a separate process, and keeps serving (one agent query hung the eval's MCP server for good).

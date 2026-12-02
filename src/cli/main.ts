@@ -6,9 +6,9 @@
 //
 //   keyholders <lockfile | owner/name | GitHub URL> [options]
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
 import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
@@ -17,6 +17,7 @@ import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
 import { looksLikePnpm } from "../core/pnpm";
+import { collectManifests, looksLikeYarn, type Manifests } from "../core/yarn";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
 
@@ -91,23 +92,56 @@ function fail(message: string): never {
 const log = (s: string) => process.stderr.write(s + "\n");
 const n = (x: number) => x.toLocaleString("en");
 
-// A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub.
-async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string }> {
+// The files under a folder, for Yarn 1 workspace globs (node_modules and
+// dot-folders skipped, five levels deep).
+function filesUnder(root: string, dir = "", depth = 0): string[] {
+  if (depth > 5) return [];
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => {
+    const p = dir ? `${dir}/${e.name}` : e.name;
+    if (e.isDirectory()) return e.name === "node_modules" || e.name.startsWith(".") ? [] : filesUnder(root, p, depth + 1);
+    return e.isFile() ? [p] : [];
+  });
+}
+
+// A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub. A
+// yarn.lock comes with the package.json files it needs (see core/yarn.ts).
+async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests }> {
   const git = target.match(/^git:([^:]+)(?::(.+))?$/);
   if (git) {
-    // Default: the same lockfile as the one being checked (pnpm-lock.yaml or package-lock.json).
+    // Default: the same lockfile as the one being checked (pnpm-lock.yaml, yarn.lock or package-lock.json).
     const path = git[2] ?? (sameAs && existsSync(sameAs) ? relative(process.cwd(), resolve(sameAs)) : "package-lock.json");
+    const show = (p: string) => execFileSync("git", ["show", `${git[1]}:./${p}`], { encoding: "utf8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"] });
+    let text: string;
     try {
-      return { text: execFileSync("git", ["show", `${git[1]}:./${path}`], { encoding: "utf8", maxBuffer: 256 << 20 }), label: `${path} at ${git[1]}` };
+      text = show(path);
     } catch {
       fail(`could not read ${path} at git revision ${git[1]}`);
     }
+    if (!looksLikeYarn(text)) return { text, label: `${path} at ${git[1]}` };
+    const dir = dirname(path) === "." ? "" : dirname(path) + "/";
+    const manifests = await collectManifests(
+      text,
+      async (p) => { try { return show(dir + p); } catch { return undefined; } },
+      async () => execFileSync("git", ["ls-tree", "-r", "--name-only", git[1], "--", dir || "."], { encoding: "utf8", maxBuffer: 64 << 20 })
+        .split("\n").filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length)),
+    );
+    return { text, label: `${path} at ${git[1]}`, manifests };
   }
-  if (existsSync(target)) return { text: readFileSync(target, "utf8"), label: target };
+  if (existsSync(target)) {
+    const text = readFileSync(target, "utf8");
+    if (!looksLikeYarn(text)) return { text, label: target };
+    const dir = dirname(resolve(target));
+    const manifests = await collectManifests(
+      text,
+      async (p) => (existsSync(join(dir, p)) ? readFileSync(join(dir, p), "utf8") : undefined),
+      async () => filesUnder(dir),
+    );
+    return { text, label: target, manifests };
+  }
   if (parseRepoInput(target)) {
     log(`Fetching the lockfile of ${target} from GitHub…`);
     const got = await fetchRepoLockfile(target);
-    return { text: got.text, label: got.label };
+    return { text: got.text, label: got.label, manifests: got.manifests };
   }
   fail(`${target}: no such file, and not a GitHub repository`);
 }
@@ -133,17 +167,21 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  let { text, label } = await readLockfile(o.target!);
+  let { text, label, manifests } = await readLockfile(o.target!);
   if (o.add.length) {
     if (!existsSync(o.target!)) fail("--add needs a package-lock.json file");
-    if (looksLikePnpm(readFileSync(o.target!, "utf8"))) fail("--add resolves with npm and needs a package-lock.json. For pnpm: run `pnpm add --lockfile-only <package>` in a copy, then compare with --diff.");
+    const own = readFileSync(o.target!, "utf8");
+    if (looksLikePnpm(own)) fail("--add resolves with npm and needs a package-lock.json. For pnpm: run `pnpm add --lockfile-only <package>` in a copy, then compare with --diff.");
+    if (looksLikeYarn(own)) fail("--add resolves with npm and needs a package-lock.json. For Yarn: run `yarn add <package> --mode=update-lockfile` (Yarn 2+) in a copy, then compare with --diff.");
     o.diff = o.target;
     log(`Resolving npm install ${o.add.join(" ")} (lockfile only, no scripts)…`);
     text = lockfileAfterAdding(o.target!, o.add);
     label = `${label} after npm install ${o.add.join(" ")}`;
   }
-  const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : o.target!.replace(/[#?].*$/, "").split("/").pop();
-  const full = forPlatform(parseLockfile(text, nameHint), DEFAULT_PLATFORM);
+  const repo = existsSync(o.target!) ? null : parseRepoInput(o.target!);
+  const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : repo ? (repo.dir.split("/").pop() || repo.repo) : o.target!.replace(/[#?].*$/, "").split("/").pop();
+  const full = forPlatform(parseLockfile(text, nameHint, manifests), DEFAULT_PLATFORM);
+  if (full.note) log(`Note: ${full.note}`);
   const scoped = o.dev ? full : productionOnly(full);
   const where = o.dev ? "counting dev tools" : "in production";
 
@@ -185,7 +223,7 @@ async function main() {
   let diff: TrustDiff | undefined;
   if (o.diff) {
     const before = await readLockfile(o.diff, o.target);
-    const bFull = forPlatform(parseLockfile(before.text, nameHint), DEFAULT_PLATFORM);
+    const bFull = forPlatform(parseLockfile(before.text, nameHint, before.manifests), DEFAULT_PLATFORM);
     const bScoped = o.dev ? bFull : productionOnly(bFull);
     log(`Comparing with ${before.label}…`);
     const both = new GraphDb(openNativeStore(":memory:"));

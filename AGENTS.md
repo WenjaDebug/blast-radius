@@ -29,7 +29,7 @@ So: a judge must be able to open the demo link, click one button and see it work
 
 | Path | What |
 | --- | --- |
-| `src/core/lockfile.ts`, `src/core/pnpm.ts` | package-lock.json (v2/v3) and pnpm-lock.yaml (v6 to v9) to the same graph. Pure, tested. |
+| `src/core/lockfile.ts`, `src/core/pnpm.ts`, `src/core/yarn.ts` | package-lock.json (v2/v3), pnpm-lock.yaml (v6 to v9) and yarn.lock (Yarn 1 and Berry, with the package.json files for the dev split) to the same graph. Pure, tested. |
 | `src/core/graphdb.ts` | Every Cypher query. Pure (takes anything with `execute`), tested in Node. |
 | `src/core/npmMeta.ts` | Maintainers, licenses and publish facts from registry.npmjs.org. |
 | `src/core/diff.ts` | Trust diff: two lockfiles in one graph (`before`/`after` flags), new accounts with their chain. |

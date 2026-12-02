@@ -3,7 +3,7 @@
 // (it reuses the lockfiles in eval/out/ and the snapshots in eval/data/).
 //   npx tsx eval/build-b.ts
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
 import { context, preamble, type Context, type Repo, type Truth } from "./questions";

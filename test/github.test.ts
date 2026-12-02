@@ -41,8 +41,28 @@ describe("fetchRepoLockfile", () => {
     expect(got.url).toMatch(/pnpm-lock\.yaml$/);
   });
 
+  it("reads yarn.lock with the package.json files it needs", async () => {
+    const berry = "__metadata:\n  version: 8\n\n\"a@workspace:packages/a\":\n  version: 0.0.0-use.local\n  resolution: \"a@workspace:packages/a\"\n";
+    const got = await fetchRepoLockfile("o/r", host({ "o/r/HEAD/yarn.lock": berry, "o/r/HEAD/package.json": '{"name":"r"}', "o/r/HEAD/packages/a/package.json": '{"name":"a"}' }));
+    expect(got.url).toMatch(/yarn\.lock$/);
+    expect(got.manifests).toEqual({ ".": { name: "r" }, "packages/a": { name: "a" } });
+  });
+
+  it("lists Yarn 1 workspaces through the repository's file tree", async () => {
+    const files: Record<string, string> = {
+      "o/r/HEAD/yarn.lock": "# yarn lockfile v1\n",
+      "o/r/HEAD/package.json": '{"workspaces":["packages/*"]}',
+      "o/r/HEAD/packages/a/package.json": '{"name":"a"}',
+    };
+    const f = (async (url: string) => {
+      if (url.startsWith("https://api.github.com/repos/o/r/git/trees/HEAD")) return new Response(JSON.stringify({ tree: [{ path: "packages/a/package.json" }, { path: "README.md" }] }));
+      return host(files)(url);
+    }) as unknown as typeof fetch;
+    expect(Object.keys((await fetchRepoLockfile("o/r", f)).manifests!)).toEqual([".", "packages/a"]);
+  });
+
   it("names the package manager when the lockfile is one it cannot read", async () => {
-    await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/yarn.lock": "" }))).rejects.toThrow(/uses Yarn/);
+    await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/bun.lock": "" }))).rejects.toThrow(/uses Bun/);
   });
 
   it("says when there is a package.json but no lockfile", async () => {

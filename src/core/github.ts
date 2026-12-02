@@ -6,6 +6,8 @@
 // without a token). A monorepo whose lockfile is not at the top can be given
 // as a link to the folder or to the file itself.
 
+import { collectManifests, type Manifests } from "./yarn";
+
 export interface RepoTarget {
   owner: string;
   repo: string;
@@ -58,12 +60,12 @@ const rawUrl = (t: RepoTarget, file: string) =>
 
 // Lockfiles of other package managers, to say what we found instead of failing silently.
 const OTHERS: Array<[file: string, tool: string]> = [
-  ["yarn.lock", "Yarn"],
   ["bun.lock", "Bun"],
   ["bun.lockb", "Bun"],
 ];
 
-export interface FetchedLockfile { text: string; url: string; label: string; home: string }
+// `manifests`: for a yarn.lock, the package.json files it needs (see yarn.ts).
+export interface FetchedLockfile { text: string; url: string; label: string; home: string; manifests?: Manifests }
 
 async function get(fetchImpl: typeof fetch, url: string, signal?: AbortSignal): Promise<Response | null> {
   try {
@@ -85,7 +87,7 @@ export async function fetchRepoLockfile(
   const home = `https://github.com/${t.owner}/${t.repo}`;
   const where = t.dir ? `in ${t.dir}/ of ${t.owner}/${t.repo}` : `at the top of ${t.owner}/${t.repo}`;
 
-  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"];
+  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"];
   let reached = false;
   for (const file of files) {
     const url = rawUrl(t, file);
@@ -94,12 +96,14 @@ export async function fetchRepoLockfile(
     reached = true;
     if (res.ok) {
       const tool = OTHERS.find(([f]) => f === file)?.[1];
-      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads npm's package-lock.json and pnpm-lock.yaml, for now.`);
-      return { text: await res.text(), url, label, home };
+      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`);
+      const text = await res.text();
+      if (file === "yarn.lock") return { text, url, label, home, manifests: await yarnManifests(t, text, fetchImpl, signal) };
+      return { text, url, label, home };
     }
     if (res.status !== 404) throw new RepoError(`GitHub answered HTTP ${res.status} for ${file}. Try again in a minute.`);
   }
-  if (!reached) throw new RepoError("Could not reach raw.githubusercontent.com. A network filter can block it; download the package-lock.json and drop it here instead.");
+  if (!reached) throw new RepoError("Could not reach raw.githubusercontent.com. A network filter can block it; download the lockfile and drop it here instead.");
   if (t.file) throw new RepoError(`Found no ${t.file} ${where}${t.ref === "HEAD" ? "" : ` on ${t.ref}`}. Is the repository public and the link right?`);
 
   // No npm lockfile: find out why, so the message names what is there.
@@ -110,7 +114,7 @@ export async function fetchRepoLockfile(
   const other = OTHERS.find(([f]) => found.includes(f));
   if (other) {
     throw new RepoError(
-      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}), not npm or pnpm. Keyholders reads package-lock.json and pnpm-lock.yaml, for now.`,
+      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}). Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`,
     );
   }
   if (found.includes("package.json")) {
@@ -121,5 +125,26 @@ export async function fetchRepoLockfile(
   }
   throw new RepoError(
     `Found nothing ${where}. Is the repository public and spelled right? For a monorepo, paste the link to the folder with the package-lock.json.`,
+  );
+}
+
+// A yarn.lock does not say which dependencies are dev tools; the package.json
+// files do. Yarn 2+ names its workspace folders in the lockfile. Yarn 1 does
+// not, so its `workspaces` globs are matched against the repository's file
+// list (one api.github.com request; without it, those workspaces are left out
+// and the graph says so).
+function yarnManifests(t: RepoTarget, text: string, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<Manifests> {
+  const prefix = t.dir ? t.dir + "/" : "";
+  return collectManifests(
+    text,
+    async (path) => {
+      const res = await get(fetchImpl, rawUrl(t, path), signal);
+      return res?.ok ? res.text() : undefined;
+    },
+    async () => {
+      const res = await get(fetchImpl, `https://api.github.com/repos/${t.owner}/${t.repo}/git/trees/${t.ref}?recursive=1`, signal);
+      const tree = res?.ok ? ((await res.json()) as { tree?: Array<{ path: string }> }).tree ?? [] : [];
+      return tree.map((e) => e.path).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
+    },
   );
 }
