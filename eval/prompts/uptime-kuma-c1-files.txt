@@ -1,0 +1,13 @@
+Project: the npm project louislam/uptime-kuma at commit e24ab8732dc3: the 524 packages it installs in production on Linux x64, the 862 dependency links between them, and the npm accounts that can publish each package.
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A chain is a sequence of dependency links that starts at the project. Its length is its number of links: a direct dependency is at length 1.
+- Removing a package takes it out of the project, together with every package that then has no chain from the project left.
+- An account is cut off when no package it can publish remains.
+
+Data: three CSV files in the current folder. packages.csv (key,name,version; key is name@version), dependencies.csv (from,to; one row per dependency link, the project is <root>) and maintainers.csv (account,package; the account can publish the package). You can read and search these files. You cannot run code.
+
+Question: Which single package, if removed, cuts off the most accounts, and how many accounts?
+
+End with exactly one line: ANSWER: {"package": "<name@version>", "accounts": <number>}

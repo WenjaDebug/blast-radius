@@ -1,0 +1,13 @@
+Project: the npm project node-red/node-red at commit cb41af94cd1e: the 385 packages it installs in production on Linux x64, the 753 dependency links between them, and the npm accounts that can publish each package.
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A chain is a sequence of dependency links that starts at the project. Its length is its number of links: a direct dependency is at length 1.
+- Removing a package takes it out of the project, together with every package that then has no chain from the project left.
+- An account is cut off when no package it can publish remains.
+
+Data: a graph database through the tools get_schema and read_cypher (read-only Cypher). (:Package {key, name, version})-[:DEPENDS_ON]->(:Package), where key is name@version and the project is the Package with key '<root>'; (:Person {name})-[:MAINTAINS]->(:Package) means the account can publish the package. Use only these tools.
+
+Question: Remove the direct dependency `mqtt@5.15.2`. How long is the shortest chain from the project to a package the account `joshglazebrook` can publish then? Answer 0 if `joshglazebrook` is cut off.
+
+End with exactly one line: ANSWER: {"links": <number>}

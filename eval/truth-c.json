@@ -1,0 +1,213 @@
+{
+ "uptime-kuma": {
+  "c1": {
+   "params": {},
+   "answer": {
+    "package": "gamedig@5.3.3",
+    "accounts": 31
+   },
+   "accept": [
+    {
+     "package": "gamedig@5.3.3",
+     "accounts": 31
+    }
+   ]
+  },
+  "c2": {
+   "params": {},
+   "answer": {
+    "package": "ssh2@1.17.0",
+    "accounts": 18
+   },
+   "accept": [
+    {
+     "package": "ssh2@1.17.0",
+     "accounts": 18
+    }
+   ]
+  },
+  "c3": {
+   "params": {
+    "account": "azure-sdk",
+    "count": "4"
+   },
+   "answer": {
+    "packages": [
+     "@azure/core-auth@1.10.1",
+     "mssql@12.0.0",
+     "tedious@19.2.2"
+    ]
+   }
+  },
+  "c4": {
+   "params": {
+    "account": "protobufjs"
+   },
+   "answer": {
+    "links": 4,
+    "chains": 9
+   }
+  },
+  "c5": {
+   "params": {
+    "package": "better-sqlite3@12.11.1",
+    "account": "dominictarr"
+   },
+   "answer": {
+    "links": 5
+   }
+  },
+  "c6": {
+   "params": {
+    "a": "gamedig@5.3.3",
+    "b": "mssql@12.0.0",
+    "c": "ssh2-sftp-client@12.0.1"
+   },
+   "answer": {
+    "packages": 446,
+    "accounts": 345
+   }
+  }
+ },
+ "juice-shop": {
+  "c1": {
+   "params": {},
+   "answer": {
+    "package": "sqlite3@5.1.7",
+    "accounts": 48
+   },
+   "accept": [
+    {
+     "package": "sqlite3@5.1.7",
+     "accounts": 48
+    }
+   ]
+  },
+  "c2": {
+   "params": {},
+   "answer": {
+    "package": "source-map@0.6.1",
+    "accounts": 24
+   },
+   "accept": [
+    {
+     "package": "source-map@0.6.1",
+     "accounts": 24
+    }
+   ]
+  },
+  "c3": {
+   "params": {
+    "account": "constellation",
+    "count": "3"
+   },
+   "answer": {
+    "packages": [
+     "degenerator@7.0.1",
+     "escodegen@2.1.0",
+     "pac-proxy-agent@9.1.0",
+     "pac-resolver@9.0.1",
+     "proxy-agent@8.0.2"
+    ]
+   }
+  },
+  "c4": {
+   "params": {
+    "account": "anatrajkovska"
+   },
+   "answer": {
+    "links": 3,
+    "chains": 10
+   }
+  },
+  "c5": {
+   "params": {
+    "package": "sqlite3@5.1.7",
+    "account": "erisds"
+   },
+   "answer": {
+    "links": 2
+   }
+  },
+  "c6": {
+   "params": {
+    "a": "sqlite3@5.1.7",
+    "b": "express-jwt@0.1.3",
+    "c": "pug@3.0.4"
+   },
+   "answer": {
+    "packages": 388,
+    "accounts": 350
+   }
+  }
+ },
+ "node-red": {
+  "c1": {
+   "params": {},
+   "answer": {
+    "package": "mqtt@5.15.2",
+    "accounts": 22
+   },
+   "accept": [
+    {
+     "package": "mqtt@5.15.2",
+     "accounts": 22
+    }
+   ]
+  },
+  "c2": {
+   "params": {},
+   "answer": {
+    "package": "tslib@2.9.1",
+    "accounts": 7
+   },
+   "accept": [
+    {
+     "package": "tslib@2.9.1",
+     "accounts": 7
+    }
+   ]
+  },
+  "c3": {
+   "params": {
+    "account": "chrisguttandin",
+    "count": "6"
+   },
+   "answer": {
+    "packages": [
+     "mqtt@5.15.2",
+     "worker-timers@8.0.34"
+    ]
+   }
+  },
+  "c4": {
+   "params": {
+    "account": "ethan_arrowood"
+   },
+   "answer": {
+    "links": 4,
+    "chains": 2
+   }
+  },
+  "c5": {
+   "params": {
+    "package": "mqtt@5.15.2",
+    "account": "joshglazebrook"
+   },
+   "answer": {
+    "links": 6
+   }
+  },
+  "c6": {
+   "params": {
+    "a": "mqtt@5.15.2",
+    "b": "node-red-admin@4.1.9",
+    "c": "cheerio@1.0.0-rc.10"
+   },
+   "answer": {
+    "packages": 321,
+    "accounts": 179
+   }
+  }
+ }
+}
