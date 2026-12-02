@@ -129,7 +129,15 @@ The example graph is committed as a single-file Relate store, [`stores/acme-webs
 
 ```sh
 relate --database stores/acme-webshop.rl --read-only \
-  "MATCH (m:Person {name: 'qix'})-[:MAINTAINS]->(p:Package) RETURN p.name ORDER BY p.name"
+  "MATCH (m:Person {name: 'qix'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name, p.version"
+```
+
+Each installed version is its own `Package` node, so a name can appear more than once. Tested with relate 1.5.0 on macOS.
+
+The same store can be served to a coding agent over MCP, read-only, so it can answer "what would break if X were compromised?" with the same Cypher:
+
+```sh
+relate serve --mcp stdio --database stores/acme-webshop.rl --read-only
 ```
 
 Rebuild it with `npm run store acme-webshop`.
