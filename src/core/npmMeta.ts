@@ -14,7 +14,7 @@
 // they are dropped here on purpose and never stored or shown.
 
 import type { Maintainers } from "./graphdb";
-import { ROOT_KEY, type PackageNode } from "./lockfile";
+import { onRegistry, type PackageNode } from "./lockfile";
 
 const REGISTRY = "https://registry.npmjs.org";
 
@@ -124,7 +124,7 @@ export async function fetchMaintainers(
   const { source = "latest", concurrency = 8, onProgress, fetchImpl = fetch, signal, cache, fallback, gate = new RateGate() } = options;
   const byName = new Map<string, PackageNode[]>();
   for (const p of packages) {
-    if (p.key === ROOT_KEY || p.workspace) continue; // the project's own code, not on npm
+    if (!onRegistry(p)) continue; // the project's own code, or not from npm (git, URL, file)
     byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
   }
   const names = [...byName.keys()];
@@ -218,7 +218,7 @@ export async function fetchReleases(
   options: { concurrency?: number; onProgress?: (p: FetchProgress) => void; fetchImpl?: typeof fetch; signal?: AbortSignal; cache?: ReleaseCache; gate?: RateGate } = {},
 ): Promise<Releases> {
   const { concurrency = 8, onProgress, fetchImpl = fetch, signal, cache, gate = new RateGate() } = options;
-  const todo = packages.filter((p) => p.key !== ROOT_KEY && !p.workspace && p.version);
+  const todo = packages.filter((p) => onRegistry(p) && p.version);
   const out: Releases = {};
   const progress: FetchProgress = { done: 0, total: todo.length, failed: 0, cached: 0 };
   let next = 0;
