@@ -102,6 +102,7 @@ const asList = (v: string[] | string): string[] => (Array.isArray(v) ? v : [v]);
 // `manifests`: the package.json files next to a yarn.lock, by folder ("." for
 // the project); npm and pnpm lockfiles do not need them.
 export function parseLockfile(text: string, nameHint?: string, manifests?: Manifests): DependencyGraph {
+  text = text.replace(/^\uFEFF/, ""); // a byte order mark, as some Windows editors save it
   // pnpm-lock.yaml and yarn.lock go to their own parsers (pnpm.ts, yarn.ts).
   if (looksLikePnpm(text)) return parsePnpmLock(text, nameHint);
   if (looksLikeYarn(text)) return parseYarnLock(text, nameHint, manifests);
@@ -117,7 +118,8 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
     }
     throw new LockfileError("No \"packages\" section found. Is this a package-lock.json from npm 7 or newer?");
   }
-  const pk = lock.packages;
+  // Entries that are not objects (a hand-edited or damaged file) carry nothing usable.
+  const pk: Record<string, LockEntry> = Object.fromEntries(Object.entries(lock.packages).filter(([, e]) => e && typeof e === "object" && !Array.isArray(e)));
 
   // Node's resolution: from install path P, dependency N is the nearest
   // P/node_modules/N walking up towards the root.

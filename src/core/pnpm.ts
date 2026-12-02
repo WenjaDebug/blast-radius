@@ -24,6 +24,12 @@ interface Meta {
 interface PnpmLock { lockfileVersion?: string | number; importers?: Record<string, Importer>; packages?: Record<string, Meta>; snapshots?: Record<string, Meta>; dependencies?: Deps; devDependencies?: Deps; optionalDependencies?: Deps }
 
 const stripPeers = (s: string) => s.replace(/\(.*$/, "");
+// A dependency's resolved version: a string, or { specifier, version } in pnpm 9.
+// Numbers (a YAML version written without quotes) are read as text; anything else is damage.
+const versionOf = (spec: unknown): string | undefined => {
+  const v = spec && typeof spec === "object" ? (spec as { version?: unknown }).version : spec;
+  return typeof v === "string" ? v : typeof v === "number" ? String(v) : undefined;
+};
 // "name@1.2.3" -> ["name", "1.2.3"], scoped names included.
 const splitKey = (s: string): [string, string] | null => {
   const m = /^(@?[^@]+)@(.+)$/.exec(s);
@@ -50,26 +56,30 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
     throw new LockfileError("This pnpm-lock.yaml could not be read as YAML.");
   }
   const withProject = docs.filter((d) => d.importers || d.dependencies || d.devDependencies);
-  const lock = withProject.find((d) => Object.values(d.importers ?? {}).some((i) => i.dependencies || i.devDependencies || i.optionalDependencies)) ?? withProject.at(-1);
+  const lock = withProject.find((d) => Object.values(d.importers ?? {}).some((i) => i?.dependencies || i?.devDependencies || i?.optionalDependencies)) ?? withProject.at(-1);
   if (!lock) throw new LockfileError("No importers found. Is this a pnpm-lock.yaml?");
   const major = Number.parseFloat(String(lock.lockfileVersion ?? "0"));
   if (!(major >= 6)) throw new LockfileError(`pnpm lockfileVersion ${lock.lockfileVersion} is not supported. Run \`pnpm install --lockfile-only\` with pnpm 8 or newer.`);
   const v6 = major < 9;
+  if (lock.importers !== undefined && (typeof lock.importers !== "object" || lock.importers === null || Array.isArray(lock.importers))) {
+    throw new LockfileError("The importers section of this pnpm-lock.yaml could not be read.");
+  }
   const importers: Record<string, Importer> = lock.importers ?? { ".": { dependencies: lock.dependencies, devDependencies: lock.devDependencies, optionalDependencies: lock.optionalDependencies } };
 
   // Metadata and resolved dependencies by snapshot key (peer suffix kept).
   const meta = new Map<string, Meta>();
-  for (const [k, m] of Object.entries(lock.packages ?? {})) meta.set(v6 ? k.replace(/^\//, "") : k, m ?? {});
+  const table = (t: unknown): Record<string, Meta> => (t && typeof t === "object" && !Array.isArray(t) ? (t as Record<string, Meta>) : {});
+  for (const [k, m] of Object.entries(table(lock.packages))) meta.set(v6 ? k.replace(/^\//, "") : k, m ?? {});
   const snaps = new Map<string, Meta>();
-  for (const [k, m] of Object.entries(v6 ? lock.packages ?? {} : lock.snapshots ?? {})) snaps.set(v6 ? k.replace(/^\//, "") : k, m ?? {});
+  for (const [k, m] of Object.entries(table(v6 ? lock.packages : lock.snapshots))) snaps.set(v6 ? k.replace(/^\//, "") : k, m ?? {});
 
   // Workspace packages: an importer is named after a link that points at it.
   const wsName = new Map<string, string>();
   for (const [path, imp] of Object.entries(importers)) {
-    for (const section of [imp.dependencies, imp.devDependencies, imp.optionalDependencies]) {
+    for (const section of [imp?.dependencies, imp?.devDependencies, imp?.optionalDependencies]) {
       for (const [dep, spec] of Object.entries(section ?? {})) {
-        const v = typeof spec === "string" ? spec : spec.version;
-        if (v.startsWith("link:")) wsName.set(joinPath(path, v.slice(5)), dep);
+        const v = versionOf(spec);
+        if (v?.startsWith("link:")) wsName.set(joinPath(path, v.slice(5)), dep);
       }
     }
   }
@@ -118,10 +128,11 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
   const optionalPeer = new Set<string>();
   const link = (fromKey: string, fromPath: string, section: Deps | undefined, kind: EdgeKind, m?: Meta) => {
     for (const [dep, spec] of Object.entries(section ?? {})) {
-      const value = typeof spec === "string" ? spec : spec.version;
+      const value = versionOf(spec);
+      if (value === undefined) continue; // damaged entry
       const peer = m?.peerDependencies?.[dep];
-      const range = typeof spec === "string" ? peer ?? "" : spec.specifier ?? "";
-      const r = resolve(fromPath, dep, String(value));
+      const range = typeof spec === "string" ? peer ?? "" : String(spec?.specifier ?? "");
+      const r = resolve(fromPath, dep, value);
       if (!r || r.key === fromKey) continue;
       addNode(r.key, r.snap);
       const k = peer !== undefined ? "peer" : kind;
@@ -131,9 +142,9 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
   };
   for (const [path, imp] of Object.entries(importers)) {
     const key = wsKey(path);
-    link(key, path, imp.dependencies, "prod");
-    link(key, path, imp.optionalDependencies, "optional");
-    link(key, path, imp.devDependencies, "dev");
+    link(key, path, imp?.dependencies, "prod");
+    link(key, path, imp?.optionalDependencies, "optional");
+    link(key, path, imp?.devDependencies, "dev");
   }
   while (todo.length) {
     const { snap, key } = todo.pop()!;
