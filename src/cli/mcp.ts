@@ -14,7 +14,7 @@ import { GraphDb, type Maintainers } from "../core/graphdb";
 import { loadDiff, trustDiff } from "../core/diff";
 import { writeClause } from "../core/readonly";
 import { openNativeStore } from "./relate-node";
-import { lockfileAfterAdding } from "./whatif";
+import { lockfileAfterChange } from "./whatif";
 import type { GuardedQueries } from "./guarded";
 import { fixPlan } from "../core/fixes";
 import { simulateTakeover, type Transactional } from "../core/takeover";
@@ -38,9 +38,10 @@ const TOOLS = [
       type: "object",
       properties: {
         packages: { type: "array", items: { type: "string" }, description: "npm package names, optionally with a version or tag, e.g. [\"mongoose\", \"zod@3\"]" },
+        remove: { type: "array", items: { type: "string" }, description: "packages to uninstall first, to measure a replacement (e.g. remove [\"winston\"], packages [\"pino\"]); packages may then be empty" },
         dev: { type: "boolean", description: "count dev tools too (default: production only)" },
       },
-      required: ["packages"],
+      required: [],
     },
   },
   {
@@ -103,17 +104,20 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     return { ...simulateTakeover(ctx.db, ctx.tx, accounts, 10), note: "A simulation of what an attacker could do with these accounts. It is not a finding about the people behind them." };
   }
   if (name === "trust_diff_install") {
-    const specs = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
-    if (!specs.length) throw new Error("name at least one package");
+    const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String).filter(Boolean);
+    const specs = list(args.packages);
+    const remove = list(args.remove);
+    if (!specs.length && !remove.length) throw new Error("name at least one package");
     const own = readFileSync(ctx.lockfile, "utf8");
     if (looksLikePnpm(own) || looksLikeYarn(own)) throw new Error(`trust_diff_install resolves with npm and needs a package-lock.json; this project uses ${looksLikePnpm(own) ? "pnpm" : "Yarn"}.`);
-    const after = forPlatform(parseLockfile(lockfileAfterAdding(ctx.lockfile, specs)), DEFAULT_PLATFORM);
+    const after = forPlatform(parseLockfile(lockfileAfterChange(ctx.lockfile, { add: specs, remove })), DEFAULT_PLATFORM);
     const scope = (g: DependencyGraph) => (args.dev ? g : productionOnly(g));
     const both = new GraphDb(openNativeStore(":memory:"));
     loadDiff(both, scope(ctx.graph), scope(after), ctx.maintainers, await ctx.maintainersFor(after));
     const d = trustDiff(both);
     return {
       install: specs,
+      ...(remove.length ? { uninstall: remove } : {}),
       scope: args.dev ? "all" : "production",
       accounts: { before: d.before.people, after: d.after.people, added: d.added.length, gone: d.removed.length },
       packages: { before: d.before.packages, after: d.after.packages },
