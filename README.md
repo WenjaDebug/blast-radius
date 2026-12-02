@@ -13,6 +13,8 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
 2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which run in production.
 3. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **Production** and **Everything, with dev tools** at the top.
+4. Under the replay button, type a package and a version (**Or the next one: what if debug 4.4.4 were malicious?**) to check a release that has not happened yet.
+5. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
 
@@ -25,6 +27,7 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 - **One account, almost a quarter of production.** 177 packages run in production. The account with the largest reach can publish code that 40 of them run (23%), through 4 of the 18 production dependencies. Counting dev tools, another account reaches 169 of 698 packages (24%).
 - **One dependency, a sixth of the accounts.** Production trusts 140 npm accounts. `next-auth` (37 packages) brings in 54 of them, and 23 come in through nothing else: replacing it would take them off the list. `winston` also brings 23 that nothing else does. `next`, with 25 accounts, brings none of its own.
 - **The September 2025 phishing, replayed honestly.** A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online would have put the malware into production through `axios`, `sharp` and `winston`: 13 packages would have run it. Only 6 requests in production ask for a version range that includes a malicious release; matching by name alone (worst case) would have claimed 19 packages. With a committed lockfile and `npm ci`, nothing would have changed.
+- **Not only on our example.** A real Docusaurus 3 lockfile (1,278 entries) loads in about 23 seconds in the browser, including 1,061 live npm lookups, and the September 2025 replay reaches it through `@docusaurus/core` and `@docusaurus/preset-classic`.
 - **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
 
 ## Use case
@@ -45,6 +48,9 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | Which npm accounts does the project trust most? | `Person -[:MAINTAINS]-> Package <-[:DEPENDS_ON*0..]- Package` |
 | Which direct dependency makes us trust the most accounts, and which accounts come only through it? | Per direct dependency, accounts maintaining anything below it (`DEPENDS_ON*0..` then `MAINTAINS`); then keep the accounts that appear in only one list |
 | Would a real incident have reached us? | Requests (`DEPENDS_ON.range`) that accept the bad version, then reverse traversal from the requesting packages |
+| What if the next release of X were malicious? | The same replay for a version you type; the next patch release is suggested, because caret and tilde ranges accept it |
+| Which packages hang on a single account? | `MAINTAINS` counted per package, then reach per package inside `CALL (k) { ... }` (an example in the console) |
+| Is package X in my project at all? | A `FULLTEXT` index on `Package.name`, queried with the `SEARCH` clause |
 
 ## How it uses Relate
 
@@ -52,6 +58,14 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 
 - **In memory, in the browser:** `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`). It holds two graphs, everything in the lockfile and only what runs in production, and the toggle switches between them.
 - **Single file, for inspection:** the example graph is committed as `stores/acme-webshop.rl`, written by the native Node.js client (`@relate/relate`). A test checks that it gives the same answers as the WASM build.
+
+### Relate features used
+
+- **Cypher 25 paths:** `ANY SHORTEST` and `ALL SHORTEST` path selectors with quantified patterns (`-[:DEPENDS_ON]->+`, `->*`), anchored on one node or wrapped in `CALL (x) { ... }` so they stay fast on cyclic graphs.
+- **Subqueries:** `CALL` with scope clauses, `OPTIONAL CALL`, `EXISTS { ... }`, list comprehensions and map projections (the trust ranking is one statement).
+- **Indexes:** range indexes on `Package.key` and `Person.name`; a `FULLTEXT` index on `Package.name`, searched with `SEARCH ... SCORE AS`.
+- **The console:** any statement goes to the same `RelateDb`; `renderResult` turns node and path results into a graph to draw, and `PROFILE` returns the executed plan (operators, rows, db hits, milliseconds). A 5 s watchdog terminates the worker and reloads the graph, and `isWasmTrap` replaces an instance that trapped.
+- **Two embeddings of one engine:** the WASM build in the browser, the native Node.js client for the committed `.rl` store, and `relate serve` for Bolt, the HTTP Query API and MCP on that same file (below).
 
 ### Why this mode
 
@@ -125,7 +139,7 @@ Other scripts:
 - `npm run report acme-webshop` prints the headline numbers for a bundled example.
 - `npm run snapshot <example>` refreshes `public/examples/<example>/maintainers.json` from the npm registry.
 
-## Inspect the graph yourself
+## The same graph in the Neo4j ecosystem
 
 The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (698 packages for Linux x64, 1,625 dependency links, 363 accounts). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
 
@@ -134,13 +148,36 @@ relate --database stores/acme-webshop.rl --read-only \
   "MATCH (m:Person {name: 'qix'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name, p.version"
 ```
 
-Each installed version is its own `Package` node, so a name can appear more than once. Tested with relate 1.5.0 on macOS.
+Each installed version is its own `Package` node, so a name can appear more than once.
 
-The same store can be served to a coding agent over MCP, read-only, so it can answer "what would break if X were compromised?" with the same Cypher:
+`relate serve` puts the same file behind Neo4j's own protocols. Checked with relate 1.5.0 on macOS, store opened read-only:
+
+**Bolt, with the stock `neo4j-driver` 6.3.2** (`relate serve --bolt 7687 --database stores/acme-webshop.rl --read-only`). The driver reports the server as `Relate/1.5.0`, Bolt 5.4:
+
+```text
+> MATCH (t:Package {name: 'debug'})
+  CALL (t) { MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t) RETURN count(DISTINCT x) AS dependents }
+  RETURN t.key AS copy, dependents ORDER BY copy
+{"copy":"debug@2.6.9","dependents":6}
+{"copy":"debug@3.2.7","dependents":6}
+{"copy":"debug@4.4.3","dependents":63}
+
+> CREATE (:Package {name: 'evil'})
+rejected: Neo.ClientError.Statement.SemanticError
+semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database.
+```
+
+**HTTP Query API v2** (`relate serve --http 7474 ...`), the same request shape as Neo4j's:
 
 ```sh
-relate serve --mcp stdio --database stores/acme-webshop.rl --read-only
+curl -u "<user>:<token>" -H 'Content-Type: application/json' -X POST http://127.0.0.1:7474/db/neo4j/query/v2 \
+  -d '{"statement":"MATCH (p:Person)-[:MAINTAINS]->(:Package {name: \"debug\"}) RETURN DISTINCT p.name AS account"}'
+# {"data":{"fields":["account"],"values":[["qix"],["tootallnate"]]}, ...}
 ```
+
+**MCP, for coding agents** (`relate serve --mcp stdio --database stores/acme-webshop.rl --read-only`): the server offers `get_schema` and `read_cypher`, and refuses writes, so an agent can answer "what would break if X were compromised?" with the same Cypher as the app.
+
+`relate serve` writes a generated credential next to the store (`*.auth-token`); it is in `.gitignore`.
 
 Rebuild it with `npm run store acme-webshop`.
 
@@ -148,7 +185,7 @@ Rebuild it with `npm run store acme-webshop`.
 
 Disclosed as required by the hackathon rules:
 
-- **Relate** (`@relate/relate-wasm` 1.5.0), Cypher, WebAssembly, Web Workers.
+- **Relate** (`@relate/relate-wasm` 1.5.0, `@relate/relate` for the `.rl` store, the `relate` CLI for serving it), Cypher, WebAssembly, Web Workers.
 - **Frontend:** React, Vite, TypeScript, Cytoscape.js, `semver` (version ranges in the incident replay).
 - **Data:** the public npm registry (maintainers and licenses per version).
 - **AI:** Built with the help of AI coding assistants, directed and reviewed by the author. The submission description says how.
@@ -162,6 +199,8 @@ Disclosed as required by the hackathon rules:
 - The incident replay assumes a fresh resolve without a lockfile in the attack window, where npm picks the newest version a range allows (the malicious releases were the newest). It does not know which installs actually happened.
 - The production view uses npm's own `dev` and `devOptional` flags from the lockfile.
 - Everything is resolved for one machine, Linux x64 with glibc (a typical server or CI runner): platform builds for other systems, such as sharp's dozen native packages, are left out, because one machine installs only its own.
+
+- The console runs on your in-memory copy of the graph. A write changes only that copy (reload to start over), and a statement that runs longer than 5 seconds is stopped.
 
 ## License
 
