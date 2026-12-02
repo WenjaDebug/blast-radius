@@ -35,6 +35,34 @@ describe("parseLockfile", () => {
     expect(g.edges.some(([, b]) => b.startsWith("missing"))).toBe(false);
   });
 
+  it("links npm workspaces to the project and names them after their link", () => {
+    // Shaped like socket.io's monorepo: the root lists only workspaces, and a
+    // workspace entry often has no name of its own.
+    const g = parseLockfile(JSON.stringify({
+      name: "mono", lockfileVersion: 3,
+      packages: {
+        "": { name: "mono", workspaces: ["packages/*"], devDependencies: { mocha: "^10" } },
+        "node_modules/engine.io": { resolved: "packages/engine.io", link: true },
+        "node_modules/@scope/emitter": { resolved: "packages/emitter", link: true },
+        "packages/engine.io": { version: "6.6.12", dependencies: { "@scope/emitter": "~3.1.0", ws: "^8" }, devDependencies: { tsd: "^1" } },
+        "packages/emitter": { name: "@scope/emitter", version: "3.1.2" },
+        "node_modules/ws": { version: "8.18.0" },
+        "node_modules/tsd": { version: "1.0.0", dev: true },
+        "node_modules/mocha": { version: "10.0.0", dev: true },
+      },
+    }));
+    const keys = g.packages.map((p) => p.key).sort();
+    expect(keys).toEqual(["<root>", "@scope/emitter@3.1.2", "engine.io@6.6.12", "mocha@10.0.0", "tsd@1.0.0", "ws@8.18.0"]);
+    expect(g.packages.filter((p) => p.workspace).map((p) => p.name).sort()).toEqual(["@scope/emitter", "engine.io"]);
+    const edges = g.edges.map(([a, b, , k]) => `${a}>${b}:${k}`).sort();
+    expect(edges).toContain("<root>>engine.io@6.6.12:workspace");
+    expect(edges).toContain("<root>>@scope/emitter@3.1.2:workspace");
+    expect(edges).toContain("engine.io@6.6.12>@scope/emitter@3.1.2:prod");
+    expect(edges).toContain("engine.io@6.6.12>tsd@1.0.0:dev");
+    const prod = productionOnly(g).packages.map((p) => p.key).sort();
+    expect(prod).toEqual(["<root>", "@scope/emitter@3.1.2", "engine.io@6.6.12", "ws@8.18.0"]);
+  });
+
   it("rejects old and broken lockfiles with a readable message", () => {
     expect(() => parseLockfile("{")).toThrow(LockfileError);
     expect(() => parseLockfile('{"lockfileVersion":1,"dependencies":{}}')).toThrow(/lockfileVersion 1/);
@@ -86,5 +114,15 @@ describe("forPlatform", () => {
     const g = lock({ "node_modules/not-win": { version: "1.0.0", os: ["!win32"] } });
     expect(forPlatform(g).packages.some((p) => p.name === "not-win")).toBe(true);
     expect(forPlatform(g, { os: "win32", cpu: "x64", libc: "glibc" }).packages.some((p) => p.name === "not-win")).toBe(false);
+  });
+
+  it("accepts a single string where npm usually writes a list", () => {
+    const g = lock({
+      "node_modules/sass-embedded-linux-x64": { version: "1.0.0", os: "linux", cpu: "x64", libc: "glibc" },
+      "node_modules/sass-embedded-linux-musl-x64": { version: "1.0.0", os: ["linux"], cpu: ["x64"], libc: "musl" },
+    });
+    const names = forPlatform(g).packages.map((p) => p.name);
+    expect(names).toContain("sass-embedded-linux-x64");
+    expect(names).not.toContain("sass-embedded-linux-musl-x64");
   });
 });

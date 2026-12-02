@@ -19,7 +19,14 @@ import { ROOT_KEY, type PackageNode } from "./lockfile";
 const REGISTRY = "https://registry.npmjs.org";
 
 export type MaintainerSource = "collaborators" | "latest";
-export interface FetchProgress { done: number; total: number; failed: number }
+export interface FetchProgress { done: number; total: number; failed: number; cached?: number }
+export type Publishers = { maintainers: string[]; license?: string };
+// Answers kept between visits (the browser passes one backed by localStorage),
+// so a second look at the same project does not ask npm again.
+export interface PublisherCache {
+  get(name: string): Publishers | undefined;
+  set(name: string, info: Publishers): void;
+}
 
 const encodeName = (name: string) => name.replace("/", "%2F");
 
@@ -45,7 +52,7 @@ export async function lookupPublishers(
   source: MaintainerSource,
   fetchImpl: typeof fetch = fetch,
   signal?: AbortSignal,
-): Promise<{ maintainers: string[]; license?: string } | null> {
+): Promise<Publishers | null> {
   if (source === "collaborators") {
     const doc = (await getJson(fetchImpl, `${REGISTRY}/-/package/${encodeName(name)}/collaborators`, signal)) as Record<string, string> | null;
     if (!doc) return null;
@@ -68,23 +75,29 @@ export async function fetchMaintainers(
     onProgress?: (p: FetchProgress) => void;
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
+    cache?: PublisherCache;
   } = {},
 ): Promise<Maintainers> {
-  const { source = "latest", concurrency = 8, onProgress, fetchImpl = fetch, signal } = options;
+  const { source = "latest", concurrency = 20, onProgress, fetchImpl = fetch, signal, cache } = options;
   const byName = new Map<string, PackageNode[]>();
   for (const p of packages) {
-    if (p.key === ROOT_KEY) continue;
+    if (p.key === ROOT_KEY || p.workspace) continue; // the project's own code, not on npm
     byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
   }
   const names = [...byName.keys()];
   const out: Maintainers = {};
-  const progress: FetchProgress = { done: 0, total: names.length, failed: 0 };
+  const progress: FetchProgress = { done: 0, total: names.length, failed: 0, cached: 0 };
 
   let next = 0;
   const worker = async () => {
     while (next < names.length) {
       const name = names[next++];
-      const info = await lookupPublishers(name, source, fetchImpl, signal);
+      let info: Publishers | null | undefined = cache?.get(name);
+      if (info) progress.cached!++;
+      else {
+        info = await lookupPublishers(name, source, fetchImpl, signal);
+        if (info) cache?.set(name, info);
+      }
       if (info) {
         // One list for every installed version of the name. The licence stays
         // the one the lockfile recorded for that version, when it has one.

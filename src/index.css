@@ -4,6 +4,7 @@
   --text: #e5e7eb;
   --muted: #9ca3af;
   --red: #ef4444;
+  --button: #dc2626;
   --amber: #fbbf24;
   color-scheme: dark;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -12,11 +13,11 @@
 body { margin: 0; background: var(--bg); color: var(--text); }
 main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { font-size: 2.4rem; margin: 0 0 8px; letter-spacing: -0.02em; }
-h1::before { content: "◉ "; color: var(--red); }
+.subtitle { font-size: 1.25rem; margin: 0 0 8px; color: var(--text); }
 h2 { font-size: 1.1rem; margin: 24px 0 8px; }
 .lede { color: var(--muted); max-width: 65ch; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
-button { background: var(--red); color: white; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 0.95rem; cursor: pointer; }
+button { background: var(--button); color: white; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 0.95rem; cursor: pointer; }
 .file { color: var(--muted); cursor: pointer; }
 .file input { display: block; margin-top: 4px; }
 .status { color: var(--amber); }
@@ -36,7 +37,7 @@ a { color: var(--amber); }
 .incidents button.secondary { background: transparent; border: 1px solid var(--red); color: var(--text); margin-right: 8px; }
 .sources { color: var(--muted); font-size: 0.85rem; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 8px; }
-.headline { font-size: 1.15rem; line-height: 1.5; max-width: 70ch; margin: 16px 0; }
+.headline { font-size: 1.3rem; line-height: 1.5; max-width: 70ch; margin: 16px 0; }
 button.link { background: none; border: 0; padding: 0 0 0 8px; color: var(--amber); text-decoration: underline; font-size: inherit; cursor: pointer; }
 button.link.inline { padding: 0; font-weight: bold; }
 .graph.compact { height: 420px; }
@@ -87,3 +88,21 @@ button.small { font-size: 0.8rem; padding: 4px 10px; }
 .whatif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); }
 .whatif input { background: #0b1120; color: var(--text); border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; font-size: 0.95rem; }
 .whatif input[list] { width: 14em; }
+.repo { margin: 16px 0 8px; max-width: 70ch; }
+.repo label[for="repo"] { display: block; font-weight: 600; margin-bottom: 6px; }
+.repo-row { display: flex; gap: 8px; }
+.repo-row input { flex: 1 1 auto; min-width: 0; background: #0b1120; color: var(--text); border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-size: 1rem; }
+.try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 6px; }
+.try .hint { margin: 0 4px 0 0; }
+button.chip { background: transparent; color: var(--text); border: 1px solid #475569; border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; }
+button.chip:hover { border-color: var(--amber); }
+.drop .file { color: var(--amber); text-decoration: underline; cursor: pointer; }
+.drop .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop .file:focus-within { outline: 2px solid var(--amber); outline-offset: 2px; }
+.status .cancel { margin-left: 10px; background: transparent; border: 1px solid #475569; color: var(--text); }
+.source { color: var(--muted); margin: 16px 0 0; }
+.answer .headline { margin-top: 10px; }
+.loader { margin: 8px 0 24px; padding: 14px 16px; background: var(--panel); border-radius: 12px; }
+.loader .repo { margin: 0; max-width: none; }
+.loader .status, .loader .error { margin: 10px 0 0; }
+.loader .hint.drop { margin: 6px 0 0; }

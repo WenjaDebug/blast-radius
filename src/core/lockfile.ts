@@ -16,6 +16,7 @@ export interface PackageNode {
   os?: string[];
   cpu?: string[];
   libc?: string[];
+  workspace?: boolean; // the project's own package in an npm workspace (monorepo), not from the registry
 }
 
 export interface Platform { os: string; cpu: string; libc: "glibc" | "musl" }
@@ -25,7 +26,8 @@ export interface Platform { os: string; cpu: string; libc: "glibc" | "musl" }
 export const DEFAULT_PLATFORM: Platform = { os: "linux", cpu: "x64", libc: "glibc" };
 
 // How a package asks for a dependency: the section of its package.json.
-export type EdgeKind = "prod" | "optional" | "peer" | "dev";
+// "workspace": the project's own packages in a monorepo, which npm links in.
+export type EdgeKind = "prod" | "optional" | "peer" | "dev" | "workspace";
 
 // from depends on to. `range` is what `from` asked for (e.g. "^4.3.1"); it
 // decides which versions a fresh install could have picked.
@@ -37,7 +39,9 @@ export interface DependencyGraph {
   edges: Edge[];
 }
 
-export class LockfileError extends Error {}
+export class LockfileError extends Error {
+  override name = "LockfileError";
+}
 
 interface LockEntry {
   name?: string;
@@ -45,9 +49,9 @@ interface LockEntry {
   license?: string;
   dev?: boolean;
   devOptional?: boolean;
-  os?: string[];
-  cpu?: string[];
-  libc?: string[];
+  os?: string[] | string;
+  cpu?: string[] | string;
+  libc?: string[] | string;
   link?: boolean;
   resolved?: string;
   dependencies?: Record<string, string>;
@@ -55,6 +59,10 @@ interface LockEntry {
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 }
+
+// package.json allows a single string where npm usually writes a list
+// (sass-embedded says `"libc": "glibc"`); the lockfile copies it as is.
+const asList = (v: string[] | string): string[] => (Array.isArray(v) ? v : [v]);
 
 export function parseLockfile(text: string): DependencyGraph {
   let lock: { name?: string; lockfileVersion?: number; packages?: Record<string, LockEntry> };
@@ -90,11 +98,21 @@ export function parseLockfile(text: string): DependencyGraph {
     return e?.link && e.resolved !== undefined ? e.resolved : path;
   };
 
+  // A workspace entry ("packages/engine.io") often has no name of its own;
+  // the link that points at it ("node_modules/engine.io") carries it.
+  const linkedName = new Map<string, string>();
+  const workspaces: string[] = [];
+  for (const [path, e] of Object.entries(pk)) {
+    if (!e.link || e.resolved === undefined) continue;
+    linkedName.set(e.resolved, path.split("node_modules/").pop()!);
+    if (/^node_modules\/(@[^/]+\/)?[^/]+$/.test(path) && pk[e.resolved] && !e.resolved.includes("node_modules/")) workspaces.push(path);
+  }
+  const nameOf = (path: string): string =>
+    pk[path]?.name ?? linkedName.get(path) ?? (path.includes("node_modules/") ? path.split("node_modules/").pop()! : path.split("/").pop()!);
+
   const keyOf = (path: string): string => {
     if (path === "") return ROOT_KEY;
-    const e = pk[path];
-    const name = e?.name ?? path.split("node_modules/").pop()!;
-    return `${name}@${e?.version ?? "0.0.0"}`;
+    return `${nameOf(path)}@${pk[path]?.version ?? "0.0.0"}`;
   };
 
   const projectName = lock.name || pk[""]?.name || "project";
@@ -105,7 +123,8 @@ export function parseLockfile(text: string): DependencyGraph {
     if (entry.link) continue; // the link target has its own entry
     const path = rawPath;
     const key = keyOf(path);
-    const name = path === "" ? projectName : entry.name ?? path.split("node_modules/").pop()!;
+    const name = path === "" ? projectName : nameOf(path);
+    const isWorkspace = path !== "" && !path.includes("node_modules/");
     const existing = nodes.get(key);
     if (!existing) {
       nodes.set(key, {
@@ -115,9 +134,10 @@ export function parseLockfile(text: string): DependencyGraph {
         license: typeof entry.license === "string" ? entry.license : "",
         // devOptional: an optional dependency of a dev dependency, so dev-only.
         dev: !!entry.dev || !!entry.devOptional,
-        ...(entry.os ? { os: entry.os } : {}),
-        ...(entry.cpu ? { cpu: entry.cpu } : {}),
-        ...(entry.libc ? { libc: entry.libc } : {}),
+        ...(entry.os ? { os: asList(entry.os) } : {}),
+        ...(entry.cpu ? { cpu: asList(entry.cpu) } : {}),
+        ...(entry.libc ? { libc: asList(entry.libc) } : {}),
+        ...(isWorkspace ? { workspace: true } : {}),
       });
     } else if (!entry.dev && !entry.devOptional) {
       existing.dev = false; // needed in production by at least one path
@@ -134,7 +154,7 @@ export function parseLockfile(text: string): DependencyGraph {
     add(entry.peerDependencies, "peer");
     add(entry.optionalDependencies, "optional");
     add(entry.dependencies, "prod");
-    if (path === "") add(entry.devDependencies, "dev");
+    if (path === "" || isWorkspace) add(entry.devDependencies, "dev");
     for (const [dep, [range, kind]] of deps) {
       const target = resolvePath(path, dep);
       if (!target) continue; // optional dependency not installed on this platform
@@ -146,6 +166,13 @@ export function parseLockfile(text: string): DependencyGraph {
   }
 
   if (!nodes.has(ROOT_KEY)) throw new LockfileError("The lockfile has no root package entry.");
+
+  // npm links every workspace into the top-level node_modules; the project
+  // depends on each of them, even when the root package.json lists none.
+  for (const link of workspaces) {
+    const key = keyOf(pk[link].resolved!);
+    if (key !== ROOT_KEY && !edges.has(ROOT_KEY + "\u0000" + key)) edges.set(ROOT_KEY + "\u0000" + key, [ROOT_KEY, key, "", "workspace"]);
+  }
 
   return {
     projectName,

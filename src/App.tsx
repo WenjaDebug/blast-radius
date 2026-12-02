@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
+import { fetchRepoLockfile, parseRepoInput } from "./core/github";
+import { localPublisherCache } from "./browserCache";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
@@ -14,13 +16,33 @@ import { INCIDENTS, type Incident } from "./data/incidents";
 import { suggestVersion, whatIfIncident } from "./core/whatif";
 import semver from "semver";
 
-const EXAMPLES = [{ id: "acme-webshop", title: "a typical Next.js web shop (30 direct dependencies)" }];
+const EXAMPLE = { id: "acme-webshop", title: "the example web shop" };
+
+// Public repositories with a committed package-lock.json, tested on 2 Dec 2026.
+const REPOS = [
+  { repo: "louislam/uptime-kuma", title: "Uptime Kuma" },
+  { repo: "node-red/node-red", title: "Node-RED" },
+  { repo: "juice-shop/juice-shop", title: "OWASP Juice Shop" },
+  { repo: "jellyfin/jellyfin-web", title: "Jellyfin Web" },
+  { repo: "nestjs/nest", title: "NestJS" },
+];
+
+// Where the graph on screen came from.
+type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string };
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
   | { kind: "trust"; row: TrustRow }
   | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread }
   | { kind: "incident"; incident: Incident; replay: Replay; directFresh: string[]; directByName: string[]; spread: Spread };
+
+// Keep the address shareable: ?repo=owner/name reopens the same project.
+function setUrlRepo(repo: string | null) {
+  const url = new URL(location.href);
+  if (repo) url.searchParams.set("repo", repo);
+  else url.searchParams.delete("repo");
+  history.replaceState(null, "", url);
+}
 
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
@@ -41,13 +63,17 @@ export default function App() {
   const [wiName, setWiName] = useState("");
   const [wiVersion, setWiVersion] = useState("");
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
+  const [source, setSource] = useState<Source | null>(null);
+  const [repoInput, setRepoInput] = useState("");
+  // Set while a lockfile is being fetched and looked up, so it can be cancelled.
+  const [loading, setLoading] = useState<AbortController | null>(null);
   const [engine, setEngine] = useState<EngineState>(client.engine);
   useEffect(() => client.onEngine(setEngine), [client]);
   const focusBox = useRef<HTMLDivElement>(null);
   // On a phone or tablet the answer appears below the fold; bring it into view.
   useEffect(() => { if (focus) focusBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [focus]);
 
-  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers) => {
+  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source) => {
     setStatus("Building the graph in Relate…");
     setFocus(null);
     const g = forPlatform(parsed, DEFAULT_PLATFORM);
@@ -61,6 +87,7 @@ export default function App() {
     setPeople(await client.rankPeople(10));
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
+    setSource(from);
     setStatus("");
   }, [client]);
 
@@ -71,34 +98,59 @@ export default function App() {
     try {
       await action();
     } catch (e) {
-      setError(`Something went wrong: ${(e as Error).message}`);
+      if ((e as Error).name === "AbortError") setError("Stopped. The graph below is the one you had before.");
+      else setError(`${(e as Error).name === "RepoError" || (e as Error).name === "LockfileError" ? "" : "Something went wrong: "}${(e as Error).message}`);
     } finally {
       setStatus("");
     }
   };
 
-  const loadExample = (id: string) => guard(async () => {
+  // One load at a time: starting a new one cancels the one in flight.
+  const startLoad = () => {
+    loading?.abort();
+    const ctl = new AbortController();
+    setLoading(ctl);
     setWarning("");
-    setStatus("Loading example…");
-    const get = async (file: string) => {
-      const res = await fetch(`${import.meta.env.BASE_URL}examples/${id}/${file}`);
-      if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
-      return res.text();
-    };
-    const [lock, maint] = await Promise.all([get("package-lock.json"), get("maintainers.json")]);
-    await ingest(parseLockfile(lock), JSON.parse(maint));
+    return ctl;
+  };
+  const endLoad = (ctl: AbortController) => setLoading((cur) => (cur === ctl ? null : cur));
+
+  const loadExample = (id: string) => guard(async () => {
+    const ctl = startLoad();
+    try {
+      setStatus("Loading the example…");
+      const get = async (file: string) => {
+        const res = await fetch(`${import.meta.env.BASE_URL}examples/${id}/${file}`, { signal: ctl.signal });
+        if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
+        return res.text();
+      };
+      const [lock, maint] = await Promise.all([get("package-lock.json"), get("maintainers.json")]);
+      await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      setUrlRepo(null);
+    } finally {
+      endLoad(ctl);
+    }
   })();
 
-  const loadFile = (file: File) => guard(async () => {
-    setWarning("");
-    const g = parseLockfile(await file.text());
-    setStatus("Asking npm who can publish each package…");
+  // A lockfile from a drop or from GitHub: ask npm who can publish each package.
+  const fromLockfile = async (text: string, from: Source, ctl: AbortController) => {
+    const g = parseLockfile(text);
+    const mine = forPlatform(g, DEFAULT_PLATFORM).packages;
+    const ask = "Asking npm who can publish each package";
+    setStatus(`${ask}…`);
     let last: FetchProgress = { done: 0, total: 0, failed: 0 };
-    const maint = await fetchMaintainers(g.packages, {
-      source: "latest",
-      onProgress: (p: FetchProgress) => { last = p; setStatus(`Asking npm who can publish each package… ${p.done}/${p.total}`); },
-    });
-    await ingest(g, maint);
+    const cache = localPublisherCache();
+    try {
+      const maint = await fetchMaintainers(mine, {
+        source: "latest",
+        signal: ctl.signal,
+        cache,
+        onProgress: (p: FetchProgress) => { last = p; setStatus(`${ask}: ${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")} packages`); },
+      });
+      await ingest(g, maint, from);
+    } finally {
+      cache.flush();
+    }
     // Without maintainers the graph still answers package questions, but every
     // account number would be wrong, so say so instead of showing zeros.
     if (last.total > 0 && last.failed / last.total > 0.2) {
@@ -107,7 +159,42 @@ export default function App() {
           "Package chains and replays below are complete; account numbers are incomplete. Try again on another network, or use the example.",
       );
     }
+  };
+
+  const loadFile = (file: File) => guard(async () => {
+    const ctl = startLoad();
+    try {
+      await fromLockfile(await file.text(), { kind: "file", label: file.name }, ctl);
+      setUrlRepo(null);
+    } finally {
+      endLoad(ctl);
+    }
   })();
+
+  const loadRepo = (input: string) => guard(async () => {
+    const ctl = startLoad();
+    try {
+      setRepoInput(input);
+      setStatus("Fetching package-lock.json from GitHub…");
+      const got = await fetchRepoLockfile(input, fetch, ctl.signal);
+      await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl);
+      setUrlRepo(input.trim());
+    } finally {
+      endLoad(ctl);
+    }
+  })();
+
+  // First visit: show the example right away, or the repository in the link
+  // (?repo=owner/name), so there is something to read before any click.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const repo = new URLSearchParams(location.search).get("repo");
+    if (repo && parseRepoInput(repo)) void loadRepo(repo);
+    else void loadExample(EXAMPLE.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const showPackage = useCallback((key: string) => {
     if (key === ROOT_KEY) return;
@@ -181,7 +268,7 @@ export default function App() {
   const showPerson = (person: string) => guard(async () => {
     const keys = await client.maintained(person);
     const [affected, spread] = await Promise.all([client.personBlast(person), client.spread(keys)]);
-    setFocus({ kind: "person", person, affected, publishes: keys.length, spread });
+    setFocus({ kind: "person", person, affected, publishes: keys.length, spread: { ...spread, account: person } });
   })();
 
   useEffect(() => {
@@ -220,39 +307,21 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>Blast Radius</h1>
-        <p className="lede">If one npm package, or one maintainer account, is compromised tomorrow: what in your project breaks, and through which chain?</p>
-        <div className="actions">
-          {EXAMPLES.map((ex) => (
-            <button key={ex.id} onClick={() => void loadExample(ex.id)}>Try the example: {ex.title}</button>
-          ))}
-          <label className="file">
-            …or drop your <code>package-lock.json</code>
-            <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} />
-          </label>
-        </div>
-        {!engine.ready && (
-          <p className={status ? "status engine" : "hint engine"}>
-            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
-            (about 3 MB):{" "}
-            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
-          </p>
-        )}
-        {status && <p className="status">{status}</p>}
-        {error && <p className="error">{error}</p>}
-        {warning && <p className="error">{warning}</p>}
+        <h1>Keyholders</h1>
+        <p className="subtitle">Who can ship code into your app?</p>
+        <p className="lede">
+          Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
+          shows what would run an attacker's code if one of them were taken over, and through which chain.
+        </p>
       </header>
 
       {stats && graph && (
-        <>
-          <div className="scope" role="group" aria-label="Which packages to count">
-            <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
-              Production ({allStats!.prod.packages})
-            </button>
-            <button className={!prod ? "on" : ""} aria-pressed={!prod} onClick={() => void switchScope("all")}>
-              Everything, with dev tools ({allStats!.all.packages})
-            </button>
-          </div>
+        <section className="answer" aria-live="polite">
+          {source && (
+            <p className="source">
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">package-lock.json</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+            </p>
+          )}
           {top && (
             <p className="headline">
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
@@ -268,6 +337,56 @@ export default function App() {
               )}
             </p>
           )}
+          <div className="scope" role="group" aria-label="Which packages to count">
+            <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
+              Production ({allStats!.prod.packages})
+            </button>
+            <button className={!prod ? "on" : ""} aria-pressed={!prod} onClick={() => void switchScope("all")}>
+              Everything, with dev tools ({allStats!.all.packages})
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="loader">
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
+          <label htmlFor="repo">Check your own project: paste a public GitHub repository</label>
+          <div className="repo-row">
+            <input id="repo" type="text" inputMode="url" placeholder="github.com/owner/name" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <button type="submit">Check</button>
+          </div>
+          <div className="try">
+            <span className="hint">Or open one:</span>
+            {REPOS.map((r) => (
+              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
+            ))}
+            <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
+          </div>
+          <p className="hint drop">
+            Or drop a <code>package-lock.json</code> anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>.
+            Your file never leaves the browser.
+          </p>
+        </form>
+        {!engine.ready && (
+          <p className={status ? "status engine" : "hint engine"}>
+            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
+            (about 3 MB):{" "}
+            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
+          </p>
+        )}
+        {status && (
+          <p className="status" role="status">
+            {status}
+            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
+          </p>
+        )}
+        {error && <p className="error">{error}</p>}
+        {warning && <p className="error">{warning}</p>}
+      </section>
+
+      {stats && graph && (
+        <>
           <p className="stats">
             <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " in production" : ", dev tools included"},{" "}
             {stats.dependencies} dependency links, {stats.people} npm accounts. Every number on this page is a Cypher query on Relate in your
@@ -496,7 +615,7 @@ export default function App() {
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. The bundled example uses a snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public package-lock.json from GitHub. The bundled example uses a snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );

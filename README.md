@@ -1,8 +1,8 @@
-# Blast Radius
+# Keyholders
 
-**If one npm package, or one maintainer account, is compromised tomorrow: what in your project breaks, and through which chain?**
+**Who can ship code into your app?** Every npm package you install comes with the accounts that can publish its next version. If one of them is taken over tomorrow, what in your project runs the attacker's code, and through which chain?
 
-Blast Radius turns a `package-lock.json` into a graph of packages *and the people who can publish them*, stores it in [Relate](https://relatedb.ai) (Neo4j's embedded graph database, compiled to WebAssembly), and answers that question with Cypher, entirely in your browser.
+Keyholders turns a `package-lock.json` into a graph of packages *and the accounts that can publish them*, stores it in [Relate](https://relatedb.ai) (Neo4j's embedded graph database, compiled to WebAssembly), and answers that question with Cypher, entirely in your browser.
 
 > Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
@@ -11,10 +11,11 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 ## Try it in 30 seconds
 
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
-2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which run in production.
-3. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **Production** and **Everything, with dev tools** at the top.
-4. Under the replay button, type a package and a version (**Or the next one: what if debug 4.4.4 were malicious?**) to check a release that has not happened yet.
-5. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query. The console is read-only.
+2. The example loads by itself: a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which run in production.
+3. Paste a public GitHub repository (`github.com/owner/name`), or tap one of the five real projects under the box (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS). The browser fetches the committed `package-lock.json` from GitHub and asks npm who can publish each package (about 25 seconds for 1,000 packages, with a count and a Cancel button). Monorepos with npm workspaces work; for a lockfile in a subfolder, paste the link to that folder. A link like `?repo=louislam/uptime-kuma` opens a project directly.
+4. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **Production** and **Everything, with dev tools** at the top.
+5. Under the replay button, type a package and a version (**Or the next one: what if debug 4.4.4 were malicious?**) to check a release that has not happened yet.
+6. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query. The console is read-only.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
 
@@ -51,6 +52,14 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | What if the next release of X were malicious? | The same replay for a version you type; the next patch release is suggested, because caret and tilde ranges accept it |
 | Which packages hang on a single account? | `MAINTAINS` collected per package, kept when there is one, then reach per package inside `CALL (k) { ... }` |
 | Is package X in my project at all? | A `FULLTEXT` index on `Package.name`, queried with the `SEARCH` clause |
+
+### What is new here
+
+Relate's own cookbook has a recipe for the package half of this, [Trace how vulnerabilities reach your app](https://relatedb.ai/cookbook/dependency-blast-radius/): dependency graphs from deps.dev, known vulnerabilities from OSV, and which dependency reaches the most of them. Keyholders starts from the same kind of graph and adds the part that recipe leaves out:
+
+- **The accounts.** `(:Person)-[:MAINTAINS]->(:Package)` from the npm registry, so the questions are about who can publish, not only what is installed: how many accounts a project trusts, which single account reaches the most of it, which dependency brings in accounts nothing else does.
+- **Your real lockfile, in your browser.** The graph is built from a `package-lock.json` (yours, or any public GitHub repository's), resolved for one machine, with production and dev tools apart. Nothing is uploaded.
+- **Attacks replayed the way npm resolves.** A compromised release only reaches you through a version range that accepts it, so the replay checks every `DEPENDS_ON.range`, not just package names.
 
 ## How it uses Relate
 
