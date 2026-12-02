@@ -10,6 +10,7 @@ import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
+import { fixPlan } from "../core/fixes";
 
 // Two graphs: everything in the lockfile, and only what runs in production.
 export type Scope = "prod" | "all";
@@ -25,6 +26,7 @@ export type Request =
   | { op: "rankPackages"; limit?: number }
   | { op: "rankPeople"; limit?: number }
   | { op: "trustByDirect"; limit?: number }
+  | { op: "fixPlan"; steps?: number }
   | { op: "singlePublisher"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
@@ -170,6 +172,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPackages": return g.rankPackages(req.limit);
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
+    case "fixPlan": return fixPlan(g, req.steps);
     case "singlePublisher": return g.singlePublisher(req.limit);
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();

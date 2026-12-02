@@ -39,3 +39,17 @@ export const localPublisherCache = (): PublisherCache & { flush(): void } => loc
 
 // A published version never changes; a month keeps the store from growing forever.
 export const localReleaseCache = (): ReleaseCache & { flush(): void } => localCache<Release>("keyholders:npm-release:v1", 30 * DAY);
+
+// When npm does not answer (rate limit, filter), account lists for the names
+// it skipped come from public/examples/accounts-pool.json: the latest-release
+// maintainers of about 10,000 package names, as of the day it was built
+// (scripts/build-account-pool.ts). Loaded only when needed.
+let pool: Promise<{ takenAt: string; packages: Record<string, string[]> } | null> | null = null;
+export const poolDate = async (): Promise<string | undefined> => (await pool)?.takenAt;
+export async function poolFallback(names: string[]): Promise<Record<string, Publishers>> {
+  pool ??= fetch(`${import.meta.env.BASE_URL}examples/accounts-pool.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const p = await pool;
+  const out: Record<string, Publishers> = {};
+  if (p) for (const n of names) if (p.packages[n]) out[n] = { maintainers: p.packages[n] };
+  return out;
+}

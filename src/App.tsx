@@ -3,7 +3,9 @@ import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, par
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
-import { localPublisherCache, localReleaseCache } from "./browserCache";
+import { FixPanel } from "./components/FixPanel";
+import type { FixPlan } from "./core/fixes";
+import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
@@ -107,6 +109,8 @@ export default function App() {
   // Accounts for dev-only packages are still being looked up (production comes first).
   const [devPending, setDevPending] = useState(false);
   const [noAccounts, setNoAccounts] = useState(false);
+  const [accountNote, setAccountNote] = useState("");
+  const [fix, setFix] = useState<FixPlan | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -158,6 +162,7 @@ export default function App() {
     setPeople(await client.rankPeople(10));
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
+    setFix(await client.fixPlan(3));
     setPublishing(null);
     setUploaders([]);
     setSource(from);
@@ -218,6 +223,7 @@ export default function App() {
     active.current = ctl;
     setDevPending(false);
     setNoAccounts(false);
+    setAccountNote("");
     setReleaseStatus("");
     setLoading(ctl);
     setWarning("");
@@ -253,6 +259,7 @@ export default function App() {
     setPeople(pp);
     setTrust(tr);
     setSingle(sp);
+    setFix(await client.fixPlan(3));
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
@@ -273,22 +280,23 @@ export default function App() {
         source: "latest",
         signal: ctl.signal,
         cache,
+        fallback: poolFallback,
         onProgress: (p: FetchProgress) => { last = p; say(p); },
       });
       return { maint, last };
     };
     const count = (p: FetchProgress) => `${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")}`;
-    // Without maintainers the graph still answers package questions, but every
-    // account number would be wrong, so say so instead of showing zeros.
-    const warnIf = (p: FetchProgress) => {
-      if (p.total > 0 && p.failed / p.total > 0.2) {
-        setWarning(
-          `Could not reach the npm registry for ${p.failed.toLocaleString("en")} of ${p.total.toLocaleString("en")} packages (a network filter or an ad blocker can cause this). ` +
-            "Package chains and replays below are complete; account numbers are incomplete. Try again on another network, or use the example.",
-        );
-        return true;
-      }
-      return false;
+    // npm may skip some names (rate limits, filters). Those come from the
+    // bundled snapshot when it has them; say how many, next to the headline,
+    // and say which are not counted at all.
+    const explain = async (p: FetchProgress, what: string) => {
+      const old = p.fromSnapshot ?? 0;
+      if (!old && !p.failed) return;
+      const n = (x: number) => x.toLocaleString("en");
+      const parts = [`npm did not answer for ${n(old + p.failed)} of ${n(p.total)} ${what}.`];
+      if (old) parts.push(`Their accounts come from the snapshot of ${(await poolDate()) ?? "an earlier day"} for ${n(old)} of them.`);
+      if (p.failed) parts.push(`${n(p.failed)} have no account list here and are not counted, so the real number can be higher.`);
+      setAccountNote((cur) => (cur ? cur + " " : "") + parts.join(" "));
     };
     setStatus("Asking npm who can publish each production package…");
     let first;
@@ -298,8 +306,10 @@ export default function App() {
       cache.flush();
     }
     await ingest(g, first.maint, g.note ? { ...from, note: g.note } : from);
-    const blocked = warnIf(first.last);
+    // Only when no account is known at all is the headline left out.
+    const blocked = prodPkgs.length > 0 && Object.keys(first.maint).length === 0;
     setNoAccounts(blocked);
+    if (!blocked) await explain(first.last, "production packages");
     if (blocked || ctl.signal.aborted) return;
     // The rest runs after the answer is on screen; a new load cancels it.
     void (async () => {
@@ -315,7 +325,7 @@ export default function App() {
           await client.scope(scopeRef.current);
           await refreshLists();
           setDevPending(false);
-          warnIf(second.last);
+          await explain(second.last, "dev tools");
         }
         await checkReleases(mine, ctl);
       } catch {
@@ -423,7 +433,7 @@ export default function App() {
       const cache = localPublisherCache();
       setStatus(`Asking npm about ${missing.length.toLocaleString("en")} packages that only ${label} has…`);
       try {
-        maint = { ...have, ...(await fetchMaintainers(missing, { source: "latest", cache })) };
+        maint = { ...have, ...(await fetchMaintainers(missing, { source: "latest", cache, fallback: poolFallback })) };
       } finally {
         cache.flush();
       }
@@ -606,9 +616,10 @@ export default function App() {
           )}
           {noAccounts && (
             <p className="headline">
-              npm could not be reached from this browser, so there are no accounts to count yet. The package chains and the replay below still work.
+              npm could not be reached from this browser, and the bundled snapshot does not know these packages, so there are no accounts to count yet. The package chains and the replay below still work. Try again in a few minutes, or pick one of the projects above.
             </p>
           )}
+          {accountNote && !noAccounts && <p className="note account-note">{accountNote}</p>}
           {top && !noAccounts && (
             <div className="headline-row">
             <p className="headline">
@@ -640,6 +651,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
+              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} />}
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}

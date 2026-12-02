@@ -19,7 +19,7 @@ import { ROOT_KEY, type PackageNode } from "./lockfile";
 const REGISTRY = "https://registry.npmjs.org";
 
 export type MaintainerSource = "collaborators" | "latest";
-export interface FetchProgress { done: number; total: number; failed: number; cached?: number }
+export interface FetchProgress { done: number; total: number; failed: number; cached?: number; fromSnapshot?: number }
 export type Publishers = { maintainers: string[]; license?: string };
 // Answers kept between visits (the browser passes one backed by localStorage),
 // so a second look at the same project does not ask npm again.
@@ -30,21 +30,56 @@ export interface PublisherCache {
 
 const encodeName = (name: string) => name.replace("/", "%2F");
 
-async function getJson(fetchImpl: typeof fetch, url: string, signal?: AbortSignal): Promise<unknown | null> {
-  for (let attempt = 0; attempt < 3; attempt++) {
+// npm's CDN answers too many requests with 429 and a Retry-After. One gate
+// per lookup run: when any request is told to wait, every worker waits with
+// it, instead of each one hammering on and failing on its own.
+export class RateGate {
+  private until = 0;
+  private holds = 0;
+  // npm asked to wait longer than is worth waiting, or kept asking: the rest
+  // of this run does not ask again (the caller falls back to its snapshot).
+  closed = false;
+  private readonly maxWaitMs: number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  constructor(maxWaitMs = 20_000, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))) {
+    this.maxWaitMs = maxWaitMs;
+    this.sleep = sleep;
+  }
+  async ready(): Promise<void> {
+    const wait = this.until - Date.now();
+    if (wait > 0) await this.sleep(wait);
+  }
+  // A Retry-After in seconds or an HTTP date; without one, back off by attempt.
+  hold(retryAfter: string | null, attempt: number): void {
+    let ms = 1000 * 2 ** attempt;
+    if (retryAfter) {
+      const secs = Number(retryAfter);
+      ms = Number.isFinite(secs) ? secs * 1000 : Math.max(0, Date.parse(retryAfter) - Date.now()) || ms;
+    }
+    if (ms > 3 * this.maxWaitMs || ++this.holds > 20) this.closed = true;
+    this.until = Math.max(this.until, Date.now() + Math.min(ms, this.maxWaitMs));
+  }
+}
+
+async function getJson(fetchImpl: typeof fetch, url: string, signal?: AbortSignal, gate = new RateGate(), attempts = 4): Promise<unknown | null> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (gate.closed) return null;
+    await gate.ready();
+    if (gate.closed) return null;
     try {
       const res = await fetchImpl(url, { signal });
       if (res.status === 429 || res.status >= 500) {
-        await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+        gate.hold(res.headers?.get?.("retry-after") ?? null, attempt);
         continue;
       }
       if (!res.ok) return null; // private, unpublished or unknown package
       return await res.json();
     } catch (e) {
-      // A refused connection (offline, blocked) will not get better in a second:
-      // give up on this package and let the caller count it as failed.
       if ((e as Error).name === "AbortError") throw e;
-      return null;
+      // A dropped connection gets one more try a second later; a blocked
+      // registry fails again at once, and the caller counts it as failed.
+      if (attempt >= 1) return null;
+      await new Promise((r) => setTimeout(r, 1000));
     }
   }
   return null;
@@ -55,13 +90,14 @@ export async function lookupPublishers(
   source: MaintainerSource,
   fetchImpl: typeof fetch = fetch,
   signal?: AbortSignal,
+  gate?: RateGate,
 ): Promise<Publishers | null> {
   if (source === "collaborators") {
-    const doc = (await getJson(fetchImpl, `${REGISTRY}/-/package/${encodeName(name)}/collaborators`, signal)) as Record<string, string> | null;
+    const doc = (await getJson(fetchImpl, `${REGISTRY}/-/package/${encodeName(name)}/collaborators`, signal, gate)) as Record<string, string> | null;
     if (!doc) return null;
     return { maintainers: Object.entries(doc).filter(([, perm]) => perm === "write").map(([user]) => user).sort() };
   }
-  const doc = (await getJson(fetchImpl, `${REGISTRY}/${encodeName(name)}/latest`, signal)) as
+  const doc = (await getJson(fetchImpl, `${REGISTRY}/${encodeName(name)}/latest`, signal, gate)) as
     | { maintainers?: Array<{ name?: string }>; license?: string | { type?: string } }
     | null;
   if (!doc) return null;
@@ -79,9 +115,13 @@ export async function fetchMaintainers(
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
     cache?: PublisherCache;
+    // Asked for the names npm did not answer, after a last slow pass: an
+    // older record (the page passes its bundled snapshot), counted apart.
+    fallback?: (names: string[]) => Promise<Record<string, Publishers>>;
+    gate?: RateGate;
   } = {},
 ): Promise<Maintainers> {
-  const { source = "latest", concurrency = 20, onProgress, fetchImpl = fetch, signal, cache } = options;
+  const { source = "latest", concurrency = 8, onProgress, fetchImpl = fetch, signal, cache, fallback, gate = new RateGate() } = options;
   const byName = new Map<string, PackageNode[]>();
   for (const p of packages) {
     if (p.key === ROOT_KEY || p.workspace) continue; // the project's own code, not on npm
@@ -91,30 +131,63 @@ export async function fetchMaintainers(
   const out: Maintainers = {};
   const progress: FetchProgress = { done: 0, total: names.length, failed: 0, cached: 0 };
 
-  let next = 0;
-  const worker = async () => {
-    while (next < names.length) {
-      const name = names[next++];
-      let info: Publishers | null | undefined = cache?.get(name);
-      if (info) progress.cached!++;
-      else {
-        info = await lookupPublishers(name, source, fetchImpl, signal);
-        if (info) cache?.set(name, info);
-      }
-      if (info) {
-        // One list for every installed version of the name. The licence stays
-        // the one the lockfile recorded for that version, when it has one.
-        for (const p of byName.get(name)!) {
-          out[p.key] = { maintainers: info.maintainers, ...(p.license || info.license ? { license: p.license || info.license } : {}) };
-        }
-      } else {
-        progress.failed++;
-      }
-      progress.done++;
-      onProgress?.({ ...progress });
+  const keep = (name: string, info: Publishers) => {
+    // One list for every installed version of the name. The licence stays
+    // the one the lockfile recorded for that version, when it has one.
+    for (const p of byName.get(name)!) {
+      out[p.key] = { maintainers: info.maintainers, ...(p.license || info.license ? { license: p.license || info.license } : {}) };
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, names.length) }, worker));
+  const missed: string[] = [];
+  let answered = 0;
+  const run = async (list: string[], width: number, onMiss: (name: string) => void, first: boolean) => {
+    let next = 0;
+    let misses = 0;
+    const worker = async () => {
+      while (next < list.length) {
+        // A registry that has not answered once in the first dozen tries is
+        // blocked from here: stop asking instead of waiting on every package.
+        if (!answered && misses >= 12) {
+          while (next < list.length) {
+            onMiss(list[next++]);
+            if (first) progress.done++;
+          }
+          break;
+        }
+        const name = list[next++];
+        let info: Publishers | null | undefined = cache?.get(name);
+        if (info) progress.cached!++;
+        else {
+          info = await lookupPublishers(name, source, fetchImpl, signal, gate);
+          if (info) cache?.set(name, info);
+        }
+        if (info) {
+          answered++;
+          keep(name, info);
+        } else {
+          misses++;
+          onMiss(name);
+        }
+        if (first) progress.done++;
+        onProgress?.({ ...progress });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(width, list.length) }, worker));
+  };
+  await run(names, concurrency, (n) => missed.push(n), true);
+  // Names that failed in the crowd get one more chance, two at a time.
+  const still: string[] = [];
+  if (missed.length && missed.length < names.length && !gate.closed) {
+    await run(missed, 2, (n) => still.push(n), false);
+  } else still.push(...missed);
+  progress.failed = still.length;
+  if (still.length && fallback) {
+    const old = await fallback(still).catch(() => ({} as Record<string, Publishers>));
+    for (const n of still) if (old[n]) keep(n, old[n]);
+    progress.fromSnapshot = still.filter((n) => old[n]).length;
+    progress.failed -= progress.fromSnapshot;
+  }
+  onProgress?.({ ...progress });
   return out;
 }
 
@@ -142,9 +215,9 @@ export function releaseFacts(doc: unknown): Release | null {
 
 export async function fetchReleases(
   packages: PackageNode[],
-  options: { concurrency?: number; onProgress?: (p: FetchProgress) => void; fetchImpl?: typeof fetch; signal?: AbortSignal; cache?: ReleaseCache } = {},
+  options: { concurrency?: number; onProgress?: (p: FetchProgress) => void; fetchImpl?: typeof fetch; signal?: AbortSignal; cache?: ReleaseCache; gate?: RateGate } = {},
 ): Promise<Releases> {
-  const { concurrency = 20, onProgress, fetchImpl = fetch, signal, cache } = options;
+  const { concurrency = 8, onProgress, fetchImpl = fetch, signal, cache, gate = new RateGate() } = options;
   const todo = packages.filter((p) => p.key !== ROOT_KEY && !p.workspace && p.version);
   const out: Releases = {};
   const progress: FetchProgress = { done: 0, total: todo.length, failed: 0, cached: 0 };
@@ -155,7 +228,7 @@ export async function fetchReleases(
       let r = cache?.get(p.key) ?? null;
       if (r) progress.cached!++;
       else {
-        r = releaseFacts(await getJson(fetchImpl, `${REGISTRY}/${encodeName(p.name)}/${encodeURIComponent(p.version)}`, signal));
+        r = releaseFacts(await getJson(fetchImpl, `${REGISTRY}/${encodeName(p.name)}/${encodeURIComponent(p.version)}`, signal, gate));
         if (r) cache?.set(p.key, r); // a published version never changes
       }
       if (r) out[p.key] = r;
