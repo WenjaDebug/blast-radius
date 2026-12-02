@@ -18,7 +18,7 @@ export function FixPanel({ plan, scopeLabel }: { plan: FixPlan; scopeLabel: stri
           <ol>
             {plan.steps.map((s, i) => (
               <li key={s.key}>
-                Replace or drop <code>{s.name}</code>: {n(s.removes.length)} accounts{i ? " more" : ""} that nothing else {scopeLabel} brings
+                Replace or drop <code>{s.name}</code>: {n(s.removes.length)} {i ? "more " : ""}accounts that no {i ? "remaining " : ""}other dependency {scopeLabel} brings
                 {" "}({n(i ? plan.steps[i - 1].accountsAfter : plan.accountsBefore)} → <strong>{n(s.accountsAfter)}</strong>).
                 <span className="fix-who"> {s.removes.slice(0, 6).join(", ")}{s.removes.length > 6 ? ` and ${n(s.removes.length - 6)} more` : ""}.</span>
               </li>

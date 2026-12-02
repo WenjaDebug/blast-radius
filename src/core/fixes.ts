@@ -15,15 +15,16 @@ import { ROOT_KEY } from "./lockfile";
 import type { GraphDb } from "./graphdb";
 
 const DIRECT = `
-  MATCH (e:Package)-[:DEPENDS_ON]->(d:Package)
-  WHERE (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false)`;
+  MATCH (e:Package)-[r:DEPENDS_ON]->(d:Package)
+  WHERE NOT ($prod AND r.kind = 'dev') AND (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false)
+    AND NOT ($prod AND coalesce(d.dev, false))`;
 
 export const FIX_QUERIES = {
   // Each direct dependency and the accounts that can publish it or anything below it.
   reach: `${DIRECT}
     WITH DISTINCT d
     CALL (d) {
-      MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->*(k:Package)
+      MATCH ANY SHORTEST (d)-[x:DEPENDS_ON WHERE NOT ($prod AND x.kind = 'dev')]->*(k:Package) WHERE NOT ($prod AND coalesce(k.dev, false))
       MATCH (p:Person)-[:MAINTAINS]->(k)
       RETURN collect(DISTINCT p.name) AS accounts
     }
@@ -32,7 +33,7 @@ export const FIX_QUERIES = {
   // in $removed are gone (nothing else asks for them).
   remaining: `${DIRECT} AND NOT d.key IN $removed
     WITH DISTINCT d
-    MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->*(k:Package)
+    MATCH ANY SHORTEST (d)-[x:DEPENDS_ON WHERE NOT ($prod AND x.kind = 'dev')]->*(k:Package) WHERE NOT ($prod AND coalesce(k.dev, false))
     MATCH (p:Person)-[:MAINTAINS]->(k)
     RETURN count(DISTINCT p) AS accounts`,
 };
@@ -41,14 +42,15 @@ export interface FixStep { key: string; name: string; removes: string[]; account
 export interface Stubborn { account: string; through: number; of: number }
 export interface FixPlan { accountsBefore: number; steps: FixStep[]; stubborn: Stubborn[] }
 
-export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2): FixPlan {
-  const rows = db.run<{ key: string; name: string; accounts: string[] }>(FIX_QUERIES.reach);
+// prod: leave dev tools out, for a graph that holds them (the CLI's store).
+export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2, prod = false): FixPlan {
+  const rows = db.run<{ key: string; name: string; accounts: string[] }>(FIX_QUERIES.reach, { prod });
   const reachers = new Map<string, Set<string>>(); // account -> direct deps that bring it
   for (const r of rows) for (const a of r.accounts) {
     if (!reachers.has(a)) reachers.set(a, new Set());
     reachers.get(a)!.add(r.key);
   }
-  const count = (removed: string[]) => db.run<{ accounts: number }>(FIX_QUERIES.remaining, { removed })[0]?.accounts ?? 0;
+  const count = (removed: string[]) => db.run<{ accounts: number }>(FIX_QUERIES.remaining, { removed, prod })[0]?.accounts ?? 0;
   const accountsBefore = count([]);
   const removed = new Set<string>();
   const gone = new Set<string>();
@@ -67,7 +69,7 @@ export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2): FixPlan {
   }
   // The accounts that come in through the most direct dependencies.
   const stubborn = [...reachers]
-    .map(([account, via]) => ({ account, through: via.size, of: rows.length }))
+    .map(([account, via]) => ({ account, through: via.size, of: rows.filter((r) => r.accounts.length).length }))
     .sort((a, b) => b.through - a.through || a.account.localeCompare(b.account))
     .slice(0, 3);
   return { accountsBefore, steps, stubborn };
