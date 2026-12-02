@@ -77,10 +77,10 @@ keyholders: 23 new accounts, more than the allowed 0.   (exit code 1)
 In GitHub Actions, on pull requests:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
   with:
     fetch-depth: 0   # the base branch, for --diff
-- uses: actions/setup-node@v4
+- uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
   with:
     node-version: 22
 - run: npx --yes github:WenjaDebug/blast-radius#c2c539a package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store

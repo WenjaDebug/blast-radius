@@ -127,3 +127,20 @@ button.chip:hover { border-color: var(--amber); }
 .todo code.long { white-space: normal; overflow-wrap: anywhere; }
 .diff .chain { display: block; color: var(--muted, #94a3b8); font-size: 0.85rem; margin-top: 2px; }
 code.long { overflow-wrap: anywhere; }
+
+/* The headline and its picture side by side; stacked on phones. */
+.headline-row { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; }
+.headline-graph { background: none; padding: 0; border-radius: 8px; width: 100%; }
+.headline-graph:hover { background: #111827; }
+.headline-graph:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.headline-graph svg { display: block; width: 100%; height: auto; }
+.headline-graph text { fill: var(--text); font-size: 12px; font-family: inherit; }
+.headline-graph .hg-account, .headline-graph .hg-project { font-weight: 700; font-size: 12.5px; }
+.headline-graph .hg-more { fill: var(--muted); }
+.todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
+@media (max-width: 700px) {
+  .headline-row { grid-template-columns: 1fr; gap: 4px; }
+  .headline-graph { max-width: 400px; order: -1; }
+  .todo:not(.open) .more { display: none; }
+  .todo:not(.open) .more-toggle { display: inline-block; }
+}

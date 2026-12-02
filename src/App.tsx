@@ -8,6 +8,7 @@ import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson,
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
+import { HeadlineGraph } from "./components/HeadlineGraph";
 import { QueryPanel } from "./components/QueryPanel";
 import { AskGraph } from "./components/AskGraph";
 
@@ -489,6 +490,21 @@ export default function App() {
   );
   const prod = scope === "prod";
   const top = people[0];
+  // The direct dependencies the top account's code comes in through, for the
+  // picture next to the headline.
+  const [topVia, setTopVia] = useState<{ person: string; via: string[] } | null>(null);
+  useEffect(() => {
+    if (!top || !graph) return;
+    let live = true;
+    void client.personBlast(top.person).then((affected) => {
+      if (!live) return;
+      const hit = new Set(affected);
+      const via = [...directDependencies(graph, scope === "all")].filter((k) => hit.has(k)).map((k) => k.replace(/@[^@]+$/, ""));
+      setTopVia({ person: top.person, via: [...new Set(via)].sort() });
+    }).catch(() => { /* the sentence alone still answers */ });
+    return () => { live = false; };
+  }, [client, top, graph, scope]);
+  const [todoOpen, setTodoOpen] = useState(false);
   // The direct dependency that alone brings in the most accounts.
   const loner = trust.reduce<TrustRow | undefined>((best, r) => (r.only.length > (best?.only.length ?? 0) ? r : best), undefined);
 
@@ -516,6 +532,7 @@ export default function App() {
             </p>
           )}
           {top && !noAccounts && (
+            <div className="headline-row">
             <p className="headline">
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
@@ -529,6 +546,10 @@ export default function App() {
                 </span>
               )}
             </p>
+            {topVia && topVia.person === top.person && topVia.via.length > 0 && (
+              <HeadlineGraph account={top.person} via={topVia.via} project={graph?.projectName || "your project"} onOpen={() => void showPerson(top.person)} />
+            )}
+            </div>
           )}
           <div className="scope" role="group" aria-label="Which packages to count">
             <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
@@ -539,28 +560,29 @@ export default function App() {
             </button>
           </div>
           {top && !noAccounts && (
-            <div className="todo">
+            <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
               <ul>
                 <li>
-                  <strong>Install only what you reviewed.</strong> Commit <code>package-lock.json</code> and use <code>npm ci</code> in CI and deploys, so
-                  a new release reaches you only through an update you can see.
-                </li>
-                <li>
-                  <strong>Let new releases wait a few days.</strong> <code>min-release-age=3</code> in <code>.npmrc</code> (npm 11.10 or newer) skips
-                  versions younger than 3 days. The September 2025 releases were gone within hours:{" "}
-                  <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.
-                </li>
-                <li>
-                  <strong>Check how the versions you run were published.</strong> <code>npm audit signatures</code> verifies npm's signatures
-                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.
-                </li>
-                <li>
-                  <strong>See new accounts before they land.</strong> In CI,{" "}
+                  <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}
                   <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
-                  account that can publish code you run. <a href="#diff">Try the diff here</a>.
+                  account that can publish code you run. <a href="#diff">Try the diff here</a>.</span>
+                </li>
+                <li>
+                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>package-lock.json</code> and use <code>npm ci</code> in CI and deploys, so
+                  a new release reaches you only through an update you can see.</span>
+                </li>
+                <li>
+                  <strong>Let new releases wait a few days.</strong><span className="more"> <code>min-release-age=3</code> in <code>.npmrc</code> (npm 11.10 or newer) skips
+                  versions younger than 3 days. The September 2025 releases were gone within hours:{" "}
+                  <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.</span>
+                </li>
+                <li>
+                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code> verifies npm's signatures
+                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span>
                 </li>
               </ul>
+              {!todoOpen && <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show how</button>}
             </div>
           )}
         </section>
