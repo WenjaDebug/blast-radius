@@ -21,6 +21,7 @@ import { collectManifests, looksLikeYarn, type Manifests } from "../core/yarn";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
 import { simulateTakeover, type Takeover } from "../core/takeover";
+import { fixPlan, type FixPlan } from "../core/fixes";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -224,7 +225,7 @@ async function main() {
     process.on("exit", cleanup);
     for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
     serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store });
-    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover.");
+    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover, fix_plan.");
     return;
   }
   const g = memoryDb(scoped, maintainers);
@@ -236,7 +237,7 @@ async function main() {
   const stats = g.stats();
   const people = g.rankPeople(5);
   const trust = g.trustByDirect(50);
-  const loner = trust.reduce<(typeof trust)[number] | undefined>((b, r) => (r.only.length > (b?.only.length ?? 0) ? r : b), undefined);
+  const fix = fixPlan(g);
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
@@ -272,7 +273,7 @@ async function main() {
   if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -289,7 +290,7 @@ async function main() {
       lines.push("", "Accounts with the widest reach:");
       for (const p of people) lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}`);
     }
-    if (loner && loner.only.length) lines.push("", `${loner.name} alone brings in ${loner.only.length} accounts that none of your other dependencies does.`);
+    lines.push("", ...formatFix(fix, where));
     if (single.length) {
       lines.push("", "Packages only one account can publish, by reach:");
       for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} ${s.dependents === 1 ? "package depends" : "packages depend"} on it`);
@@ -326,6 +327,21 @@ async function main() {
     refused = true;
   }
   if (refused) process.exit(1);
+}
+
+// The fix plan from src/core/fixes.ts, as lines.
+export function formatFix(f: FixPlan, where = "in production"): string[] {
+  if (!f.steps.length) return ["No direct dependency brings more than one account that nothing else brings: locking versions helps more than dropping packages."];
+  const out = ["The changes that cut the most accounts (each step recounted by Relate):"];
+  f.steps.forEach((s, i) => {
+    const before = i ? f.steps[i - 1].accountsAfter : f.accountsBefore;
+    out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} ${i ? "more " : ""}accounts only it brings ${where}${i ? " once the ones above are gone" : ""} (${before} -> ${s.accountsAfter})`);
+  });
+  const last = f.steps.at(-1)!;
+  out.push(`  ${f.accountsBefore} -> ${last.accountsAfter} accounts (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);
+  const s = f.stubborn[0];
+  if (s && s.through > 1) out.push(`  No small change removes ${s.account}: it comes in through ${s.through} of your ${s.of} direct dependencies.`);
+  return out;
 }
 
 export function formatTakeover(t: Takeover): string[] {

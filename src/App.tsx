@@ -1012,7 +1012,9 @@ export default function App() {
                 <p className="headline">
                   {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
                   {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
-                  {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.
+                  {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
+                    ? <>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                    : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
                 </p>
               ) : (
                 <p className="headline">

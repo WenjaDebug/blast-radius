@@ -220,3 +220,36 @@ jest@^29.0.0:
     expect(g.note).toMatch(/could not be listed/);
   });
 });
+
+describe("damaged or unexpected input", () => {
+  // Each one either parses or fails with a LockfileError the page can show,
+  // never with a TypeError from deep inside a parser.
+  const cases: Record<string, string> = {
+    empty: "", spaces: "   \n", nul: "null", list: "[]", number: "42", truncated: '{"lockfileVersion":3,"packages":{"":{"na',
+    packagesNull: '{"lockfileVersion":3,"packages":null}', packagesList: '{"lockfileVersion":3,"packages":[]}',
+    entryNull: '{"lockfileVersion":3,"packages":{"":{"name":"a"},"node_modules/x":null}}',
+    entryText: '{"lockfileVersion":3,"packages":{"":{"name":"a","dependencies":{"x":"1"}},"node_modules/x":"hello"}}',
+    depsText: '{"lockfileVersion":3,"packages":{"":{"name":"a","dependencies":"oops"},"node_modules/x":{"version":"1.0.0","dependencies":null,"os":"linux"}}}',
+    linkToItself: '{"lockfileVersion":3,"packages":{"":{"name":"a","dependencies":{"x":"*"}},"node_modules/x":{"link":true,"resolved":"node_modules/x"}}}',
+    pnpmImportersList: "lockfileVersion: '9.0'\nimporters: [1,2\n",
+    pnpmImporterNull: "lockfileVersion: '9.0'\nimporters:\n  .:\n",
+    pnpmOddValues: "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      x: 5\n      y: {specifier: '1'}\n      z: null\npackages: 7\nsnapshots: [1]\n",
+    berryBroken: "__metadata:\n  version: 8\n\nfoo: [unclosed\n",
+    berryOddValues: "__metadata:\n  version: 8\n\n\"a@npm:1\":\n  version: 1\n  dependencies: 5\n  resolution: 7\n",
+    binary: "\u0000\u0001PK\u0003\u0004", html: "<!DOCTYPE html><html><body>404</body></html>",
+  };
+  for (const [name, text] of Object.entries(cases)) {
+    it(name, () => {
+      try {
+        productionOnly(forPlatform(parseLockfile(text)));
+      } catch (e) {
+        expect((e as Error).name).toBe("LockfileError");
+      }
+    });
+  }
+
+  it("reads a package-lock.json saved with a byte order mark", () => {
+    const g = parseLockfile("﻿" + JSON.stringify({ name: "a", lockfileVersion: 3, packages: { "": { name: "a", dependencies: { x: "1" } }, "node_modules/x": { version: "1.0.0" } } }));
+    expect(keys(g)).toEqual([ROOT_KEY, "x@1.0.0"]);
+  });
+});

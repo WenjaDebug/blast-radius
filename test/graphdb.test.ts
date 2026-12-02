@@ -177,6 +177,13 @@ describe("semver-aware incident replay", () => {
     expect(r.fresh.affected.sort()).toEqual(["<root>", "a@1.0.0"]);
   });
 
+  it("checks every bad release of a name, one per release line", () => {
+    const g = new GraphDb(newRelate());
+    g.load(graph);
+    const r = g.replay([{ name: "d", badVersion: "4.4.2" }, { name: "d", badVersion: "2.6.9" }]);
+    expect(r.fresh.edges.sort()).toEqual([["a@1.0.0", "d@4.4.3"], ["b@1.0.0", "d@2.6.9"]]);
+  });
+
   it("finds nothing when no range accepts the bad version", () => {
     const g = new GraphDb(newRelate());
     g.load(graph);

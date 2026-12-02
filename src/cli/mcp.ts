@@ -16,6 +16,7 @@ import { writeClause } from "../core/readonly";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
 import type { GuardedQueries } from "./guarded";
+import { fixPlan } from "../core/fixes";
 import { simulateTakeover, type Transactional } from "../core/takeover";
 
 export interface McpContext {
@@ -53,6 +54,18 @@ const TOOLS = [
     },
   },
   {
+    name: "fix_plan",
+    description:
+      "Which direct dependencies, if dropped or replaced by something that brings no new accounts, cut the number of npm accounts that can publish code this project runs the most. Greedy, up to `steps` changes; after each one the accounts are recounted on the graph without those dependencies. Also names the accounts that come in through the most direct dependencies, which no small change removes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        steps: { type: "number", description: "how many changes to plan (default 3, at most 10)" },
+        dev: { type: "boolean", description: "count dev tools too (default: production only)" },
+      },
+    },
+  },
+  {
     name: "get_schema",
     description: "Node labels, relationship types and property keys of the project's dependency graph.",
     inputSchema: { type: "object", properties: {} },
@@ -79,6 +92,10 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const write = writeClause(query);
     if (write) throw new Error(`read-only: ${write} is refused`);
     return ctx.queries.run(query);
+  }
+  if (name === "fix_plan") {
+    const steps = Math.max(1, Math.min(10, Number(args.steps ?? 3) || 3));
+    return fixPlan(ctx.db, steps, 2, !args.dev);
   }
   if (name === "simulate_takeover") {
     const accounts = (Array.isArray(args.accounts) ? args.accounts : [args.accounts]).map(String).filter(Boolean);
