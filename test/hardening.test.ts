@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { forPlatform, onRegistry, originOf, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
 import { parsePnpmLock } from "../src/core/pnpm";
 import { parseYarnLock } from "../src/core/yarn";
+import { fetchRepoLockfile, listGlobFolders } from "../src/core/github";
 
 const keys = (g: { packages: Array<{ key: string }> }) => g.packages.map((p) => p.key).sort();
 
@@ -157,5 +158,65 @@ ms@^2.1.3:
 `, "p");
     expect(berry.packages.find((p) => p.name === "left")?.origin).toBe("git");
     expect(berry.packages.find((p) => p.name === "ms")?.origin).toBeUndefined();
+  });
+});
+
+describe("Yarn 1 workspaces when GitHub cannot list the repository", () => {
+  const files: Record<string, string> = {
+    "o/r/HEAD/yarn.lock": "# yarn lockfile v1\n",
+    "o/r/HEAD/package.json": '{"workspaces":["packages/*","tools/eslint"]}',
+    "o/r/HEAD/packages/a/package.json": '{"name":"a"}',
+    "o/r/HEAD/tools/eslint/package.json": '{"name":"lint"}',
+  };
+  const raw = (url: string) => {
+    const path = url.replace("https://raw.githubusercontent.com/", "");
+    return path in files ? new Response(files[path]) : new Response("", { status: 404 });
+  };
+
+  it("lists each glob's folder when the tree comes back truncated", async () => {
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      asked.push(url);
+      if (url.includes("/git/trees/")) return new Response(JSON.stringify({ tree: [{ path: "README.md" }], truncated: true }));
+      if (url.startsWith("https://api.github.com/repos/o/r/contents/packages?")) return new Response(JSON.stringify([{ name: "a", type: "dir" }, { name: "b", type: "dir" }, { name: "x.md", type: "file" }]));
+      return raw(url);
+    }) as unknown as typeof fetch;
+    const got = await fetchRepoLockfile("o/r", f);
+    expect(Object.keys(got.manifests!).sort()).toEqual([".", "packages/a", "tools/eslint"]); // packages/b has no package.json
+    expect(asked.filter((u) => u.includes("/contents/"))).toHaveLength(1);
+  });
+
+  it("lists each glob's folder when the tree request is refused (rate limit)", async () => {
+    const f = (async (url: string) => {
+      if (url.includes("/git/trees/")) return new Response('{"message":"API rate limit exceeded"}', { status: 403 });
+      if (url.includes("/contents/packages?")) return new Response(JSON.stringify([{ name: "a", type: "dir" }]));
+      return raw(url);
+    }) as unknown as typeof fetch;
+    expect(Object.keys((await fetchRepoLockfile("o/r", f)).manifests!).sort()).toEqual([".", "packages/a", "tools/eslint"]);
+  });
+
+  it("expands nested globs and skips **", async () => {
+    const tree: Record<string, string[]> = { apps: ["web", "api"], "apps/web": ["one"], "apps/api": [] };
+    const got = await listGlobFolders(["apps/*/*", "./docs/", "examples/**", "!apps/legacy"], async (d) => tree[d] ?? []);
+    expect(got.sort()).toEqual(["apps/web/one/package.json", "docs/package.json"]);
+  });
+
+  it("without any manifests, counts what the workspaces ask for instead of nothing", () => {
+    const lock = `# yarn lockfile v1
+
+react@^19.0.0:
+  version "19.0.0"
+  dependencies:
+    scheduler "^0.25.0"
+
+scheduler@^0.25.0:
+  version "0.25.0"
+
+jest@^29.0.0:
+  version "29.7.0"
+`;
+    const g = parseYarnLock(lock, "react", { ".": { name: "react-root", workspaces: ["packages/*"], devDependencies: { jest: "^29.0.0" } } });
+    expect(keys(productionOnly(g))).toEqual([ROOT_KEY, "react@19.0.0", "scheduler@0.25.0"].sort());
+    expect(g.note).toMatch(/could not be listed/);
   });
 });

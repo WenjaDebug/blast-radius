@@ -131,20 +131,56 @@ export async function fetchRepoLockfile(
 // A yarn.lock does not say which dependencies are dev tools; the package.json
 // files do. Yarn 2+ names its workspace folders in the lockfile. Yarn 1 does
 // not, so its `workspaces` globs are matched against the repository's file
-// list (one api.github.com request; without it, those workspaces are left out
-// and the graph says so).
+// list: one api.github.com request for the whole tree. A big repository's tree
+// comes back truncated, and api.github.com allows 60 requests an hour per
+// address without a token; then each glob's folder is listed instead
+// ("packages/*" lists packages/). Without either, those workspaces are left
+// out and the graph says so.
 function yarnManifests(t: RepoTarget, text: string, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<Manifests> {
   const prefix = t.dir ? t.dir + "/" : "";
+  const api = `https://api.github.com/repos/${t.owner}/${t.repo}`;
   return collectManifests(
     text,
     async (path) => {
       const res = await get(fetchImpl, rawUrl(t, path), signal);
       return res?.ok ? res.text() : undefined;
     },
-    async () => {
-      const res = await get(fetchImpl, `https://api.github.com/repos/${t.owner}/${t.repo}/git/trees/${t.ref}?recursive=1`, signal);
-      const tree = res?.ok ? ((await res.json()) as { tree?: Array<{ path: string }> }).tree ?? [] : [];
-      return tree.map((e) => e.path).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
+    async (globs) => {
+      const res = await get(fetchImpl, `${api}/git/trees/${t.ref}?recursive=1`, signal);
+      const body = res?.ok ? ((await res.json()) as { tree?: Array<{ path: string }>; truncated?: boolean }) : undefined;
+      if (body?.tree && !body.truncated) return body.tree.map((e) => e.path).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
+      return listGlobFolders(globs, async (dir) => {
+        const r = await get(fetchImpl, `${api}/contents/${prefix}${dir}?ref=${encodeURIComponent(t.ref)}`, signal);
+        const list = r?.ok ? ((await r.json()) as Array<{ name: string; type: string }>) : undefined;
+        return Array.isArray(list) ? list.filter((e) => e.type === "dir").map((e) => e.name) : [];
+      });
     },
   );
+}
+
+// The package.json paths a set of workspace globs can match, from folder
+// listings: "packages/*" lists packages/, "apps/*/*" lists apps/ and each
+// folder in it. A glob with ** is skipped (it would list the whole repository).
+export async function listGlobFolders(globs: string[], listDirs: (dir: string) => Promise<string[]>): Promise<string[]> {
+  const out = new Set<string>();
+  for (const glob of globs) {
+    if (glob.startsWith("!")) continue;
+    const parts = glob.replace(/^\.\//, "").replace(/\/+$/, "").split("/");
+    if (parts.includes("**") || !parts.some((p) => p.includes("*"))) {
+      if (!parts.includes("**")) out.add(parts.join("/") + "/package.json"); // a plain folder
+      continue;
+    }
+    let dirs = [""];
+    for (const part of parts) {
+      const next: string[] = [];
+      for (const d of dirs) {
+        if (!part.includes("*")) { next.push(d ? `${d}/${part}` : part); continue; }
+        const re = new RegExp("^" + part.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+        for (const name of await listDirs(d)) if (re.test(name)) next.push(d ? `${d}/${name}` : name);
+      }
+      dirs = next.slice(0, 500);
+    }
+    for (const d of dirs) out.add(`${d}/package.json`);
+  }
+  return [...out];
 }

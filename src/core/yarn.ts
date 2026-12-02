@@ -112,7 +112,7 @@ export function yarnWorkspaceDirs(text: string): string[] {
 export async function collectManifests(
   text: string,
   read: (path: string) => Promise<string | undefined>,
-  list?: () => Promise<string[]>,
+  list?: (globs: string[]) => Promise<string[]>,
 ): Promise<Manifests> {
   const json = async (path: string): Promise<Manifest | undefined> => {
     const t = await read(path);
@@ -130,7 +130,7 @@ export async function collectManifests(
   const globs = (Array.isArray(root.workspaces) ? root.workspaces : root.workspaces?.packages ?? []).filter((g) => !g.startsWith("!"));
   if (!dirs.length && globs.length && list) {
     const match = globs.map((g) => new RegExp("^" + g.replace(/\/+$/, "").replace(/[.+^${}()|[\]\\]/g, "\\$&").split("**").map((part) => part.replace(/\*/g, "[^/]+")).join(".*") + "$"));
-    dirs = (await list())
+    dirs = (await list(globs))
       .filter((p) => p.endsWith("/package.json") && !p.includes("node_modules/"))
       .map((p) => p.slice(0, -"/package.json".length))
       .filter((d) => match.some((m) => m.test(d)));
@@ -281,6 +281,27 @@ export function parseYarnLock(text: string, projectName = "project", manifests: 
     }
   }
 
+  // Yarn 1 workspaces whose package.json files could not be listed: what they
+  // ask for is still in the lockfile, as the entries nothing else asks for.
+  // The project depends on those; dev tools cannot be told apart then.
+  const globs = Array.isArray(root?.workspaces) ? root.workspaces : root?.workspaces?.packages;
+  const unlisted = !berry && !!globs?.length && wsDirs.size === 1;
+  if (unlisted) {
+    const asked = new Set<string>();
+    for (const e of new Set(byDescriptor.values())) for (const [d, v] of Object.entries({ ...e.dependencies, ...e.optionalDependencies })) asked.add(`${d}@${v}`);
+    for (const [d, v] of Object.entries({ ...root?.dependencies, ...root?.optionalDependencies, ...root?.devDependencies })) asked.add(`${d}@${v}`);
+    for (const desc of byDescriptor.keys()) {
+      if (asked.has(desc)) continue;
+      const [d, v] = split(desc);
+      link(ROOT_KEY, d, v, "prod");
+    }
+    while (todo.length) {
+      const [e, key] = todo.pop()!;
+      for (const [d, v] of Object.entries(e.dependencies ?? {})) link(key, d, v, "prod");
+      for (const [d, v] of Object.entries(e.optionalDependencies ?? {})) link(key, d, v, "optional");
+    }
+  }
+
   // Dev tools: what only devDependencies reach.
   const out = new Map<string, string[]>();
   for (const [id, [a, b, , kind]] of edges) if (kind !== "dev" && !optionalPeer.has(id)) out.set(a, [...(out.get(a) ?? []), b]);
@@ -290,8 +311,7 @@ export function parseYarnLock(text: string, projectName = "project", manifests: 
   for (const n of nodes.values()) n.dev = !prod.has(n.key);
 
   const missing = [...wsDirs].filter((d) => !manifests[d]);
-  const globs = Array.isArray(root?.workspaces) ? root.workspaces : root?.workspaces?.packages;
-  const note = !berry ? (globs?.length && wsDirs.size === 1 ? `The project has workspaces (${globs.join(", ")}), but their package.json files could not be listed, so what they depend on is missing.` : undefined)
+  const note = !berry ? (unlisted ? `The project has workspaces (${globs!.join(", ")}), but their package.json files could not be listed (GitHub limits how often its file list can be read). Everything in the lockfile counts, and dev tools could not be told apart from production code.` : undefined)
     : missing.length === wsDirs.size ? "No package.json was given, so dev tools could not be told apart from production code: every package counts as production."
     : missing.length ? `${missing.length} of ${wsDirs.size} workspace package.json files were not found; their dev tools count as production.`
     : undefined;
