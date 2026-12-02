@@ -19,6 +19,7 @@ function report(label: string, graph: DependencyGraph) {
   console.log("stats", g.stats(), "direct dependencies", direct.size);
   console.log("top packages", g.rankPackages(3).map((p) => `${p.name} ${p.dependents}`).join(", "));
   console.log("top people", g.rankPeople(5).map((p) => `${p.person}: publishes ${p.packages}, reach ${p.reach} (${Math.round(p.share * 100)}%), ${p.direct} direct`).join("; "));
+  console.log("trust by direct dependency", g.trustByDirect(4).map((r) => `${r.name}: ${r.packages} packages, ${r.accounts} accounts, ${r.only.length} only through it`).join("; "));
   for (const inc of INCIDENTS) {
     const r = g.replay(inc.packages);
     const via = (keys: string[]) => [...direct].filter((d) => keys.includes(d));

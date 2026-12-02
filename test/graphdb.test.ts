@@ -32,6 +32,16 @@ describe("GraphDb on the tiny fixture", () => {
     expect(g.rankPackages(2)).toMatchObject([{ key: "left-pad@1.3.0", dependents: 3 }, { key: "a@1.0.0", dependents: 2 }]);
   });
 
+  it("counts the accounts trusted through each direct dependency", () => {
+    // a brings a and left-pad (alice, stevemao); b brings b, c@2, left-pad and a
+    // (stevemao, carol, alice); t brings t and c@1, which nobody maintains here.
+    expect(g.trustByDirect()).toEqual([
+      { key: "b@1.0.0", name: "b", packages: 4, accounts: 3, only: ["carol"] },
+      { key: "a@1.0.0", name: "a", packages: 2, accounts: 2, only: [] },
+      { key: "t@1.0.0", name: "t", packages: 2, accounts: 0, only: [] },
+    ]);
+  });
+
   it("ranks people by how much they could break", () => {
     const top = g.rankPeople(3);
     // stevemao publishes left-pad and c@2: reach = left-pad, c@2, a, b (not the project)

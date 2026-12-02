@@ -53,6 +53,11 @@ export interface Replay {
   };
 }
 
+// The npm accounts the project trusts through one direct dependency: everyone
+// who can publish it or anything below it. `only`: accounts that no other
+// direct dependency brings in, so removing this one takes them off the list.
+export interface TrustRow { key: string; name: string; packages: number; accounts: number; only: string[] }
+
 export interface RankedPackage { key: string; name: string; dependents: number }
 // reach: packages (not the project) that run code this person can publish,
 // their own packages included. share: reach as a fraction of all packages.
@@ -180,6 +185,23 @@ export const QUERIES = {
     UNWIND (CASE WHEN size(lists) = 0 THEN [[]] ELSE lists END) AS l
     UNWIND (CASE WHEN size(l) = 0 THEN [null] ELSE l END) AS k
     RETURN hits, [x IN collect(DISTINCT k) WHERE x IS NOT NULL] AS affected`,
+  trustByDirect: `
+    MATCH (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
+    CALL (d) {
+      MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->*(k:Package)
+      OPTIONAL MATCH (p:Person)-[:MAINTAINS]->(k)
+      RETURN count(DISTINCT k) AS packages, collect(DISTINCT p.name) AS accounts
+    }
+    WITH collect({key: d.key, name: d.name, packages: packages, accounts: accounts}) AS rows
+    UNWIND rows AS r
+    CALL (r, rows) {
+      UNWIND r.accounts AS a
+      WITH a WHERE size([o IN rows WHERE a IN o.accounts]) = 1
+      RETURN collect(a) AS only
+    }
+    RETURN r.key AS key, r.name AS name, r.packages AS packages, size(r.accounts) AS accounts, only
+    ORDER BY accounts DESC, size(only) DESC, key
+    LIMIT $limit`,
   licenses: `
     MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}'
     RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
@@ -265,6 +287,10 @@ export class GraphDb {
 
   rankPeople(limit = 10): RankedPerson[] {
     return this.run<RankedPerson>(QUERIES.rankPeople, { limit });
+  }
+
+  trustByDirect(limit = 10): TrustRow[] {
+    return this.run<TrustRow>(QUERIES.trustByDirect, { limit }).map((r) => ({ ...r, only: [...r.only].sort() }));
   }
 
   personBlast(person: string): string[] {

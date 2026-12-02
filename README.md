@@ -23,6 +23,7 @@ No account, no API key, no server.
 Numbers from `npm run report acme-webshop`, for one Linux x64 machine, production first.
 
 - **One account, almost a quarter of production.** 177 packages run in production. The account with the largest reach can publish code that 40 of them run (23%), through 4 of the 18 production dependencies. Counting dev tools, another account reaches 169 of 698 packages (24%).
+- **One dependency, a sixth of the accounts.** Production trusts 140 npm accounts. `next-auth` (37 packages) brings in 54 of them, and 23 come in through nothing else: replacing it would take them off the list. `winston` also brings 23 that nothing else does. `next`, with 25 accounts, brings none of its own.
 - **The September 2025 phishing, replayed honestly.** A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online would have put the malware into production through `axios`, `sharp` and `winston`: 13 packages would have run it. Only 6 requests in production ask for a version range that includes a malicious release; matching by name alone (worst case) would have claimed 19 packages. With a committed lockfile and `npm ci`, nothing would have changed.
 - **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
 
@@ -42,6 +43,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | Why is X even installed? | All shortest paths from your project to X |
 | Which packages have the biggest blast radius? | One traversal per package inside `CALL (t) { ... }` |
 | Which npm accounts does the project trust most? | `Person -[:MAINTAINS]-> Package <-[:DEPENDS_ON*0..]- Package` |
+| Which direct dependency makes us trust the most accounts, and which accounts come only through it? | Per direct dependency, accounts maintaining anything below it (`DEPENDS_ON*0..` then `MAINTAINS`); then keep the accounts that appear in only one list |
 | Would a real incident have reached us? | Requests (`DEPENDS_ON.range`) that accept the bad version, then reverse traversal from the requesting packages |
 
 ## How it uses Relate

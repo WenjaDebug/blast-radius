@@ -1,6 +1,6 @@
 // Promise wrapper around the Relate worker.
 import type { EngineState, Request, Scope } from "./db.worker";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "../core/graphdb";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, TrustRow } from "../core/graphdb";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
@@ -57,6 +57,7 @@ export class RelateClient {
   why(key: string, limit = 5) { return this.call<string[][]>({ op: "why", key, limit }); }
   rankPackages(limit = 10) { return this.call<RankedPackage[]>({ op: "rankPackages", limit }); }
   rankPeople(limit = 10) { return this.call<RankedPerson[]>({ op: "rankPeople", limit }); }
+  trustByDirect(limit = 10) { return this.call<TrustRow[]>({ op: "trustByDirect", limit }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }
   blastByNames(names: string[]) { return this.call<{ hits: string[]; affected: string[] }>({ op: "blastByNames", names }); }

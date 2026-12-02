@@ -21,6 +21,7 @@ export type Request =
   | { op: "why"; key: string; limit?: number }
   | { op: "rankPackages"; limit?: number }
   | { op: "rankPeople"; limit?: number }
+  | { op: "trustByDirect"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
   | { op: "blastByNames"; names: string[] }
@@ -81,6 +82,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "why": return g.why(req.key, req.limit);
     case "rankPackages": return g.rankPackages(req.limit);
     case "rankPeople": return g.rankPeople(req.limit);
+    case "trustByDirect": return g.trustByDirect(req.limit);
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();
     case "blastByNames": return g.blastByNames(req.names);

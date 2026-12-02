@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "./core/graphdb";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, TrustRow } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
@@ -15,6 +15,7 @@ const EXAMPLES = [{ id: "acme-webshop", title: "a typical Next.js web shop (30 d
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
+  | { kind: "trust"; row: TrustRow }
   | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread }
   | { kind: "incident"; incident: Incident; replay: Replay; directFresh: string[]; directByName: string[]; spread: Spread };
 
@@ -27,6 +28,7 @@ export default function App() {
   const stats = allStats?.[scope] ?? null;
   const [packages, setPackages] = useState<RankedPackage[]>([]);
   const [people, setPeople] = useState<RankedPerson[]>([]);
+  const [trust, setTrust] = useState<TrustRow[]>([]);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +50,7 @@ export default function App() {
     setAllStats(s);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(10));
+    setTrust(await client.trustByDirect(8));
     setStatus("");
   }, [client]);
 
@@ -98,10 +101,11 @@ export default function App() {
     if (next === scope) return;
     setStatus("Switching graphs…");
     await client.scope(next);
-    const [pk, pp] = await Promise.all([client.rankPackages(10), client.rankPeople(10)]);
+    const [pk, pp, tr] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8)]);
     setFocus(null);
     setPackages(pk);
     setPeople(pp);
+    setTrust(tr);
     setScope(next);
   })();
 
@@ -164,6 +168,8 @@ export default function App() {
   );
   const prod = scope === "prod";
   const top = people[0];
+  // The direct dependency that alone brings in the most accounts.
+  const loner = trust.reduce<TrustRow | undefined>((best, r) => (r.only.length > (best?.only.length ?? 0) ? r : best), undefined);
 
   return (
     <main>
@@ -214,6 +220,12 @@ export default function App() {
               <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
               {prod ? " in production" : " in production, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
               {prod ? "production" : "direct"} dependencies.
+              {loner && (
+                <span className="second">
+                  {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
+                  brings in <strong>{loner.only.length} accounts</strong> that none of your other dependencies does.
+                </span>
+              )}
             </p>
           )}
           <section className="incidents">
@@ -252,7 +264,25 @@ export default function App() {
               </table>
             </div>
           </section>
-          <QueryPanel title="Cypher for the two rankings" names={["rankPackages", "rankPeople"]} />
+          <section>
+            <h2>Which dependency makes you trust the most accounts?</h2>
+            <p className="hint">
+              Each direct dependency brings its own packages, and with them every npm account that can publish one of them.
+              "Only through it" counts the accounts no other dependency brings in: removing or replacing it takes them off your list. Tap one to see who.
+            </p>
+            <table>
+              <tbody>
+                {trust.map((r) => (
+                  <tr key={r.key} {...rowProps(() => setFocus({ kind: "trust", row: r }), `Show the accounts you trust through ${r.name}`)}>
+                    <td>{r.name}</td>
+                    <td className="num">{r.packages} packages, {r.accounts} accounts, {r.only.length} only through it</td>
+                    <td className="go" aria-hidden>›</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <QueryPanel title="Cypher for the three rankings" names={["rankPackages", "rankPeople", "trustByDirect"]} />
         </>
       )}
 
@@ -276,6 +306,33 @@ export default function App() {
           )}
           <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
           <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
+        </section>
+      )}
+
+      {focus?.kind === "trust" && stats && (
+        <section className="focus">
+          <h2>What you trust through <code>{focus.row.name}</code></h2>
+          <p>
+            Installing {focus.row.name} brings {focus.row.packages === 1 ? "only itself" : `${focus.row.packages} packages, itself included`}.{" "}
+            {focus.row.accounts} npm accounts can publish {focus.row.packages === 1 ? "it" : "one of them"}.
+          </p>
+          {focus.row.only.length > 0 ? (
+            <>
+              <p className="headline">
+                <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}. Removing or replacing it would take them off
+                your list of {stats.people}.
+              </p>
+              <p className="accounts">
+                {focus.row.only.map((a) => (
+                  <button key={a} className="link" onClick={() => void showPerson(a)}>{a}</button>
+                ))}
+              </p>
+              <p className="hint">Tap an account to see everything it could reach. This says nothing about the people themselves.</p>
+            </>
+          ) : (
+            <p>Each of them also comes in through another of your dependencies, so removing {focus.row.name} alone would not shorten the list.</p>
+          )}
+          <QueryPanel names={["trustByDirect"]} note="One query for all direct dependencies: collect each one's accounts, then keep the accounts that appear in only one list." />
         </section>
       )}
 

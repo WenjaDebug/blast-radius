@@ -21,6 +21,8 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-02: "Which dependency makes you trust the most accounts?" (`trustByDirect`): per direct dependency, the accounts that can publish anything below it, and the ones no other dependency brings in. Ranking table, a view per dependency with those accounts, and a second sentence in the headline.
+
 - 2026-12-02: Progress bar for the Relate download. The worker streams the `.wasm` itself (still compiled while streaming) and reports progress to the page; the bar shows from page load and says "Waiting for Relate" once someone has clicked.
 
 - 2026-12-02: Slow-connection check (Chrome throttling, gzip like Pages). The Relate worker now starts downloading the `.wasm` (2.7 MB gzipped) as soon as the page opens, and the Cytoscape graph is a separate chunk (main JS 715 kB to 272 kB). Fast 3G: page 0.8 s; headline 14.9 s when clicking at once, 6.8 s after 8 s of reading. Slow 4G: page 0.4 s; headline 6.3 s at once, 1.3 s after 8 s. README screenshot of the replay.
