@@ -9,9 +9,13 @@ export function ResultGraph({ nodes, rels, projectName }: { nodes: GraphNode[]; 
   useEffect(() => {
     if (!box.current) return;
     const ids = new Set(nodes.map((n) => String(n.id)));
+    // Versions only where two copies of one package are on screen.
+    const names = new Map<string, number>();
+    for (const n of nodes) if (n.labels.includes("Package")) names.set(String(n.properties.name), (names.get(String(n.properties.name)) ?? 0) + 1);
     const label = (n: GraphNode) => {
       const p = n.properties;
       if (p.key === ROOT_KEY) return projectName;
+      if (n.labels.includes("Package") && (names.get(String(p.name)) ?? 0) > 1) return String(p.key);
       return String(p.name ?? p.key ?? n.labels[0] ?? n.id);
     };
     const root = nodes.find((n) => n.properties.key === ROOT_KEY);

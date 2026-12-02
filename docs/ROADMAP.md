@@ -4,8 +4,10 @@ Priority order. Done items move to the bottom with the date.
 
 ## Must have (judges see these)
 
-1. **Left-pad and maintainer-takeover replays** on an example that contains them (the September 2025 replay is drawn in the graph now).
-2. **README polish**: live link, final AI-use statement, setup tested from a clean clone.
+1. **"What if?" incident form**: package plus malicious version (and optional account), through the same semver-per-edge replay, for the day of the next incident.
+2. **Incidents as graph data**: `(:Incident)-[:HIJACKED {badVersion}]->(:Package)`, `(:Incident)-[:VIA]->(:Person)`, so the console and an MCP agent can ask about them.
+3. **README**: console, Bolt and MCP transcripts, schema.
+4. **README polish**: final AI-use statement, setup tested from a clean clone.
 
 ## Should have
 
@@ -20,6 +22,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Jury round 4. "Ask the graph yourself": a Cypher console on the in-browser graph with six example queries, results as a table or drawn as a graph (Relate's `renderResult`), and PROFILE plans; a 5 s watchdog stops the worker and reloads the graph, so a runaway query cannot freeze the page. Package search on a FULLTEXT index via the SEARCH clause. Headline moved above the stats; counting notes folded into "How we count". A visible warning when more than 20% of npm lookups fail. Verified on the committed store with relate 1.5.0: `relate serve --bolt` answers the stock neo4j-driver 6.3.2 (server agent Relate/1.5.0, Bolt 5.4), and `relate serve --mcp stdio` lists `read_cypher` and `get_schema`.
 
 - 2026-12-02: "Which dependency makes you trust the most accounts?" (`trustByDirect`): per direct dependency, the accounts that can publish anything below it, and the ones no other dependency brings in. Ranking table, a view per dependency with those accounts, and a second sentence in the headline.
 

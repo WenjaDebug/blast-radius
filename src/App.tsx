@@ -6,6 +6,7 @@ import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
 import { QueryPanel } from "./components/QueryPanel";
+import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
 const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
@@ -32,6 +33,9 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
+  const [search, setSearch] = useState("");
+  const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [engine, setEngine] = useState<EngineState>(client.engine);
   useEffect(() => client.onEngine(setEngine), [client]);
   const focusBox = useRef<HTMLDivElement>(null);
@@ -68,6 +72,7 @@ export default function App() {
   };
 
   const loadExample = (id: string) => guard(async () => {
+    setWarning("");
     setStatus("Loading example…");
     const get = async (file: string) => {
       const res = await fetch(`${import.meta.env.BASE_URL}examples/${id}/${file}`);
@@ -79,13 +84,23 @@ export default function App() {
   })();
 
   const loadFile = (file: File) => guard(async () => {
+    setWarning("");
     const g = parseLockfile(await file.text());
     setStatus("Asking npm who can publish each package…");
+    let last: FetchProgress = { done: 0, total: 0, failed: 0 };
     const maint = await fetchMaintainers(g.packages, {
       source: "latest",
-      onProgress: (p: FetchProgress) => setStatus(`Asking npm who can publish each package… ${p.done}/${p.total}`),
+      onProgress: (p: FetchProgress) => { last = p; setStatus(`Asking npm who can publish each package… ${p.done}/${p.total}`); },
     });
     await ingest(g, maint);
+    // Without maintainers the graph still answers package questions, but every
+    // account number would be wrong, so say so instead of showing zeros.
+    if (last.total > 0 && last.failed / last.total > 0.2) {
+      setWarning(
+        `Could not reach the npm registry for ${last.failed} of ${last.total} packages (a network filter or an ad blocker can cause this). ` +
+          "Package chains and replays below are complete; account numbers are incomplete. Try again on another network, or use the example.",
+      );
+    }
   })();
 
   const showPackage = useCallback((key: string) => {
@@ -131,6 +146,15 @@ export default function App() {
     const drawn: Spread = { targets: [...new Set(edges.map(([, b]) => b))], paths, edges: [...spread.edges, ...edges] };
     setFocus({ kind: "incident", incident, replay: r, directFresh, directByName, spread: drawn });
   })();
+
+  // Only the answer to the latest keystroke counts.
+  const findSeq = useRef(0);
+  const find = async (text: string) => {
+    setSearch(text);
+    const n = ++findSeq.current;
+    const rows = text.trim() ? await client.find(text) : [];
+    if (n === findSeq.current) setFound(rows);
+  };
 
   const showPerson = (person: string) => guard(async () => {
     const keys = await client.maintained(person);
@@ -194,6 +218,7 @@ export default function App() {
         )}
         {status && <p className="status">{status}</p>}
         {error && <p className="error">{error}</p>}
+        {warning && <p className="error">{warning}</p>}
       </header>
 
       {stats && graph && (
@@ -206,13 +231,6 @@ export default function App() {
               Everything, with dev tools ({allStats!.all.packages})
             </button>
           </div>
-          <p className="stats">
-            <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " that run in production" : ", dev tools included"},{" "}
-            {stats.dependencies} dependency links, {stats.people} npm accounts (people and bots) that can publish them.
-            {prod ? " Dev tools (test runners, linters, build tools) run on developer machines and CI; switch above to include them." : ""}
-            {otherPlatforms > 0 ? ` Resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} builds for other operating systems and processors are left out.` : ""}{" "}
-            Everything below is a Cypher query on Relate, running in your browser.
-          </p>
           {top && (
             <p className="headline">
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
@@ -228,6 +246,31 @@ export default function App() {
               )}
             </p>
           )}
+          <p className="stats">
+            <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " in production" : ", dev tools included"},{" "}
+            {stats.dependencies} dependency links, {stats.people} npm accounts. Every number on this page is a Cypher query on Relate in your
+            browser; <a href="#ask">ask your own</a>.
+          </p>
+          <details className="counting">
+            <summary>How we count</summary>
+            <p className="hint">
+              npm accounts are people and bots that can publish a package.
+              {prod ? " Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI; switch above to include them." : " Dev tools run on developer machines and in CI, not in production."}
+              {otherPlatforms > 0 ? ` The lockfile is resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} ${otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors ${otherPlatforms === 1 ? "is" : "are"} left out.` : ""}
+            </p>
+          </details>
+          <div className="find">
+            <label htmlFor="find">Find a package</label>
+            <input id="find" type="search" placeholder="e.g. debug, types node" value={search} autoComplete="off" onChange={(e) => void find(e.target.value)} />
+            {found.length > 0 && (
+              <ul className="found">
+                {found.map((f) => (
+                  <li key={f.key}><button className="link" onClick={() => { setFound([]); setSearch(""); showPackage(f.key); }}>{f.name} <span className="hint">{f.version}</span></button></li>
+                ))}
+              </ul>
+            )}
+            {search.trim() && found.length === 0 && <span className="hint"> Not in {prod ? "production" : "this lockfile"}.</span>}
+          </div>
           <section className="incidents">
             <h2>Replay a real attack on this project</h2>
             {INCIDENTS.map((inc) => (
@@ -268,7 +311,7 @@ export default function App() {
             <h2>Which dependency makes you trust the most accounts?</h2>
             <p className="hint">
               Each direct dependency brings its own packages, and with them every npm account that can publish one of them.
-              "Only through it" counts the accounts no other dependency brings in: removing or replacing it takes them off your list. Tap one to see who.
+              "Only through it" counts the accounts that no other dependency brings in. Tap one to see who.
             </p>
             <table>
               <tbody>
@@ -319,8 +362,8 @@ export default function App() {
           {focus.row.only.length > 0 ? (
             <>
               <p className="headline">
-                <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}. Removing or replacing it would take them off
-                your list of {stats.people}.
+                <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}: none of your other dependencies brings
+                them in. They are {Math.round((100 * focus.row.only.length) / stats.people)}% of the {stats.people} accounts your project trusts.
               </p>
               <p className="accounts">
                 {focus.row.only.map((a) => (
@@ -330,7 +373,7 @@ export default function App() {
               <p className="hint">Tap an account to see everything it could reach. This says nothing about the people themselves.</p>
             </>
           ) : (
-            <p>Each of them also comes in through another of your dependencies, so removing {focus.row.name} alone would not shorten the list.</p>
+            <p>Each of them also comes in through another of your dependencies.</p>
           )}
           <QueryPanel names={["trustByDirect"]} note="One query for all direct dependencies: collect each one's accounts, then keep the accounts that appear in only one list." />
         </section>
@@ -402,6 +445,8 @@ export default function App() {
           </p>
         </section>
       )}
+
+      {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
         Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. The bundled example uses a snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.

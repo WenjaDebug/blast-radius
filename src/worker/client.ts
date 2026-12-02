@@ -8,8 +8,15 @@ import type { Spread } from "../components/BlastGraph";
 export type Stats = { packages: number; dependencies: number; people: number };
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
+// A console query that runs longer than this is stopped: an unanchored
+// variable-length pattern can run for minutes and would freeze every answer.
+export const CONSOLE_LIMIT_MS = 5000;
+
 export class RelateClient {
-  private worker = new Worker(new URL("./db.worker.ts", import.meta.url), { type: "module" });
+  private worker!: Worker;
+  // What the worker holds, so a stopped worker can be replaced with the same graph.
+  private loaded: { graph: DependencyGraph; maintainers: Maintainers } | null = null;
+  private currentScope: Scope = "prod";
   private seq = 0;
   private pending = new Map<number, Pending>();
   lastMs = 0;
@@ -24,6 +31,11 @@ export class RelateClient {
   }
 
   constructor() {
+    this.spawn();
+  }
+
+  private spawn() {
+    this.worker = new Worker(new URL("./db.worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = (ev) => {
       if (ev.data.engine) {
         this.engine = ev.data.engine;
@@ -38,6 +50,18 @@ export class RelateClient {
     };
   }
 
+  // Stop the worker mid-statement, start a fresh one and load the same graph.
+  private async restart() {
+    this.worker.terminate();
+    for (const p of this.pending.values()) p.reject(new Error("Relate was restarted"));
+    this.pending.clear();
+    this.spawn();
+    if (this.loaded) {
+      await this.call({ op: "load", ...this.loaded });
+      await this.call({ op: "scope", scope: this.currentScope });
+    }
+  }
+
   private call<T>(req: Request): Promise<T> {
     const id = ++this.seq;
     return new Promise<T>((resolve, reject) => {
@@ -47,10 +71,11 @@ export class RelateClient {
   }
 
   load(graph: DependencyGraph, maintainers: Maintainers) {
+    this.loaded = { graph, maintainers };
     return this.call<Record<Scope, Stats>>({ op: "load", graph, maintainers });
   }
   // Which graph the following questions go to.
-  scope(scope: Scope) { return this.call<Stats>({ op: "scope", scope }); }
+  scope(scope: Scope) { this.currentScope = scope; return this.call<Stats>({ op: "scope", scope }); }
   replay(packages: Incident["packages"]) { return this.call<Replay>({ op: "replay", packages }); }
   blast(key: string) { return this.call<BlastResult>({ op: "blast", key }); }
   blastEdges(key: string) { return this.call<Array<[string, string]>>({ op: "blastEdges", key }); }
@@ -63,7 +88,21 @@ export class RelateClient {
   blastByNames(names: string[]) { return this.call<{ hits: string[]; affected: string[] }>({ op: "blastByNames", names }); }
   spread(keys: string[]) { return this.call<Spread>({ op: "spread", keys }); }
   maintained(person: string) { return this.call<string[]>({ op: "maintained", person }); }
-  console(query: string, profile: boolean) { return this.call<ConsoleResult>({ op: "console", query, profile }); }
+  // Any statement, from the console. A watchdog stops it after CONSOLE_LIMIT_MS.
+  async console(query: string, profile: boolean): Promise<ConsoleResult> {
+    let timer = 0;
+    const stopped = new Promise<"stopped">((resolve) => { timer = window.setTimeout(() => resolve("stopped"), CONSOLE_LIMIT_MS); });
+    const running = this.call<ConsoleResult>({ op: "console", query, profile });
+    running.catch(() => { /* rejected by restart() when the watchdog fires */ });
+    const result = await Promise.race([running, stopped]);
+    window.clearTimeout(timer);
+    if (result !== "stopped") return result;
+    await this.restart();
+    return {
+      error: `Stopped after ${CONSOLE_LIMIT_MS / 1000} seconds, and the graph was reloaded. A variable-length pattern like -[:DEPENDS_ON*]-> between two unbound nodes enumerates every path; start it from one node, e.g. (:Package {name: 'debug'}), or use ANY SHORTEST.`,
+      rows: 0, ms: CONSOLE_LIMIT_MS, wrote: false,
+    };
+  }
   find(text: string) { return this.call<Array<{ key: string; name: string; version: string }>>({ op: "find", text }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }
