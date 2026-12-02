@@ -175,7 +175,7 @@ curl -u "<user>:<token>" -H 'Content-Type: application/json' -X POST http://127.
 # {"data":{"fields":["account"],"values":[["qix"],["tootallnate"]]}, ...}
 ```
 
-**MCP, for coding agents** (`relate serve --mcp stdio --database stores/acme-webshop.rl --read-only`): the server offers `get_schema` and `read_cypher`, and refuses writes, so an agent can answer "what would break if X were compromised?" with the same Cypher as the app.
+**MCP, for coding agents** (`relate serve --mcp stdio --database stores/acme-webshop.rl --read-only`): the server offers `get_schema` and `read_cypher` and refuses writes. Asked "if debug were compromised, which packages would run its code, and through which direct dependencies?", a coding agent read the schema, sent four `MATCH` statements and answered: in production through `express` and `axios`, plus four dev tools, the same as the app. The full run, with every statement, is in [docs/mcp-agent.md](docs/mcp-agent.md).
 
 `relate serve` writes a generated credential next to the store (`*.auth-token`); it is in `.gitignore`.
 
