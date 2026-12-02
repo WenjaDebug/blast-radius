@@ -154,7 +154,7 @@ export function parseLockfile(text: string): DependencyGraph {
   };
 }
 
-// What ships to users: the project's production dependencies and everything
+// What runs in production: the project's production dependencies and everything
 // they pull in. Dev-only packages (test runners, linters, build tools) run on
 // developer machines and CI instead.
 export function productionOnly(graph: DependencyGraph): DependencyGraph {

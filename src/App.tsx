@@ -182,14 +182,14 @@ export default function App() {
         <>
           <div className="scope" role="group" aria-label="Which packages to count">
             <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
-              What ships to users ({allStats!.prod.packages})
+              Production ({allStats!.prod.packages})
             </button>
             <button className={!prod ? "on" : ""} aria-pressed={!prod} onClick={() => void switchScope("all")}>
               Everything, with dev tools ({allStats!.all.packages})
             </button>
           </div>
           <p className="stats">
-            <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " that ship to your users" : ", dev tools included"},{" "}
+            <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " that run in production" : ", dev tools included"},{" "}
             {stats.dependencies} dependency links, {stats.people} npm accounts (people and bots) that can publish them.
             {prod ? " Dev tools (test runners, linters, build tools) run on developer machines and CI; switch above to include them." : ""}
             {otherPlatforms > 0 ? ` Resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} builds for other operating systems and processors are left out.` : ""}{" "}
@@ -284,7 +284,7 @@ export default function App() {
           <h2>{focus.incident.title}</h2>
           <p>{focus.incident.summary}</p>
           {focus.replay.byName.hits.length === 0 ? (
-            <p>None of the {focus.incident.packages.length} packages is in {prod ? "what ships to your users" : "this project"}.</p>
+            <p>None of the {focus.incident.packages.length} packages is in {prod ? "production" : "this project"}.</p>
           ) : (
             <>
               {focus.replay.fresh.edges.length === 0 ? (
