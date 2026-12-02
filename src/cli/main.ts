@@ -1,5 +1,5 @@
 // keyholders: the same graph from the command line, with the native Relate
-// client. Reads a package-lock.json (a file, git revision or public GitHub
+// client. Reads a package-lock.json, pnpm-lock.yaml or yarn.lock (a file, git revision or public GitHub
 // repository), asks npm who can publish each package, prints the answers, and
 // writes the graph as a single-file Relate store that the relate CLI, Bolt,
 // the HTTP API or a coding agent over MCP can query.
@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
-import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
@@ -26,13 +26,16 @@ const HELP = `keyholders: who can ship code into your app?
 Usage:
   keyholders <lockfile | owner/name | GitHub URL> [options]
 
-  <lockfile>       a package-lock.json, or git:<rev> for the one in a git revision
-  owner/name       a public GitHub repository with a committed package-lock.json
+  <lockfile>       a package-lock.json, pnpm-lock.yaml or yarn.lock (the package.json files
+                   next to a yarn.lock are read too), or git:<rev> for the one in a git revision
+  owner/name       a public GitHub repository with one of those lockfiles committed
 
 Options:
   --out <file.rl>  where to write the Relate store (default: <project>.rl)
   --no-store       do not write a store
   --dev            count dev tools too (default: production only)
+  --workspace <name>  in a monorepo, count only this workspace package (and what it
+                   pulls in) instead of all of them; repeat for several
   --diff <before>  compare with an earlier lockfile (file or git:<rev>), e.g. --diff git:HEAD
   --add <package>  before you install it: what \`npm install <package>\` would add,
                    resolved with --package-lock-only --ignore-scripts (nothing runs, nothing
@@ -51,10 +54,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, add: [], json: false, mcp: false };
+  const o: Options = { store: true, dev: false, workspaces: [], add: [], json: false, mcp: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -66,6 +69,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--out") o.out = value();
     else if (a === "--no-store") o.store = false;
     else if (a === "--dev") o.dev = true;
+    else if (a === "--workspace") o.workspaces.push(value());
     else if (a === "--diff") o.diff = value();
     else if (a === "--add") o.add.push(value());
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
@@ -180,8 +184,21 @@ async function main() {
   }
   const repo = existsSync(o.target!) ? null : parseRepoInput(o.target!);
   const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : repo ? (repo.dir.split("/").pop() || repo.repo) : o.target!.replace(/[#?].*$/, "").split("/").pop();
-  const full = forPlatform(parseLockfile(text, nameHint, manifests), DEFAULT_PLATFORM);
-  if (full.note) log(`Note: ${full.note}`);
+  const parsed = forPlatform(parseLockfile(text, nameHint, manifests), DEFAULT_PLATFORM);
+  if (parsed.note) log(`Note: ${parsed.note}`);
+  // Monorepos: all workspaces count unless --workspace picks some.
+  const wsAll = parsed.packages.filter((p) => p.workspace && parsed.edges.some(([a, b, , k]) => a === ROOT_KEY && b === p.key && k === "workspace"));
+  const wsKeys = o.workspaces.map((w) => {
+    const hit = wsAll.find((p) => p.name === w);
+    if (!hit) fail(`no workspace named ${w}. This project has: ${wsAll.map((p) => p.name).sort().join(", ") || "none"}`);
+    return hit.key;
+  });
+  const focus = (g: DependencyGraph) => (wsKeys.length ? focusWorkspaces(g, wsKeys) : g);
+  const full = focus(parsed);
+  const counting = wsKeys.length
+    ? `counting the workspace${wsKeys.length > 1 ? "s" : ""} ${o.workspaces.join(", ")} (of ${wsAll.length})`
+    : wsAll.length > 1 ? `counting all ${wsAll.length} workspaces; pick with --workspace <name>` : "";
+  if (counting) log(`Monorepo: ${counting}.`);
   const scoped = o.dev ? full : productionOnly(full);
   const where = o.dev ? "counting dev tools" : "in production";
 
@@ -223,7 +240,7 @@ async function main() {
   let diff: TrustDiff | undefined;
   if (o.diff) {
     const before = await readLockfile(o.diff, o.target);
-    const bFull = forPlatform(parseLockfile(before.text, nameHint, before.manifests), DEFAULT_PLATFORM);
+    const bFull = focus(forPlatform(parseLockfile(before.text, nameHint, before.manifests), DEFAULT_PLATFORM));
     const bScoped = o.dev ? bFull : productionOnly(bFull);
     log(`Comparing with ${before.label}…`);
     const both = new GraphDb(openNativeStore(":memory:"));
@@ -245,12 +262,12 @@ async function main() {
   if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", stats, people, trust, single, publishing, uploaders, diff, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, single, publishing, uploaders, diff, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
       "",
-      `Keyholders: ${full.projectName} (${label})`,
+      `Keyholders: ${full.projectName} (${label})${counting ? `, ${counting.replace(/; pick.*/, "")}` : ""}`,
       `${n(stats.packages)} packages ${where}, ${n(stats.people)} npm accounts can publish one of them.`,
       ...(stats.bundled
         ? [`${n(stats.bundled)} of the packages ship inside another package (bundled); only that package's accounts can change them, so their own accounts are not counted.`]

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
@@ -33,7 +33,7 @@ const snapshotFor = (input: string) => {
 };
 
 // Where the graph on screen came from.
-type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string; note?: string; snapshot?: { takenAt: string; commit: string; repo: string } };
+type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string; note?: string; workspace?: string; snapshot?: { takenAt: string; commit: string; repo: string } };
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
@@ -112,6 +112,11 @@ export default function App() {
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
   const loadedMaint = useRef<Maintainers>({});
   const loadedManifests = useRef<Manifests | undefined>(undefined);
+  // The whole graph of a monorepo, before a workspace is picked, and the
+  // release facts, so picking one needs no new request.
+  const wholeGraph = useRef<DependencyGraph | null>(null);
+  const [workspaces, setWorkspaces] = useState<Array<{ key: string; name: string }>>([]);
+  const loadedReleases = useRef<Releases | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -134,6 +139,12 @@ export default function App() {
     setStatus("Building the graph in Relate…");
     setFocus(null);
     const g = forPlatform(parsed, DEFAULT_PLATFORM);
+    if (!from.workspace) {
+      wholeGraph.current = parsed;
+      loadedReleases.current = null;
+      const linked = new Set(parsed.edges.filter(([a, , , k]) => a === ROOT_KEY && k === "workspace").map(([, b]) => b));
+      setWorkspaces(parsed.packages.filter((p) => linked.has(p.key)).map((p) => ({ key: p.key, name: p.name })).sort((a, b) => a.name.localeCompare(b.name)));
+    }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
     loadedMaint.current = maintainers;
@@ -156,6 +167,7 @@ export default function App() {
 
   const applyReleases = useCallback(async (releases: Releases) => {
     await client.releases(releases);
+    loadedReleases.current = releases;
     const [pub, up] = await Promise.all([client.publishing(), client.rankUploaders(8)]);
     setPublishing(pub);
     setUploaders(up);
@@ -313,6 +325,17 @@ export default function App() {
       }
     })();
   };
+
+  // Monorepos: every workspace counts as part of the project (docs and
+  // playgrounds too) until one is picked.
+  const pickWorkspace = (key: string) => guard(async () => {
+    const whole = wholeGraph.current;
+    const releases = loadedReleases.current;
+    if (!whole || !source) return;
+    const name = workspaces.find((w) => w.key === key)?.name;
+    await ingest(name ? focusWorkspaces(whole, [key]) : whole, loadedMaint.current, { ...source, workspace: name });
+    if (releases) await applyReleases(releases);
+  })();
 
   // A lockfile, and for a yarn.lock also the package.json next to it (both can
   // be dropped or chosen together).
@@ -570,6 +593,15 @@ export default function App() {
             <p className="source">
               {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
+              {workspaces.length > 1 && (
+                <span className="workspaces">
+                  {" "}{source.workspace ? `Counting one of the ${workspaces.length} workspaces of this monorepo:` : `Counting all ${workspaces.length} workspaces of this monorepo, including any docs or example packages. To count one, pick it:`}{" "}
+                  <select aria-label="Workspace to count" value={workspaces.find((w) => w.name === source.workspace)?.key ?? ""} disabled={devPending} onChange={(e) => pickWorkspace(e.target.value)}>
+                    <option value="">all {workspaces.length} workspaces</option>
+                    {workspaces.map((w) => <option key={w.key} value={w.key}>{w.name}</option>)}
+                  </select>
+                </span>
+              )}
             </p>
           )}
           {noAccounts && (

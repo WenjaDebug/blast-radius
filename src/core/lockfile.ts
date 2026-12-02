@@ -255,3 +255,28 @@ export function directDependencies(graph: DependencyGraph, dev: boolean): Set<st
     graph.edges.filter(([a, b, , kind]) => (a === ROOT_KEY || own.has(a)) && !own.has(b) && (dev || kind !== "dev")).map(([, b]) => b),
   );
 }
+
+// A monorepo often holds more than the product: docs, playgrounds, examples,
+// each a workspace that counts as part of the project. `keys` picks the
+// workspaces to count (their keys in the graph); the project then depends on
+// those alone, and on what they pull in. A package stays a dev tool if it was one.
+export function focusWorkspaces(graph: DependencyGraph, keys: string[]): DependencyGraph {
+  const chosen = new Set(keys);
+  const wasDev = new Map(graph.packages.map((p) => [p.key, p.dev]));
+  const edges = graph.edges.filter(([a, b]) => a !== ROOT_KEY || chosen.has(b));
+  const out = new Map<string, Edge[]>();
+  for (const e of edges) out.set(e[0], [...(out.get(e[0]) ?? []), e]);
+  const walk = (follow: (e: Edge) => boolean) => {
+    const seen = new Set([ROOT_KEY]);
+    const stack = [ROOT_KEY];
+    while (stack.length) for (const e of out.get(stack.pop()!) ?? []) if (follow(e) && !seen.has(e[1])) { seen.add(e[1]); stack.push(e[1]); }
+    return seen;
+  };
+  const keep = walk(() => true);
+  const prod = walk(([, b, , kind]) => kind !== "dev" && wasDev.get(b) === false);
+  return {
+    ...graph,
+    packages: graph.packages.filter((p) => keep.has(p.key)).map((p) => ({ ...p, dev: !prod.has(p.key) })),
+    edges: edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
+  };
+}

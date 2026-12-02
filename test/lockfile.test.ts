@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { forPlatform, parseLockfile, productionOnly, ROOT_KEY, LockfileError } from "../src/core/lockfile";
+import { focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, LockfileError } from "../src/core/lockfile";
 
 const tiny = readFileSync(new URL("./fixtures/tiny-lock.json", import.meta.url), "utf8");
 
@@ -153,5 +153,18 @@ describe("bundled dependencies", () => {
     both.packages["node_modules/ms"] = { version: "2.1.0" };
     const ms = parseLockfile(JSON.stringify(both)).packages.find((p) => p.key === "ms@2.1.0")!;
     expect(ms.bundled).toBeUndefined();
+  });
+});
+
+describe("focusWorkspaces", () => {
+  it("counts only the chosen workspaces and what they pull in", () => {
+    const text = readFileSync(new URL("./fixtures/yarn-v1/yarn.lock", import.meta.url), "utf8");
+    const m = (p: string) => JSON.parse(readFileSync(new URL(`./fixtures/yarn-v1/${p}`, import.meta.url), "utf8"));
+    const g = parseLockfile(text, "shop", { ".": m("package.json"), "packages/api": m("packages/api/package.json"), "packages/util": m("packages/util/package.json") });
+    const util = focusWorkspaces(g, ["@shop/util@0.0.0-workspace"]);
+    expect(util.packages.map((p) => p.name).sort()).toEqual(["@shop/util", "ms", "shop"]);
+    expect(util.packages.find((p) => p.name === "ms")!.dev).toBe(true); // a devDependency of util; debug is not counted
+    const api = focusWorkspaces(g, ["@shop/api@0.0.0-workspace"]);
+    expect(productionOnly(api).packages.map((p) => p.name).sort()).toEqual(["@shop/api", "@shop/util", "debug", "ms", "shop"]);
   });
 });
