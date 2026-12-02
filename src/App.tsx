@@ -4,6 +4,7 @@ import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } fr
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
 import { FixPanel } from "./components/FixPanel";
+import { TakeoverPanel } from "./components/TakeoverPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -981,6 +982,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
