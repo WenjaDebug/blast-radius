@@ -15,9 +15,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-  # Keyholders on its own lockfile: on a pull request it fails when the change
-  # adds an npm account that can publish code the CLI runs; on main it reports.
+  # Keyholders on its own lockfile, after each push to main: what the last
+  # commit changed. Pull requests get the action instead (trust-diff.yml).
   keyholders:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

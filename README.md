@@ -75,21 +75,40 @@ New accounts that can publish code you run:
 keyholders: 23 new accounts, more than the allowed 0.   (exit code 1)
 ```
 
-In GitHub Actions, on pull requests:
+In GitHub Actions, the Keyholders action keeps one comment on each pull request with the accounts it adds and the chain each one comes in through, and fails the check above your limit:
 
 ```yaml
-- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-  with:
-    fetch-depth: 0   # the base branch, for --diff
-- uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
-  with:
-    node-version: 22
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write   # for the comment
+jobs:
+  keyholders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: WenjaDebug/blast-radius@PIN_SHA
+        with:
+          lockfile: package-lock.json   # or pnpm-lock.yaml, yarn.lock
+          max-new-accounts: 0           # leave empty to report only
+```
+
+The comment for the example's `next-auth` update starts like this (the same table goes to the job summary):
+
+| Account | Can publish | Packages that would run its code | Comes in through |
+| --- | --- | --: | --- |
+| panva | @panva/hkdf, jose, oidc-token-hash and 1 more | 5 | next-auth → @panva/hkdf |
+| aaronabramov | pretty-format | 4 | next-auth → preact-render-to-string → pretty-format |
+
+Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
+
+```yaml
 - run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](docs/ci-gate.md)).
 
-Keyholders runs the same check on itself: the `keyholders` job in [`ci.yml`](.github/workflows/ci.yml) writes the answer to the job summary and fails a pull request that adds an account. `--json` prints everything as JSON, `--dev` counts dev tools, `--workspace <name>` counts one package of a monorepo instead of all of them, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+Keyholders runs the action on itself ([`trust-diff.yml`](.github/workflows/trust-diff.yml)): a pull request that adds an account gets the comment and a failed check. `--json` prints everything as JSON, `--dev` counts dev tools, `--workspace <name>` counts one package of a monorepo instead of all of them, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
 
 ### Before a coding agent installs a package
 

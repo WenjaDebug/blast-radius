@@ -1,0 +1,44 @@
+name: Keyholders trust diff
+description: Comments on a pull request with the npm accounts a lockfile change adds, and the dependency chain each one comes in through.
+branding:
+  icon: key
+  color: gray-dark
+inputs:
+  lockfile:
+    description: The lockfile to check (package-lock.json, pnpm-lock.yaml or yarn.lock), relative to the repository root.
+    default: package-lock.json
+  max-new-accounts:
+    description: Fail the check when the pull request adds more accounts than this. Empty means report only.
+    default: ""
+  dev:
+    description: Count dev tools too ("true"); by default only what runs in production.
+    default: "false"
+  comment:
+    description: Post (and keep updating) one comment on the pull request.
+    default: "true"
+  github-token:
+    description: Token for the comment; needs pull-requests write permission.
+    default: ${{ github.token }}
+outputs:
+  new-accounts:
+    description: How many accounts the pull request adds.
+    value: ${{ steps.check.outputs.new-accounts }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 22
+    - name: Install Keyholders (production dependencies only, no install scripts)
+      shell: bash
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+    - id: check
+      name: Who the pull request adds
+      shell: bash
+      env:
+        INPUT_LOCKFILE: ${{ inputs.lockfile }}
+        INPUT_MAX_NEW_ACCOUNTS: ${{ inputs.max-new-accounts }}
+        INPUT_DEV: ${{ inputs.dev }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: node "$GITHUB_ACTION_PATH/action/run.mjs"

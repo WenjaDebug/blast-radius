@@ -1,0 +1,17 @@
+# Keyholders' own GitHub Action (action.yml) on Keyholders' own lockfile: one
+# comment on every pull request with the npm accounts it adds, and a failed
+# check when it adds any.
+name: Trust diff
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  keyholders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./
+        with:
+          lockfile: package-lock.json
+          max-new-accounts: 0
