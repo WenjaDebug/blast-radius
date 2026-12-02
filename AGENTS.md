@@ -21,7 +21,8 @@ So: a judge must be able to open the demo link, click one button and see it work
 - Public GitHub repo with the topic `relate` (and `relate-neo4j-hackathon`).
 - All work is new since 11 Nov 2026. No code copied from other projects without disclosure in README.
 - Significant AI use is disclosed in README ("Tools and AI use").
-- Never commit API keys. The app needs none.
+- Never commit API keys, tokens, IP addresses, local file paths, e-mail addresses or anything else that points to the author or a machine. The app needs no keys.
+- Commits carry no AI attribution: no `Co-Authored-By` for an assistant, no session links, no "Generated with" lines. Author is the repository owner. AI use is disclosed only in the submission description.
 - Never store or display maintainer e-mail addresses. Usernames only.
 
 ## Layout
