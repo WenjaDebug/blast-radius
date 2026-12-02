@@ -22,6 +22,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-02: GitHub Action (`action.yml`): one comment per pull request with the accounts it adds and the chain of each, job summary, fails above `max-new-accounts`; Keyholders runs it on its own pull requests.
 - 2026-12-02: Takeover simulation: `--takeover <account>` and the `simulate_takeover` MCP tool write the attacker's new releases into the graph in an explicit Relate transaction, answer with Cypher, and roll back (store unchanged, checked). Monorepos: `--workspace` and a picker on the page. CLI runs from a commit tarball (no git or SSH).
 - 2026-12-02: Yarn lockfiles, Yarn 1 and Yarn 2+ (Berry), with the `package.json` files for the dev split (GitHub, upload, CLI, git revisions). Same production packages as npm for webpack (Yarn 1 and Yarn 4) and prettier. Outline as a Yarn snapshot.
 - 2026-12-02: pnpm lockfiles, v6 to v9. Excalidraw as a pnpm snapshot.
