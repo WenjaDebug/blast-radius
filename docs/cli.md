@@ -1,0 +1,151 @@
+# Keyholders on the command line, in CI and for coding agents
+
+The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
+
+```sh
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json   # your lockfile
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd louislam/uptime-kuma  # or a public GitHub project
+```
+
+The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
+
+```text
+Keyholders: acme-webshop (package-lock.json)
+175 packages in production, 139 npm accounts can publish one of them.
+
+If one account were taken over: dougwilson can publish code that 40 of 175 packages run (23%), through 4 of your 18 direct dependencies.
+...
+Wrote the graph to acme-webshop.rl (all 696 packages; Package.dev marks dev tools). Ask it yourself:
+  relate --database acme-webshop.rl --read-only "MATCH (:Person {name: 'dougwilson'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name"
+Or let a coding agent ask it over MCP (read-only):
+  relate serve --mcp stdio --database acme-webshop.rl --read-only
+```
+
+The CLI asks npm for the exact write-access list of each package (the browser cannot, see [Limitations](limitations.md)), writes the whole graph to a single-file Relate store, and prints the command that serves it to a coding agent over MCP, so the agent can ask "who could ship code into this app?" before it adds a dependency.
+
+**Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](../src/core/diff.ts)). On the example, before and after it added `next-auth`:
+
+```sh
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd public/examples/acme-webshop/package-lock.json \
+  --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
+```
+
+```text
+Trust diff: 116 -> 139 accounts (23 added, 0 gone), 161 -> 175 packages.
+New accounts that can publish code you run:
+  + panva                  can publish @panva/hkdf, jose, oidc-token-hash and 1 more; reach 5
+    comes in through next-auth -> @panva/hkdf
+  + aaronabramov           can publish pretty-format; reach 4
+    comes in through next-auth -> preact-render-to-string -> pretty-format
+  ...
+keyholders: 23 new accounts, more than the allowed 0.   (exit code 1)
+```
+
+In GitHub Actions, the Keyholders action keeps one comment on each pull request with the accounts it adds and the chain each one comes in through, and fails the check above your limit:
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write   # for the comment
+jobs:
+  keyholders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: WenjaDebug/blast-radius@2f3201e69cdcf8301ebc08fd50efe076c8e16ed2
+        with:
+          lockfile: package-lock.json   # or pnpm-lock.yaml, yarn.lock
+          max-new-accounts: 0           # leave empty to report only
+```
+
+The comment for the example's `next-auth` update starts like this (the same table goes to the job summary):
+
+| Accounts | Can publish | Packages that would run their code | Comes in through |
+| --- | --- | --: | --- |
+| panva | @panva/hkdf, jose, oidc-token-hash and 1 more | 5 | next-auth → @panva/hkdf |
+| aaronabramov, cpojer, openjs-operations, rickhanlonii, simenb | pretty-format | 4 | next-auth → preact-render-to-string → pretty-format |
+
+It runs on this repository: [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) adds `mongoose` to Keyholders' own dependencies (a demonstration, left open), and the action answers with 32 new accounts and a failed check:
+
+[![The Keyholders comment on pull request #1](img/pr-comment.png)](https://github.com/WenjaDebug/blast-radius/pull/1)
+
+*The comment's text as posted by the bot. The live comment, with the failed check, is on [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1).*
+
+Accounts that can publish the same packages share a row, and the comment shows at most 15 rows. If Keyholders cannot answer (the npm registry is down, say), the action warns and passes; `fail-on-error: true` blocks the pull request instead.
+
+Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
+
+```yaml
+- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+```
+
+Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
+
+Keyholders runs the action on itself ([`trust-diff.yml`](../.github/workflows/trust-diff.yml)): a pull request that adds an account gets the comment and a failed check. `--json` prints everything as JSON, `--dev` counts dev tools, `--workspace <name>` counts one package of a monorepo instead of all of them, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+
+## The changes that cut the most accounts
+
+Every run prints a fix plan computed from the graph: which direct dependencies, dropped or replaced by something that brings no new accounts, take the most accounts with them. It picks one dependency at a time, and after each pick Relate counts the accounts again on the graph without those dependencies ([`src/core/fixes.ts`](../src/core/fixes.ts)). On the example:
+
+```text
+The changes that cut the most accounts (each step recounted by Relate):
+  1. replace or drop next-auth: 23 accounts only it brings in production (139 -> 116)
+  2. replace or drop winston: 23 more accounts only it brings in production once the ones above are gone (116 -> 93)
+  3. replace or drop express: 15 more accounts only it brings in production once the ones above are gone (93 -> 78)
+  139 -> 78 accounts (44% fewer), if a replacement brings no new accounts.
+  No small change removes matheuss: it comes in through 6 of your 18 direct dependencies.
+```
+
+The page shows the same plan under "What you can do about it", and coding agents get it from the `fix_plan` MCP tool.
+
+## Before a coding agent installs a package
+
+Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
+
+```sh
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --add mongoose --max-new-accounts 0
+```
+
+```text
+Keyholders: what npm install mongoose would change for acme-webshop (in production)
+Trust diff: 139 -> 160 accounts (21 added, 0 gone), 175 -> 193 packages.
+New accounts that can publish code you run:
+  + domenic                can publish tr46, webidl-conversions, whatwg-url; reach 6
+    comes in through mongoose -> mongodb -> mongodb-connection-string-url -> whatwg-url
+  ...
+keyholders: 21 new accounts, more than the allowed 0.   (exit code 1)
+```
+
+npm resolves the new lockfile in a temporary copy of the project (`--package-lock-only --ignore-scripts`): nothing is installed, no install script runs, and only registry package names are passed on.
+
+For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with five tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
+
+```json
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd", "package-lock.json", "--mcp"] } } }
+```
+
+One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
+
+## Play out a takeover, then roll it back
+
+`--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
+
+```sh
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --takeover dougwilson
+```
+
+```text
+Takeover of dougwilson, simulated in a Relate transaction and rolled back:
+  The attacker publishes 36 new patch releases, one for each release line of the 36 packages you have that the account can publish. With your lockfile and `npm ci`, none of them would be installed.
+  A fresh install or an update would take 31 of them into production, and 4 more production packages depend on those, through 4 of your direct dependencies: axios, cors, express, next-auth.
+  Counting dev tools, a fresh install would run 31 of the new releases, install scripts included, on developer machines and in CI.
+  Shortest chains:
+    cors@2.8.7 (new)
+    cors -> vary@1.1.3 (new)
+    express -> accepts@1.3.9 (new)
+  Nothing was kept: 1,073 nodes and 3,751 relationships before, 1,073 and 3,751 after the rollback.
+```
+
+It runs on the `.rl` file the command writes, so "nothing was kept" is about the file you get: no `malicious` node and no `takenOver` account is left in it. Five of dougwilson's packages are not taken: something asks for an exact version. The same simulation is the `simulate_takeover` MCP tool. The queries are in [`src/core/takeover.ts`](../src/core/takeover.ts).
+

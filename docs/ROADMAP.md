@@ -22,6 +22,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-03: Fix plan computed from the graph (`src/core/fixes.ts`): the direct dependencies whose replacement cuts the most accounts, recounted by Relate after each step; on the page, in the CLI and as the `fix_plan` MCP tool. npm lookups survive rate limits (shared rate gate honouring Retry-After, slow second pass, blocked-registry breaker) and fall back to a bundled snapshot of about 10,000 package names instead of blanking the headline. README cut to one screen per topic, details in docs/.
 - 2026-12-02: GitHub Action (`action.yml`): one comment per pull request with the accounts it adds and the chain of each, job summary, fails above `max-new-accounts`; Keyholders runs it on its own pull requests.
 - 2026-12-02: Takeover simulation: `--takeover <account>` and the `simulate_takeover` MCP tool write the attacker's new releases into the graph in an explicit Relate transaction, answer with Cypher, and roll back (store unchanged, checked). Monorepos: `--workspace` and a picker on the page. CLI runs from a commit tarball (no git or SSH).
 - 2026-12-02: Yarn lockfiles, Yarn 1 and Yarn 2+ (Berry), with the `package.json` files for the dev split (GitHub, upload, CLI, git revisions). Same production packages as npm for webpack (Yarn 1 and Yarn 4) and prettier. Outline as a Yarn snapshot.

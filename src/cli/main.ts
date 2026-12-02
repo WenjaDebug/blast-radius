@@ -335,7 +335,7 @@ export function formatFix(f: FixPlan, where = "in production"): string[] {
   const out = ["The changes that cut the most accounts (each step recounted by Relate):"];
   f.steps.forEach((s, i) => {
     const before = i ? f.steps[i - 1].accountsAfter : f.accountsBefore;
-    out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} accounts no ${i ? "remaining " : ""}other dependency ${where} brings (${before} -> ${s.accountsAfter})`);
+    out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} ${i ? "more " : ""}accounts only it brings ${where}${i ? " once the ones above are gone" : ""} (${before} -> ${s.accountsAfter})`);
   });
   const last = f.steps.at(-1)!;
   out.push(`  ${f.accountsBefore} -> ${last.accountsAfter} accounts (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);
