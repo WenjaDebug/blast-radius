@@ -33,6 +33,7 @@ On the example (from `npm run report acme-webshop`, production, Linux x64):
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
 - **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Relate recounts the graph without them after each step ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
+- **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under npm 12. On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
 
 More, including dev tools and the Shai-Hulud worm, in [docs/findings.md](docs/findings.md).
@@ -90,6 +91,16 @@ The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native 
 | A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
 
 The graph model, the key queries, the Neo4j Browser and driver transcripts and why it runs in the browser: [docs/relate.md](docs/relate.md).
+
+## Questions a judge might ask
+
+**Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here; see the table below.
+
+**Why a graph database for a dependency tree?** Reachability alone is a short loop in any language, and our own [agent evaluation](eval/README.md) found a shell agent about as accurate on such questions. The graph earns its place where accounts, packages, version ranges and two lockfiles meet in one query: the trust diff, the replay by range, the fix plan with a recount after each step, and a takeover written into the graph and rolled back. The same store answers the page, the CLI, CI and coding agents.
+
+**Would it have caught the axios takeover?** It detects nothing, by design. On the update that mattered, the trust diff lists the facts: one new package, `plain-crypto-js`, and one new account that can publish it. With `max-new-accounts: 0` the pull request fails, and under npm 12 the new package's install script would not run unless approved.
+
+**Why do the page and the CLI show different numbers?** The browser can only read the maintainers listed on each package's latest release; the CLI reads npm's exact write-access list. Details in [docs/maintainer-sources.md](docs/maintainer-sources.md).
 
 ## What npm ls and npm audit cannot see
 
