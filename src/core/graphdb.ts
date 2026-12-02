@@ -5,6 +5,9 @@
 // Graph model:
 //   (:Package {key, name, version, license, dev})-[:DEPENDS_ON]->(:Package)
 //   (:Person {name})-[:MAINTAINS]->(:Package)    can publish the next version
+//                                                 (none for bundled packages: see BUNDLES)
+//   (:Package)-[:BUNDLES]->(:Package {bundled})  ships it inside its own tarball, so only
+//                                                 the bundler's accounts can change that copy
 //   (:Person {name})-[:PUBLISHED]->(:Package)    uploaded the installed version
 //   Package.provenance / Package.trusted         how the installed version was published
 //   The project itself is the Package with key '<root>'.
@@ -171,8 +174,11 @@ export const QUERIES = {
     RETURN path
     ORDER BY size(path), path`,
   // Every request for one of the named packages, with the range it asked for.
+  // Requests inside a bundle are left out: that copy ships in the bundler's
+  // tarball, so a fresh install does not resolve it again.
   requestsFor: `
-    MATCH (a:Package)-[r:DEPENDS_ON]->(t:Package) WHERE t.name IN $names
+    MATCH (a:Package)-[r:DEPENDS_ON]->(t:Package)
+    WHERE t.name IN $names AND NOT coalesce(a.bundled, false) AND NOT coalesce(t.bundled, false)
     RETURN a.key AS from, t.key AS to, t.name AS name, r.range AS range`,
   // These packages and everything that depends on them, the project included.
   upstreamOf: `
@@ -242,10 +248,10 @@ export const QUERIES = {
     ORDER BY packages DESC`,
   stats: `
     MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
-    WITH count(p) AS packages
-    OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, count(r) AS dependencies
+    WITH count(p) AS packages, count(CASE WHEN p.bundled THEN 1 END) AS bundled
+    OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, bundled, count(r) AS dependencies
     OPTIONAL MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
-    RETURN packages, dependencies, count(m) AS people`,
+    RETURN packages, dependencies, count(m) AS people, bundled`,
   // How the versions you run reached npm. The project's own workspaces are not on npm.
   publishing: `
     MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
@@ -295,17 +301,25 @@ export class GraphDb {
     this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
     this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
     this.run("CREATE FULLTEXT INDEX package_names IF NOT EXISTS FOR (p:Package) ON EACH [p.name]");
-    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace }));
+    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace, bundled: !!p.bundled }));
     this.run(
-      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev, workspace: r.workspace})",
+      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev, workspace: r.workspace, bundled: r.bundled})",
       { rows: packages },
     );
+    const bundles = graph.packages.filter((p) => p.bundledBy).map((p) => [p.bundledBy!, p.key]);
+    if (bundles.length) {
+      this.run("UNWIND $rows AS r MATCH (a:Package {key: r[0]}), (b:Package {key: r[1]}) CREATE (a)-[:BUNDLES]->(b)", { rows: bundles });
+    }
     this.run(
       "UNWIND $rows AS r MATCH (a:Package {key: r[0]}), (b:Package {key: r[1]}) CREATE (a)-[:DEPENDS_ON {range: r[2], kind: r[3]}]->(b)",
       { rows: graph.edges.map(([a, b, range, kind]) => [a, b, range ?? "", kind ?? "prod"]) },
     );
+    // A new release of a bundled package does not reach the project, so its
+    // accounts get no MAINTAINS edge here; the bundler's accounts cover it.
+    const bundled = new Set(graph.packages.filter((p) => p.bundled).map((p) => p.key));
     const owns: Array<[string, string]> = [];
     for (const [key, info] of Object.entries(maintainers)) {
+      if (bundled.has(key)) continue;
       for (const person of info.maintainers) owns.push([person, key]);
     }
     if (owns.length) {
@@ -342,7 +356,7 @@ export class GraphDb {
   }
 
   stats() {
-    return this.run<{ packages: number; dependencies: number; people: number }>(QUERIES.stats)[0];
+    return this.run<{ packages: number; dependencies: number; people: number; bundled: number }>(QUERIES.stats)[0];
   }
 
   blast(key: string): BlastResult {

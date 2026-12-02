@@ -231,8 +231,51 @@ describe("a monorepo", () => {
         "node_modules/dep": { version: "1.0.0" },
       },
     })), { "dep@1.0.0": { maintainers: ["dana"] } });
-    expect(g.stats()).toEqual({ packages: 1, dependencies: 2, people: 1 });
+    expect(g.stats()).toEqual({ packages: 1, dependencies: 2, people: 1, bundled: 0 });
     expect(g.rankPeople()).toMatchObject([{ person: "dana", reach: 1, share: 1 }]);
     expect(g.rankPackages().map((p) => p.key)).toEqual(["dep@1.0.0"]);
+  });
+});
+
+describe("GraphDb with a bundled dependency", () => {
+  const graph = parseLockfile(JSON.stringify({
+    name: "app",
+    lockfileVersion: 3,
+    packages: {
+      "": { name: "app", dependencies: { tool: "^1.0.0" } },
+      "node_modules/tool": { version: "1.0.0", bundleDependencies: ["ms"], dependencies: { ms: "^2.0.0" } },
+      "node_modules/tool/node_modules/ms": { version: "2.1.0", inBundle: true },
+    },
+  }));
+  const g = new GraphDb(newRelate());
+  g.load(graph, { "tool@1.0.0": { maintainers: ["toolmaker"] }, "ms@2.1.0": { maintainers: ["msmaker"] } });
+
+  it("links the bundler to what it bundles", () => {
+    expect(g.run("MATCH (a:Package)-[:BUNDLES]->(b:Package {bundled: true}) RETURN a.name AS a, b.name AS b")).toEqual([{ a: "tool", b: "ms" }]);
+  });
+  it("does not count the bundled package's accounts as keyholders", () => {
+    expect(g.run("MATCH (m:Person)-[:MAINTAINS]->(k) RETURN m.name AS m, k.name AS k")).toEqual([{ m: "toolmaker", k: "tool" }]);
+    expect(g.stats().people).toBe(1);
+  });
+});
+
+describe("incident replay with a bundled copy", () => {
+  const graph = parseLockfile(JSON.stringify({
+    name: "app",
+    lockfileVersion: 3,
+    packages: {
+      "": { name: "app", dependencies: { tool: "^1.0.0", web: "^1.0.0" } },
+      "node_modules/tool": { version: "1.0.0", bundleDependencies: ["ms"], dependencies: { ms: "^2.0.0" } },
+      "node_modules/tool/node_modules/ms": { version: "2.1.0", inBundle: true },
+      "node_modules/web": { version: "1.0.0", dependencies: { ms: "^2.0.0" } },
+      "node_modules/ms": { version: "2.1.1" },
+    },
+  }));
+  const g = new GraphDb(newRelate());
+  g.load(graph, {});
+  it("counts only requests a fresh install would resolve again", () => {
+    const r = g.replay([{ name: "ms", badVersion: "2.1.9" }]);
+    expect(r.fresh.parents).toEqual(["web@1.0.0"]);
+    expect(r.byName.hits.sort()).toEqual(["ms@2.1.0", "ms@2.1.1"]);
   });
 });

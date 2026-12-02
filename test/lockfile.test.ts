@@ -126,3 +126,32 @@ describe("forPlatform", () => {
     expect(names).not.toContain("sass-embedded-linux-musl-x64");
   });
 });
+
+describe("bundled dependencies", () => {
+  const lock = JSON.stringify({
+    name: "app",
+    lockfileVersion: 3,
+    packages: {
+      "": { name: "app", dependencies: { tool: "^1.0.0", debug: "^4.0.0" } },
+      "node_modules/tool": { version: "1.0.0", bundleDependencies: ["debug", "ms"], dependencies: { debug: "^4.0.0", ms: "^2.0.0" } },
+      "node_modules/tool/node_modules/debug": { version: "4.1.0", inBundle: true, dependencies: { ms: "^2.0.0" } },
+      "node_modules/tool/node_modules/ms": { version: "2.1.0", inBundle: true },
+      "node_modules/debug": { version: "4.3.0" },
+    },
+  });
+  it("marks packages that ship inside another package's tarball, with the bundler", () => {
+    const g = parseLockfile(lock);
+    const by = Object.fromEntries(g.packages.map((p) => [p.key, p]));
+    expect(by["debug@4.1.0"]).toMatchObject({ bundled: true, bundledBy: "tool@1.0.0" });
+    expect(by["ms@2.1.0"]).toMatchObject({ bundled: true, bundledBy: "tool@1.0.0" });
+    expect(by["debug@4.3.0"].bundled).toBeUndefined();
+    expect(by["tool@1.0.0"].bundled).toBeUndefined();
+  });
+  it("does not mark a version that is also installed from the registry", () => {
+    const both = JSON.parse(lock);
+    both.packages[""].dependencies.ms = "^2.0.0";
+    both.packages["node_modules/ms"] = { version: "2.1.0" };
+    const ms = parseLockfile(JSON.stringify(both)).packages.find((p) => p.key === "ms@2.1.0")!;
+    expect(ms.bundled).toBeUndefined();
+  });
+});

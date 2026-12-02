@@ -7,7 +7,7 @@ import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
 
-export type Stats = { packages: number; dependencies: number; people: number };
+export type Stats = { packages: number; dependencies: number; people: number; bundled: number };
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
 // A console query that runs longer than this is stopped: an unanchored

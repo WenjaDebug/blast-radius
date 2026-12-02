@@ -17,6 +17,12 @@ export interface PackageNode {
   cpu?: string[];
   libc?: string[];
   workspace?: boolean; // the project's own package in an npm workspace (monorepo), not from the registry
+  // Shipped inside another package's tarball ("inBundle" in the lockfile, from
+  // its bundleDependencies), at every path it is installed. A new release of it
+  // reaches the project only when the bundler publishes again, so the accounts
+  // that can publish it are not keyholders of this project; the bundler's are.
+  bundled?: boolean;
+  bundledBy?: string; // key of the package whose tarball carries it
 }
 
 export interface Platform { os: string; cpu: string; libc: "glibc" | "musl" }
@@ -53,6 +59,7 @@ interface LockEntry {
   cpu?: string[] | string;
   libc?: string[] | string;
   link?: boolean;
+  inBundle?: boolean;
   resolved?: string;
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
@@ -126,6 +133,16 @@ export function parseLockfile(text: string): DependencyGraph {
     const name = path === "" ? projectName : nameOf(path);
     const isWorkspace = path !== "" && !path.includes("node_modules/");
     const existing = nodes.get(key);
+    // The bundler: the nearest enclosing install path that is not itself bundled.
+    let bundler: string | undefined;
+    if (entry.inBundle) {
+      let base = path;
+      do {
+        const i = base.lastIndexOf("/node_modules/");
+        base = i >= 0 ? base.slice(0, i) : "";
+      } while (base && pk[base]?.inBundle);
+      bundler = keyOf(base);
+    }
     if (!existing) {
       nodes.set(key, {
         key,
@@ -138,9 +155,11 @@ export function parseLockfile(text: string): DependencyGraph {
         ...(entry.cpu ? { cpu: asList(entry.cpu) } : {}),
         ...(entry.libc ? { libc: asList(entry.libc) } : {}),
         ...(isWorkspace ? { workspace: true } : {}),
+        ...(bundler ? { bundled: true, bundledBy: bundler } : {}),
       });
-    } else if (!entry.dev && !entry.devOptional) {
-      existing.dev = false; // needed in production by at least one path
+    } else {
+      if (!entry.dev && !entry.devOptional) existing.dev = false; // needed in production by at least one path
+      if (!bundler && existing.bundled) { delete existing.bundled; delete existing.bundledBy; } // also installed from the registry
     }
 
     // Peer dependencies are real runtime edges too (a Babel plugin runs inside

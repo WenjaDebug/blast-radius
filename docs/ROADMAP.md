@@ -4,7 +4,6 @@ Priority order. Done items move to the bottom with the date.
 
 ## Must have (judges see these)
 
-0. **Bundled dependencies**: packages with `"inBundle": true` ship inside their bundler's tarball (Node-RED: 143 of 431 production entries, all inside `npm`). A new release of a bundled package does not reach the project until the bundler publishes again, so its accounts reach the project only through the bundler's publishers. Model it in the graph and count those accounts separately. Found by the agent evaluation, set B.
 1. **"What if?" incident form**: package plus malicious version (and optional account), through the same semver-per-edge replay, for the day of the next incident.
 2. **Incidents as graph data**: `(:Incident)-[:HIJACKED {badVersion}]->(:Package)`, `(:Incident)-[:VIA]->(:Person)`, so the console and an MCP agent can ask about them.
 3. **README**: console, Bolt and MCP transcripts, schema.
@@ -23,6 +22,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Bundled dependencies: `Package.bundled` and `(:Package)-[:BUNDLES]->(:Package)`; a bundled package has no `MAINTAINS` edges, because only the bundler can change that copy. Node-RED: 171 accounts instead of 203. `stores/projects.rl` lists `bundledIn` per package (834 accounts instead of 855; still 37 reach all five).
 
 - 2026-12-02: Agent evaluation set B (multi-hop, three projects at once), committed before it ran: 13/14 with the graph and without. `keyholders --mcp` stops each `read_cypher` query after 30 s or 2 GB of memory, in a separate process, and keeps serving (one agent query hung the eval's MCP server for good).
 

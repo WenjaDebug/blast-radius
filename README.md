@@ -137,19 +137,19 @@ Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write
 | Project | Packages in production | npm accounts | Widest reach of one account | Dependency that alone brings the most accounts | Uploaded straight from an account / with provenance | Time |
 | --- | --: | --: | --- | --- | --- | --: |
 | [Uptime Kuma](https://wenjadebug.github.io/blast-radius/?repo=louislam/uptime-kuma) | 524 | 350 | isaacs, 79 (15%) | mssql, 21 | 413 / 111 | 17 s |
-| [Node-RED](https://wenjadebug.github.io/blast-radius/?repo=node-red/node-red) | 390 | 203 | isaacs, 95 (24%) | npm, 35 | 299 / 91 | 12 s |
+| [Node-RED](https://wenjadebug.github.io/blast-radius/?repo=node-red/node-red) | 390 | 171 | isaacs, 70 (18%) | mqtt, 23 | 299 / 91 | 12 s |
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | sqlite3, 51 | 436 / 75 | 15 s |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 300 | 308 | anders.ekdahl, 44 (15%) | pdfjs-dist, 53 | 252 / 47 | 22 s |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |
 
-In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does.
+In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does. Node-RED ships 126 of its 390 production packages inside the `npm` package (bundled dependencies). A new release of one of those changes nothing until npm publishes again, so only npm's accounts count for them: without that rule Node-RED would show 203 accounts, and `isaacs` a reach of 95. A coding agent in our [evaluation](eval/README.md#what-set-b-showed) pointed this out.
 
-**All five in one graph.** [`stores/projects.rl`](stores/projects.rl) holds the five projects together (lockfiles at pinned commits, production, Linux x64): 1,446 package versions shared across projects, 855 accounts, and `DEPENDS_ON` edges that list the projects whose lockfile has them, so a path can stay inside one project. Built with `npx tsx scripts/build-projects-store.ts`. **37 accounts can publish code that runs in all five projects.** Where one of them, `isaacs`, gets in:
+**All five in one graph.** [`stores/projects.rl`](stores/projects.rl) holds the five projects together (lockfiles at pinned commits, production, Linux x64): 1,446 package versions shared across projects, 834 accounts, and `DEPENDS_ON` edges that list the projects whose lockfile has them, so a path can stay inside one project. Built with `npx tsx scripts/build-projects-store.ts`. **37 accounts can publish code that runs in all five projects.** Where one of them, `isaacs`, gets in:
 
 ```cypher
 MATCH (m:Person {name: 'isaacs'}), (p:Project)
 CALL (m, p) {
-  MATCH path = ANY SHORTEST (p)-[e:DEPENDS_ON WHERE p.name IN e.projects]->+(:Package)<-[:MAINTAINS]-(m)
+  MATCH path = ANY SHORTEST (p)-[e:DEPENDS_ON WHERE p.name IN e.projects]->+(k:Package WHERE NOT p.name IN k.bundledIn)<-[:MAINTAINS]-(m)
   RETURN [n IN nodes(path) WHERE n:Package | n.name] AS chain ORDER BY length(path) LIMIT 1
 }
 RETURN p.name AS project, chain ORDER BY project
@@ -241,7 +241,8 @@ A lockfile is private, so the database runs where the file already is: in the us
 ### What the graph models
 
 ```
-(:Package {key, name, version, license, dev, workspace, provenance, trusted})-[:DEPENDS_ON {range, kind}]->(:Package)
+(:Package {key, name, version, license, dev, workspace, bundled, provenance, trusted})-[:DEPENDS_ON {range, kind}]->(:Package)
+(:Package)-[:BUNDLES]->(:Package {bundled: true})   // ships it inside its own tarball
 (:Person {name})-[:MAINTAINS]->(:Package)   // can publish the next version
 (:Person {name})-[:PUBLISHED]->(:Package)   // uploaded the version you run
 ```
@@ -249,6 +250,7 @@ A lockfile is private, so the database runs where the file already is: in the us
 - The project itself is the `Package` with key `<root>`. Packages are keyed by `name@version`.
 - `range` is the version range the dependent asked for (`^4.3.1`), `kind` is `prod`, `optional`, `peer` or `dev` (dev only on the project's own edges).
 - A `Person` is an npm account (some are bots). `MAINTAINS`: it can publish the package's next version. `PUBLISHED`: it uploaded the installed version (`_npmUser` in npm's record of that version). A version published through npm's trusted publishing has no `PUBLISHED` edge, because a CI workflow published it, not an account.
+- `BUNDLES`: the lockfile marks the package `inBundle`, so it ships inside the bundler's tarball. A new release of it does not reach the project until the bundler publishes again, so a bundled package has no `MAINTAINS` edges: the bundler's accounts are the ones that can change it.
 - `provenance`: the installed version has a signed, public record of the repository and workflow that built it. `trusted`: it was published through trusted publishing. Both are facts, not verdicts.
 
 All Cypher lives in [`src/core/graphdb.ts`](src/core/graphdb.ts). Every number on the page comes from a Cypher query; the only step outside Cypher is checking a version against a semver range in the incident replay. The blast radius of one package:

@@ -210,6 +210,9 @@ async function main() {
       "",
       `Keyholders: ${full.projectName} (${label})`,
       `${n(stats.packages)} packages ${where}, ${n(stats.people)} npm accounts can publish one of them.`,
+      ...(stats.bundled
+        ? [`${n(stats.bundled)} of the packages ship inside another package (bundled); only that package's accounts can change them, so their own accounts are not counted.`]
+        : []),
       "",
     ];
     if (top) {

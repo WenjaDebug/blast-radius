@@ -4,7 +4,10 @@
 // lists the projects whose lockfile has it, so a path can be kept inside one
 // project: -[e:DEPENDS_ON WHERE p.name IN e.projects]->+
 // Production packages for Linux x64, from lockfiles at pinned commits, with
-// npm's write-access lists as of the build.
+// npm's write-access lists as of the build. A package that ships inside
+// another package's tarball in a project lists that project in `bundledIn`
+// (with a BUNDLES edge from the bundler): there, a new release of it changes
+// nothing until the bundler publishes again, so queries leave it out as a way in.
 //   npx tsx scripts/build-projects-store.ts
 import { existsSync, rmSync } from "node:fs";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
@@ -20,7 +23,8 @@ const PROJECTS = [
   { name: "nest", repo: "nestjs/nest", sha: "61580e2bd747fe8af8679443c27d856863701d25" },
 ];
 
-const packages = new Map<string, { key: string; name: string; version: string; license: string; projects: string[] }>();
+const packages = new Map<string, { key: string; name: string; version: string; license: string; projects: string[]; bundledIn: string[] }>();
+const bundles = new Map<string, { a: string; b: string; projects: string[] }>();
 const edges = new Map<string, { a: string; b: string; kind: string; projects: string[] }>();
 const direct: Array<{ project: string; key: string; kind: string; range: string }> = [];
 const known = new Map<string, Publishers>();
@@ -33,8 +37,14 @@ for (const p of PROJECTS) {
   const inProject = new Set<string>();
   for (const k of graph.packages) {
     if (k.key === ROOT_KEY || k.workspace) continue;
-    const row = packages.get(k.key) ?? { key: k.key, name: k.name, version: k.version, license: k.license, projects: [] };
+    const row = packages.get(k.key) ?? { key: k.key, name: k.name, version: k.version, license: k.license, projects: [], bundledIn: [] };
     row.projects.push(p.name);
+    if (k.bundled) {
+      row.bundledIn.push(p.name);
+      const b = bundles.get(`${k.bundledBy}\n${k.key}`) ?? { a: k.bundledBy!, b: k.key, projects: [] };
+      b.projects.push(p.name);
+      bundles.set(`${k.bundledBy}\n${k.key}`, b);
+    }
     packages.set(k.key, row);
     inProject.add(k.key);
   }
@@ -63,7 +73,11 @@ g.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
 g.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
 g.run("CREATE INDEX project_name IF NOT EXISTS FOR (p:Project) ON (p.name)");
 g.run("UNWIND $rows AS r CREATE (:Project {name: r.name, repo: r.repo, commit: r.sha})", { rows: PROJECTS });
-g.run("UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, projects: r.projects})", { rows: [...packages.values()] });
+g.run("UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, projects: r.projects, bundledIn: r.bundledIn})", { rows: [...packages.values()] });
+g.run(
+  "UNWIND $rows AS r MATCH (a:Package {key: r.a}), (b:Package {key: r.b}) CREATE (a)-[:BUNDLES {projects: r.projects}]->(b)",
+  { rows: [...bundles.values()] },
+);
 g.run(
   "UNWIND $rows AS r MATCH (a:Package {key: r.a}), (b:Package {key: r.b}) CREATE (a)-[:DEPENDS_ON {kind: r.kind, projects: r.projects}]->(b)",
   { rows: [...edges.values()] },
@@ -74,7 +88,13 @@ g.run(
 );
 g.run(
   "UNWIND $rows AS r MATCH (k:Package {key: r[1]}) MERGE (m:Person {name: r[0]}) CREATE (m)-[:MAINTAINS]->(k)",
-  { rows: [...owners].flatMap(([key, people]) => people.map((person) => [person, key])) },
+  // No MAINTAINS edge where the package is bundled in every project that has it.
+  { rows: [...owners].filter(([key]) => { const r = packages.get(key); return r && r.bundledIn.length < r.projects.length; }).flatMap(([key, people]) => people.map((person) => [person, key])) },
 );
 store.checkpoint();
+console.log("bundled package versions:", [...packages.values()].filter((r) => r.bundledIn.length).length);
+console.log("accounts that can publish code running in all five:", g.run(`
+  MATCH (m:Person)
+  WHERE all(name IN $names WHERE EXISTS { (m)-[:MAINTAINS]->(k:Package) WHERE name IN k.projects AND NOT name IN k.bundledIn })
+  RETURN count(m) AS n`, { names: PROJECTS.map((p) => p.name) })[0]);
 console.log(g.run("MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n"));

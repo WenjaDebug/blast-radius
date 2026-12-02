@@ -108,7 +108,8 @@ export function loadDiff(g: GraphDb, before: DependencyGraph, after: DependencyG
   );
 
   const owns = (m: Maintainers, graph: DependencyGraph) =>
-    graph.packages.flatMap((p) => (m[p.key]?.maintainers ?? []).map((person) => [`${person}\n${p.key}`, [person, p.key]] as [string, [string, string]]));
+    // A bundled package's accounts cannot reach the project (see PackageNode.bundled).
+    graph.packages.filter((p) => !p.bundled).flatMap((p) => (m[p.key]?.maintainers ?? []).map((person) => [`${person}\n${p.key}`, [person, p.key]] as [string, [string, string]]));
   const maintains = flags<[string, string]>([["before", owns(mBefore, before)], ["after", owns(mAfter, after)]]);
   if (maintains.length) {
     g.run(

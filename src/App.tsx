@@ -638,6 +638,7 @@ export default function App() {
               npm accounts are people and bots that can publish a package.
               {prod ? " Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI; switch above to include them." : " Dev tools run on developer machines and in CI, not in production."}
               {otherPlatforms > 0 ? ` The lockfile is resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} ${otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors ${otherPlatforms === 1 ? "is" : "are"} left out.` : ""}
+              {stats.bundled > 0 ? ` ${stats.bundled} of the packages ship inside another package (bundled dependencies). A new release of them changes nothing here until that package publishes again, so only its accounts count for them.` : ""}
             </p>
           </details>
           <div className="find">
