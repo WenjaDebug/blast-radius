@@ -1,0 +1,161 @@
+// Shapes found in real lockfiles that the first parsers got wrong.
+import { describe, expect, it } from "vitest";
+import { forPlatform, onRegistry, originOf, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
+import { parsePnpmLock } from "../src/core/pnpm";
+import { parseYarnLock } from "../src/core/yarn";
+
+const keys = (g: { packages: Array<{ key: string }> }) => g.packages.map((p) => p.key).sort();
+
+describe("packages stranded by the platform or the scope", () => {
+  // sharp asks for every platform build; only the wasm32 one needs the
+  // WebAssembly runtime. On Linux x64 neither is installed.
+  const lock = JSON.stringify({
+    name: "app", lockfileVersion: 3,
+    packages: {
+      "": { name: "app", dependencies: { sharp: "^0.34.0" } },
+      "node_modules/sharp": { version: "0.34.0", optionalDependencies: { "@img/sharp-linux-x64": "0.34.0", "@img/sharp-wasm32": "0.34.0" } },
+      "node_modules/@img/sharp-linux-x64": { version: "0.34.0", os: ["linux"], cpu: ["x64"], optional: true },
+      "node_modules/@img/sharp-wasm32": { version: "0.34.0", cpu: ["wasm32"], optional: true, dependencies: { "@emnapi/runtime": "^1.2.0" } },
+      "node_modules/@emnapi/runtime": { version: "1.4.0", optional: true, dependencies: { tslib: "^2.4.0" } },
+      "node_modules/tslib": { version: "2.8.1", optional: true },
+    },
+  });
+
+  it("drops what only an excluded platform build pulls in", () => {
+    const g = forPlatform(parseLockfile(lock));
+    expect(keys(g)).toEqual([ROOT_KEY, "@img/sharp-linux-x64@0.34.0", "sharp@0.34.0"].sort());
+    expect(g.edges.every(([a, b]) => g.packages.some((p) => p.key === a) && g.packages.some((p) => p.key === b))).toBe(true);
+  });
+
+  it("keeps a package that another path still reaches", () => {
+    const shared = JSON.parse(lock);
+    shared.packages[""].dependencies.tslib = "^2.8.0";
+    shared.packages["node_modules/tslib"] = { version: "2.8.1" };
+    expect(keys(forPlatform(parseLockfile(JSON.stringify(shared))))).toContain("tslib@2.8.1");
+  });
+
+  it("drops a package that production reached only through a dev tool on this platform", () => {
+    // npm marks sass devOptional (a dev dependency here, optional for a
+    // platform build elsewhere) and its own dependency plain optional, so the
+    // flags alone would count the watcher as production.
+    const g = parseLockfile(JSON.stringify({
+      name: "web", lockfileVersion: 3,
+      packages: {
+        "": { name: "web", dependencies: { "sass-embedded": "1.0.0" }, devDependencies: { sass: "1.0.0" } },
+        "node_modules/sass-embedded": { version: "1.0.0", optionalDependencies: { "sass-embedded-unknown": "1.0.0" } },
+        "node_modules/sass-embedded-unknown": { version: "1.0.0", optional: true, cpu: ["!x64", "!arm64"], dependencies: { sass: "1.0.0" } },
+        "node_modules/sass": { version: "1.0.0", devOptional: true, optionalDependencies: { "@parcel/watcher": "2.4.1" } },
+        "node_modules/@parcel/watcher": { version: "2.4.1", optional: true },
+      },
+    }));
+    expect(keys(productionOnly(forPlatform(g)))).toEqual([ROOT_KEY, "sass-embedded@1.0.0"].sort());
+    expect(keys(forPlatform(g))).toContain("@parcel/watcher@2.4.1"); // still a dev tool
+  });
+
+  it("leaves a graph alone when the project reaches nothing (no manifest to say what it needs)", () => {
+    const g = { projectName: "x", packages: [{ key: ROOT_KEY, name: "x", version: "", license: "", dev: false }, { key: "a@1.0.0", name: "a", version: "1.0.0", license: "", dev: false }], edges: [] };
+    expect(keys(forPlatform(g))).toEqual(keys(g));
+    expect(keys(productionOnly(g))).toEqual(keys(g));
+  });
+});
+
+describe("packages that do not come from the npm registry", () => {
+  it("tells registry tarballs from git, URLs, files and runtimes", () => {
+    expect(originOf("https://registry.npmjs.org/debug/-/debug-4.4.0.tgz")).toBeUndefined();
+    expect(originOf("https://registry.yarnpkg.com/debug/-/debug-4.4.0.tgz#abc")).toBeUndefined();
+    expect(originOf("https://npm.pkg.example.com/_packaging/feed/npm/registry/@s/x/-/x-1.0.0.tgz")).toBeUndefined();
+    expect(originOf("npm:1.2.3")).toBeUndefined();
+    expect(originOf("1.2.3")).toBeUndefined();
+    expect(originOf(undefined)).toBeUndefined();
+    expect(originOf("git+ssh://git@github.com/mattermost/marked.git#467bc9e")).toBe("git");
+    expect(originOf("https://codeload.github.com/angular/domino/tar.gz/da2ec44")).toBe("git");
+    expect(originOf("https://github.com/owner/repo.git#commit=abc")).toBe("git");
+    expect(originOf("github:owner/repo")).toBe("git");
+    expect(originOf("https://example.com/vendor/thing-1.0.0.tgz")).toBe("url");
+    expect(originOf("file:vendor/thing.tgz")).toBe("file");
+    expect(originOf("runtime:26.14.0")).toBe("runtime");
+  });
+
+  it("npm: a git dependency keeps its name and version but is not looked up on npm", () => {
+    const g = parseLockfile(JSON.stringify({
+      name: "w", lockfileVersion: 3,
+      packages: {
+        "": { name: "w", dependencies: { marked: "github:mattermost/marked#467bc9e", debug: "^4" } },
+        "node_modules/marked": { version: "0.3.6", resolved: "git+ssh://git@github.com/mattermost/marked.git#467bc9e" },
+        "node_modules/debug": { version: "4.4.0", resolved: "https://registry.npmjs.org/debug/-/debug-4.4.0.tgz" },
+      },
+    }));
+    const marked = g.packages.find((p) => p.key === "marked@0.3.6")!;
+    expect(marked.origin).toBe("git");
+    expect(onRegistry(marked)).toBe(false);
+    expect(onRegistry(g.packages.find((p) => p.key === "debug@4.4.0")!)).toBe(true);
+    expect(onRegistry(g.packages.find((p) => p.key === ROOT_KEY)!)).toBe(false);
+  });
+
+  it("pnpm: codeload tarballs and node@runtime: entries", () => {
+    const g = parsePnpmLock(`lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      '@angular/domino':
+        specifier: github:angular/domino#da2ec44
+        version: https://codeload.github.com/angular/domino/tar.gz/da2ec44
+      node:
+        specifier: runtime:26.14.0
+        version: runtime:26.14.0
+      ms:
+        specifier: ^2.1.3
+        version: 2.1.3
+packages:
+  '@angular/domino@https://codeload.github.com/angular/domino/tar.gz/da2ec44':
+    resolution: {tarball: https://codeload.github.com/angular/domino/tar.gz/da2ec44}
+    version: 2.1.6+git
+  node@runtime:26.14.0:
+    resolution: {type: variations}
+  ms@2.1.3:
+    resolution: {integrity: sha512-x}
+snapshots:
+  '@angular/domino@https://codeload.github.com/angular/domino/tar.gz/da2ec44': {}
+  node@runtime:26.14.0: {}
+  ms@2.1.3: {}
+`);
+    const origin = Object.fromEntries(g.packages.map((p) => [p.name, p.origin]));
+    expect(origin).toMatchObject({ "@angular/domino": "git", node: "runtime", ms: undefined });
+  });
+
+  it("Yarn 1 and Berry: GitHub tarballs and git resolutions", () => {
+    const v1 = parseYarnLock(`# yarn lockfile v1
+
+"ci-info@github:watson/ci-info#f43f6a1":
+  version "4.0.0"
+  resolved "https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1"
+
+ms@^2.1.3:
+  version "2.1.3"
+  resolved "https://registry.yarnpkg.com/ms/-/ms-2.1.3.tgz#574c8138"
+`, "p", { ".": { name: "p", dependencies: { "ci-info": "github:watson/ci-info#f43f6a1", ms: "^2.1.3" } } });
+    expect(v1.packages.find((p) => p.name === "ci-info")?.origin).toBe("git");
+    expect(v1.packages.find((p) => p.name === "ms")?.origin).toBeUndefined();
+
+    const berry = parseYarnLock(`__metadata:
+  version: 8
+
+"p@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "p@workspace:."
+  dependencies:
+    left: "https://github.com/o/left.git#commit=abc"
+    ms: "npm:^2.1.3"
+
+"left@https://github.com/o/left.git#commit=abc":
+  version: 1.0.0
+  resolution: "left@https://github.com/o/left.git#commit=abc"
+
+"ms@npm:^2.1.3":
+  version: 2.1.3
+  resolution: "ms@npm:2.1.3"
+`, "p");
+    expect(berry.packages.find((p) => p.name === "left")?.origin).toBe("git");
+    expect(berry.packages.find((p) => p.name === "ms")?.origin).toBeUndefined();
+  });
+});

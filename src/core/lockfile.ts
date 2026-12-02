@@ -26,7 +26,31 @@ export interface PackageNode {
   // that can publish it are not keyholders of this project; the bundler's are.
   bundled?: boolean;
   bundledBy?: string; // key of the package whose tarball carries it
+  // Not from a registry: a git repository or a tarball URL the lockfile pins,
+  // a tarball or folder on disk, or a runtime the package manager downloads
+  // (pnpm's node@runtime:). No npm account can publish a new version of it,
+  // so it is never looked up on npm by its name (which may belong to someone else).
+  origin?: Origin;
 }
+
+export type Origin = "git" | "url" | "file" | "runtime";
+
+// Where a resolved spec or tarball URL points, when it is not a registry.
+// Registry tarballs, also on mirrors, end in /-/<name>-<version>.tgz.
+export function originOf(spec: string | undefined): Origin | undefined {
+  if (!spec) return undefined;
+  const s = spec.trim().replace(/#.*$/, "");
+  if (/^runtime:/.test(s)) return "runtime";
+  if (/^(file|link|portal):/.test(s)) return "file";
+  if (/^(git\+|git:|github:|gitlab:|bitbucket:|ssh:)/.test(s) || /\.git$/.test(s)) return "git";
+  if (/^https?:\/\/(codeload\.github\.com|github\.com|gitlab\.com|bitbucket\.org)\//.test(s)) return "git";
+  if (/^https?:\/\//.test(s) && !/\/-\/[^/]+\.tgz$/.test(s)) return "url";
+  return undefined;
+}
+
+// A package whose accounts npm can name: not the project, not one of its
+// own workspaces, not pinned from git, a URL or a local file.
+export const onRegistry = (p: PackageNode): boolean => p.key !== ROOT_KEY && !p.workspace && !p.origin;
 
 export interface Platform { os: string; cpu: string; libc: "glibc" | "musl" }
 
@@ -165,6 +189,7 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
         ...(entry.libc ? { libc: asList(entry.libc) } : {}),
         ...(isWorkspace ? { workspace: true } : {}),
         ...(bundler ? { bundled: true, bundledBy: bundler } : {}),
+        ...(!isWorkspace && path !== "" && originOf(entry.resolved) ? { origin: originOf(entry.resolved) } : {}),
       });
     } else {
       if (!entry.dev && !entry.devOptional) existing.dev = false; // needed in production by at least one path
@@ -214,10 +239,38 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
 // developer machines and CI instead.
 export function productionOnly(graph: DependencyGraph): DependencyGraph {
   const keep = new Set(graph.packages.filter((p) => !p.dev || p.key === ROOT_KEY).map((p) => p.key));
-  return {
+  return dropStranded(graph, {
     ...graph,
     packages: graph.packages.filter((p) => keep.has(p.key)),
     edges: graph.edges.filter(([a, b, , kind]) => kind !== "dev" && keep.has(a) && keep.has(b)),
+  });
+}
+
+// What the project reaches over `edges`.
+function reachable(edges: Edge[]): Set<string> {
+  const out = new Map<string, string[]>();
+  for (const [a, b] of edges) out.set(a, [...(out.get(a) ?? []), b]);
+  const seen = new Set([ROOT_KEY]);
+  const stack = [ROOT_KEY];
+  while (stack.length) for (const b of out.get(stack.pop()!) ?? []) if (!seen.has(b)) { seen.add(b); stack.push(b); }
+  return seen;
+}
+
+// A package the project reached only through what a filter removed is not
+// installed either: the WebAssembly runtime (@emnapi/core, @napi-rs/wasm-runtime)
+// that only a wasm32 build of a native module needs, or a workspace the project
+// lists as a dev dependency. Without this, such leftovers and their accounts
+// would count. Packages the full graph never reached (a lockfile that does not
+// say what the project needs) are left alone.
+function dropStranded(full: DependencyGraph, cut: DependencyGraph): DependencyGraph {
+  const before = reachable(full.edges);
+  const after = reachable(cut.edges);
+  const gone = (k: string) => before.has(k) && !after.has(k);
+  if (!cut.packages.some((p) => gone(p.key))) return cut;
+  return {
+    ...cut,
+    packages: cut.packages.filter((p) => !gone(p.key)),
+    edges: cut.edges.filter(([a, b]) => !gone(a) && !gone(b)),
   };
 }
 
@@ -239,11 +292,11 @@ export function installsOn(p: PackageNode, platform: Platform): boolean {
 // The packages one machine would actually install.
 export function forPlatform(graph: DependencyGraph, platform: Platform = DEFAULT_PLATFORM): DependencyGraph {
   const keep = new Set(graph.packages.filter((p) => p.key === ROOT_KEY || installsOn(p, platform)).map((p) => p.key));
-  return {
+  return dropStranded(graph, {
     ...graph,
     packages: graph.packages.filter((p) => keep.has(p.key)),
     edges: graph.edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
-  };
+  });
 }
 
 // The project's direct dependencies: what the project, or one of its own

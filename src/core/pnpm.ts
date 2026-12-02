@@ -13,7 +13,7 @@
 // the project's own `specifier`), licences, and whether a package is a dev
 // tool. Dev tools are what only devDependencies reach, as for npm.
 import { parseAllDocuments } from "yaml";
-import { LockfileError, ROOT_KEY, type DependencyGraph, type Edge, type EdgeKind, type PackageNode } from "./lockfile";
+import { LockfileError, originOf, ROOT_KEY, type DependencyGraph, type Edge, type EdgeKind, type PackageNode } from "./lockfile";
 
 type Deps = Record<string, string | { specifier?: string; version: string }>;
 interface Importer { dependencies?: Deps; optionalDependencies?: Deps; devDependencies?: Deps }
@@ -104,7 +104,7 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
       nodes.set(key, {
         key, name, version, license: "", dev: false,
         // file: and link: point at a folder or tarball in the project, not at npm.
-        ...(/^(file|link):/.test(version) ? { workspace: true } : {}),
+        ...(/^(file|link):/.test(version) ? { workspace: true } : originOf(version) ? { origin: originOf(version) } : {}),
         ...(m.os ? { os: [m.os].flat() } : {}),
         ...(m.cpu ? { cpu: [m.cpu].flat() } : {}),
         ...(m.libc ? { libc: [m.libc].flat() } : {}),

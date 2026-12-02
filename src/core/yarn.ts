@@ -14,7 +14,7 @@
 //   such package follows. Without it, all of esbuild's 20 builds would count.
 // - Bundled dependencies and licences: neither version records them.
 import { parse as parseYaml } from "yaml";
-import { LockfileError, ROOT_KEY, type DependencyGraph, type Edge, type EdgeKind, type PackageNode } from "./lockfile";
+import { LockfileError, originOf, ROOT_KEY, type DependencyGraph, type Edge, type EdgeKind, type PackageNode } from "./lockfile";
 
 export interface Manifest {
   name?: string;
@@ -201,6 +201,7 @@ export function parseYarnLock(text: string, projectName = "project", manifests: 
       nodes.set(key, {
         key, name, version, license: "", dev: false,
         ...(local ? { workspace: true } : {}),
+        ...(!local && originOf(berry ? split(e.resolution ?? "")[1] : e.resolved) ? { origin: originOf(berry ? split(e.resolution ?? "")[1] : e.resolved) } : {}),
         ...(berry ? platformOf(e.conditions) : platformFromName(name)),
       });
       todo.push([e, key]);
