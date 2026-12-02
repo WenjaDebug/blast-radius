@@ -11,6 +11,8 @@ import { AskGraph } from "./components/AskGraph";
 // Cytoscape is the largest part of the page script; load it with the first graph.
 const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
+import { suggestVersion, whatIfIncident } from "./core/whatif";
+import semver from "semver";
 
 const EXAMPLES = [{ id: "acme-webshop", title: "a typical Next.js web shop (30 direct dependencies)" }];
 
@@ -35,6 +37,8 @@ export default function App() {
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
   const [search, setSearch] = useState("");
+  const [wiName, setWiName] = useState("");
+  const [wiVersion, setWiVersion] = useState("");
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [engine, setEngine] = useState<EngineState>(client.engine);
   useEffect(() => client.onEngine(setEngine), [client]);
@@ -146,6 +150,21 @@ export default function App() {
     const drawn: Spread = { targets: [...new Set(edges.map(([, b]) => b))], paths, edges: [...spread.edges, ...edges] };
     setFocus({ kind: "incident", incident, replay: r, directFresh, directByName, spread: drawn });
   })();
+
+  // "What if?": suggest the next patch release when a known package is typed.
+  const typeWhatIfName = (name: string) => {
+    setWiName(name);
+    const next = graph ? suggestVersion(graph.packages, name.trim()) : null;
+    if (next) setWiVersion(next);
+  };
+  const runWhatIf = () => {
+    const name = wiName.trim();
+    const version = wiVersion.trim();
+    if (!name) return;
+    if (!semver.valid(version)) { setError(`"${version}" is not a version npm could publish, such as 4.4.4.`); return; }
+    void replay(whatIfIncident(name, version));
+  };
+  const packageNames = useMemo(() => [...new Set(graph?.packages.map((p) => p.name) ?? [])].sort(), [graph]);
 
   // Only the answer to the latest keystroke counts.
   const findSeq = useRef(0);
@@ -276,6 +295,14 @@ export default function App() {
             {INCIDENTS.map((inc) => (
               <button key={inc.id} className="secondary" onClick={() => void replay(inc)}>{inc.title}</button>
             ))}
+            <form className="whatif" onSubmit={(e) => { e.preventDefault(); runWhatIf(); }}>
+              <span>Or the next one: what if</span>
+              <input aria-label="Package" list="package-names" placeholder="package, e.g. debug" value={wiName} autoComplete="off" onChange={(e) => typeWhatIfName(e.target.value)} />
+              <input aria-label="Malicious version" placeholder="version" value={wiVersion} onChange={(e) => setWiVersion(e.target.value)} size={9} />
+              <span>were malicious?</span>
+              <button className="secondary" type="submit">Check</button>
+              <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
+            </form>
           </section>
           <section className="columns">
             <div>
@@ -396,19 +423,19 @@ export default function App() {
           <h2>{focus.incident.title}</h2>
           <p>{focus.incident.summary}</p>
           {focus.replay.byName.hits.length === 0 ? (
-            <p>None of the {focus.incident.packages.length} packages is in {prod ? "production" : "this project"}.</p>
+            <p>{focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.</p>
           ) : (
             <>
               {focus.replay.fresh.edges.length === 0 ? (
                 <p>
-                  <strong>A fresh install would not have pulled the malware into {prod ? "production" : "this project"}.</strong> No package
+                  <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
                   here asks for a version range that includes one of the bad versions.
                 </p>
               ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
                 <p className="headline">
-                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware
-                  into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
-                  {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would have run it.
+                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
+                  {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
+                  {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.
                 </p>
               ) : (
                 <p className="headline">
@@ -438,11 +465,11 @@ export default function App() {
             names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
             note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
           />
-          <p className="sources">
+          {focus.incident.sources.length > 0 && <p className="sources">
             Sources: {focus.incident.sources.map((s, i) => (
               <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
             ))}
-          </p>
+          </p>}
         </section>
       )}
 
