@@ -426,14 +426,16 @@ export class GraphDb {
   }
 
   replay(packages: Array<{ name: string; badVersion: string }>): Replay {
-    const bad = new Map(packages.map((p) => [p.name, p.badVersion]));
+    // A name can have more than one bad release (axios had one per release line).
+    const bad = new Map<string, string[]>();
+    for (const p of packages) bad.set(p.name, [...(bad.get(p.name) ?? []), p.badVersion]);
     const names = [...bad.keys()];
     const byName = this.blastByNames(names);
     const requests = this.run<{ from: string; to: string; name: string; range: string }>(QUERIES.requestsFor, { names });
     // The one step Cypher cannot do: semver. An unparseable range (a git URL,
     // an alias) is not counted as accepting.
     const edges = requests
-      .filter((r) => semver.validRange(r.range) !== null && semver.satisfies(bad.get(r.name)!, r.range, { includePrerelease: false }))
+      .filter((r) => semver.validRange(r.range) !== null && bad.get(r.name)!.some((v) => semver.satisfies(v, r.range, { includePrerelease: false })))
       .map((r) => [r.from, r.to] as [string, string]);
     const parents = [...new Set(edges.map(([from]) => from))];
     const affected = parents.length

@@ -56,4 +56,24 @@ export const INCIDENTS: Incident[] = [
       { title: "The Hacker News", url: "https://thehackernews.com/2025/09/20-popular-npm-packages-with-2-billion.html" },
     ],
   },
+  {
+    id: "axios-2026-03",
+    title: "The axios takeover (March 2026)",
+    date: "2026-03-31",
+    window: "about three hours",
+    devNote:
+      "The payload ran in an install script, so it ran wherever the package was installed: developer machines and CI included, not only production.",
+    summary:
+      "The npm account of axios' lead maintainer was taken over. axios 1.14.1 and 0.30.4 were the previous releases plus one new dependency, plain-crypto-js, published by an account created the day before, whose install script dropped a remote-access trojan. 1.14.0 had come through trusted publishing; 1.14.1 was uploaded straight from the account. A trust diff of that update lists exactly this: one new package, one new account, and the Keyholders action with max-new-accounts 0 fails the pull request.",
+    packages: [
+      { name: "axios", badVersion: "1.14.1" },
+      { name: "axios", badVersion: "0.30.4" },
+    ],
+    sources: [
+      { title: "Datadog Security Labs", url: "https://securitylabs.datadoghq.com/articles/axios-npm-supply-chain-compromise/" },
+      { title: "Socket", url: "https://socket.dev/blog/axios-npm-package-compromised" },
+      { title: "Snyk", url: "https://snyk.io/blog/axios-npm-package-compromised-supply-chain-attack-delivers-cross-platform/" },
+      { title: "GitHub advisory GHSA-fw8c-xr5c-95f9", url: "https://github.com/advisories/GHSA-fw8c-xr5c-95f9" },
+    ],
+  },
 ];
