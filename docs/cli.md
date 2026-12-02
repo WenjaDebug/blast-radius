@@ -99,6 +99,19 @@ The changes that cut the most accounts (each step recounted by Relate):
 
 The page shows the same plan under "What you can do about it", and coding agents get it from the `fix_plan` MCP tool.
 
+A plan that only removes is half an answer, so `--replace old=new` measures a real replacement: npm uninstalls the old package and installs the new one in a temporary copy (lockfile only, no scripts), and the trust diff counts both sides. `old=` with nothing after the `=` means "use what Node has built in". Where a step has a well-known lighter alternative ([`src/data/alternatives.ts`](../src/data/alternatives.ts)), the plan names it as a lead to measure. On the example (`npx tsx scripts/measure-alternatives.ts`, production accounts):
+
+| Replace | With | Accounts | Gone | New |
+| --- | --- | --: | --: | --: |
+| winston | pino | 139 → 124 | 22 | 7 |
+| axios | `fetch`, built into Node | 139 → 130 | 9 | 0 |
+| jsonwebtoken | jose | 139 → 133 | 6 | 0 |
+| dotenv | `node --env-file` | 139 → 136 | 3 | 0 |
+| lodash | es-toolkit | 139 → **142** | 0 | 3 |
+| express | fastify | 139 → **145** | 12 | 18 |
+
+Two of the six well-known swaps would add accounts. A replacement is not automatically lighter, which is why each one is measured.
+
 ## Before a coding agent installs a package
 
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:

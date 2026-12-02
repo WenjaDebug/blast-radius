@@ -15,13 +15,14 @@ import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, par
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
-import { lockfileAfterAdding } from "./whatif";
+import { lockfileAfterChange } from "./whatif";
 import { looksLikePnpm } from "../core/pnpm";
 import { collectManifests, looksLikeYarn, type Manifests } from "../core/yarn";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
 import { simulateTakeover, type Takeover } from "../core/takeover";
 import { fixPlan, type FixPlan } from "../core/fixes";
+import { ALTERNATIVES } from "../data/alternatives";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -45,6 +46,9 @@ Options:
   --add <package>  before you install it: what \`npm install <package>\` would add,
                    resolved with --package-lock-only --ignore-scripts (nothing runs, nothing
                    changes in your folder); repeat for several packages
+  --replace <old=new>  what replacing a dependency would change: npm uninstall old, then
+                   npm install new (lockfile only); old= with nothing after the = means
+                   "use what Node has built in" (fetch instead of axios); repeat for several
   --max-new-accounts <n>  with --diff or --add: exit with code 1 if more than n accounts are added
   --max-new-reach <n>     with --diff or --add: exit with code 1 if a new account could put
                           its code into more than n packages
@@ -59,10 +63,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], json: false, mcp: false };
+  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], replace: [], json: false, mcp: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -78,6 +82,11 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--takeover") o.takeover.push(value());
     else if (a === "--diff") o.diff = value();
     else if (a === "--add") o.add.push(value());
+    else if (a === "--replace") {
+      const [from, to = ""] = value().split("=");
+      if (!from) fail("--replace needs old=new, or old= for something Node has built in");
+      o.replace.push({ from, to });
+    }
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
     else if (a === "--max-new-reach") o.maxReach = Number(value());
     else if (a === "--json") o.json = true;
@@ -89,8 +98,8 @@ function parseArgs(argv: string[]): Options {
   if (!o.target) { console.log(HELP); process.exit(2); }
   if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
   if (o.maxReach !== undefined && (!Number.isInteger(o.maxReach) || o.maxReach < 0)) fail("--max-new-reach needs a whole number");
-  if (o.add.length && o.diff) fail("use --add or --diff, not both");
-  if (o.add.length && !o.out) o.store = false; // a what-if: no store unless asked for
+  if ((o.add.length || o.replace.length) && o.diff) fail("use --add or --replace, or --diff, not both");
+  if ((o.add.length || o.replace.length) && !o.out) o.store = false; // a what-if: no store unless asked for
   return o;
 }
 
@@ -178,15 +187,18 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 async function main() {
   const o = parseArgs(process.argv.slice(2));
   let { text, label, manifests } = await readLockfile(o.target!);
-  if (o.add.length) {
-    if (!existsSync(o.target!)) fail("--add needs a package-lock.json file");
+  if (o.add.length || o.replace.length) {
+    if (!existsSync(o.target!)) fail("--add and --replace need a package-lock.json file");
     const own = readFileSync(o.target!, "utf8");
     if (looksLikePnpm(own)) fail("--add resolves with npm and needs a package-lock.json. For pnpm: run `pnpm add --lockfile-only <package>` in a copy, then compare with --diff.");
     if (looksLikeYarn(own)) fail("--add resolves with npm and needs a package-lock.json. For Yarn: run `yarn add <package> --mode=update-lockfile` (Yarn 2+) in a copy, then compare with --diff.");
     o.diff = o.target;
-    log(`Resolving npm install ${o.add.join(" ")} (lockfile only, no scripts)…`);
-    text = lockfileAfterAdding(o.target!, o.add);
-    label = `${label} after npm install ${o.add.join(" ")}`;
+    const add = [...o.add, ...o.replace.map((r) => r.to).filter(Boolean)];
+    const remove = o.replace.map((r) => r.from);
+    const what = [...remove.map((r) => `npm uninstall ${r}`), ...(add.length ? [`npm install ${add.join(" ")}`] : [])].join(", then ");
+    log(`Resolving ${what} (lockfile only, no scripts)…`);
+    text = lockfileAfterChange(o.target!, { add, remove });
+    label = `${label} after ${what}`;
   }
   const repo = existsSync(o.target!) ? null : parseRepoInput(o.target!);
   const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : repo ? (repo.dir.split("/").pop() || repo.repo) : o.target!.replace(/[#?].*$/, "").split("/").pop();
@@ -230,8 +242,8 @@ async function main() {
   }
   const g = memoryDb(scoped, maintainers);
   // A what-if install only needs the accounts; publish facts are for the full report.
-  if (!o.add.length) log("Asking npm how each installed version was published…");
-  const releases = o.add.length ? {} : await fetchReleases(full.packages);
+  if (!o.add.length && !o.replace.length) log("Asking npm how each installed version was published…");
+  const releases = o.add.length || o.replace.length ? {} : await fetchReleases(full.packages);
   g.addReleases(releases);
 
   const stats = g.stats();
@@ -270,7 +282,9 @@ async function main() {
     if (o.takeover.length) takeover = simulateTakeover(sg, store, o.takeover);
   }
 
-  if (o.add.length && diff && !o.json) {
+  if (o.replace.length && diff && !o.json) {
+    console.log(["", `Keyholders: what replacing ${o.replace.map((r) => `${r.from} with ${r.to || "what Node has built in"}`).join(", ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
+  } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
     console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
@@ -336,6 +350,8 @@ export function formatFix(f: FixPlan, where = "in production"): string[] {
   f.steps.forEach((s, i) => {
     const before = i ? f.steps[i - 1].accountsAfter : f.accountsBefore;
     out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} ${i ? "more " : ""}accounts only it brings ${where}${i ? " once the ones above are gone" : ""} (${before} -> ${s.accountsAfter})`);
+    const alt = ALTERNATIVES[s.name];
+    if (alt) out.push(`     measure a lead: --replace ${s.name}=${alt.to}  (${alt.to || "nothing"}: ${alt.why})`);
   });
   const last = f.steps.at(-1)!;
   out.push(`  ${f.accountsBefore} -> ${last.accountsAfter} accounts (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);

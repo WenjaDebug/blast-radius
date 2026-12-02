@@ -22,6 +22,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-03: `--replace old=new` measures a replacement (npm resolves; trust diff of both sides); the fix plan names well-known alternatives as leads, and the page shows the measured swaps for the example (2 of 6 would add accounts).
 - 2026-12-03: Takeover on the page: "Play out the takeover" on an account writes the attacker's releases into a scratch copy of the graph in the worker (no transactions in WASM), same queries and numbers as the CLI.
 - 2026-12-03: Second replay: the axios takeover of 31 March 2026 (axios 1.14.1 and 0.30.4, checked against npm's publish times); replay now checks every bad release of a name.
 - 2026-12-03: Fix plan computed from the graph (`src/core/fixes.ts`): the direct dependencies whose replacement cuts the most accounts, recounted by Relate after each step; on the page, in the CLI and as the `fix_plan` MCP tool. npm lookups survive rate limits (shared rate gate honouring Retry-After, slow second pass, blocked-registry breaker) and fall back to a bundled snapshot of about 10,000 package names instead of blanking the headline. README cut to one screen per topic, details in docs/.

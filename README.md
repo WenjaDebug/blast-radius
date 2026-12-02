@@ -31,7 +31,7 @@ If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, re
 On the example (from `npm run report acme-webshop`, production, Linux x64):
 
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
-- **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Relate recounts the graph without them after each step ([`src/core/fixes.ts`](src/core/fixes.ts)). For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
+- **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Relate recounts the graph without them after each step ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
 
@@ -60,7 +60,7 @@ npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e
 npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 
-The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
+The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
 
 ## How it uses Relate
 

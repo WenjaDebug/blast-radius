@@ -2,11 +2,17 @@
 // replaced by something that brings no new accounts, cut the most accounts,
 // each step recounted by Relate. Plain markup; the page's CSS styles it.
 import type { FixPlan } from "../core/fixes";
+import { ALTERNATIVES } from "../data/alternatives";
+
+// Replacements measured with the CLI for the example (public/examples/acme-webshop/alternatives.json).
+export interface Measured { takenAt: string; replacements: Record<string, { to: string; before: number; after: number; added: number; removed: number }> }
+const instead = (to: string) => (to ? <code>{to}</code> : "what Node has built in");
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function FixPanel({ plan, scopeLabel }: { plan: FixPlan; scopeLabel: string }) {
+export function FixPanel({ plan, scopeLabel, measured }: { plan: FixPlan; scopeLabel: string; measured?: Measured | null }) {
   const last = plan.steps.at(-1);
+  const swaps = Object.entries(measured?.replacements ?? {}).sort((a, b) => (a[1].after - a[1].before) - (b[1].after - b[1].before));
   const top = plan.stubborn[0];
   return (
     <div className="fix-plan">
@@ -21,6 +27,15 @@ export function FixPanel({ plan, scopeLabel }: { plan: FixPlan; scopeLabel: stri
                 Replace or drop <code>{s.name}</code>: {n(s.removes.length)} {i ? "more " : ""}accounts that only it brings {scopeLabel}{i ? " once the ones above are gone" : ""}
                 {" "}({n(i ? plan.steps[i - 1].accountsAfter : plan.accountsBefore)} → <strong>{n(s.accountsAfter)}</strong>).
                 <span className="fix-who"> {s.removes.slice(0, 6).join(", ")}{s.removes.length > 6 ? ` and ${n(s.removes.length - 6)} more` : ""}.</span>
+                {ALTERNATIVES[s.name] && (() => {
+                  const alt = ALTERNATIVES[s.name];
+                  const m = measured?.replacements[s.name];
+                  return m ? (
+                    <span className="fix-alt"> Measured with {instead(alt.to)} instead: {n(m.before)} → <strong>{n(m.after)}</strong> ({n(m.removed)} gone, {n(m.added)} new).</span>
+                  ) : (
+                    <span className="fix-alt"> A lead: {instead(alt.to)} ({alt.why}). Measure it with <code>--replace {s.name}={alt.to}</code>.</span>
+                  );
+                })()}
               </li>
             ))}
           </ol>
@@ -29,6 +44,14 @@ export function FixPanel({ plan, scopeLabel }: { plan: FixPlan; scopeLabel: stri
             ({Math.round((100 * (plan.accountsBefore - last!.accountsAfter)) / Math.max(1, plan.accountsBefore))}% fewer), assuming a replacement brings no new accounts. Relate recounted the graph without them after every step.
           </p>
         </>
+      )}
+      {swaps.length > 0 && (
+        <p className="fix-swaps">
+          Replacements measured by resolving the lockfile with npm ({measured!.takenAt}):{" "}
+          {swaps.map(([name, m], i) => (
+            <span key={name}>{i ? "; " : ""}<code>{name}</code> → {instead(m.to)}: {m.after < m.before ? `${n(m.before - m.after)} fewer` : m.after > m.before ? <strong>{n(m.after - m.before)} more</strong> : "no change"}</span>
+          ))}. A replacement is not automatically lighter.
+        </p>
       )}
       {top && top.through > 1 && (
         <p className="fix-stubborn">

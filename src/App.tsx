@@ -3,7 +3,7 @@ import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, par
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
-import { FixPanel } from "./components/FixPanel";
+import { FixPanel, type Measured } from "./components/FixPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
@@ -112,6 +112,7 @@ export default function App() {
   const [noAccounts, setNoAccounts] = useState(false);
   const [accountNote, setAccountNote] = useState("");
   const [fix, setFix] = useState<FixPlan | null>(null);
+  const [measured, setMeasured] = useState<Measured | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -225,6 +226,7 @@ export default function App() {
     setDevPending(false);
     setNoAccounts(false);
     setAccountNote("");
+    setMeasured(null);
     setReleaseStatus("");
     setLoading(ctl);
     setWarning("");
@@ -244,6 +246,8 @@ export default function App() {
       const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
       loadedManifests.current = undefined;
       await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      // Replacements measured with the CLI (scripts/measure-alternatives.ts).
+      setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
       setUrlRepo(null);
     } finally {
@@ -652,7 +656,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
-              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} />}
+              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}

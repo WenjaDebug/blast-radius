@@ -1,0 +1,48 @@
+{
+ "takenAt": "2026-12-02",
+ "scope": "production",
+ "replacements": {
+  "axios": {
+   "to": "",
+   "before": 139,
+   "after": 130,
+   "added": 0,
+   "removed": 9
+  },
+  "dotenv": {
+   "to": "",
+   "before": 139,
+   "after": 136,
+   "added": 0,
+   "removed": 3
+  },
+  "express": {
+   "to": "fastify",
+   "before": 139,
+   "after": 145,
+   "added": 18,
+   "removed": 12
+  },
+  "jsonwebtoken": {
+   "to": "jose",
+   "before": 139,
+   "after": 133,
+   "added": 0,
+   "removed": 6
+  },
+  "lodash": {
+   "to": "es-toolkit",
+   "before": 139,
+   "after": 142,
+   "added": 3,
+   "removed": 0
+  },
+  "winston": {
+   "to": "pino",
+   "before": 139,
+   "after": 124,
+   "added": 7,
+   "removed": 22
+  }
+ }
+}
