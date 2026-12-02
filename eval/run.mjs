@@ -10,7 +10,7 @@
 // baseline holds package.json and package-lock.json. Raw output goes to
 // eval/out/raw/, a cleaned transcript to eval/runs/ (see clean.mjs).
 import { spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clean } from "./clean.mjs";
@@ -33,7 +33,7 @@ const work = join(tmpdir(), "keyholders-eval");
 mkdirSync(join(here, "out/raw"), { recursive: true });
 
 async function runOne(id) {
-  const [, repo, q, setup] = id.match(/^(.+)-(q\d+)-(graph|baseline)$/);
+  const [, repo, q, setup] = id.match(/^(.+)-([qb]\d+)-(graph|baseline)$/);
   const dir = join(work, id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -43,7 +43,13 @@ async function runOne(id) {
     writeFileSync(join(dir, "mcp.json"), JSON.stringify(config));
     env.MCP_CONFIG = join(dir, "mcp.json");
   } else {
-    for (const f of ["package.json", "package-lock.json"]) copyFileSync(join(here, "out", repo, f), join(dir, f));
+    // A cross-project question gets one folder per project.
+    const projects = repo === "all" ? JSON.parse(readFileSync(join(here, "repos.json"), "utf8")).map((r) => r.id) : [null];
+    for (const p of projects) {
+      const to = p ? join(dir, p) : dir;
+      mkdirSync(to, { recursive: true });
+      for (const f of ["package.json", "package-lock.json"]) copyFileSync(join(here, "out", p ?? repo, f), join(to, f));
+    }
   }
   const rawPath = join(here, "out/raw", `${id}.jsonl`);
   const out = createWriteStream(rawPath);

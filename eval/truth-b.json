@@ -1,0 +1,196 @@
+{
+ "uptime-kuma": {
+  "b1": {
+   "params": {
+    "package": "debug",
+    "version": "4.4.4"
+   },
+   "answer": {
+    "dependents": [
+     "engine.io",
+     "engine.io-client",
+     "http-graceful-shutdown",
+     "http-proxy-agent",
+     "https-proxy-agent",
+     "mqtt",
+     "mqtt-packet",
+     "mssql",
+     "number-allocator",
+     "socket.io",
+     "socket.io-adapter",
+     "socket.io-client",
+     "socket.io-parser",
+     "socks-proxy-agent"
+    ]
+   }
+  },
+  "b2": {
+   "params": {
+    "package": "ansi-styles"
+   },
+   "answer": {
+    "packages": [
+     "@grpc/grpc-js",
+     "@grpc/proto-loader",
+     "cliui",
+     "wrap-ansi",
+     "yargs"
+    ]
+   }
+  },
+  "b3": {
+   "params": {
+    "package": "express"
+   },
+   "answer": {
+    "packages": 18
+   }
+  },
+  "b4": {
+   "params": {},
+   "answer": {
+    "package": "@types/node",
+    "packages": 33
+   },
+   "accept": [
+    {
+     "package": "@types/node",
+     "packages": 33
+    }
+   ]
+  }
+ },
+ "juice-shop": {
+  "b1": {
+   "params": {
+    "package": "debug",
+    "version": "4.4.4"
+   },
+   "answer": {
+    "dependents": [
+     "agent-base",
+     "engine.io",
+     "get-uri",
+     "http-proxy-agent",
+     "https-proxy-agent",
+     "i18n",
+     "pac-proxy-agent",
+     "proxy-agent",
+     "sequelize",
+     "socket.io",
+     "socket.io-adapter",
+     "socket.io-parser",
+     "socks-proxy-agent"
+    ]
+   }
+  },
+  "b2": {
+   "params": {
+    "package": "@gar/promisify"
+   },
+   "answer": {
+    "packages": [
+     "@npmcli/fs",
+     "cacache",
+     "make-fetch-happen",
+     "node-gyp",
+     "sqlite3"
+    ]
+   }
+  },
+  "b3": {
+   "params": {
+    "package": "sqlite3"
+   },
+   "answer": {
+    "packages": 75
+   }
+  },
+  "b4": {
+   "params": {},
+   "answer": {
+    "package": "es-errors",
+    "packages": 50
+   },
+   "accept": [
+    {
+     "package": "es-errors",
+     "packages": 50
+    }
+   ]
+  }
+ },
+ "node-red": {
+  "b1": {
+   "params": {
+    "package": "debug",
+    "version": "4.4.4"
+   },
+   "answer": {
+    "dependents": [
+     "agent-base",
+     "http-proxy-agent",
+     "https-proxy-agent",
+     "memorystore",
+     "mqtt",
+     "mqtt-packet",
+     "number-allocator",
+     "socks-proxy-agent",
+     "tuf-js"
+    ]
+   }
+  },
+  "b2": {
+   "params": {
+    "package": "@tufjs/canonical-json"
+   },
+   "answer": {
+    "packages": [
+     "@sigstore/tuf",
+     "@tufjs/models",
+     "npm",
+     "tuf-js"
+    ]
+   }
+  },
+  "b3": {
+   "params": {
+    "package": "npm"
+   },
+   "answer": {
+    "packages": 118
+   }
+  },
+  "b4": {
+   "params": {},
+   "answer": {
+    "package": "minipass",
+    "packages": 40
+   },
+   "accept": [
+    {
+     "package": "minipass",
+     "packages": 40
+    }
+   ]
+  }
+ },
+ "all": {
+  "b5": {
+   "params": {},
+   "answer": {
+    "accounts": 137
+   }
+  },
+  "b6": {
+   "params": {
+    "account": "dfcreative"
+   },
+   "answer": {
+    "uptime-kuma": 3,
+    "juice-shop": 6,
+    "node-red": 4
+   }
+  }
+ }
+}

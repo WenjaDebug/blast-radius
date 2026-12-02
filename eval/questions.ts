@@ -18,7 +18,7 @@ export function context(full: DependencyGraph, maintainers: Record<string, strin
 }
 
 // Plain graph helpers over the production graph.
-function helpers({ graph, maintainers }: Context) {
+export function helpers({ graph, maintainers }: Context) {
   const name = new Map(graph.packages.map((p) => [p.key, p.name]));
   const adj = new Map<string, string[]>();
   for (const [a, b] of graph.edges) adj.set(a, [...(adj.get(a) ?? []), b]);

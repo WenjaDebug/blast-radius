@@ -1,0 +1,15 @@
+Projects: three npm projects, by project id:
+- uptime-kuma: louislam/uptime-kuma at commit e24ab8732dc3
+- juice-shop: juice-shop/juice-shop at commit bbcf26970885
+- node-red: node-red/node-red at commit cb41af94cd1e
+
+Definitions for this question:
+- Production packages: the packages in a project's package-lock.json that npm marks neither "dev": true nor "devOptional": true, for Linux x64 with glibc (leave out optional packages whose os, cpu or libc exclude that platform), not counting the project itself. Count packages by name.
+- An npm account can publish a package if it is listed in the maintainers of the package's latest release (registry.npmjs.org/<name>/latest).
+- Dependency chains run through production packages only.
+
+Data: a graph database of the three projects' production packages and npm's maintainer lists, through the tools get_schema and read_cypher (read-only Cypher). Each project is a (:Project {name}) node with DEPENDS_ON edges to its direct dependencies; packages are shared between projects, and every DEPENDS_ON edge has a `projects` list naming the projects whose lockfile has it, so a chain belongs to project p only if every edge on it lists p. Use only these tools.
+
+Question: For the npm account `dfcreative`: in each of the three projects, how long is the shortest dependency chain from the project to a production package `dfcreative` can publish, in dependency links (a direct dependency is 1)?
+
+End with exactly one line: ANSWER: {"<project id>": <number>, ...} using the project ids given above

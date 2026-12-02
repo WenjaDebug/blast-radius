@@ -22,6 +22,21 @@ Same agent, same model, same prompt text apart from one paragraph that says wher
 
 Run 1 of this evaluation had a wording problem: the prompt defined production packages by `"dev": true` only, while npm also marks `devOptional`, and question 10 did not say "production". Both setups lost points to it. We fixed the definitions in the prompt (the truth did not change) and ran all 60 again; the numbers above are from that second run.
 
+## Set B: multi-hop questions, added after set A
+
+Set A turned out to be home ground for an agent with a shell: counts and rankings it can script in one walk over the lockfile. Set B was written afterwards to test chains, ranges and several projects at once. Its questions and truth ([questions-b.ts](questions-b.ts), [truth-b.json](truth-b.json), prompts `prompts/*-b*.txt`) were committed before set B ran even once; it runs once and is reported as it comes out, in [results-b.md](results-b.md).
+
+| | Question | Answer |
+| --- | --- | --- |
+| b1 | If a malicious next patch release of `<a package whose dependents disagree>` were published, which installed packages' ranges would accept it? (`debug` in all three projects) | list |
+| b2 | Which packages lie on every chain from the project to `<a package four or more links deep>`? | list |
+| b3 | How many packages would disappear with the direct dependency `<the one with the largest subtree>`? | number |
+| b4 | Among packages only one account can publish, which one do the most others depend on, and how many? | name, number |
+| b5 | How many accounts can publish production code in all three projects? | number |
+| b6 | For `<the account that sits deepest across the three>`, the shortest chain into each project | three numbers |
+
+b1 to b4 run on each project; b5 and b6 on all three at once. For those two, the graph setup gets one store with the three projects (shared package and account nodes; each `DEPENDS_ON` edge lists the projects whose lockfile has it), the baseline gets one folder per project. Built by [build-b.ts](build-b.ts).
+
 ## The projects
 
 Lockfiles at pinned commits ([repos.json](repos.json)): Uptime Kuma, OWASP Juice Shop and Node-RED. Each has 900 to 1,100 packages for Linux x64.
