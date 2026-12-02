@@ -18,7 +18,8 @@
   "dependencies": {
     "@relate/relate": "^1.5.0",
     "semver": "^7.8.6",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@relate/relate-wasm": "^1.5.0",

@@ -240,13 +240,12 @@ export default function App() {
     setSingle(sp);
   };
 
-  // A lockfile from a drop or from GitHub: ask npm who can publish each package.
   // A lockfile from a drop or from GitHub: ask npm who can publish each
   // package. Production packages first, so the answer shows as soon as they
   // are known; dev tools follow in the background, then how each installed
   // version was published.
   const fromLockfile = async (text: string, from: Source, ctl: AbortController) => {
-    const g = parseLockfile(text);
+    const g = parseLockfile(text, from.label.replace(/\.(json|ya?ml)$/, "").split("/").pop());
     const mine = forPlatform(g, DEFAULT_PLATFORM);
     const prodKeys = new Set(productionOnly(mine).packages.map((p) => p.key));
     const prodPkgs = mine.packages.filter((p) => prodKeys.has(p.key));
@@ -331,12 +330,12 @@ export default function App() {
         if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
         return res.text();
       };
-      const [lock, maint, rel, snap] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json"), get("snapshot.json")]);
+      const [lock, maint, rel, snap] = await Promise.all([get(p.lockfile), get("maintainers.json"), get("releases.json"), get("snapshot.json")]);
       const { takenAt } = JSON.parse(snap) as { takenAt: string };
-      await ingest(parseLockfile(lock), JSON.parse(maint), {
+      await ingest(parseLockfile(lock, p.repo.split("/")[1]), JSON.parse(maint), {
         kind: "repo",
         label: p.repo,
-        url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/package-lock.json`,
+        url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/${p.lockfile}`,
         home: `https://github.com/${p.repo}/tree/${p.sha}`,
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
       });
@@ -356,7 +355,7 @@ export default function App() {
     const ctl = startLoad();
     try {
       setRepoInput(input);
-      setStatus("Fetching package-lock.json from GitHub…");
+      setStatus("Fetching the lockfile from GitHub…");
       const got = await fetchRepoLockfile(input, fetch, ctl.signal);
       await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl);
       setUrlRepo(input.trim());
@@ -405,7 +404,7 @@ export default function App() {
     const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
     const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
     void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`no package-lock.json at "${ref.trim()}" (HTTP ${r.status}). Use a branch, tag or commit of ${parts[0]}/${parts[1]}.`);
+      if (!r.ok) throw new Error(`no ${parts.at(-1)} at "${ref.trim()}" (HTTP ${r.status}). Use a branch, tag or commit of ${parts[0]}/${parts[1]}.`);
       return r.text();
     }));
   };
@@ -556,7 +555,7 @@ export default function App() {
         <section className="answer" aria-live="polite">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">package-lock.json</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
             </p>
           )}
           {noAccounts && (
@@ -636,8 +635,8 @@ export default function App() {
             <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
           </div>
           <p className="hint drop">
-            Or drop a <code>package-lock.json</code> anywhere on this page, or{" "}
-            <label className="file">choose one<input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>.
+            Or drop a <code>package-lock.json</code> or <code>pnpm-lock.yaml</code> anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" accept=".json,.yaml,.yml,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>.
             Your file never leaves the browser.
           </p>
         </form>
@@ -794,8 +793,8 @@ export default function App() {
                 </form>
               )}
               <label className="file link-like">
-                {source?.kind === "file" ? "Choose the earlier package-lock.json" : "or choose an earlier package-lock.json"}
-                <input type="file" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
+                {source?.kind === "file" ? "Choose the earlier lockfile" : "or choose an earlier lockfile"}
+                <input type="file" accept=".json,.yaml,.yml,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
               </label>
             </div>
             {diff && (
@@ -986,7 +985,7 @@ export default function App() {
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public package-lock.json from GitHub. The example and the five real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the five real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );

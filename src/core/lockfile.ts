@@ -3,6 +3,8 @@
 // Nodes are keyed by `name@version`: the same version installed at two paths
 // in node_modules is one package for the questions this app asks.
 
+import { looksLikePnpm, parsePnpmLock } from "./pnpm";
+
 export const ROOT_KEY = "<root>";
 
 export interface PackageNode {
@@ -71,12 +73,14 @@ interface LockEntry {
 // (sass-embedded says `"libc": "glibc"`); the lockfile copies it as is.
 const asList = (v: string[] | string): string[] => (Array.isArray(v) ? v : [v]);
 
-export function parseLockfile(text: string): DependencyGraph {
+export function parseLockfile(text: string, nameHint?: string): DependencyGraph {
+  // pnpm-lock.yaml goes to its own parser (src/core/pnpm.ts).
+  if (looksLikePnpm(text)) return parsePnpmLock(text, nameHint);
   let lock: { name?: string; lockfileVersion?: number; packages?: Record<string, LockEntry> };
   try {
     lock = JSON.parse(text);
   } catch {
-    throw new LockfileError("This file is not valid JSON. Drop a package-lock.json.");
+    throw new LockfileError("This file is not a lockfile Keyholders can read. Drop a package-lock.json or a pnpm-lock.yaml.");
   }
   if (!lock || typeof lock !== "object" || !lock.packages) {
     if (lock?.lockfileVersion === 1) {

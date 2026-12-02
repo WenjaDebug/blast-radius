@@ -5,7 +5,9 @@
 //     the install would add, how far each reaches, and the chain it comes in
 //     through (npm resolves the lockfile only; nothing is installed or run).
 // stdout carries the protocol; progress goes to stderr.
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { looksLikePnpm } from "../core/pnpm";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { loadDiff, trustDiff } from "../core/diff";
@@ -68,6 +70,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
   if (name === "trust_diff_install") {
     const specs = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
     if (!specs.length) throw new Error("name at least one package");
+    if (looksLikePnpm(readFileSync(ctx.lockfile, "utf8"))) throw new Error("trust_diff_install resolves with npm and needs a package-lock.json; this project uses pnpm.");
     const after = forPlatform(parseLockfile(lockfileAfterAdding(ctx.lockfile, specs)), DEFAULT_PLATFORM);
     const scope = (g: DependencyGraph) => (args.dev ? g : productionOnly(g));
     const both = new GraphDb(openNativeStore(":memory:"));

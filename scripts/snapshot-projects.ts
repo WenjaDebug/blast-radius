@@ -7,12 +7,13 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PROJECTS } from "../src/data/projects";
 
-for (const p of PROJECTS) {
+const only = process.argv[2];
+for (const p of PROJECTS.filter((x) => !only || x.id === only)) {
   const dir = new URL(`../public/examples/${p.id}/`, import.meta.url);
   mkdirSync(dir, { recursive: true });
-  const res = await fetch(`https://raw.githubusercontent.com/${p.repo}/${p.sha}/package-lock.json`);
+  const res = await fetch(`https://raw.githubusercontent.com/${p.repo}/${p.sha}/${p.lockfile}`);
   if (!res.ok) throw new Error(`${p.repo}: HTTP ${res.status}`);
-  writeFileSync(new URL("package-lock.json", dir), await res.text());
+  writeFileSync(new URL(p.lockfile, dir), await res.text());
   for (const script of ["snapshot-example.ts", "snapshot-releases.ts"]) {
     execFileSync("npx", ["tsx", new URL(script, import.meta.url).pathname, p.id], { stdio: "inherit" });
   }

@@ -16,7 +16,7 @@ import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
 import { PROJECTS as REAL } from "../src/data/projects";
 
-const PROJECTS = REAL.map((p) => ({ name: p.id, repo: p.repo, sha: p.sha }));
+const PROJECTS = REAL.filter((p) => p.store).map((p) => ({ name: p.id, repo: p.repo, sha: p.sha }));
 
 const packages = new Map<string, { key: string; name: string; version: string; license: string; projects: string[]; bundledIn: string[] }>();
 const bundles = new Map<string, { a: string; b: string; projects: string[] }>();

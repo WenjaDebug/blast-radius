@@ -36,8 +36,12 @@ describe("fetchRepoLockfile", () => {
     expect(got.url).toMatch(/npm-shrinkwrap\.json$/);
   });
 
-  it("names the package manager when the lockfile is not npm's", async () => {
-    await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/pnpm-lock.yaml": "", "o/r/HEAD/package.json": "{}" }))).rejects.toThrow(/uses pnpm \(pnpm-lock\.yaml at the top of o\/r\)/);
+  it("reads pnpm-lock.yaml when there is no package-lock.json", async () => {
+    const got = await fetchRepoLockfile("o/r", host({ "o/r/HEAD/pnpm-lock.yaml": "lockfileVersion: '9.0'", "o/r/HEAD/package.json": "{}" }));
+    expect(got.url).toMatch(/pnpm-lock\.yaml$/);
+  });
+
+  it("names the package manager when the lockfile is one it cannot read", async () => {
     await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/yarn.lock": "" }))).rejects.toThrow(/uses Yarn/);
   });
 

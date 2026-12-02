@@ -58,7 +58,6 @@ const rawUrl = (t: RepoTarget, file: string) =>
 
 // Lockfiles of other package managers, to say what we found instead of failing silently.
 const OTHERS: Array<[file: string, tool: string]> = [
-  ["pnpm-lock.yaml", "pnpm"],
   ["yarn.lock", "Yarn"],
   ["bun.lock", "Bun"],
   ["bun.lockb", "Bun"],
@@ -81,12 +80,12 @@ export async function fetchRepoLockfile(
   signal?: AbortSignal,
 ): Promise<FetchedLockfile> {
   const t = parseRepoInput(input);
-  if (!t) throw new RepoError("Paste a public GitHub repository, like github.com/owner/name, or a link to its package-lock.json.");
+  if (!t) throw new RepoError("Paste a public GitHub repository, like github.com/owner/name, or a link to its package-lock.json or pnpm-lock.yaml.");
   const label = repoLabel(t);
   const home = `https://github.com/${t.owner}/${t.repo}`;
   const where = t.dir ? `in ${t.dir}/ of ${t.owner}/${t.repo}` : `at the top of ${t.owner}/${t.repo}`;
 
-  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json"];
+  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"];
   let reached = false;
   for (const file of files) {
     const url = rawUrl(t, file);
@@ -95,7 +94,7 @@ export async function fetchRepoLockfile(
     reached = true;
     if (res.ok) {
       const tool = OTHERS.find(([f]) => f === file)?.[1];
-      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads npm's package-lock.json only, for now.`);
+      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads npm's package-lock.json and pnpm-lock.yaml, for now.`);
       return { text: await res.text(), url, label, home };
     }
     if (res.status !== 404) throw new RepoError(`GitHub answered HTTP ${res.status} for ${file}. Try again in a minute.`);
@@ -111,7 +110,7 @@ export async function fetchRepoLockfile(
   const other = OTHERS.find(([f]) => found.includes(f));
   if (other) {
     throw new RepoError(
-      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}), not npm. Keyholders reads npm's package-lock.json only, for now.`,
+      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}), not npm or pnpm. Keyholders reads package-lock.json and pnpm-lock.yaml, for now.`,
     );
   }
   if (found.includes("package.json")) {

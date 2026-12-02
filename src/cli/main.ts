@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
 import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
@@ -16,6 +16,7 @@ import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } 
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
+import { looksLikePnpm } from "../core/pnpm";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
 
@@ -91,10 +92,11 @@ const log = (s: string) => process.stderr.write(s + "\n");
 const n = (x: number) => x.toLocaleString("en");
 
 // A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub.
-async function readLockfile(target: string): Promise<{ text: string; label: string }> {
+async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string }> {
   const git = target.match(/^git:([^:]+)(?::(.+))?$/);
   if (git) {
-    const path = git[2] ?? "package-lock.json";
+    // Default: the same lockfile as the one being checked (pnpm-lock.yaml or package-lock.json).
+    const path = git[2] ?? (sameAs && existsSync(sameAs) ? relative(process.cwd(), resolve(sameAs)) : "package-lock.json");
     try {
       return { text: execFileSync("git", ["show", `${git[1]}:./${path}`], { encoding: "utf8", maxBuffer: 256 << 20 }), label: `${path} at ${git[1]}` };
     } catch {
@@ -103,7 +105,7 @@ async function readLockfile(target: string): Promise<{ text: string; label: stri
   }
   if (existsSync(target)) return { text: readFileSync(target, "utf8"), label: target };
   if (parseRepoInput(target)) {
-    log(`Fetching package-lock.json of ${target} from GitHub…`);
+    log(`Fetching the lockfile of ${target} from GitHub…`);
     const got = await fetchRepoLockfile(target);
     return { text: got.text, label: got.label };
   }
@@ -134,12 +136,14 @@ async function main() {
   let { text, label } = await readLockfile(o.target!);
   if (o.add.length) {
     if (!existsSync(o.target!)) fail("--add needs a package-lock.json file");
+    if (looksLikePnpm(readFileSync(o.target!, "utf8"))) fail("--add resolves with npm and needs a package-lock.json. For pnpm: run `pnpm add --lockfile-only <package>` in a copy, then compare with --diff.");
     o.diff = o.target;
     log(`Resolving npm install ${o.add.join(" ")} (lockfile only, no scripts)…`);
     text = lockfileAfterAdding(o.target!, o.add);
     label = `${label} after npm install ${o.add.join(" ")}`;
   }
-  const full = forPlatform(parseLockfile(text), DEFAULT_PLATFORM);
+  const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : o.target!.replace(/[#?].*$/, "").split("/").pop();
+  const full = forPlatform(parseLockfile(text, nameHint), DEFAULT_PLATFORM);
   const scoped = o.dev ? full : productionOnly(full);
   const where = o.dev ? "counting dev tools" : "in production";
 
@@ -180,8 +184,8 @@ async function main() {
 
   let diff: TrustDiff | undefined;
   if (o.diff) {
-    const before = await readLockfile(o.diff);
-    const bFull = forPlatform(parseLockfile(before.text), DEFAULT_PLATFORM);
+    const before = await readLockfile(o.diff, o.target);
+    const bFull = forPlatform(parseLockfile(before.text, nameHint), DEFAULT_PLATFORM);
     const bScoped = o.dev ? bFull : productionOnly(bFull);
     log(`Comparing with ${before.label}…`);
     const both = new GraphDb(openNativeStore(":memory:"));

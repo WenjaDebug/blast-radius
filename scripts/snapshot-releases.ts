@@ -3,14 +3,14 @@
 // Separate from snapshot-example.ts so the maintainer snapshot stays as it is.
 //
 //   npx tsx scripts/snapshot-releases.ts acme-webshop
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { forPlatform, parseLockfile } from "../src/core/lockfile";
 import { fetchReleases } from "../src/core/npmMeta";
 
 const name = process.argv[2];
 if (!name) throw new Error("usage: snapshot-releases.ts <example-folder>");
 const dir = new URL(`../public/examples/${name}/`, import.meta.url);
-const graph = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
+const graph = forPlatform(parseLockfile(readFileSync(new URL(existsSync(new URL("pnpm-lock.yaml", dir)) ? "pnpm-lock.yaml" : "package-lock.json", dir), "utf8")));
 let last = 0;
 const releases = await fetchReleases(graph.packages, {
   onProgress: (p) => {
