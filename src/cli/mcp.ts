@@ -60,7 +60,7 @@ const TOOLS = [
   {
     name: "read_cypher",
     description:
-      "Run a read-only Cypher query on the project's dependency graph. (:Package {key, name, version, dev, license, workspace, bundled})-[:DEPENDS_ON {range, kind}]->(:Package); (:Person {name})-[:MAINTAINS]->(:Package) means the npm account can publish it; (:Package)-[:BUNDLES]->(:Package {bundled: true}) ships it inside its own tarball, so a bundled package has no MAINTAINS edges. The project is the Package with key '<root>'. Each query is stopped after 30 s: bound variable-length paths (*1..6) or use ANY SHORTEST.",
+      "Run a read-only Cypher query on the project's dependency graph. (:Package {key, name, version, dev, license, workspace, bundled})-[:DEPENDS_ON {range, kind}]->(:Package); (:Person {name})-[:MAINTAINS]->(:Package) means the npm account can publish it; (:Package)-[:BUNDLES]->(:Package {bundled: true}) ships it inside its own tarball, so a bundled package has no MAINTAINS edges. The project is the Package with key '<root>'. This graph has no publish facts (no PUBLISHED edges, provenance or trusted); the .rl store the CLI writes has them. Each query is stopped after 30 s: bound variable-length paths (*1..6) or use ANY SHORTEST.",
     inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
   },
 ];

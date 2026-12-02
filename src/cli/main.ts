@@ -338,7 +338,9 @@ export function formatTakeover(t: Takeover): string[] {
     `  The attacker publishes ${n(t.releases.length)} new patch releases, one for each release line of the ${n(new Set(t.releases.map((r) => r.name)).size)} packages you have that ${t.accounts.length > 1 ? "these accounts" : "the account"} can publish. With your lockfile and \`npm ci\`, ${t.locked ? `${t.locked} requests` : "none of them"} would be installed.`,
     `  A fresh install or an update would take ${n(p.replaced)} of them into production, and ${n(p.dependents)} more production packages depend on those` +
       (p.direct.length ? `, through ${p.direct.length} of your direct dependencies: ${p.direct.join(", ")}.` : "."),
-    `  Counting dev tools, a fresh install would run ${n(t.installTime)} of the new releases, install scripts included, on developer machines and in CI.`,
+    t.installTime > p.replaced
+      ? `  Counting dev tools, a fresh install would run ${n(t.installTime)} of the new releases (${n(t.installTime - p.replaced)} more than production), install scripts included, on developer machines and in CI.`
+      : `  Dev tools add none: the same releases would also run at install time, on developer machines and in CI.`,
   );
   if (p.chains.length) out.push("  Shortest chains:", ...p.chains.map((c) => `    ${c.join(" -> ")}`));
   const same = t.before.nodes === t.after.nodes && t.before.relationships === t.after.relationships;

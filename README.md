@@ -95,10 +95,12 @@ jobs:
 
 The comment for the example's `next-auth` update starts like this (the same table goes to the job summary):
 
-| Account | Can publish | Packages that would run its code | Comes in through |
+| Accounts | Can publish | Packages that would run their code | Comes in through |
 | --- | --- | --: | --- |
 | panva | @panva/hkdf, jose, oidc-token-hash and 1 more | 5 | next-auth → @panva/hkdf |
-| aaronabramov | pretty-format | 4 | next-auth → preact-render-to-string → pretty-format |
+| aaronabramov, cpojer, openjs-operations, rickhanlonii, simenb | pretty-format | 4 | next-auth → preact-render-to-string → pretty-format |
+
+Accounts that can publish the same packages share a row, and the comment shows at most 15 rows. If Keyholders cannot answer (the npm registry is down, say), the action warns and passes; `fail-on-error: true` blocks the pull request instead.
 
 Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
 

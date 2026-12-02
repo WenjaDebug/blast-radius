@@ -13,6 +13,9 @@ inputs:
   dev:
     description: Count dev tools too ("true"); by default only what runs in production.
     default: "false"
+  fail-on-error:
+    description: Fail the check when Keyholders cannot answer (for example when the npm registry is down). By default it warns and passes.
+    default: "false"
   comment:
     description: Post (and keep updating) one comment on the pull request.
     default: "true"
@@ -40,5 +43,6 @@ runs:
         INPUT_MAX_NEW_ACCOUNTS: ${{ inputs.max-new-accounts }}
         INPUT_DEV: ${{ inputs.dev }}
         INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
       run: node "$GITHUB_ACTION_PATH/action/run.mjs"

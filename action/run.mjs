@@ -22,8 +22,12 @@ const args = [join(env.GITHUB_ACTION_PATH, "bin/keyholders.mjs"), lockfile, "--n
 if (env.INPUT_DEV === "true") args.push("--dev");
 const run = spawnSync(process.execPath, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
 if (run.status !== 0 || !run.stdout.trim()) {
-  console.error("keyholders: the check did not run.");
-  process.exit(run.status || 2);
+  // Usually the npm registry or GitHub being unreachable. Blocking every pull
+  // request for that is opt-in (fail-on-error).
+  const msg = "Keyholders could not answer (the log above says why; often the npm registry was unreachable).";
+  console.log(`::warning::${msg}`);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${msg}\n`);
+  process.exit(env.INPUT_FAIL_ON_ERROR === "true" ? run.status || 2 : 0);
 }
 const r = JSON.parse(run.stdout);
 const d = r.diff;
@@ -35,11 +39,21 @@ const npm = (p) => `[${esc(p)}](https://www.npmjs.com/package/${p})`;
 const lines = [MARKER, `### Keyholders: ${d.added.length === 0 ? "no new npm accounts" : `${d.added.length} new npm account${d.added.length === 1 ? "" : "s"} can publish code this project runs`}`, ""];
 lines.push(`\`${esc(lockfile)}\` ${scope}: ${d.before.people} → ${d.after.people} accounts, ${d.before.packages} → ${d.after.packages} packages (compared with \`${esc(base)}\`).`, "");
 if (d.added.length) {
-  lines.push("| Account | Can publish | Packages that would run its code | Comes in through |", "| --- | --- | --: | --- |");
+  // Accounts that can publish the same packages share a row (a team on one package).
+  const rows = new Map();
   for (const a of d.added) {
-    const pk = a.packages.slice(0, 3).map(npm).join(", ") + (a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : "");
-    lines.push(`| [${esc(a.person)}](https://www.npmjs.com/~${a.person}) | ${pk} | ${a.reach} | ${a.chain.length > 1 ? a.chain.map(esc).join(" → ") : "a direct dependency"} |`);
+    const k = a.packages.join(",") + "\u0001" + a.chain.join(",");
+    rows.set(k, { ...(rows.get(k) ?? a), people: [...(rows.get(k)?.people ?? []), a.person] });
   }
+  const ROWS = 15;
+  const all = [...rows.values()];
+  lines.push("| Accounts | Can publish | Packages that would run their code | Comes in through |", "| --- | --- | --: | --- |");
+  for (const r of all.slice(0, ROWS)) {
+    const pk = r.packages.slice(0, 3).map(npm).join(", ") + (r.packages.length > 3 ? ` and ${r.packages.length - 3} more` : "");
+    const who = r.people.map((p) => `[${esc(p)}](https://www.npmjs.com/~${p})`).join(", ");
+    lines.push(`| ${who} | ${pk} | ${r.reach} | ${r.chain.length > 1 ? r.chain.map(esc).join(" → ") : "a direct dependency"} |`);
+  }
+  if (all.length > ROWS) lines.push("", `And ${all.length - ROWS} more rows; the job log has the full list.`);
   lines.push("");
 }
 if (d.removed.length) lines.push(`Gone: ${d.removed.map(esc).join(", ")}.`, "");
@@ -52,6 +66,7 @@ const body = lines.join("\n");
 if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, body.replace(MARKER, "") + "\n");
 if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `new-accounts=${d.added.length}\n`);
 console.log(body.replace(MARKER + "\n", ""));
+for (const a of d.added) console.log(`+ ${a.person}: ${a.packages.join(", ")}; reach ${a.reach}; via ${a.chain.join(" -> ")}`);
 
 // One comment per pull request, updated on every push.
 if (env.INPUT_COMMENT !== "false" && env.GITHUB_TOKEN && env.GITHUB_EVENT_PATH) {
@@ -61,8 +76,13 @@ if (env.INPUT_COMMENT !== "false" && env.GITHUB_TOKEN && env.GITHUB_EVENT_PATH) 
   const headers = { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "content-type": "application/json" };
   try {
     if (!pr) throw new Error("no pull request number in the event");
-    const list = await (await fetch(`${api}/issues/${pr}/comments?per_page=100`, { headers })).json();
-    const mine = Array.isArray(list) ? list.find((c) => c.body?.startsWith(MARKER)) : undefined;
+    // Only a comment this action wrote: the marker alone could be copied into anyone's comment.
+    let mine;
+    for (let page = 1; page <= 20 && !mine; page++) {
+      const list = await (await fetch(`${api}/issues/${pr}/comments?per_page=100&page=${page}`, { headers })).json();
+      if (!Array.isArray(list) || !list.length) break;
+      mine = list.find((c) => c.user?.type === "Bot" && c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARKER));
+    }
     const res = await fetch(mine ? `${api}/issues/comments/${mine.id}` : `${api}/issues/${pr}/comments`, { method: mine ? "PATCH" : "POST", headers, body: JSON.stringify({ body }) });
     if (!res.ok) throw new Error(`GitHub answered HTTP ${res.status}`);
   } catch (e) {
