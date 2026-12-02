@@ -1,0 +1,38 @@
+{
+ "id": "node-red-b3-baseline",
+ "repo": "node-red",
+ "question": "b3",
+ "setup": "baseline",
+ "seconds": 21,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 126088,
+  "output": 1901
+ },
+ "answer": {
+  "packages": 113
+ },
+ "final": "Removing the direct dependency `npm` would leave **113** production packages no longer installed. I counted them by name, and the count doesn't include `npm` itself.\n\nHow I got there:\n- **Production set:** I took every package in `package-lock.json` that isn't marked dev or devOptional and isn't excluded on Linux x64 with glibc. That gives 358 distinct names.\n- **Reachability:** I followed each dependency the way npm resolves it, looking up the folder tree. I counted dependencies, optionalDependencies and peerDependencies, and only passed through production packages. With `npm` in place, 353 names are reachable from the project.\n- **Without `npm`:** I dropped `npm` from the project's direct dependencies and walked the tree again. 239 names are still reachable.\n- **Result:** 353 − 239 = 114 names drop out, and subtracting `npm` itself leaves 113.\n\nFive production packages can't be reached from the project at all, even with `npm` installed: `@emnapi/core`, `@emnapi/runtime`, `@emnapi/wasi-threads`, `@napi-rs/wasm-runtime` and `@tybys/wasm-util`. Removing `npm` makes no difference to them, so they aren't in the 113.\n\nI didn't need the npm registry for this question, so I didn't query it.\n\nANSWER: {\"packages\": 113}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -c \"\nimport json;d=json.load(open('package-lock.json'));p=d['packages']\nprint(d.get('lockfileVersion'),len(p));r=p['']\nprint({k:r.get(k) for k in ['dependencies','optionalDependencies','peerDependencies']}.keys(), 'npm' in r.get('dependencies',{}))\nprint({k:v for k,v in p.get('node_modules/npm',{}).items() if k!='dependencies'})\n\""
+   },
+   "output": "3 1050\ndict_keys(['dependencies', 'optionalDependencies', 'peerDependencies']) True\n{'version': '11.21.2', 'resolved': 'https://registry.npmjs.org/npm/-/npm-11.21.2.tgz', 'integrity': 'sha512-7HPApk+AflMUavSseL1Pm6CnYqMIHk53x+KmuhqmTDqPkjPMgxIpTPcTqsE91EKNw4gFBJV9fnXiSdGm1DXq9A==', 'bundleDependencies': ['@isaacs/string-locale-compare', '@npmcli/arborist', '@npmcli/config', '@npmcli/fs', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@npmcli/package-json', '@npmcli/promise-spawn', '@npmcli/redact', '@npmcli/run-script', '@sigstore/tuf', 'abbrev', 'archy', 'cacache', 'chalk', 'ci-info', 'fastest-levenshtein', 'fs-minipass', 'glob', 'graceful-fs', 'hosted-git-info', 'ini', 'init-package-json', 'is-cidr', 'json-parse-even-better-errors', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'minimatch', 'minipass', 'minipass-pipeline', 'ms', 'node-gyp', 'nopt', 'npm-audit-report', 'npm-install-checks', 'npm-package-arg', 'npm-pick-manifest', 'npm-profile', 'npm-registry-fetch', 'npm-user-validate', 'p-map', 'pacote', 'parse-conflict-json', 'proc-log', 'qrcode-terminal', 'read', 'semver', 'spdx-expression-parse', 'ssri', 'supports-color', 'tar', 'text-table', 'tiny-relative-date', 'treeverse', 'validate-npm-package-name', 'which'], 'license': 'Artistic-2.0', 'workspaces': ['docs', 'smoke-tests', 'mock-globals', 'mock-registry', 'workspaces/*'], 'bin': {'npm': 'bin/npm-cli.js', 'npx': 'bin/npx-cli.js'}, 'engines': {'node': '^20.17.0 || >=22.9.0'}}"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > <path> <<'EOF'\nimport json\nd=json.load(open('package-lock.json'));P=d['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        L=m.get(k)\n        if L:\n            neg=[x[1:] for x in L if x.startswith('!')];pos=[x for x in L if not x.startswith('!')]\n            if v in neg or (pos and v not in pos): return False\n    return True\nprod={k for k,m in P.items() if k and ok(m) and not m.get('link')}\ndef name(path):\n    m=P[path]; return m.get('name') or path.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+dep\n        if c in P: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\ndef deps(path,root=False):\n    m=P[path];out=[]\n    for k in ('dependencies','optionalDependencies','peerDependencies'):\n        for dn in m.get(k,{}):\n            if root and dn=='npm' and EXCL: continue\n            r=resolve(path,dn)\n            if r and r in prod: out.append(r)\n    return out\ndef reach():\n    seen=set();st=['']\n    while st:\n        x=st.pop()\n        for y in deps(x,x==''):\n            if y not in seen: seen.add(y);st.append(y)\n    return {name(x) for x in seen}\nEXCL=False;a=reach();EXCL=True;b=reach()\nnames={name(x) for x in prod}\nprint(len(names),len(a),len(b),len(a-b-{'npm'}), names-a)\nEOF\npython3 <path>"
+   },
+   "output": "358 353 239 113 {'@emnapi/wasi-threads', '@emnapi/core', '@napi-rs/wasm-runtime', '@emnapi/runtime', '@tybys/wasm-util'}"
+  },
+  {
+   "text": "Removing the direct dependency `npm` would leave **113** production packages no longer installed. I counted them by name, and the count doesn't include `npm` itself.\n\nHow I got there:\n- **Production set:** I took every package in `package-lock.json` that isn't marked dev or devOptional and isn't excluded on Linux x64 with glibc. That gives 358 distinct names.\n- **Reachability:** I followed each dependency the way npm resolves it, looking up the folder tree. I counted dependencies, optionalDependencies and peerDependencies, and only passed through production packages. With `npm` in place, 353 names are reachable from the project.\n- **Without `npm`:** I dropped `npm` from the project's direct dependencies and walked the tree again. 239 names are still reachable.\n- **Result:** 353 − 239 = 114 names drop out, and subtracting `npm` itself leaves 113.\n\nFive production packages can't be reached from the project at all, even with `npm` installed: `@emnapi/core`, `@emnapi/runtime`, `@emnapi/wasi-threads`, `@napi-rs/wasm-runtime` and `@tybys/wasm-util`. Removing `npm` makes no difference to them, so they aren't in the 113.\n\nI didn't need the npm registry for this question, so I didn't query it.\n\nANSWER: {\"packages\": 113}"
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "id": "uptime-kuma-b4-graph",
+ "repo": "uptime-kuma",
+ "question": "b4",
+ "setup": "graph",
+ "seconds": 38,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 268299,
+  "output": 1632
+ },
+ "answer": {
+  "package": "@types/node",
+  "packages": 33
+ },
+ "final": "The package is **@types/node**. Only one npm account, `types`, can publish it, and 33 other production packages depend on it, directly or through a chain.\n\nI got this from the graph database. I counted only paths where every package is a production package and no link is a dev dependency, I left out the project itself, and I counted dependents by package name, not counting @types/node itself.\n\nThese single-account packages have the next-largest numbers of dependents:\n\n| Package | Production packages that depend on it |\n|---|---|\n| @types/node | 33 |\n| inherits | 29 |\n| safer-buffer | 21 |\n| es-errors | 20 |\n| zod | 18 |\n\nANSWER: {\"package\": \"@types/node\", \"packages\": 33}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a)-[r:DEPENDS_ON]->(b) RETURN r.kind, a.dev, b.dev, count(*)"
+   },
+   "output": "[{\"r.kind\":\"dev\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":71},{\"r.kind\":\"dev\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":2},{\"r.kind\":\"prod\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":800},{\"r.kind\":\"prod\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":249},{\"r.kind\":\"prod\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":792},{\"r.kind\":\"peer\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":56},{\"r.kind\":\"peer\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":68},{\"r.kind\":\"optional\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":10},{\"r.kind\":\"peer\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":2},{\"r.kind\":\"peer\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":4},{\"r.kind\":\"optional\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {dev:false}) WHERE t.key<>'<root>'\nWITH t.name AS name, collect(t) AS ts\nMATCH (p:Person)-[:MAINTAINS]->(x:Package {name:name})\nWITH name, ts, count(DISTINCT p) AS m WHERE m=1\nUNWIND ts AS t\nMATCH (d:Package {dev:false})-[rs:DEPENDS_ON*1..]->(t)\nWHERE d.key<>'<root>' AND all(r IN rs WHERE r.kind<>'dev') AND all(n IN nodes(rs[0..]) WHERE true)\nWITH name, d, rs\nWHERE all(r IN rs WHERE startNode(r).dev=false AND endNode(r).dev=false)\nRETURN name, count(DISTINCT d.name) AS c ORDER BY c DESC LIMIT 5"
+   },
+   "output": "type error: nodes() needs a path",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {dev:false}) WHERE t.key<>'<root>'\nWITH t.name AS name, collect(t) AS ts\nMATCH (p:Person)-[:MAINTAINS]->(x:Package {name:name})\nWITH name, ts, count(DISTINCT p) AS m WHERE m=1\nUNWIND ts AS t\nMATCH path=(d:Package {dev:false})-[:DEPENDS_ON*1..]->(t)\nWHERE d.key<>'<root>' AND all(r IN relationships(path) WHERE r.kind<>'dev') AND all(n IN nodes(path) WHERE n.dev=false)\nRETURN name, count(DISTINCT d.name) AS c ORDER BY c DESC LIMIT 5"
+   },
+   "output": "[{\"name\":\"@types/node\",\"c\":33},{\"name\":\"inherits\",\"c\":29},{\"name\":\"safer-buffer\",\"c\":21},{\"name\":\"es-errors\",\"c\":20},{\"name\":\"zod\",\"c\":18}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person)-[:MAINTAINS]->(x:Package {name:'@types/node'}) WITH collect(DISTINCT p.name) AS ms\nMATCH path=(d:Package {dev:false})-[:DEPENDS_ON*1..]->(t:Package {name:'@types/node', dev:false})\nWHERE d.key<>'<root>' AND d.name<>'@types/node' AND all(r IN relationships(path) WHERE r.kind<>'dev') AND all(n IN nodes(path) WHERE n.dev=false)\nRETURN ms, count(DISTINCT d.name)"
+   },
+   "output": "[{\"ms\":[\"types\"],\"count(DISTINCT d.name)\":33}]"
+  },
+  {
+   "text": "The package is **@types/node**. Only one npm account, `types`, can publish it, and 33 other production packages depend on it, directly or through a chain.\n\nI got this from the graph database. I counted only paths where every package is a production package and no link is a dev dependency, I left out the project itself, and I counted dependents by package name, not counting @types/node itself.\n\nThese single-account packages have the next-largest numbers of dependents:\n\n| Package | Production packages that depend on it |\n|---|---|\n| @types/node | 33 |\n| inherits | 29 |\n| safer-buffer | 21 |\n| es-errors | 20 |\n| zod | 18 |\n\nANSWER: {\"package\": \"@types/node\", \"packages\": 33}"
+  }
+ ]
+}

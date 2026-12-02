@@ -1,0 +1,54 @@
+{
+ "id": "uptime-kuma-b4-baseline",
+ "repo": "uptime-kuma",
+ "question": "b4",
+ "setup": "baseline",
+ "seconds": 146,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 210170,
+  "output": 2356
+ },
+ "answer": {
+  "package": "@types/node",
+  "packages": 33
+ },
+ "final": "Among the production packages that only one npm account can publish, `@types/node` has the most other production packages depending on it: 33. Its only maintainer on npm is the `types` account.\n\nHow I got there:\n- **Packages:** From `package-lock.json` I took the packages not marked dev or devOptional and dropped optional ones that exclude Linux x64 with glibc. That leaves 483 production package names.\n- **Dependency chains:** I followed each package's dependencies, optional dependencies and peer dependencies using npm's normal lookup through nested `node_modules` folders. For each name I then counted every other production package name that reaches it directly or through a chain.\n- **Maintainers:** I ran `npm view <name> maintainers --json` for all 483 names, and every lookup returned data.\n\nThe next single-maintainer packages are `inherits` (29, maintained by `isaacs`), `safer-buffer` (21), `es-errors` (20) and `zod` (18).\n\nThe script and the saved results are in `<path>`.\n\nANSWER: {\"package\": \"@types/node\", \"packages\": 33}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"import json;d=json.load(open('package-lock.json'));print(d['lockfileVersion'],len(d['packages']))\""
+   },
+   "output": "package-lock.json\npackage.json\n3 1281"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cd <path> && cat > g.py <<'EOF'\nimport json,sys\nd=json.load(open(sys.argv[1]))\nP=d['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    def chk(lst,v):\n        if not lst: return True\n        neg=[x[1:] for x in lst if x.startswith('!')]; pos=[x for x in lst if not x.startswith('!')]\n        if v in neg: return False\n        return (not pos) or v in pos\n    return chk(m.get('os'),'linux') and chk(m.get('cpu'),'x64') and chk(m.get('libc'),'glibc')\nnodes={k:m for k,m in P.items() if k and ok(m) and not m.get('link')}\ndef name(k,m): return m.get('name') or k.rsplit('node_modules/',1)[1]\ndef resolve(path,dep):\n    p=path\n    while True:\n        c=(p+'/node_modules/'+dep) if p else 'node_modules/'+dep\n        if c in nodes: return c\n        if not p: return None\n        i=p.rfind('/node_modules/')\n        p= p[:i] if i>=0 else ''\nedges={}\nfor k,m in [('',P[''])]+list(nodes.items()):\n    ds=set(m.get('dependencies',{}))|set(m.get('optionalDependencies',{}))|set(m.get('peerDependencies',{}))\n    edges[k]=[r for r in (resolve(k,x) for x in ds) if r]\nnames={k:name(k,m) for k,m in nodes.items()}\n# reverse reach\nrev={}\nfor k,v in edges.items():\n    for t in v: rev.setdefault(t,set()).add(k)\nbyname={}\nfor k,n in names.items(): byname.setdefault(n,[]).append(k)\nres={}\nfor n,ks in byname.items():\n    seen=set(ks);st=list(ks)\n    while st:\n        x=st.pop()\n        for y in rev.get(x,()):\n            if y not in seen: seen.add(y);st.append(y)\n    res[n]=len({names[s] for s in seen if s in names}-{n})\njson.dump(res,open('counts.json','w'))\nprint(len(byname))\nEOF\npython3 -I g.py <workdir>/package-lock.json"
+   },
+   "output": "483\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && python3 -c \"import json;[print(n) for n in json.load(open('counts.json'))]\" > names.txt && mkdir -p m && cat names.txt | xargs -P 16 -I{} sh -c 'f=m/$(echo {} | tr / _).json; npm view {} maintainers --json > \"$f\" 2>/dev/null' ; ls m | wc -l; find m -size 0 | head",
+    "timeout": 600000
+   },
+   "output": "483\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && python3 -I -c \"\nimport json\nc=json.load(open('counts.json'));out=[]\nfor n in c:\n    m=json.load(open('m/'+n.replace('/','_')+'.json'))\n    if isinstance(m,(str,dict)): m=[m]\n    if len(m)==1: out.append((c[n],n,m))\nout.sort(reverse=True);[print(x) for x in out[:8]]\""
+   },
+   "output": "(33, '@types/node', ['types <e-mail removed>'])\n(29, 'inherits', ['isaacs <e-mail removed>'])\n(21, 'safer-buffer', ['chalker <e-mail removed>'])\n(20, 'es-errors', ['ljharb <e-mail removed>'])\n(18, 'zod', ['colinhacks <e-mail removed>'])\n(16, 'util-deprecate', ['tootallnate <e-mail removed>'])\n(16, 'ieee754', ['feross <e-mail removed>'])\n(15, 'buffer', ['feross <e-mail removed>'])\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "Among the production packages that only one npm account can publish, `@types/node` has the most other production packages depending on it: 33. Its only maintainer on npm is the `types` account.\n\nHow I got there:\n- **Packages:** From `package-lock.json` I took the packages not marked dev or devOptional and dropped optional ones that exclude Linux x64 with glibc. That leaves 483 production package names.\n- **Dependency chains:** I followed each package's dependencies, optional dependencies and peer dependencies using npm's normal lookup through nested `node_modules` folders. For each name I then counted every other production package name that reaches it directly or through a chain.\n- **Maintainers:** I ran `npm view <name> maintainers --json` for all 483 names, and every lookup returned data.\n\nThe next single-maintainer packages are `inherits` (29, maintained by `isaacs`), `safer-buffer` (21), `es-errors` (20) and `zod` (18).\n\nThe script and the saved results are in `<path>`.\n\nANSWER: {\"package\": \"@types/node\", \"packages\": 33}"
+  }
+ ]
+}

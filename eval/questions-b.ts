@@ -89,7 +89,11 @@ export const QUESTIONS_B: Question[] = [
       const d = maxBy(h.direct, (k) => h.closures.get(k)!.size, (a, b) => byName(h.name.get(a)!, h.name.get(b)!))[0];
       const dName = h.name.get(d)!;
       const still = h.namesOf(reachableWithout(ctx, new Set([dName])));
-      const gone = [...h.prodNames].filter((n) => n !== dName && !still.has(n));
+      // Only packages the project reaches at all can disappear. (Corrected
+      // after the run: the first version also counted five lockfile entries
+      // that no chain reaches, in Node-RED; see README.md.)
+      const reached = h.namesOf(reachableWithout(ctx, new Set()));
+      const gone = [...reached].filter((n) => n !== dName && h.prodNames.has(n) && !still.has(n));
       return { params: { package: dName }, answer: { packages: gone.length } };
     },
   },

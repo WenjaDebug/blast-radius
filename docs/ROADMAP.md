@@ -4,6 +4,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Must have (judges see these)
 
+0. **Bundled dependencies**: packages with `"inBundle": true` ship inside their bundler's tarball (Node-RED: 143 of 431 production entries, all inside `npm`). A new release of a bundled package does not reach the project until the bundler publishes again, so its accounts reach the project only through the bundler's publishers. Model it in the graph and count those accounts separately. Found by the agent evaluation, set B.
 1. **"What if?" incident form**: package plus malicious version (and optional account), through the same semver-per-edge replay, for the day of the next incident.
 2. **Incidents as graph data**: `(:Incident)-[:HIJACKED {badVersion}]->(:Package)`, `(:Incident)-[:VIA]->(:Person)`, so the console and an MCP agent can ask about them.
 3. **README**: console, Bolt and MCP transcripts, schema.
@@ -22,6 +23,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Agent evaluation set B (multi-hop, three projects at once), committed before it ran: 13/14 with the graph and without. `keyholders --mcp` stops each `read_cypher` query after 30 s or 2 GB of memory, in a separate process, and keeps serving (one agent query hung the eval's MCP server for good).
 
 - 2026-12-02: For coding agents: `--add <package>` answers before an install which accounts it would add (npm resolves a lockfile-only copy, no scripts), and `--mcp` serves the graph over MCP with `trust_diff_install`, `get_schema` and `read_cypher`. Agent evaluation in `eval/`: 10 fixed questions on 3 real lockfiles, an agent with the graph over MCP vs with the lockfile and npm CLI, truth computed without Relate, transcripts committed. Headline graph above the fold; account view labels stay readable.
 - 2026-12-02: Trust diff as one Relate graph: both lockfiles load into one graph with `before`/`after` flags on packages, DEPENDS_ON and MAINTAINS, and shared Person nodes; new accounts, their reach and the shortest chain each one comes in through are one Cypher query (page, CLI, Cypher panel). The answer ends in "What you can do about it" (lockfile and `npm ci`, release age, `npm audit signatures`, the pinned CI command). The CLI is pinned to a commit in docs (`#f10df86`; a release tag needs the GitHub web UI); web-only packages moved to devDependencies, so `npx` installs 8 packages (11 accounts); CI runs Keyholders on its own lockfile.

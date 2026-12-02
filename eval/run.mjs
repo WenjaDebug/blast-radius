@@ -4,13 +4,13 @@
 // graph setup, connects to the MCP server described in $MCP_CONFIG. It should
 // print its event stream (one JSON object per line) on stdout.
 //
-//   AGENT_CMD=./my-agent.sh node eval/run.mjs [--only uptime-kuma-q1] [--setup graph] [--jobs 6]
+//   AGENT_CMD=./my-agent.sh node eval/run.mjs [--only uptime-kuma-q1] [--setup graph] [--jobs 6] [--skip-done]
 //
 // Each run gets a fresh folder: the graph setup holds only the MCP config, the
 // baseline holds package.json and package-lock.json. Raw output goes to
 // eval/out/raw/, a cleaned transcript to eval/runs/ (see clean.mjs).
 import { spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clean } from "./clean.mjs";
@@ -27,6 +27,7 @@ const runs = readdirSync(join(here, "prompts"))
   .filter((f) => f.endsWith(".txt"))
   .map((f) => f.replace(/\.txt$/, ""))
   .filter((id) => (!only || id.startsWith(only)) && (!setupOnly || id.endsWith(`-${setupOnly}`)))
+  .filter((id) => !process.argv.includes("--skip-done") || !existsSync(join(here, "runs", `${id}.json`)))
   .sort();
 
 const work = join(tmpdir(), "keyholders-eval");

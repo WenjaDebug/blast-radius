@@ -1,0 +1,60 @@
+{
+ "id": "node-red-b4-baseline",
+ "repo": "node-red",
+ "question": "b4",
+ "setup": "baseline",
+ "seconds": 153,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 256715,
+  "output": 2573
+ },
+ "answer": {
+  "package": "minipass",
+  "packages": 40
+ },
+ "final": "Among production packages with exactly one npm account able to publish, **minipass** has the most dependents: 40 other production packages rely on it, directly or through a chain.\n\nHow I got there:\n- **Package set:** I took every non-dev entry in package-lock.json and left out optional packages that don't fit Linux x64 glibc. That leaves 418 entries, which is 358 package names. I kept the packages bundled inside `npm`, since they ship as production code.\n- **Dependency links:** I linked each package's dependencies, optional dependencies and peer dependencies to the installed copy that Node would actually load. Then I counted, by name, every other production package that reaches each one, leaving out the package itself.\n- **Maintainers:** I ran `npm view <name> maintainers --json` for all 358 names. Every one returned a valid, non-empty list. The memory limit killed one process during that batch, but no file came back broken or empty.\n\nThe single-maintainer packages with the most dependents:\n\n| Package | Other production packages that depend on it |\n|---|---|\n| minipass | 40 |\n| lru-cache | 36 |\n| balanced-match | 33 |\n| minimatch | 31 |\n| yallist | 29 |\n\nANSWER: {\"package\": \"minipass\", \"packages\": 40}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; ls; python3 -c \"\nimport json;l=json.load(open('package-lock.json'));p=l['packages'];print(l.get('lockfileVersion'),len(p));print([k for k in p if not k.startswith('node_modules/')][:30])\"; python3 -c \"import json;d=json.load(open('package.json'));print({k:d.get(k) for k in ['dependencies','optionalDependencies','peerDependencies','workspaces']})\""
+   },
+   "output": "package-lock.json\npackage.json\n3 1050\n['']\n{'dependencies': {'acorn': '8.19.0', 'acorn-walk': '8.3.5', 'ajv': '8.20.0', 'async-mutex': '0.5.0', 'basic-auth': '2.0.1', 'bcryptjs': '3.0.3', 'body-parser': '1.20.9', 'chalk': '^4.1.2', 'cheerio': '1.0.0-rc.10', 'clone': '2.1.2', 'content-type': '1.0.5', 'cookie': '0.7.2', 'cookie-parser': '1.4.7', 'cors': '2.8.6', 'cronosjs': '1.7.1', 'denque': '2.1.0', 'express': '4.22.3', 'express-session': '1.19.0', 'form-data': '4.0.6', 'fs-extra': '11.4.1', 'got': '14.6.6', 'hash-sum': '2.0.0', 'hpagent': '1.2.0', 'https-proxy-agent': '5.0.1', 'i18next': '27.1.3', 'iconv-lite': '0.7.3', 'is-utf8': '0.2.1', 'js-yaml': '4.3.2', 'json-stringify-safe': '5.0.1', 'lodash': '4.18.1', 'media-typer': '1.1.0', 'memorystore': '1.6.8', 'mime': '3.0.0', 'moment': '2.31.0', 'moment-timezone': '0.5.48', 'mqtt': '5.15.2', 'multer': '2.5.0', 'mustache': '4.2.0', 'node-red-admin': '^4.1.9', 'node-watch': '0.7.4', 'nopt': '5.0.0', 'npm': '11.21.2', 'oauth2orize': '1.12.0', 'on-headers': '1.1.0', 'passport': '0.7.0', 'passport-http-bearer': '1.0.1', 'passport-oauth2-client-password': '0.1.2', 'raw-body': '3.0.0', 'rfdc': '1.4.1', 'semver': '7.8.5', 'tar': '7.5.22', 'tough-cookie': '5.1.2', 'uglify-js': '3.19.3', 'validate-npm-package-name': '7.0.2', 'ws': '7.5.13', 'xml2js': '0.6.2'}, 'optionalDependencies': {'@node-rs/bcrypt': '1.10.7'}, 'peerDependencies': None, 'workspaces': None}"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; S=<path> cat > $S/g.py <<'EOF'\nimport json,sys\nl=json.load(open('package-lock.json'));P=l['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        a=m.get(k)\n        if a:\n            if any(x.startswith('!') for x in a):\n                if '!'+v in a: return False\n            elif v not in a: return False\n    return True\nkeep={k:m for k,m in P.items() if k and ok(m)}\ndef name(k,m): return m.get('name') or k.rsplit('node_modules/',1)[1]\ndef resolve(frm,d):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+d\n        if c in P: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base=base[:i] if i>=0 else ''\nedges={}\nfor k,m in list(keep.items())+[('',P[''])]:\n    deps={**m.get('dependencies',{}),**m.get('optionalDependencies',{}),**m.get('peerDependencies',{})}\n    out=set()\n    for d in deps:\n        r=resolve(k,d)\n        if r and r in keep: out.add(r)\n    edges[k]=out\nnames={k:name(k,m) for k,m in keep.items()}\njson.dump({'names':names,'edges':{k:sorted(v) for k,v in edges.items()}},open(sys.argv[1],'w'))\nprint(len(keep),len(set(names.values())))\nEOF\npython3 $S/g.py $S/graph.json"
+   },
+   "output": "418 358"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; python3 -c \"\nimport json;g=json.load(open('graph.json'));print('\\n'.join(sorted(set(g['names'].values()))))\" > names.txt\nmkdir -p m; cat names.txt | xargs -P 16 -I{} sh -c 'npm view \"{}\" maintainers --json > \"m/$(echo {} | tr / _).json\" 2>/dev/null'; ls m | wc -l; find m -size 0 | head"
+   },
+   "output": "358\nShell cwd was reset to <workdir>\n[While this command ran, the kernel killed at least one process for lack of memory. All commands in this session share one memory limit. The killed process may have been a worker that a test or build runner replaced, so this output may not show it. It may also have belonged to another command, a background task or another program under the same limit. If this command was the heavy one, run fewer workers in parallel, or a smaller part at a time.]"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; for f in m/*.json; do python3 -c \"import json,sys;json.load(open(sys.argv[1]))\" $f 2>/dev/null || echo bad $f; done | head; "
+   },
+   "output": "Shell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; python3 - <<'EOF'\nimport json,os\ng=json.load(open('graph.json'));names=g['names'];E=g['edges']\nM={}\nfor n in set(names.values()):\n    d=json.load(open('m/'+n.replace('/','_')+'.json'))\n    if isinstance(d,(str,dict)): d=[d]\n    M[n]=set((x['name'] if isinstance(x,dict) else x.split(' <')[0]) for x in d)\nprint(sum(1 for v in M.values() if not v))\n# reverse reachability by name\nfrom functools import lru_cache\nimport sys;sys.setrecursionlimit(10000)\ndesc={}\ndef reach(k):\n    seen=set();st=[k]\n    while st:\n        x=st.pop()\n        for y in E.get(x,[]):\n            if y not in seen: seen.add(y);st.append(y)\n    return seen\ndependents={}\nfor k in names:\n    for y in reach(k):\n        dependents.setdefault(names[y],set()).add(names[k])\nres=sorted(((len(dependents.get(n,set())-{n}),n) for n in M if len(M[n])==1),reverse=True)\nprint(res[:8])\nEOF"
+   },
+   "output": "0\n[(40, 'minipass'), (36, 'lru-cache'), (33, 'balanced-match'), (31, 'minimatch'), (29, 'yallist'), (28, 'path-scurry'), (27, 'glob'), (26, 'agent-base')]\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "Among production packages with exactly one npm account able to publish, **minipass** has the most dependents: 40 other production packages rely on it, directly or through a chain.\n\nHow I got there:\n- **Package set:** I took every non-dev entry in package-lock.json and left out optional packages that don't fit Linux x64 glibc. That leaves 418 entries, which is 358 package names. I kept the packages bundled inside `npm`, since they ship as production code.\n- **Dependency links:** I linked each package's dependencies, optional dependencies and peer dependencies to the installed copy that Node would actually load. Then I counted, by name, every other production package that reaches each one, leaving out the package itself.\n- **Maintainers:** I ran `npm view <name> maintainers --json` for all 358 names. Every one returned a valid, non-empty list. The memory limit killed one process during that batch, but no file came back broken or empty.\n\nThe single-maintainer packages with the most dependents:\n\n| Package | Other production packages that depend on it |\n|---|---|\n| minipass | 40 |\n| lru-cache | 36 |\n| balanced-match | 33 |\n| minimatch | 31 |\n| yallist | 29 |\n\nANSWER: {\"package\": \"minipass\", \"packages\": 40}"
+  }
+ ]
+}

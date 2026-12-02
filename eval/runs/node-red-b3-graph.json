@@ -1,0 +1,64 @@
+{
+ "id": "node-red-b3-graph",
+ "repo": "node-red",
+ "question": "b3",
+ "setup": "graph",
+ "seconds": 21,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 229146,
+  "output": 1441
+ },
+ "answer": {
+  "packages": 113
+ },
+ "final": "If `npm` were removed as a direct dependency, 113 production packages would no longer be installed.\n\n1. I followed every dependency chain from the project, skipping dev packages and dev-only links. That reaches 353 production package names, `npm` included.\n2. I then checked each of those packages for at least one chain that does not go through `npm`. 239 names have one, so they would still be installed.\n3. That leaves 114 names whose every chain passes through `npm`. Leaving out `npm` itself gives 113.\n\nI counted by name, so a name is only counted if none of its installed versions can still be reached another way. The packages that drop out are npm's own internals, for example `@npmcli/arborist`, `pacote`, `sigstore`, `node-gyp` and `make-fetch-happen`.\n\nANSWER: {\"packages\": 113}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, count(*), collect(p.name)[..5]"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":25,\"collect(p.name)[..5]\":[\"supertest\",\"stoppable\",\"sinon\",\"should\",\"sass\"]},{\"d.kind\":\"prod\",\"count(*)\":56,\"collect(p.name)[..5]\":[\"xml2js\",\"ws\",\"validate-npm-package-name\",\"uglify-js\",\"tough-cookie\"]},{\"d.kind\":\"optional\",\"count(*)\":1,\"collect(p.name)[..5]\":[\"@node-rs/bcrypt\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.name='npm' OR p.key CONTAINS 'node_modules/npm/' RETURN p.key, p.name, p.dev LIMIT 10"
+   },
+   "output": "[{\"p.key\":\"npm@11.21.2\",\"p.name\":\"npm\",\"p.dev\":false}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})\nCALL { WITH r MATCH (r)-[:DEPENDS_ON*1..]->(p) WHERE ALL(n IN [p] WHERE NOT n.dev) RETURN collect(DISTINCT p) AS all1 }\nRETURN size(all1)"
+   },
+   "output": "[{\"size(all1)\":385}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'}), (npm:Package {key:'npm@11.21.2'})\nMATCH path=(r)-[:DEPENDS_ON*1..]->(p) WHERE ALL(n IN nodes(path)[1..] WHERE NOT n.dev) AND ALL(e IN relationships(path) WHERE e.kind <> 'dev')\nWITH npm, p, collect(path) AS ps\nWITH npm, p, ANY(x IN ps WHERE NOT npm IN nodes(x)) AS alt\nWITH collect(DISTINCT p.name) AS allN, collect(DISTINCT CASE WHEN alt THEN p.name END) AS keepN\nRETURN size(allN), size(keepN), [n IN allN WHERE NOT n IN keepN] AS lost"
+   },
+   "output": "[{\"size(allN)\":353,\"size(keepN)\":239,\"lost\":[\"npm\",\"which\",\"isexe\",\"treeverse\",\"tiny-relative-date\",\"text-table\",\"ssri\",\"spdx-expression-parse\",\"spdx-license-ids\",\"spdx-exceptions\",\"qrcode-terminal\",\"proc-log\",\"parse-conflict-json\",\"just-diff-apply\",\"just-diff\",\"json-parse-even-better-errors\",\"pacote\",\"sigstore\",\"@sigstore/verify\",\"@sigstore/protobuf-specs\",\"@sigstore/core\",\"@sigstore/bundle\",\"@sigstore/tuf\",\"tuf-js\",\"make-fetch-happen\",\"minipass-pipeline\",\"minipass-flush\",\"minipass-fetch\",\"minipass-sized\",\"cacache\",\"p-map\",\"minipass-collect\",\"glob\",\"path-scurry\",\"minimatch\",\"brace-expansion\",\"balanced-match\",\"fs-minipass\",\"@npmcli/fs\",\"@npmcli/redact\",\"@npmcli/agent\",\"socks-proxy-agent\",\"http-proxy-agent\",\"@gar/promise-retry\",\"@tufjs/models\",\"@tufjs/canonical-json\",\"@sigstore/sign\",\"npm-registry-fetch\",\"npm-package-arg\",\"hosted-git-info\",\"jsonparse\",\"npm-pick-manifest\",\"npm-normalize-package-bin\",\"npm-install-checks\",\"npm-packlist\",\"ignore-walk\",\"@npmcli/run-script\",\"node-gyp\",\"undici\",\"tinyglobby\",\"picomatch\",\"fdir\",\"exponential-backoff\",\"env-paths\",\"@npmcli/promise-spawn\",\"@npmcli/package-json\",\"@npmcli/git\",\"ini\",\"@npmcli/node-gyp\",\"@npmcli/installed-package-contents\",\"npm-bundled\",\"npm-user-validate\",\"npm-profile\",\"npm-audit-report\",\"libnpmversion\",\"libnpmteam\",\"aproba\",\"libnpmsearch\",\"libnpmpublish\",\"ci-info\",\"libnpmpack\",\"@npmcli/arborist\",\"walk-up-path\",\"promise-call-limit\",\"promise-all-reject-late\",\"proggy\",\"json-stringify-nice\",\"common-ancestor-path\",\"bin-links\",\"write-file-atomic\",\"signal-exit\",\"read-cmd-shim\",\"cmd-shim\",\"@npmcli/query\",\"postcss-selector-parser\",\"cssesc\",\"@npmcli/name-from-folder\",\"@npmcli/metavuln-calculator\",\"@npmcli/map-workspaces\",\"@isaacs/string-locale-compare\",\"libnpmorg\",\"libnpmfund\",\"libnpmexec\",\"libnpmdiff\",\"diff\",\"binary-extensions\",\"libnpmaccess\",\"is-cidr\",\"cidr-regex\",\"init-package-json\",\"promzard\",\"fastest-levenshtein\",\"archy\",\"@npmcli/config\"]}]"
+  },
+  {
+   "text": "If `npm` were removed as a direct dependency, 113 production packages would no longer be installed.\n\n1. I followed every dependency chain from the project, skipping dev packages and dev-only links. That reaches 353 production package names, `npm` included.\n2. I then checked each of those packages for at least one chain that does not go through `npm`. 239 names have one, so they would still be installed.\n3. That leaves 114 names whose every chain passes through `npm`. Leaving out `npm` itself gives 113.\n\nI counted by name, so a name is only counted if none of its installed versions can still be reached another way. The packages that drop out are npm's own internals, for example `@npmcli/arborist`, `pacote`, `sigstore`, `node-gyp` and `make-fetch-happen`.\n\nANSWER: {\"packages\": 113}"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "id": "node-red-b2-graph",
+ "repo": "node-red",
+ "question": "b2",
+ "setup": "graph",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 152439,
+  "output": 1055
+ },
+ "answer": {
+  "packages": [
+   "npm",
+   "@sigstore/tuf",
+   "tuf-js",
+   "@tufjs/models"
+  ]
+ },
+ "final": "Every production dependency chain to `@tufjs/canonical-json` passes through the same four packages, so removing any one of them would cut it off.\n\nI queried the graph for every chain from the project to `@tufjs/canonical-json` that uses only production packages. It returned 17 chains, below the query's limit of 50, so that is the full set. All 17 start with the project's direct dependency `npm` and end in the same sequence:\n\n`@sigstore/tuf` → `tuf-js` → `@tufjs/models` → `@tufjs/canonical-json`\n\nThe shortest chain is `npm` → `@sigstore/tuf` → `tuf-js` → `@tufjs/models` → `@tufjs/canonical-json`. The other 16 go through `sigstore`, `pacote`, `@npmcli/arborist`, `@npmcli/metavuln-calculator` or one of the `libnpm*` packages. Each of those is skipped by at least one chain, so none of them counts.\n\nANSWER: {\"packages\": [\"npm\", \"@sigstore/tuf\", \"tuf-js\", \"@tufjs/models\"]}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {name:'@tufjs/canonical-json'}) MATCH p=(r:Package {key:'<root>'})-[:DEPENDS_ON*]->(t) WHERE all(n IN nodes(p)[1..] WHERE n.dev=false) RETURN [n IN nodes(p) | n.name] AS path, [x IN relationships(p) | x.kind] AS kinds LIMIT 50"
+   },
+   "output": "[{\"path\":[\"node-red\",\"npm\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmpublish\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmpack\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmpack\",\"@npmcli/arborist\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmpack\",\"@npmcli/arborist\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmfund\",\"@npmcli/arborist\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmfund\",\"@npmcli/arborist\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmexec\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmexec\",\"@npmcli/arborist\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmexec\",\"@npmcli/arborist\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmdiff\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmdiff\",\"@npmcli/arborist\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"libnpmdiff\",\"@npmcli/arborist\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"@npmcli/arborist\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]},{\"path\":[\"node-red\",\"npm\",\"@npmcli/arborist\",\"@npmcli/metavuln-calculator\",\"pacote\",\"sigstore\",\"@sigstore/tuf\",\"tuf-js\",\"@tufjs/models\",\"@tufjs/canonical-json\"],\"kinds\":[\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\",\"prod\"]}]"
+  },
+  {
+   "text": "Every production dependency chain to `@tufjs/canonical-json` passes through the same four packages, so removing any one of them would cut it off.\n\nI queried the graph for every chain from the project to `@tufjs/canonical-json` that uses only production packages. It returned 17 chains, below the query's limit of 50, so that is the full set. All 17 start with the project's direct dependency `npm` and end in the same sequence:\n\n`@sigstore/tuf` → `tuf-js` → `@tufjs/models` → `@tufjs/canonical-json`\n\nThe shortest chain is `npm` → `@sigstore/tuf` → `tuf-js` → `@tufjs/models` → `@tufjs/canonical-json`. The other 16 go through `sigstore`, `pacote`, `@npmcli/arborist`, `@npmcli/metavuln-calculator` or one of the `libnpm*` packages. Each of those is skipped by at least one chain, so none of them counts.\n\nANSWER: {\"packages\": [\"npm\", \"@sigstore/tuf\", \"tuf-js\", \"@tufjs/models\"]}"
+  }
+ ]
+}

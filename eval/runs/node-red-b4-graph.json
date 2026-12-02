@@ -1,0 +1,58 @@
+{
+ "id": "node-red-b4-graph",
+ "repo": "node-red",
+ "question": "b4",
+ "setup": "graph",
+ "seconds": 38,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 228250,
+  "output": 1579
+ },
+ "answer": {
+  "package": "minipass",
+  "packages": 40
+ },
+ "final": "The answer is **minipass**: 40 other production packages depend on it, directly or through a chain. Its only publishing account is isaacs.\n\n**How I counted:**\n- I took the production packages (not marked dev, not the project itself) and grouped them by name, so a package with several installed versions counts once.\n- I kept only the names where the maintainer lists across all versions together contain exactly one account.\n- For each of those, I counted the other production packages, also by name, that reach it through dependency edges.\n- A chain only counted if every package in it was a production package and no link in it was a dev dependency. Adding that restriction did not change the result.\n\n**The next four are all single-maintainer packages too:**\n\n| Package | Only account | Production packages that depend on it |\n|---|---|---|\n| minipass | isaacs | 40 |\n| lru-cache | isaacs | 36 |\n| balanced-match | juliangruber | 33 |\n| minimatch | isaacs | 31 |\n| yallist | isaacs | 29 |\n\nANSWER: {\"package\": \"minipass\", \"packages\": 40}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WITH count(*) AS n, count(DISTINCT p.name) AS dn MATCH (a)-[r:DEPENDS_ON]->(b) RETURN n, dn, collect(DISTINCT r.kind) AS kinds, count(r) LIMIT 1"
+   },
+   "output": "[{\"n\":899,\"dn\":774,\"kinds\":[\"dev\",\"prod\",\"optional\",\"peer\"],\"count(r)\":1582}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>'\nOPTIONAL MATCH (m:Person)-[:MAINTAINS]->(p)\nWITH p.name AS name, collect(DISTINCT m.name) AS ms, count(DISTINCT p) AS nodes\nWHERE size(ms)=1\nMATCH (t:Package {name:name}) WHERE t.dev=false\nMATCH (s:Package)-[:DEPENDS_ON*1..]->(t)\nWHERE s.dev=false AND s.key<>'<root>' AND s.name<>name\nWITH name, ms, count(DISTINCT s.name) AS c\nRETURN name, ms, c ORDER BY c DESC LIMIT 8"
+   },
+   "output": "[{\"name\":\"minipass\",\"ms\":[\"isaacs\"],\"c\":40},{\"name\":\"lru-cache\",\"ms\":[\"isaacs\"],\"c\":36},{\"name\":\"balanced-match\",\"ms\":[\"juliangruber\"],\"c\":33},{\"name\":\"minimatch\",\"ms\":[\"isaacs\"],\"c\":31},{\"name\":\"yallist\",\"ms\":[\"isaacs\"],\"c\":29},{\"name\":\"path-scurry\",\"ms\":[\"isaacs\"],\"c\":28},{\"name\":\"glob\",\"ms\":[\"isaacs\"],\"c\":27},{\"name\":\"agent-base\",\"ms\":[\"tootallnate\"],\"c\":26}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>'\nOPTIONAL MATCH (m:Person)-[:MAINTAINS]->(p)\nWITH p.name AS name, collect(DISTINCT m.name) AS ms\nWHERE size(ms)=1\nMATCH (t:Package {name:name}) WHERE t.dev=false\nMATCH path=(s:Package)-[:DEPENDS_ON*1..]->(t)\nWHERE s.dev=false AND s.key<>'<root>' AND s.name<>name\n AND all(n IN nodes(path) WHERE n.dev=false AND n.key<>'<root>')\n AND all(r IN relationships(path) WHERE r.kind<>'dev')\nWITH name, ms, count(DISTINCT s.name) AS c\nRETURN name, ms, c ORDER BY c DESC LIMIT 5"
+   },
+   "output": "[{\"name\":\"minipass\",\"ms\":[\"isaacs\"],\"c\":40},{\"name\":\"lru-cache\",\"ms\":[\"isaacs\"],\"c\":36},{\"name\":\"balanced-match\",\"ms\":[\"juliangruber\"],\"c\":33},{\"name\":\"minimatch\",\"ms\":[\"isaacs\"],\"c\":31},{\"name\":\"yallist\",\"ms\":[\"isaacs\"],\"c\":29}]"
+  },
+  {
+   "text": "The answer is **minipass**: 40 other production packages depend on it, directly or through a chain. Its only publishing account is isaacs.\n\n**How I counted:**\n- I took the production packages (not marked dev, not the project itself) and grouped them by name, so a package with several installed versions counts once.\n- I kept only the names where the maintainer lists across all versions together contain exactly one account.\n- For each of those, I counted the other production packages, also by name, that reach it through dependency edges.\n- A chain only counted if every package in it was a production package and no link in it was a dev dependency. Adding that restriction did not change the result.\n\n**The next four are all single-maintainer packages too:**\n\n| Package | Only account | Production packages that depend on it |\n|---|---|---|\n| minipass | isaacs | 40 |\n| lru-cache | isaacs | 36 |\n| balanced-match | juliangruber | 33 |\n| minimatch | isaacs | 31 |\n| yallist | isaacs | 29 |\n\nANSWER: {\"package\": \"minipass\", \"packages\": 40}"
+  }
+ ]
+}

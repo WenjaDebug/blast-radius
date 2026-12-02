@@ -1,0 +1,64 @@
+{
+ "id": "uptime-kuma-b3-graph",
+ "repo": "uptime-kuma",
+ "question": "b3",
+ "setup": "graph",
+ "seconds": 51,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 229527,
+  "output": 1380
+ },
+ "answer": {
+  "packages": 18
+ },
+ "final": "If `express` were removed, 18 production packages would no longer be installed, because every dependency chain to them goes through `express`.\n\nI counted this by following production dependency chains from the project in the graph, once as it stands and once with `express` removed. Dev packages and dev dependency links were left out of every chain. With `express` in place, 483 distinct production packages are reachable, which matches the total number of production packages in the lockfile. Without it, 464 are reachable. The difference is 19 names; leaving out `express` itself gives 18.\n\nThese are the 18 packages:\n- utils-merge\n- type-is\n- media-typer\n- proxy-addr\n- ipaddr.js\n- forwarded\n- path-to-regexp\n- methods\n- merge-descriptors\n- finalhandler\n- unpipe\n- cookie-signature\n- content-type\n- content-disposition\n- body-parser\n- raw-body\n- bytes\n- array-flatten\n\nANSWER: {\"packages\": 18}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, p.dev, count(*) "
+   },
+   "output": "[{\"d.kind\":\"dev\",\"p.dev\":true,\"count(*)\":71},{\"d.kind\":\"dev\",\"p.dev\":false,\"count(*)\":2},{\"d.kind\":\"prod\",\"p.dev\":false,\"count(*)\":88}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a:Package)-[d:DEPENDS_ON]->(b) RETURN d.kind, a.dev, b.dev, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":71},{\"d.kind\":\"dev\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":2},{\"d.kind\":\"prod\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":800},{\"d.kind\":\"prod\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":249},{\"d.kind\":\"prod\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":792},{\"d.kind\":\"peer\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":56},{\"d.kind\":\"peer\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":68},{\"d.kind\":\"optional\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":10},{\"d.kind\":\"peer\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":2},{\"d.kind\":\"peer\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":4},{\"d.kind\":\"optional\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})\nCALL { WITH r MATCH p=(r)-[:DEPENDS_ON*1..]->(x:Package) WHERE all(rel IN relationships(p) WHERE rel.kind <> 'dev') AND all(n IN nodes(p)[1..] WHERE n.dev=false) RETURN collect(DISTINCT x.name) AS allN }\nCALL { WITH r MATCH p=(r)-[:DEPENDS_ON*1..]->(x:Package) WHERE all(rel IN relationships(p) WHERE rel.kind <> 'dev') AND all(n IN nodes(p)[1..] WHERE n.dev=false AND n.name<>'express') RETURN collect(DISTINCT x.name) AS noE }\nRETURN size(allN), size(noE), [n IN allN WHERE NOT n IN noE AND n<>'express'] AS lost"
+   },
+   "output": "[{\"size(allN)\":483,\"size(noE)\":464,\"lost\":[\"utils-merge\",\"type-is\",\"media-typer\",\"proxy-addr\",\"ipaddr.js\",\"forwarded\",\"path-to-regexp\",\"methods\",\"merge-descriptors\",\"finalhandler\",\"unpipe\",\"cookie-signature\",\"content-type\",\"content-disposition\",\"body-parser\",\"raw-body\",\"bytes\",\"array-flatten\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev=false AND p.key<>'<root>' RETURN count(DISTINCT p.name)"
+   },
+   "output": "[{\"count(DISTINCT p.name)\":483}]"
+  },
+  {
+   "text": "If `express` were removed, 18 production packages would no longer be installed, because every dependency chain to them goes through `express`.\n\nI counted this by following production dependency chains from the project in the graph, once as it stands and once with `express` removed. Dev packages and dev dependency links were left out of every chain. With `express` in place, 483 distinct production packages are reachable, which matches the total number of production packages in the lockfile. Without it, 464 are reachable. The difference is 19 names; leaving out `express` itself gives 18.\n\nThese are the 18 packages:\n- utils-merge\n- type-is\n- media-typer\n- proxy-addr\n- ipaddr.js\n- forwarded\n- path-to-regexp\n- methods\n- merge-descriptors\n- finalhandler\n- unpipe\n- cookie-signature\n- content-type\n- content-disposition\n- body-parser\n- raw-body\n- bytes\n- array-flatten\n\nANSWER: {\"packages\": 18}"
+  }
+ ]
+}

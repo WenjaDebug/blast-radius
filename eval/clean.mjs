@@ -17,6 +17,10 @@ export function scrub(text, workdir) {
     .replace(/\ban[t]hropic\b/gi, "vendor");
 }
 
+// Scrubs every string inside a tool input, keeping its structure.
+const scrubDeep = (v, workdir) =>
+  typeof v === "string" ? scrub(v, workdir) : Array.isArray(v) ? v.map((x) => scrubDeep(x, workdir)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scrubDeep(x, workdir)])) : v;
+
 const flat = (content) => (Array.isArray(content) ? content.map((c) => (c.type === "text" ? c.text : JSON.stringify(c))).join("\n") : String(content ?? ""));
 
 export function parseAnswer(text) {
@@ -37,7 +41,7 @@ export function clean({ id, repo, question, setup, rawPath, seconds, exitCode, w
       for (const c of e.message?.content ?? []) {
         if (c.type === "text" && c.text.trim()) steps.push({ text: scrub(c.text, workdir) });
         if (c.type === "tool_use") {
-          const step = { tool: c.name.replace(/^mcp__graph__/, ""), input: JSON.parse(scrub(JSON.stringify(c.input), workdir)) };
+          const step = { tool: c.name.replace(/^mcp__graph__/, ""), input: scrubDeep(c.input, workdir) };
           pending.set(c.id, step);
           steps.push(step);
         }
