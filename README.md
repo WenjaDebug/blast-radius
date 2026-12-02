@@ -11,7 +11,7 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 ## Try it in 30 seconds
 
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
-2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry): 766 packages, 226 of which ship to users.
+2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which ship to users.
 3. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **What ships to users** and **Everything, with dev tools** at the top.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
@@ -20,10 +20,10 @@ No account, no API key, no server.
 
 ## What it found in the example
 
-Numbers from `npm run report acme-webshop`, production first.
+Numbers from `npm run report acme-webshop`, for one Linux x64 machine, production first.
 
-- **One account, almost a quarter of what ships.** 226 packages ship to users. The account with the largest reach can publish code that 51 of them run (23%), reaching the app through 3 of its 18 production dependencies. Counting dev tools, another account reaches 169 of 766 packages (22%).
-- **The September 2025 phishing, replayed honestly.** The 20 hijacked packages appear as 12 installed copies in production. Matching by name alone (worst case), 19 packages would run them. But npm resolves every request on its own, and only 6 requests in production ask for a version range that includes the malicious release. A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online could have pulled them into 13 packages, reaching the app through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing would have changed.
+- **One account, almost a quarter of what ships.** 177 packages ship to users. The account with the largest reach can publish code that 40 of them run (23%), through 4 of the 18 production dependencies. Counting dev tools, another account reaches 169 of 698 packages (24%).
+- **The September 2025 phishing, replayed honestly.** A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online would have put the malware into production through `axios`, `sharp` and `winston`: 13 packages would have run it. Only 6 requests in production ask for a version range that includes a malicious release; matching by name alone (worst case) would have claimed 19 packages. With a committed lockfile and `npm ci`, nothing would have changed.
 - **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
 
 ## Use case
@@ -125,7 +125,7 @@ Other scripts:
 
 ## Inspect the graph yourself
 
-The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (766 packages, 1,713 dependency links, 364 people). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
+The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (698 packages for Linux x64, 1,625 dependency links, 363 accounts). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
 
 ```sh
 relate --database stores/acme-webshop.rl --read-only \
@@ -150,7 +150,8 @@ Disclosed as required by the hackathon rules:
 - Peer dependencies count as dependencies (a Babel plugin runs inside `@babel/core`).
 - The blast radius is structural: it shows who *would* run a package's code, not whether a given version is vulnerable.
 - The incident replay assumes a fresh resolve without a lockfile in the attack window, where npm picks the newest version a range allows (the malicious releases were the newest). It does not know which installs actually happened.
-- The production view uses npm's own `dev` flag from the lockfile.
+- The production view uses npm's own `dev` and `devOptional` flags from the lockfile.
+- Everything is resolved for one machine, Linux x64 with glibc (a typical server or CI runner): platform builds for other systems, such as sharp's dozen native packages, are left out, because one machine installs only its own.
 
 ## License
 

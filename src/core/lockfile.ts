@@ -11,7 +11,18 @@ export interface PackageNode {
   version: string;
   license: string; // from the lockfile when present, may be refined from npm later
   dev: boolean; // only needed for development
+  // Platform restrictions from package.json, as npm records them (["linux"],
+  // ["!win32"]). Native builds like @img/sharp-linux-x64 install only on a match.
+  os?: string[];
+  cpu?: string[];
+  libc?: string[];
 }
+
+export interface Platform { os: string; cpu: string; libc: "glibc" | "musl" }
+
+// A typical server or CI machine. One machine installs one of sharp's dozen
+// platform builds, so counting them all would inflate every number.
+export const DEFAULT_PLATFORM: Platform = { os: "linux", cpu: "x64", libc: "glibc" };
 
 // How a package asks for a dependency: the section of its package.json.
 export type EdgeKind = "prod" | "optional" | "peer" | "dev";
@@ -33,6 +44,10 @@ interface LockEntry {
   version?: string;
   license?: string;
   dev?: boolean;
+  devOptional?: boolean;
+  os?: string[];
+  cpu?: string[];
+  libc?: string[];
   link?: boolean;
   resolved?: string;
   dependencies?: Record<string, string>;
@@ -98,9 +113,13 @@ export function parseLockfile(text: string): DependencyGraph {
         name,
         version: entry.version ?? "",
         license: typeof entry.license === "string" ? entry.license : "",
-        dev: !!entry.dev,
+        // devOptional: an optional dependency of a dev dependency, so dev-only.
+        dev: !!entry.dev || !!entry.devOptional,
+        ...(entry.os ? { os: entry.os } : {}),
+        ...(entry.cpu ? { cpu: entry.cpu } : {}),
+        ...(entry.libc ? { libc: entry.libc } : {}),
       });
-    } else if (!entry.dev) {
+    } else if (!entry.dev && !entry.devOptional) {
       existing.dev = false; // needed in production by at least one path
     }
 
@@ -144,5 +163,30 @@ export function productionOnly(graph: DependencyGraph): DependencyGraph {
     projectName: graph.projectName,
     packages: graph.packages.filter((p) => keep.has(p.key)),
     edges: graph.edges.filter(([a, b, , kind]) => kind !== "dev" && keep.has(a) && keep.has(b)),
+  };
+}
+
+// npm's rule for os, cpu and libc lists: "!x" excludes x; if any plain entries
+// exist, one of them must match.
+function allows(list: string[] | undefined, value: string): boolean {
+  if (!list || list.length === 0) return true;
+  if (list.includes("!" + value)) return false;
+  const plain = list.filter((v) => !v.startsWith("!"));
+  return plain.length === 0 || plain.includes(value);
+}
+
+export function installsOn(p: PackageNode, platform: Platform): boolean {
+  // Older lockfiles do not record libc; musl builds say so in their name.
+  const libc = p.libc ?? (p.os?.includes("linux") && /musl/.test(p.name) ? ["musl"] : undefined);
+  return allows(p.os, platform.os) && allows(p.cpu, platform.cpu) && (platform.os !== "linux" || allows(libc, platform.libc));
+}
+
+// The packages one machine would actually install.
+export function forPlatform(graph: DependencyGraph, platform: Platform = DEFAULT_PLATFORM): DependencyGraph {
+  const keep = new Set(graph.packages.filter((p) => p.key === ROOT_KEY || installsOn(p, platform)).map((p) => p.key));
+  return {
+    projectName: graph.projectName,
+    packages: graph.packages.filter((p) => keep.has(p.key)),
+    edges: graph.edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
   };
 }

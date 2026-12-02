@@ -41,7 +41,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
       dbs.prod.load(productionOnly(req.graph), req.maintainers);
       return { prod: dbs.prod.stats(), all: dbs.all.stats() };
     }
-    case "scope": scope = req.scope; return g.stats();
+    case "scope": scope = req.scope; return dbs[scope].stats();
     case "replay": return g.replay(req.packages);
     case "stats": return g.stats();
     case "blast": return g.blast(req.key);

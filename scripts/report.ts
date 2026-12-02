@@ -1,13 +1,13 @@
 // Prints the headline numbers for an example, for the README and the demo story.
 //   npm run report acme-webshop
 import { readFileSync } from "node:fs";
-import { parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../src/core/lockfile";
+import { forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
 import { newRelate } from "../test/relate";
 import { INCIDENTS } from "../src/data/incidents";
 
 const dir = new URL(`../public/examples/${process.argv[2]}/`, import.meta.url);
-const full = parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8"));
+const full = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
 const maint = JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8"));
 
 function report(label: string, graph: DependencyGraph) {

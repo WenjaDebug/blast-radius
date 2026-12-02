@@ -39,8 +39,10 @@ export function BlastGraph({ spread, projectName, onSelect }: {
   }, [spread]);
   const allCount = useMemo(() => [...nodesOf(spread.edges, spread.targets)].filter((k) => k !== ROOT_KEY).length, [spread]);
   const chainCount = useMemo(() => [...nodesOf(chainEdges, [])].filter((k) => k !== ROOT_KEY).length, [chainEdges]);
-  const [full, setFull] = useState(false);
-  useEffect(() => setFull(allCount <= FULL_BY_DEFAULT || spread.paths.length === 0), [allCount, spread]);
+  // Small blasts start in full; a user's choice holds until the next blast.
+  const [choice, setChoice] = useState<{ spread: Spread; full: boolean } | null>(null);
+  const full = choice?.spread === spread ? choice.full : allCount <= FULL_BY_DEFAULT || spread.paths.length === 0;
+  const setFull = (v: boolean) => setChoice({ spread, full: v });
 
   const edges = full ? spread.edges : chainEdges;
 

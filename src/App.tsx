@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
@@ -8,7 +8,7 @@ import { BlastGraph, type Spread } from "./components/BlastGraph";
 import { QueryPanel } from "./components/QueryPanel";
 import { INCIDENTS, type Incident } from "./data/incidents";
 
-const EXAMPLES = [{ id: "acme-webshop", title: "a Next.js web shop (766 packages, 30 direct dependencies)" }];
+const EXAMPLES = [{ id: "acme-webshop", title: "a typical Next.js web shop (30 direct dependencies)" }];
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
@@ -20,6 +20,7 @@ export default function App() {
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [scope, setScope] = useState<Scope>("prod");
+  const [otherPlatforms, setOtherPlatforms] = useState(0);
   const stats = allStats?.[scope] ?? null;
   const [packages, setPackages] = useState<RankedPackage[]>([]);
   const [people, setPeople] = useState<RankedPerson[]>([]);
@@ -30,9 +31,11 @@ export default function App() {
   // On a phone or tablet the answer appears below the fold; bring it into view.
   useEffect(() => { if (focus) focusBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [focus]);
 
-  const ingest = useCallback(async (g: DependencyGraph, maintainers: Maintainers) => {
+  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers) => {
     setStatus("Building the graph in Relate…");
     setFocus(null);
+    const g = forPlatform(parsed, DEFAULT_PLATFORM);
+    setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
     await client.scope("prod");
     setScope("prod");
@@ -147,6 +150,8 @@ export default function App() {
     onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
   });
 
+  const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const bare = (k: string) => k.replace(/@[^@]+$/, "");
   const name = (k: string) => (k === ROOT_KEY ? graph?.projectName ?? "your project" : k);
   const directCount = useMemo(
     () => graph?.edges.filter(([a, , , kind]) => a === ROOT_KEY && (scope === "all" || kind !== "dev")).length ?? 0,
@@ -186,7 +191,8 @@ export default function App() {
           <p className="stats">
             <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " that ship to your users" : ", dev tools included"},{" "}
             {stats.dependencies} dependency links, {stats.people} npm accounts (people and bots) that can publish them.
-            {prod ? " Dev tools (test runners, linters, build tools) run on developer machines and CI; switch above to include them." : ""}{" "}
+            {prod ? " Dev tools (test runners, linters, build tools) run on developer machines and CI; switch above to include them." : ""}
+            {otherPlatforms > 0 ? ` Resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} builds for other operating systems and processors are left out.` : ""}{" "}
             Everything below is a Cypher query on Relate, running in your browser.
           </p>
           {top && (
@@ -194,7 +200,7 @@ export default function App() {
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
               <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-              {prod ? " in your app" : " in your app, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
+              {prod ? " in production" : " in production, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
               {prod ? "production" : "direct"} dependencies.
             </p>
           )}
@@ -234,7 +240,7 @@ export default function App() {
               </table>
             </div>
           </section>
-          <QueryPanel names={["rankPackages", "rankPeople"]} />
+          <QueryPanel title="Cypher for the two rankings" names={["rankPackages", "rankPeople"]} />
         </>
       )}
 
@@ -283,27 +289,35 @@ export default function App() {
             <>
               {focus.replay.fresh.edges.length === 0 ? (
                 <p>
-                  <strong>A fresh install would not have pulled any malicious release.</strong> No package here asks for a version range
-                  that includes one of the bad versions.
+                  <strong>A fresh install would not have pulled the malware into {prod ? "production" : "this project"}.</strong> No package
+                  here asks for a version range that includes one of the bad versions.
+                </p>
+              ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
+                <p className="headline">
+                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware
+                  into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
+                  {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would have run it.
                 </p>
               ) : (
-                <p>
-                  <strong>A fresh install could have pulled it in {focus.replay.fresh.edges.length} places.</strong> npm resolves each request
-                  on its own, and {focus.replay.fresh.edges.length} requests here ask for a version range that includes the malicious release.
-                  Had someone run <code>npm install</code> without a lockfile while the bad versions were online ({focus.incident.window}),{" "}
-                  <strong>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages</strong> would have run it
-                  {focus.replay.fresh.affected.includes(ROOT_KEY)
-                    ? <>, and so would your {prod ? "app" : "project"}, through {focus.directFresh.length} of your direct dependencies: {focus.directFresh.map(name).join(", ")}</>
-                    : ""}.
-                  {" "}With a committed lockfile and <code>npm ci</code>, nothing new would have been installed.
+                <p className="headline">
+                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have pulled the malware
+                  into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
                 </p>
               )}
               <p className="hint">
-                Worst case, matching by name only: {focus.replay.byName.hits.length} installed copies of these packages. If every one of them
-                were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run it, through{" "}
-                {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit behind a version
-                range that could have received the bad release.
+                Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length} requests here ask for a
+                version range that includes the malicious release. With a committed lockfile and <code>npm ci</code>, nothing new would have
+                been installed.
               </p>
+              <details className="worst">
+                <summary>Worst case, matching by package name only</summary>
+                <p className="hint">
+                  {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
+                  one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
+                  it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
+                  behind a version range that could have received the bad release.
+                </p>
+              </details>
               {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
             </>
           )}

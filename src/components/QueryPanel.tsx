@@ -9,10 +9,10 @@ const tidy = (q: string) => {
   return lines.map((l) => l.slice(indent)).join("\n").trim();
 };
 
-export function QueryPanel({ names, note }: { names: QueryName[]; note?: string }) {
+export function QueryPanel({ names, note, title = "Show the Cypher behind this" }: { names: QueryName[]; note?: string; title?: string }) {
   return (
     <details className="cypher">
-      <summary>Show the Cypher behind this</summary>
+      <summary>{title}</summary>
       {note && <p className="hint">{note}</p>}
       {names.map((n) => (
         <div key={n}>

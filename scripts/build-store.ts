@@ -1,17 +1,17 @@
-// Writes a bundled example as a single-file Relate store that judges can open
+// Writes a bundled example (resolved for linux x64, like the app) as a single-file Relate store that judges can open
 // with the relate CLI or any Relate client:
 //
 //   npx tsx scripts/build-store.ts acme-webshop
 //   relate --database stores/acme-webshop.rl --read-only "MATCH (p:Package) RETURN count(p)"
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { parseLockfile } from "../src/core/lockfile";
+import { forPlatform, parseLockfile } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "./relate-node";
 
 const name = process.argv[2];
 if (!name) throw new Error("usage: build-store.ts <example-folder>");
 const dir = new URL(`../public/examples/${name}/`, import.meta.url);
-const graph = parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8"));
+const graph = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
 const maintainers = JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8"));
 
 const outDir = new URL("../stores/", import.meta.url);

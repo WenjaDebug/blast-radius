@@ -22,6 +22,8 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-02: Jury review round 2 fixed. Graph resolved for one machine (Linux x64 glibc, `forPlatform`): platform builds for other systems no longer inflate counts (sharp, @next/swc). `devOptional` counts as dev. Replay leads with one sentence, worst case folded away. "In production" instead of "in your app".
+
 - 2026-12-02: Jury review round 1 fixed. `DEPENDS_ON {range, kind}`; incident replay counts only requests whose range accepts the bad version (fresh install in the attack window) and shows the name-only match as worst case. Production vs everything toggle (two Relate graphs in the worker), headline defaults to production. README follows the hackathon template and describes the example lockfile accurately. Rows act as buttons (keyboard too). "Show the Cypher behind this" under every answer.
 
 - 2026-12-02: Headline sentence after loading (most-trusted account, its reach and direct dependencies). Readable graphs: by default one shortest chain per affected direct dependency (`spreadPaths`), drawn left to right, full subgraph on demand (`spreadEdges`). The same graph now shows a single package, an incident replay and an account takeover. Tables wrap on tablets.
