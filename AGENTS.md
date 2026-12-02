@@ -56,6 +56,7 @@ npm run report acme-webshop
 - In Node: `initSync({ module: readFileSync(<relate_bg.wasm>) })`. In the browser with Vite: `init({ module_or_path: wasmUrl })` with `?url` import.
 - **Never** write an unanchored variable-length pattern over many targets, e.g.
   `MATCH (t:Package) MATCH (x)-[:DEPENDS_ON*]->(t)`. It enumerates every path and hangs (measured: did not finish in 5 min on 1,328 packages).
+  Update for relate 1.5.0 (2 Dec 2026): a single unanchored `-[:DEPENDS_ON*]->` count now plans as `FrontierNfa` and finished in 23 ms on 177 packages, but a two-stage one (`(a)-[*]->(b)-[*]->(c)`) still ran past 5 s on 698. The console's watchdog covers that; app queries stay anchored.
   Anchor on one node (`{key: $key}`, ~10-30 ms) or wrap per-node work in `CALL (t) { ... }` (all 1,232 packages ranked in ~150 ms).
   Prefer `ANY SHORTEST (x)-[:DEPENDS_ON]->+(t)` over `-[:DEPENDS_ON*]->` for reachability.
 - `all` is a reserved word; do not use it as a variable.

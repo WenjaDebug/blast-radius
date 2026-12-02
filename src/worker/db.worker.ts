@@ -7,6 +7,7 @@ import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
+import { writeClause } from "../core/readonly";
 
 // Two graphs: everything in the lockfile, and only what runs in production.
 export type Scope = "prod" | "all";
@@ -22,6 +23,7 @@ export type Request =
   | { op: "rankPackages"; limit?: number }
   | { op: "rankPeople"; limit?: number }
   | { op: "trustByDirect"; limit?: number }
+  | { op: "singlePublisher"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
   | { op: "blastByNames"; names: string[] }
@@ -39,7 +41,7 @@ export interface ConsoleResult {
   error?: string;
   rows: number;
   ms: number;
-  wrote: boolean; // the statement changed the in-browser graph
+  wrote: boolean; // the statement changed the graph; the client reloads it
   table?: { columns: string[]; rows: string[][] }; // cells as Cypher literals
   graph?: { nodes: GraphNode[]; rels: GraphRel[] };
   text?: string;
@@ -59,11 +61,16 @@ const planStep = (n: RawPlan): PlanStep => ({
 });
 
 function runConsole(g: GraphDb, query: string, profile: boolean): ConsoleResult {
+  const clause = writeClause(query);
+  if (clause) {
+    return { error: `The console is read-only, because every answer on this page uses the same graph (${clause} is a write). Try MATCH ... RETURN.`, rows: 0, ms: 0, wrote: false };
+  }
   const q = profile && !/^\s*(PROFILE|EXPLAIN)\b/i.test(query) ? `PROFILE ${query}` : query;
   const text = g.raw(q);
   const env = JSON.parse(text);
   if (env.error) return { error: String(env.error), rows: 0, ms: env.elapsed_ms ?? 0, wrote: false };
-  const wrote = Object.entries(env.stats ?? {}).some(([k, v]) => !k.startsWith("indexes") && (v as number) > 0);
+  // Anything the guard missed: the client reloads the graph when this is set.
+  const wrote = Object.values(env.stats ?? {}).some((v) => typeof v === "number" && v > 0);
   const out: ConsoleResult = { rows: env.rows.length, ms: env.elapsed_ms ?? 0, wrote, plan: env.plan?.root ? planStep(env.plan.root) : undefined };
   if (!env.rows.length) return out;
   const rec = JSON.parse(renderResult([text]));
@@ -130,6 +137,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPackages": return g.rankPackages(req.limit);
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
+    case "singlePublisher": return g.singlePublisher(req.limit);
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();
     case "blastByNames": return g.blastByNames(req.names);

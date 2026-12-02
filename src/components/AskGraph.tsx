@@ -15,6 +15,7 @@ WITH k, collect(p.name) AS accounts
 WHERE size(accounts) = 1
 CALL (k) {
   MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(k)
+  WHERE x <> k AND x.key <> '<root>'
   RETURN count(DISTINCT x) AS dependents
 }
 RETURN k.name AS package, accounts[0] AS only_account, dependents
@@ -97,7 +98,7 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
     <section className="ask" id="ask">
       <h2>Ask the graph yourself</h2>
       <p className="hint">
-        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own against the same graph ({scopeLabel}):{" "}
+        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
         <code>(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code> and{" "}
         <code>(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>. Your project is the package with key <code>'&lt;root&gt;'</code>.
       </p>
@@ -126,7 +127,6 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
           ) : (
             <p className="hint">
               {result.rows} {result.rows === 1 ? "row" : "rows"} in {fmtMs(result.ms)} ms.
-              {result.wrote && " This changed the graph in this tab only; reload the page to start over."}
             </p>
           )}
           {result.graph && (

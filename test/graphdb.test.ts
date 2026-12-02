@@ -42,6 +42,14 @@ describe("GraphDb on the tiny fixture", () => {
     ]);
   });
 
+  it("ranks packages that only one account can publish", () => {
+    // left-pad: stevemao only; a: alice only; c@2 has two accounts.
+    expect(g.singlePublisher()).toEqual([
+      { key: "left-pad@1.3.0", name: "left-pad", account: "stevemao", dependents: 3 },
+      { key: "a@1.0.0", name: "a", account: "alice", dependents: 2 },
+    ]);
+  });
+
   it("finds packages by name with the full-text index", () => {
     expect(g.findPackages("left").map((r) => r.key)).toEqual(["left-pad@1.3.0"]);
     expect(g.findPackages("pad").map((r) => r.key)).toEqual(["left-pad@1.3.0"]);

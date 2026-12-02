@@ -58,6 +58,8 @@ export interface Replay {
 // direct dependency brings in, so removing this one takes them off the list.
 export interface TrustRow { key: string; name: string; packages: number; accounts: number; only: string[] }
 
+export interface SinglePublisher { key: string; name: string; account: string; dependents: number }
+
 export interface RankedPackage { key: string; name: string; dependents: number }
 // reach: packages (not the project) that run code this person can publish,
 // their own packages included. share: reach as a fraction of all packages.
@@ -202,6 +204,20 @@ export const QUERIES = {
     RETURN r.key AS key, r.name AS name, r.packages AS packages, size(r.accounts) AS accounts, only
     ORDER BY accounts DESC, size(only) DESC, key
     LIMIT $limit`,
+  // Packages only one account can publish: no second pair of eyes, ranked by
+  // how many packages run their code (the project and the package itself not counted).
+  singlePublisher: `
+    MATCH (k:Package)<-[:MAINTAINS]-(p:Person)
+    WITH k, collect(p.name) AS accounts
+    WHERE size(accounts) = 1
+    CALL (k) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(k)
+      WHERE x <> k AND x.key <> '${ROOT_KEY}'
+      RETURN count(DISTINCT x) AS dependents
+    }
+    RETURN k.key AS key, k.name AS name, accounts[0] AS account, dependents
+    ORDER BY dependents DESC, key
+    LIMIT $limit`,
   // Relate's full-text index, through the SEARCH clause.
   findPackages: `
     MATCH (p:Package)
@@ -298,6 +314,10 @@ export class GraphDb {
 
   rankPeople(limit = 10): RankedPerson[] {
     return this.run<RankedPerson>(QUERIES.rankPeople, { limit });
+  }
+
+  singlePublisher(limit = 10): SinglePublisher[] {
+    return this.run<SinglePublisher>(QUERIES.singlePublisher, { limit });
   }
 
   trustByDirect(limit = 10): TrustRow[] {

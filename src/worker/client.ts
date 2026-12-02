@@ -1,6 +1,6 @@
 // Promise wrapper around the Relate worker.
 import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, TrustRow } from "../core/graphdb";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow } from "../core/graphdb";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
@@ -82,6 +82,7 @@ export class RelateClient {
   why(key: string, limit = 5) { return this.call<string[][]>({ op: "why", key, limit }); }
   rankPackages(limit = 10) { return this.call<RankedPackage[]>({ op: "rankPackages", limit }); }
   rankPeople(limit = 10) { return this.call<RankedPerson[]>({ op: "rankPeople", limit }); }
+  singlePublisher(limit = 10) { return this.call<SinglePublisher[]>({ op: "singlePublisher", limit }); }
   trustByDirect(limit = 10) { return this.call<TrustRow[]>({ op: "trustByDirect", limit }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }
@@ -96,7 +97,11 @@ export class RelateClient {
     running.catch(() => { /* rejected by restart() when the watchdog fires */ });
     const result = await Promise.race([running, stopped]);
     window.clearTimeout(timer);
-    if (result !== "stopped") return result;
+    if (result !== "stopped") {
+      if (!result.wrote) return result;
+      await this.restart();
+      return { error: "The console is read-only. That statement changed the graph, so it was reloaded as it was.", rows: 0, ms: result.ms, wrote: true };
+    }
     await this.restart();
     return {
       error: `Stopped after ${CONSOLE_LIMIT_MS / 1000} seconds, and the graph was reloaded. A variable-length pattern like -[:DEPENDS_ON*]-> between two unbound nodes enumerates every path; start it from one node, e.g. (:Package {name: 'debug'}), or use ANY SHORTEST.`,

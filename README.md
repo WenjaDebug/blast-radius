@@ -14,7 +14,7 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which run in production.
 3. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **Production** and **Everything, with dev tools** at the top.
 4. Under the replay button, type a package and a version (**Or the next one: what if debug 4.4.4 were malicious?**) to check a release that has not happened yet.
-5. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query.
+5. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query. The console is read-only.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
 
@@ -49,7 +49,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | Which direct dependency makes us trust the most accounts, and which accounts come only through it? | Per direct dependency, accounts maintaining anything below it (`DEPENDS_ON*0..` then `MAINTAINS`); then keep the accounts that appear in only one list |
 | Would a real incident have reached us? | Requests (`DEPENDS_ON.range`) that accept the bad version, then reverse traversal from the requesting packages |
 | What if the next release of X were malicious? | The same replay for a version you type; the next patch release is suggested, because caret and tilde ranges accept it |
-| Which packages hang on a single account? | `MAINTAINS` counted per package, then reach per package inside `CALL (k) { ... }` (an example in the console) |
+| Which packages hang on a single account? | `MAINTAINS` collected per package, kept when there is one, then reach per package inside `CALL (k) { ... }` |
 | Is package X in my project at all? | A `FULLTEXT` index on `Package.name`, queried with the `SEARCH` clause |
 
 ## How it uses Relate
@@ -65,7 +65,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 - **Subqueries:** `CALL` with scope clauses, `OPTIONAL CALL`, `EXISTS { ... }`, list comprehensions and map projections (the trust ranking is one statement).
 - **Indexes:** range indexes on `Package.key` and `Person.name`; a `FULLTEXT` index on `Package.name`, searched with `SEARCH ... SCORE AS`.
 - **The console:** any statement goes to the same `RelateDb`; `renderResult` turns node and path results into a graph to draw, and `PROFILE` returns the executed plan (operators, rows, db hits, milliseconds). A 5 s watchdog terminates the worker and reloads the graph, and `isWasmTrap` replaces an instance that trapped.
-- **Two embeddings of one engine:** the WASM build in the browser, the native Node.js client for the committed `.rl` store, and `relate serve` for Bolt, the HTTP Query API and MCP on that same file (below).
+- **One engine, three ways in:** the WASM build in the browser, the native Node.js client for the committed `.rl` store, and `relate serve` for Bolt, the HTTP Query API and MCP on that same file (below).
 
 ### Why this mode
 
@@ -200,7 +200,7 @@ Disclosed as required by the hackathon rules:
 - The production view uses npm's own `dev` and `devOptional` flags from the lockfile.
 - Everything is resolved for one machine, Linux x64 with glibc (a typical server or CI runner): platform builds for other systems, such as sharp's dozen native packages, are left out, because one machine installs only its own.
 
-- The console runs on your in-memory copy of the graph. A write changes only that copy (reload to start over), and a statement that runs longer than 5 seconds is stopped.
+- The console is read-only: statements with a writing clause are refused, and if a write gets through anyway (a procedure, say), Relate's write counters show it and the graph is reloaded. A statement that runs longer than 5 seconds is stopped.
 
 ## License
 

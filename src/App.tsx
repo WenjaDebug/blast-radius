@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, TrustRow } from "./core/graphdb";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
@@ -32,6 +32,7 @@ export default function App() {
   const [packages, setPackages] = useState<RankedPackage[]>([]);
   const [people, setPeople] = useState<RankedPerson[]>([]);
   const [trust, setTrust] = useState<TrustRow[]>([]);
+  const [single, setSingle] = useState<SinglePublisher[]>([]);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -59,6 +60,7 @@ export default function App() {
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(10));
     setTrust(await client.trustByDirect(8));
+    setSingle(await client.singlePublisher(8));
     setStatus("");
   }, [client]);
 
@@ -120,11 +122,12 @@ export default function App() {
     if (next === scope) return;
     setStatus("Switching graphs…");
     await client.scope(next);
-    const [pk, pp, tr] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8)]);
+    const [pk, pp, tr, sp] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8)]);
     setFocus(null);
     setPackages(pk);
     setPeople(pp);
     setTrust(tr);
+    setSingle(sp);
     setScope(next);
   })();
 
@@ -352,7 +355,24 @@ export default function App() {
               </tbody>
             </table>
           </section>
-          <QueryPanel title="Cypher for the three rankings" names={["rankPackages", "rankPeople", "trustByDirect"]} />
+          <section>
+            <h2>Packages only one account can publish</h2>
+            <p className="hint">
+              No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
+            </p>
+            <table>
+              <tbody>
+                {single.map((r) => (
+                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)}>
+                    <td>{r.name}</td>
+                    <td className="num">only {r.account}, {r.dependents} packages depend on it</td>
+                    <td className="go" aria-hidden>›</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
         </>
       )}
 
