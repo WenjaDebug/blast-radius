@@ -117,3 +117,11 @@ button.chip:hover { border-color: var(--amber); }
 .link-like { color: var(--amber); text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
 .link-like input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .link-like:focus-within { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* What to do: right under the headline, so every answer ends in an action. */
+.todo { margin-top: 18px; border-left: 3px solid #22c55e; padding: 2px 0 2px 14px; }
+.todo h2 { font-size: 1rem; margin: 4px 0 8px; }
+.todo ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.todo li { line-height: 1.45; }
+.todo code { white-space: nowrap; }
+.todo code.long { white-space: normal; overflow-wrap: anywhere; }

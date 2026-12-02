@@ -71,6 +71,10 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
   );
 }
 
+// The command-line tool, run straight from the repository.
+const CLI_PACKAGE = "github:WenjaDebug/blast-radius";
+const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
+
 // Keep the address shareable: ?repo=owner/name reopens the same project.
 function setUrlRepo(repo: string | null) {
   const url = new URL(location.href);
@@ -533,6 +537,31 @@ export default function App() {
               Everything, with dev tools ({allStats!.all.packages}{devPending ? ", looking up accounts…" : ""})
             </button>
           </div>
+          {top && !noAccounts && (
+            <div className="todo">
+              <h2>What you can do about it</h2>
+              <ul>
+                <li>
+                  <strong>Install only what you reviewed.</strong> Commit <code>package-lock.json</code> and use <code>npm ci</code> in CI and deploys, so
+                  a new release reaches you only through an update you can see.
+                </li>
+                <li>
+                  <strong>Let new releases wait a few days.</strong> <code>min-release-age=3</code> in <code>.npmrc</code> (npm 11.10 or newer) skips
+                  versions younger than 3 days. The September 2025 releases were gone within hours:{" "}
+                  <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.
+                </li>
+                <li>
+                  <strong>Check how the versions you run were published.</strong> <code>npm audit signatures</code> verifies npm's signatures
+                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.
+                </li>
+                <li>
+                  <strong>See new accounts before they land.</strong> In CI,{" "}
+                  <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
+                  account that can publish code you run. <a href="#diff">Try the diff here</a>.
+                </li>
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
@@ -692,7 +721,7 @@ export default function App() {
               </tbody>
             </table>
           </section>
-          <section className="diff">
+          <section className="diff" id="diff">
             <h2>What did an update change?</h2>
             <p className="hint">
               Compare an earlier lockfile of this project with the one above: which accounts can now publish code you run that could not before.
