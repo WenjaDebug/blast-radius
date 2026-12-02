@@ -1,0 +1,165 @@
+// "Ask the graph yourself": a Cypher console on the same Relate graph the app
+// queries, so anyone can check our numbers or ask their own question.
+import { lazy, Suspense, useState } from "react";
+import type { RelateClient } from "../worker/client";
+import type { ConsoleResult, PlanStep } from "../worker/db.worker";
+
+const ResultGraph = lazy(() => import("./ResultGraph").then((m) => ({ default: m.ResultGraph })));
+
+const EXAMPLES: Array<{ title: string; query: string }> = [
+  {
+    title: "Packages that hang on a single account",
+    query: `// Packages only one npm account can publish, by how many packages depend on them
+MATCH (k:Package)<-[:MAINTAINS]-(p:Person)
+WITH k, collect(p.name) AS accounts
+WHERE size(accounts) = 1
+CALL (k) {
+  MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(k)
+  RETURN count(DISTINCT x) AS dependents
+}
+RETURN k.name AS package, accounts[0] AS only_account, dependents
+ORDER BY dependents DESC
+LIMIT 10`,
+  },
+  {
+    title: "How does the project reach debug?",
+    query: `// Every shortest chain from your project to any copy of debug, drawn
+MATCH path = ALL SHORTEST (:Package {key: '<root>'})-[:DEPENDS_ON]->+(:Package {name: 'debug'})
+RETURN path`,
+  },
+  {
+    title: "Who can publish debug?",
+    query: `// The accounts that can publish debug, and everything else they publish here
+MATCH (p:Person)-[m:MAINTAINS]->(k:Package)
+WHERE EXISTS { (p)-[:MAINTAINS]->(:Package {name: 'debug'}) }
+RETURN p, m, k`,
+  },
+  {
+    title: "Accounts that publish together",
+    query: `// Pairs of accounts that can both publish the same packages
+MATCH (a:Person)-[:MAINTAINS]->(k:Package)<-[:MAINTAINS]-(b:Person)
+WHERE a.name < b.name
+RETURN a.name AS account, b.name AS also, count(k) AS shared, collect(k.name)[..4] AS for_example
+ORDER BY shared DESC
+LIMIT 10`,
+  },
+  {
+    title: "The deepest dependency chains",
+    query: `// How many hops the furthest packages are from your project
+MATCH (r:Package {key: '<root>'})
+MATCH p = ANY SHORTEST (r)-[:DEPENDS_ON]->+(t:Package)
+RETURN t.name AS package, length(p) AS hops, [n IN nodes(p)[1..] | n.name] AS chain
+ORDER BY hops DESC
+LIMIT 5`,
+  },
+  {
+    title: "Licences in this graph",
+    query: `MATCH (p:Package) WHERE p.key <> '<root>'
+RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
+ORDER BY packages DESC`,
+  },
+];
+
+// Strings come back as Cypher literals ("qix"); show them without the quotes.
+const cell = (c: string) => (/^".*"$/s.test(c) ? JSON.parse(c) as string : c);
+const fmtMs = (ms: number) => (ms < 1 ? ms.toFixed(2) : ms < 10 ? ms.toFixed(1) : Math.round(ms).toString());
+
+function Plan({ step }: { step: PlanStep }) {
+  return (
+    <li>
+      <code>{step.op}</code>
+      {step.details && <span className="plan-details"> {step.details}</span>}
+      <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>
+      {step.children.length > 0 && <ul>{step.children.map((c, i) => <Plan key={i} step={c} />)}</ul>}
+    </li>
+  );
+}
+
+export function AskGraph({ client, projectName, scopeLabel }: { client: RelateClient; projectName: string; scopeLabel: string }) {
+  const [query, setQuery] = useState(EXAMPLES[0].query);
+  const [profile, setProfile] = useState(false);
+  const [result, setResult] = useState<ConsoleResult | null>(null);
+  const [running, setRunning] = useState(false);
+
+  const run = async (q = query, p = profile) => {
+    setRunning(true);
+    try {
+      setResult(await client.console(q, p));
+    } catch (e) {
+      setResult({ error: (e as Error).message, rows: 0, ms: 0, wrote: false });
+    } finally {
+      setRunning(false);
+    }
+  };
+  const pick = (q: string) => { setQuery(q); void run(q); };
+
+  return (
+    <section className="ask" id="ask">
+      <h2>Ask the graph yourself</h2>
+      <p className="hint">
+        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own against the same graph ({scopeLabel}):{" "}
+        <code>(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code> and{" "}
+        <code>(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>. Your project is the package with key <code>'&lt;root&gt;'</code>.
+      </p>
+      <div className="examples">
+        {EXAMPLES.map((ex) => (
+          <button key={ex.title} className="secondary small" onClick={() => pick(ex.query)}>{ex.title}</button>
+        ))}
+      </div>
+      <textarea
+        aria-label="Cypher query"
+        spellCheck={false}
+        value={query}
+        rows={Math.min(14, query.split("\n").length + 1)}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void run(); } }}
+      />
+      <div className="run-row">
+        <button onClick={() => void run()} disabled={running}>{running ? "Running…" : "Run"}</button>
+        <label><input type="checkbox" checked={profile} onChange={(e) => setProfile(e.target.checked)} /> Show how Relate ran it (PROFILE)</label>
+        <span className="hint">Ctrl or ⌘ + Enter runs it.</span>
+      </div>
+      {result && (
+        <div className="result" aria-live="polite">
+          {result.error ? (
+            <p className="error">{result.error}</p>
+          ) : (
+            <p className="hint">
+              {result.rows} {result.rows === 1 ? "row" : "rows"} in {fmtMs(result.ms)} ms.
+              {result.wrote && " This changed the graph in this tab only; reload the page to start over."}
+            </p>
+          )}
+          {result.graph && (
+            <>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}>
+                <ResultGraph nodes={result.graph.nodes} rels={result.graph.rels} projectName={projectName} />
+              </Suspense>
+              {result.text && (
+                <details className="cypher">
+                  <summary>As text</summary>
+                  <pre>{result.text}</pre>
+                </details>
+              )}
+            </>
+          )}
+          {result.table && (
+            <div className="table-scroll">
+              <table className="result-table">
+                <thead><tr>{result.table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                <tbody>
+                  {result.table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{cell(c)}</td>)}</tr>)}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {result.plan && (
+            <details className="plan" open>
+              <summary>How Relate ran it</summary>
+              <ul><Plan step={result.plan} /></ul>
+            </details>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

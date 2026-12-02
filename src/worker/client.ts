@@ -1,5 +1,5 @@
 // Promise wrapper around the Relate worker.
-import type { EngineState, Request, Scope } from "./db.worker";
+import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, TrustRow } from "../core/graphdb";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
@@ -63,5 +63,7 @@ export class RelateClient {
   blastByNames(names: string[]) { return this.call<{ hits: string[]; affected: string[] }>({ op: "blastByNames", names }); }
   spread(keys: string[]) { return this.call<Spread>({ op: "spread", keys }); }
   maintained(person: string) { return this.call<string[]>({ op: "maintained", person }); }
+  console(query: string, profile: boolean) { return this.call<ConsoleResult>({ op: "console", query, profile }); }
+  find(text: string) { return this.call<Array<{ key: string; name: string; version: string }>>({ op: "find", text }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }

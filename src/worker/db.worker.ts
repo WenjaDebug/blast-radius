@@ -1,7 +1,7 @@
 // Runs Relate in a dedicated worker so big lockfiles never freeze the page.
 // The page talks to it through src/worker/client.ts.
 
-import init, { RelateDb } from "@relate/relate-wasm";
+import init, { RelateDb, renderResult } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
@@ -27,7 +27,54 @@ export type Request =
   | { op: "blastByNames"; names: string[] }
   | { op: "spread"; keys: string[] }
   | { op: "maintained"; person: string }
-  | { op: "cypher"; query: string; params?: Record<string, unknown> };
+  | { op: "cypher"; query: string; params?: Record<string, unknown> }
+  | { op: "console"; query: string; profile: boolean }
+  | { op: "find"; text: string };
+
+// "Ask the graph yourself": any statement, as Relate returns it, ready to draw.
+export interface PlanStep { op: string; details: string; rows: number; hits: number; ms: number; children: PlanStep[] }
+export interface GraphNode { id: number; labels: string[]; properties: Record<string, unknown> }
+export interface GraphRel { id: number; type: string; start_node: number; end_node: number }
+export interface ConsoleResult {
+  error?: string;
+  rows: number;
+  ms: number;
+  wrote: boolean; // the statement changed the in-browser graph
+  table?: { columns: string[]; rows: string[][] }; // cells as Cypher literals
+  graph?: { nodes: GraphNode[]; rels: GraphRel[] };
+  text?: string;
+  plan?: PlanStep;
+}
+const MAX_ROWS = 200;
+const MAX_NODES = 300;
+
+type RawPlan = { operator: string; details?: string; actual?: { rows?: number; db_hits?: number; time_ms?: number }; children?: RawPlan[] };
+const planStep = (n: RawPlan): PlanStep => ({
+  op: n.operator,
+  details: n.details ?? "",
+  rows: n.actual?.rows ?? 0,
+  hits: n.actual?.db_hits ?? 0,
+  ms: n.actual?.time_ms ?? 0,
+  children: (n.children ?? []).map(planStep),
+});
+
+function runConsole(g: GraphDb, query: string, profile: boolean): ConsoleResult {
+  const q = profile && !/^\s*(PROFILE|EXPLAIN)\b/i.test(query) ? `PROFILE ${query}` : query;
+  const text = g.raw(q);
+  const env = JSON.parse(text);
+  if (env.error) return { error: String(env.error), rows: 0, ms: env.elapsed_ms ?? 0, wrote: false };
+  const wrote = Object.entries(env.stats ?? {}).some(([k, v]) => !k.startsWith("indexes") && (v as number) > 0);
+  const out: ConsoleResult = { rows: env.rows.length, ms: env.elapsed_ms ?? 0, wrote, plan: env.plan?.root ? planStep(env.plan.root) : undefined };
+  if (!env.rows.length) return out;
+  const rec = JSON.parse(renderResult([text]));
+  if (rec.kind === "gram" && rec.graph) {
+    out.graph = { nodes: rec.graph.nodes.slice(0, MAX_NODES), rels: rec.graph.rels };
+    out.text = rec.text.length > 20000 ? rec.text.slice(0, 20000) + "\n…" : rec.text;
+  } else if (rec.table) {
+    out.table = { columns: rec.table.columns, rows: rec.table.rows.slice(0, MAX_ROWS) };
+  }
+  return out;
+}
 
 // Progress of the engine download, sent to the page without a request id.
 export type EngineState = { loaded: number; total: number; ready: boolean };
@@ -89,6 +136,8 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "spread": return { targets: req.keys, paths: g.spreadPaths(req.keys), edges: g.spreadEdges(req.keys) };
     case "maintained": return g.maintained(req.person);
     case "cypher": return g.run(req.query, req.params);
+    case "console": return runConsole(g, req.query, req.profile);
+    case "find": return g.findPackages(req.text);
   }
 }
 

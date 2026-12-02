@@ -42,6 +42,13 @@ describe("GraphDb on the tiny fixture", () => {
     ]);
   });
 
+  it("finds packages by name with the full-text index", () => {
+    expect(g.findPackages("left").map((r) => r.key)).toEqual(["left-pad@1.3.0"]);
+    expect(g.findPackages("pad").map((r) => r.key)).toEqual(["left-pad@1.3.0"]);
+    expect(g.findPackages("c").map((r) => r.key)).toEqual(["c@1.0.0", "c@2.0.0"]);
+    expect(g.findPackages("  ")).toEqual([]);
+  });
+
   it("ranks people by how much they could break", () => {
     const top = g.rankPeople(3);
     // stevemao publishes left-pad and c@2: reach = left-pad, c@2, a, b (not the project)

@@ -202,6 +202,11 @@ export const QUERIES = {
     RETURN r.key AS key, r.name AS name, r.packages AS packages, size(r.accounts) AS accounts, only
     ORDER BY accounts DESC, size(only) DESC, key
     LIMIT $limit`,
+  // Relate's full-text index, through the SEARCH clause.
+  findPackages: `
+    MATCH (p:Package)
+    SEARCH p IN (FULLTEXT INDEX package_names FOR $text LIMIT 40) SCORE AS score
+    RETURN p.key AS key, p.name AS name, p.version AS version, score`,
   licenses: `
     MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}'
     RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
@@ -218,6 +223,11 @@ export class GraphDb {
     this.db = db;
   }
 
+  // The wire envelope as Relate returns it, for the console (errors included).
+  raw(query: string, params: Record<string, unknown> = {}): string {
+    return this.db.execute(query, JSON.stringify(params));
+  }
+
   run<T = Record<string, unknown>>(query: string, params: Record<string, unknown> = {}): T[] {
     const envelope = JSON.parse(this.db.execute(query, JSON.stringify(params)));
     if (envelope.error) throw new QueryError(String(envelope.error), query);
@@ -228,6 +238,7 @@ export class GraphDb {
     this.run("MATCH (n) DETACH DELETE n");
     this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
     this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
+    this.run("CREATE FULLTEXT INDEX package_names IF NOT EXISTS FOR (p:Package) ON EACH [p.name]");
     const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license }));
     this.run(
       "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev})",
@@ -291,6 +302,19 @@ export class GraphDb {
 
   trustByDirect(limit = 10): TrustRow[] {
     return this.run<TrustRow>(QUERIES.trustByDirect, { limit }).map((r) => ({ ...r, only: [...r.only].sort() }));
+  }
+
+  // Packages whose name contains every typed word as a prefix: "type node"
+  // finds @types/node. Exact names first, then names that start with the text.
+  findPackages(input: string, limit = 8): Array<{ key: string; name: string; version: string }> {
+    const words = input.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+    if (!words.length) return [];
+    const rows = this.run<{ key: string; name: string; version: string }>(QUERIES.findPackages, {
+      text: words.map((w) => `${w}*`).join(" AND "),
+    }).filter((r) => r.key !== ROOT_KEY);
+    const typed = input.trim().toLowerCase();
+    const rank = (n: string) => (n === typed ? 0 : n.startsWith(typed) || n.split("/").pop()!.startsWith(typed) ? 1 : 2);
+    return rows.sort((a, b) => rank(a.name) - rank(b.name) || a.name.length - b.name.length || a.key.localeCompare(b.key)).slice(0, limit);
   }
 
   personBlast(person: string): string[] {
