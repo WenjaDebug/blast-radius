@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "./core/graphdb";
-import { RelateClient } from "./worker/client";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "./core/graphdb";
+import { RelateClient, type Stats } from "./worker/client";
+import type { Scope } from "./worker/db.worker";
 import { BlastGraph, type Spread } from "./components/BlastGraph";
 import { INCIDENTS, type Incident } from "./data/incidents";
 
@@ -11,12 +12,14 @@ const EXAMPLES = [{ id: "acme-webshop", title: "a Next.js web shop (766 packages
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
   | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread }
-  | { kind: "incident"; incident: Incident; hits: string[]; affected: string[]; direct: string[]; spread: Spread };
+  | { kind: "incident"; incident: Incident; replay: Replay; directFresh: string[]; directByName: string[]; spread: Spread };
 
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
-  const [stats, setStats] = useState<{ packages: number; dependencies: number; people: number } | null>(null);
+  const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
+  const [scope, setScope] = useState<Scope>("prod");
+  const stats = allStats?.[scope] ?? null;
   const [packages, setPackages] = useState<RankedPackage[]>([]);
   const [people, setPeople] = useState<RankedPerson[]>([]);
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -30,8 +33,10 @@ export default function App() {
     setStatus("Building the graph in Relate…");
     setFocus(null);
     const s = await client.load(g, maintainers);
+    await client.scope("prod");
+    setScope("prod");
     setGraph(g);
-    setStats(s);
+    setAllStats(s);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(10));
     setStatus("");
@@ -80,14 +85,38 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
+  const switchScope = (next: Scope) => guard(async () => {
+    if (next === scope) return;
+    setStatus("Switching graphs…");
+    await client.scope(next);
+    const [pk, pp] = await Promise.all([client.rankPackages(10), client.rankPeople(10)]);
+    setFocus(null);
+    setPackages(pk);
+    setPeople(pp);
+    setScope(next);
+  })();
+
+  const directAmong = async (keys: string[]) => ((await client.cypher(
+    "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
+    { keys },
+  )) as Array<{ direct: string[] }>)[0]?.direct ?? [];
+
   const replay = (incident: Incident) => guard(async () => {
-    const r = await client.blastByNames(incident.packages.map((p) => p.name));
-    const directRows = (await client.cypher(
-      "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
-      { keys: [...r.affected, ...r.hits] },
-    )) as Array<{ direct: string[] }>;
-    const spread = await client.spread(r.hits);
-    setFocus({ kind: "incident", incident, ...r, direct: directRows[0]?.direct ?? [], spread });
+    const r = await client.replay(incident.packages);
+    const { edges, parents } = r.fresh;
+    const [directFresh, directByName, spread] = await Promise.all([
+      directAmong([...r.fresh.affected, ...edges.filter(([a]) => a === ROOT_KEY).map(([, b]) => b)]),
+      directAmong([...r.byName.affected, ...r.byName.hits]),
+      client.spread(parents.filter((p) => p !== ROOT_KEY)),
+    ]);
+    // Draw the chains down to each parent that asked for an accepting range,
+    // then one more step to the package it would have pulled.
+    const childOf = new Map<string, string>();
+    for (const [a, b] of edges) if (!childOf.has(a)) childOf.set(a, b);
+    const paths = spread.paths.map((p) => (childOf.has(p.at(-1)!) ? [...p, childOf.get(p.at(-1)!)!] : p));
+    if (childOf.has(ROOT_KEY)) paths.push([ROOT_KEY, childOf.get(ROOT_KEY)!]);
+    const drawn: Spread = { targets: [...new Set(edges.map(([, b]) => b))], paths, edges: [...spread.edges, ...edges] };
+    setFocus({ kind: "incident", incident, replay: r, directFresh, directByName, spread: drawn });
   })();
 
   const showPerson = (person: string) => guard(async () => {
@@ -109,7 +138,11 @@ export default function App() {
   });
 
   const name = (k: string) => (k === ROOT_KEY ? graph?.projectName ?? "your project" : k);
-  const directCount = useMemo(() => graph?.edges.filter(([a]) => a === ROOT_KEY).length ?? 0, [graph]);
+  const directCount = useMemo(
+    () => graph?.edges.filter(([a, , , kind]) => a === ROOT_KEY && (scope === "all" || kind !== "dev")).length ?? 0,
+    [graph, scope],
+  );
+  const prod = scope === "prod";
   const top = people[0];
 
   return (
@@ -132,16 +165,27 @@ export default function App() {
 
       {stats && graph && (
         <>
+          <div className="scope" role="group" aria-label="Which packages to count">
+            <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
+              What ships to users ({allStats!.prod.packages})
+            </button>
+            <button className={!prod ? "on" : ""} aria-pressed={!prod} onClick={() => void switchScope("all")}>
+              Everything, with dev tools ({allStats!.all.packages})
+            </button>
+          </div>
           <p className="stats">
-            <strong>{graph.projectName}</strong>: {stats.packages} packages, {stats.dependencies} dependency links,{" "}
-            {stats.people} npm accounts (people and bots) that can publish them. Everything below is a Cypher query on Relate, running in your browser.
+            <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " that ship to your users" : ", dev tools included"},{" "}
+            {stats.dependencies} dependency links, {stats.people} npm accounts (people and bots) that can publish them.
+            {prod ? " Dev tools (test runners, linters, build tools) run on developer machines and CI; switch above to include them." : ""}{" "}
+            Everything below is a Cypher query on Relate, running in your browser.
           </p>
           {top && (
             <p className="headline">
-              Your project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
+              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
-              <strong>{top.reach} of your {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code,
-              reaching your app through {top.direct} of your {directCount} direct dependencies.
+              <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
+              {prod ? " in your app" : " in your app, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
+              {prod ? "production" : "direct"} dependencies.
             </p>
           )}
           <section className="incidents">
@@ -218,18 +262,37 @@ export default function App() {
         <section className="focus">
           <h2>{focus.incident.title}</h2>
           <p>{focus.incident.summary}</p>
-          {focus.hits.length === 0 ? (
-            <p>None of the {focus.incident.packages.length} packages is in this project.</p>
+          {focus.replay.byName.hits.length === 0 ? (
+            <p>None of the {focus.incident.packages.length} packages is in {prod ? "what ships to your users" : "this project"}.</p>
           ) : (
-            <p>
-              <strong>{focus.hits.length} installed copies</strong> of the affected packages are in this project.
-              Had all of them shipped the malicious release,{" "}
-              <strong>{focus.affected.filter((k) => k !== ROOT_KEY).length} other packages</strong> would have run it
-              {focus.affected.includes(ROOT_KEY) ? ", and so would your project," : ""} through {focus.direct.length} of your direct
-              dependencies: {focus.direct.map(name).join(", ")}.
-            </p>
+            <>
+              {focus.replay.fresh.edges.length === 0 ? (
+                <p>
+                  <strong>A fresh install would not have pulled any malicious release.</strong> No package here asks for a version range
+                  that includes one of the bad versions.
+                </p>
+              ) : (
+                <p>
+                  <strong>A fresh install could have pulled it in {focus.replay.fresh.edges.length} places.</strong> npm resolves each request
+                  on its own, and {focus.replay.fresh.edges.length} requests here ask for a version range that includes the malicious release.
+                  Had someone run <code>npm install</code> without a lockfile while the bad versions were online ({focus.incident.window}),{" "}
+                  <strong>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages</strong> would have run it
+                  {focus.replay.fresh.affected.includes(ROOT_KEY)
+                    ? <>, and so would your {prod ? "app" : "project"}, through {focus.directFresh.length} of your direct dependencies: {focus.directFresh.map(name).join(", ")}</>
+                    : ""}.
+                  {" "}With a committed lockfile and <code>npm ci</code>, nothing new would have been installed.
+                </p>
+              )}
+              <p className="hint">
+                Worst case, matching by name only: {focus.replay.byName.hits.length} installed copies of these packages. If every one of them
+                were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run it, through{" "}
+                {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit behind a version
+                range that could have received the bad release.
+              </p>
+              {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
+            </>
           )}
-          {graph && focus.hits.length > 0 && <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />}
+          {graph && focus.replay.fresh.edges.length > 0 && <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />}
           <p className="sources">
             Sources: {focus.incident.sources.map((s, i) => (
               <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>

@@ -1,9 +1,11 @@
 // Promise wrapper around the Relate worker.
-import type { Request } from "./db.worker";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "../core/graphdb";
+import type { Request, Scope } from "./db.worker";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "../core/graphdb";
+import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
 
+export type Stats = { packages: number; dependencies: number; people: number };
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
 export class RelateClient {
@@ -31,8 +33,11 @@ export class RelateClient {
   }
 
   load(graph: DependencyGraph, maintainers: Maintainers) {
-    return this.call<{ packages: number; dependencies: number; people: number }>({ op: "load", graph, maintainers });
+    return this.call<Record<Scope, Stats>>({ op: "load", graph, maintainers });
   }
+  // Which graph the following questions go to.
+  scope(scope: Scope) { return this.call<Stats>({ op: "scope", scope }); }
+  replay(packages: Incident["packages"]) { return this.call<Replay>({ op: "replay", packages }); }
   blast(key: string) { return this.call<BlastResult>({ op: "blast", key }); }
   blastEdges(key: string) { return this.call<Array<[string, string]>>({ op: "blastEdges", key }); }
   why(key: string, limit = 5) { return this.call<string[][]>({ op: "why", key, limit }); }

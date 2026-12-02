@@ -45,3 +45,6 @@ button.link.inline { padding: 0; font-weight: bold; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; vertical-align: -1px; }
 .dot.amber { background: var(--amber); }
 .dot.red { background: var(--red); }
+.scope { display: inline-flex; border: 1px solid #374151; border-radius: 8px; overflow: hidden; margin: 8px 0 4px; }
+.scope button { background: transparent; color: var(--muted); border-radius: 0; padding: 8px 12px; }
+.scope button.on { background: #374151; color: var(--text); }

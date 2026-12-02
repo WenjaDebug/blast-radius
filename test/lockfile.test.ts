@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseLockfile, ROOT_KEY, LockfileError } from "../src/core/lockfile";
+import { parseLockfile, productionOnly, ROOT_KEY, LockfileError } from "../src/core/lockfile";
 
 const tiny = readFileSync(new URL("./fixtures/tiny-lock.json", import.meta.url), "utf8");
 
@@ -18,6 +18,7 @@ describe("parseLockfile", () => {
     expect(edges).toContain("t@1.0.0 -> c@1.0.0"); // nested copy, not the hoisted c@2
     expect(edges).toContain("c@2.0.0 -> left-pad@1.3.0");
     expect(edges).toContain(`${ROOT_KEY} -> t@1.0.0`); // root dev dependency counts
+    expect(parseLockfile(tiny).edges).toContainEqual([ROOT_KEY, "t@1.0.0", "^1.0.0", "dev"]);
   });
 
   it("keeps peer dependencies as edges when they are installed", () => {
@@ -29,7 +30,8 @@ describe("parseLockfile", () => {
         "node_modules/react": { version: "19.0.0" },
       },
     }));
-    expect(g.edges).toContainEqual(["react-dom@19.0.0", "react@19.0.0"]);
+    expect(g.edges).toContainEqual(["react-dom@19.0.0", "react@19.0.0", "^19", "peer"]);
+    expect(g.edges).toContainEqual(["<root>", "react-dom@19.0.0", "^19", "prod"]);
     expect(g.edges.some(([, b]) => b.startsWith("missing"))).toBe(false);
   });
 
@@ -43,5 +45,14 @@ describe("parseLockfile", () => {
     const g = parseLockfile(real);
     expect(g.packages.length).toBeGreaterThan(700);
     expect(g.edges.length).toBeGreaterThan(1500);
+  });
+});
+
+describe("productionOnly", () => {
+  it("drops dev-only packages and the project's dev edges", () => {
+    const g = productionOnly(parseLockfile(tiny));
+    expect(g.packages.map((p) => p.key).sort()).toEqual(["<root>", "a@1.0.0", "b@1.0.0", "c@2.0.0", "left-pad@1.3.0"]);
+    expect(g.edges.some(([a, b]) => a === ROOT_KEY && b === "t@1.0.0")).toBe(false);
+    expect(g.edges.length).toBe(6);
   });
 });

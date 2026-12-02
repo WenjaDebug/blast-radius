@@ -11,8 +11,8 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 ## Try it in 30 seconds
 
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
-2. Click **Try the example**. It loads the real lockfile of a Next.js web shop: 30 direct dependencies, 766 packages, 364 npm accounts that can publish them.
-3. Click **The phished maintainer (September 2025)** to replay a real attack on it, or click any package to see the red spread through everything that would run its code.
+2. Click **Try the example**. It loads a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry): 766 packages, 226 of which ship to users.
+3. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **What ships to users** and **Everything, with dev tools** at the top.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
 
@@ -20,11 +20,13 @@ No account, no API key, no server.
 
 ## What it found in the example
 
-- **One phished account, 9 direct dependencies.** Replaying the September 2025 npm phishing on the example: 24 installed copies of the hijacked packages, 118 packages that would have run the malware, reaching the app through 9 of its 30 direct dependencies, including `express`, `jest` and `sharp`.
-- **2 packages, 106 dependents.** One npm account publishes only 2 packages in this project, yet 106 packages run its code.
-- **22% of the app from one person.** The account with the largest reach can publish code that 169 of 766 packages run.
+Numbers from `npm run report acme-webshop`, production first.
 
-## Why this matters
+- **One account, almost a quarter of what ships.** 226 packages ship to users. The account with the largest reach can publish code that 51 of them run (23%), reaching the app through 3 of its 18 production dependencies. Counting dev tools, another account reaches 169 of 766 packages (22%).
+- **The September 2025 phishing, replayed honestly.** The 20 hijacked packages appear as 12 installed copies in production. Matching by name alone (worst case), 19 packages would run them. But npm resolves every request on its own, and only 6 requests in production ask for a version range that includes the malicious release. A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online could have pulled them into 13 packages, reaching the app through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing would have changed.
+- **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
+
+## Use case
 
 Supply-chain attacks rarely hit the package you chose. They hit something four levels down:
 
@@ -32,9 +34,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 - **2024, xz-utils:** a maintainer account built up over years shipped a backdoor.
 - **2025, npm phishing:** one phished maintainer account pushed malware into `chalk`, `debug` and other packages with billions of weekly downloads.
 
-`npm ls` tells you what is installed. It does not tell you **who** you are trusting, or which single account could reach your app through which path. That is a graph question.
-
-## What it answers
+`npm ls` tells you what is installed. It does not tell you **who** you are trusting, or which single account could reach your app through which path. That is a graph question, and Blast Radius answers it:
 
 | Question | How |
 | --- | --- |
@@ -42,27 +42,38 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | Why is X even installed? | All shortest paths from your project to X |
 | Which packages have the biggest blast radius? | One traversal per package inside `CALL (t) { ... }` |
 | Which npm accounts does the project trust most? | `Person -[:MAINTAINS]-> Package <-[:DEPENDS_ON*0..]- Package` |
-| Which licenses come in transitively? | Aggregation over all packages |
+| Would a real incident have reached us? | Requests (`DEPENDS_ON.range`) that accept the bad version, then reverse traversal from the requesting packages |
 
-### Graph model
+## How it uses Relate
+
+### Mode
+
+- **In memory, in the browser:** `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`). It holds two graphs, everything in the lockfile and only what ships to users, and the toggle switches between them.
+- **Single file, for inspection:** the example graph is committed as `stores/acme-webshop.rl`, written by the native Node.js client (`@relate/relate`). A test checks that it gives the same answers as the WASM build.
+
+### Why this mode
+
+A lockfile is private, so the database runs where the file already is: in the user's browser. Nothing is uploaded, there is no server to run or pay for, and the whole graph (hundreds of packages, a few thousand edges) loads in well under a second. The single-file store lets judges and users query the same graph from the command line without running the app.
+
+### What the graph models
 
 ```
-(:Package {key, name, version, license, dev})-[:DEPENDS_ON]->(:Package)
+(:Package {key, name, version, license, dev})-[:DEPENDS_ON {range, kind}]->(:Package)
 (:Person {name})-[:MAINTAINS]->(:Package)
 ```
 
-The project itself is the `Package` with key `<root>`. Packages are keyed by `name@version`.
+- The project itself is the `Package` with key `<root>`. Packages are keyed by `name@version`.
+- `range` is the version range the dependent asked for (`^4.3.1`), `kind` is `prod`, `optional`, `peer` or `dev` (dev only on the project's own edges).
+- A `Person` is an npm account that can publish the package (some are bots).
 
-### The queries
-
-All Cypher lives in [`src/core/graphdb.ts`](src/core/graphdb.ts). The blast radius of one package:
+All Cypher lives in [`src/core/graphdb.ts`](src/core/graphdb.ts). Every number on the page comes from a Cypher query; the only step outside Cypher is checking a version against a semver range in the incident replay. The blast radius of one package:
 
 ```cypher
 MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t:Package {key: $key})
 RETURN count(DISTINCT x) AS affected
 ```
 
-Ranking every person by how much they could reach:
+Ranking every account by how much it could reach:
 
 ```cypher
 MATCH (m:Person)
@@ -75,7 +86,27 @@ RETURN m.name AS person, packages, affected
 ORDER BY affected DESC
 ```
 
-## Run it locally
+The readable graph: for each direct dependency that brings the danger in, one shortest chain down to a compromised package:
+
+```cypher
+MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package)
+CALL (d) {
+  MATCH p = ANY SHORTEST (d)-[:DEPENDS_ON]->*(t:Package)
+  WHERE t.key IN $keys
+  RETURN [n IN nodes(p) | n.key] AS path
+  ORDER BY length(p), path LIMIT 1
+}
+RETURN path
+```
+
+### Where the data lives
+
+- **Your lockfile:** only in your browser's memory, inside the worker. Closing the tab removes it.
+- **Maintainers for your lockfile:** looked up live from the public npm registry (package names only).
+- **The example:** `public/examples/acme-webshop/` holds the lockfile and a snapshot of npm's write-access lists (`snapshot.json` has the date). `stores/acme-webshop.rl` holds the same graph as a Relate store.
+- **Incidents:** `src/data/incidents.ts`, with the bad versions and sources.
+
+## Setup and run
 
 Requires Node.js 22 or newer.
 
@@ -103,19 +134,12 @@ relate --database stores/acme-webshop.rl --read-only \
 
 Rebuild it with `npm run store acme-webshop`.
 
-## How Relate is used
-
-- `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`), so a large lockfile never freezes the page.
-- The graph is loaded with batched `UNWIND` statements and indexed on `Package.key` and `Person.name`.
-- Every number on the page comes from a Cypher query. There is no graph algorithm written in JavaScript.
-- The same query module runs against a file-backed store through the native Node.js client (`@relate/relate`), which writes `stores/*.rl`. A test checks that both give identical answers.
-
 ## Tools and AI use
 
 Disclosed as required by the hackathon rules:
 
 - **Relate** (`@relate/relate-wasm` 1.5.0), Cypher, WebAssembly, Web Workers.
-- **Frontend:** React, Vite, TypeScript, Cytoscape.js.
+- **Frontend:** React, Vite, TypeScript, Cytoscape.js, `semver` (version ranges in the incident replay).
 - **Data:** the public npm registry (maintainers and licenses per version).
 - **AI:** Built with the help of AI coding assistants, directed and reviewed by the author. The submission description says how.
 
@@ -125,6 +149,8 @@ Disclosed as required by the hackathon rules:
 - "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests. Neither is a measure of trust or of who wrote the code.
 - Peer dependencies count as dependencies (a Babel plugin runs inside `@babel/core`).
 - The blast radius is structural: it shows who *would* run a package's code, not whether a given version is vulnerable.
+- The incident replay assumes a fresh resolve without a lockfile in the attack window, where npm picks the newest version a range allows (the malicious releases were the newest). It does not know which installs actually happened.
+- The production view uses npm's own `dev` flag from the lockfile.
 
 ## License
 

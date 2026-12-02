@@ -95,7 +95,7 @@ export function BlastGraph({ spread, projectName, onSelect }: {
     <div>
       <p className="hint graph-caption">
         {full
-          ? <>All {allCount} affected packages. </>
+          ? <>All {allCount} packages involved: the compromised ones and every package that runs their code. </>
           : <>The shortest chain through each of your direct dependencies{hidden > 0 ? <>, {hidden} more affected packages hidden</> : null}. </>}
         <span className="legend"><i className="dot amber" /> compromised <i className="dot red" /> runs its code</span>
         {allCount > chainCount && (

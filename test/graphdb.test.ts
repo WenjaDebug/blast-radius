@@ -121,3 +121,40 @@ describe("drawing the spread", () => {
     expect(g.maintained("stevemao").sort()).toEqual(["c@2.0.0", "left-pad@1.3.0"]);
   });
 });
+
+describe("semver-aware incident replay", () => {
+  // root -> a (^1) -> d@4.4.3 via ^4.3.0 (accepts 4.4.2)
+  // root -> b (^1) -> d@2.6.9 via 2.6.9 (exact pin, cannot get 4.4.2)
+  // root -> c (^1) -> b
+  const graph = {
+    projectName: "p",
+    packages: ["<root>", "a@1.0.0", "b@1.0.0", "c@1.0.0", "d@4.4.3", "d@2.6.9"].map((key) => ({
+      key, name: key.replace(/@[^@]+$/, ""), version: key.split("@").pop()!, license: "", dev: false,
+    })),
+    edges: [
+      ["<root>", "a@1.0.0", "^1.0.0", "prod"],
+      ["<root>", "b@1.0.0", "^1.0.0", "prod"],
+      ["<root>", "c@1.0.0", "^1.0.0", "dev"],
+      ["c@1.0.0", "b@1.0.0", "^1.0.0", "prod"],
+      ["a@1.0.0", "d@4.4.3", "^4.3.0", "prod"],
+      ["b@1.0.0", "d@2.6.9", "2.6.9", "prod"],
+    ] as Array<[string, string, string, "prod" | "dev"]>,
+  };
+
+  it("counts only the requests whose range accepts the bad version", () => {
+    const g = new GraphDb(newRelate());
+    g.load(graph);
+    const r = g.replay([{ name: "d", badVersion: "4.4.2" }]);
+    expect(r.byName.hits.sort()).toEqual(["d@2.6.9", "d@4.4.3"]);
+    expect(r.byName.affected.sort()).toEqual(["<root>", "a@1.0.0", "b@1.0.0", "c@1.0.0"]);
+    expect(r.fresh.edges).toEqual([["a@1.0.0", "d@4.4.3"]]);
+    expect(r.fresh.parents).toEqual(["a@1.0.0"]);
+    expect(r.fresh.affected.sort()).toEqual(["<root>", "a@1.0.0"]);
+  });
+
+  it("finds nothing when no range accepts the bad version", () => {
+    const g = new GraphDb(newRelate());
+    g.load(graph);
+    expect(g.replay([{ name: "d", badVersion: "5.0.0" }]).fresh).toEqual({ edges: [], parents: [], affected: [] });
+  });
+});

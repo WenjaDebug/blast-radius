@@ -12,6 +12,7 @@
 // An unanchored `(a)-[:DEPENDS_ON*]->(b)` over many targets enumerates every
 // path and does not finish. `ANY SHORTEST` keeps one path per pair.
 
+import semver from "semver";
 import { ROOT_KEY, type DependencyGraph } from "./lockfile";
 
 export interface RelateLike {
@@ -36,6 +37,20 @@ export interface BlastResult {
   dependents: number; // other packages that run the target's code (not the project, not the target)
   affectedDirect: string[]; // the project's direct dependencies that bring it in (may include the target)
   projectAffected: boolean; // the project itself runs it
+}
+
+// An incident replayed two ways. `byName`: every installed copy of a hijacked
+// package counts (worst case). `fresh`: what a fresh resolve without the
+// lockfile during the attack window could have pulled: npm resolves per
+// parent, so the unit is the edge whose range accepts the bad version, and the
+// parent behind it (plus everything upstream) would have run the code.
+export interface Replay {
+  byName: { hits: string[]; affected: string[] };
+  fresh: {
+    edges: Array<[from: string, to: string]>; // requests whose range accepts the bad version
+    parents: string[]; // packages (or the project) behind those requests
+    affected: string[]; // parents and everything that depends on them, the project included if reached
+  };
 }
 
 export interface RankedPackage { key: string; name: string; dependents: number }
@@ -136,6 +151,21 @@ export const QUERIES = {
     }
     RETURN path
     ORDER BY size(path), path`,
+  // Every request for one of the named packages, with the range it asked for.
+  requestsFor: `
+    MATCH (a:Package)-[r:DEPENDS_ON]->(t:Package) WHERE t.name IN $names
+    RETURN a.key AS from, t.key AS to, t.name AS name, r.range AS range`,
+  // These packages and everything that depends on them, the project included.
+  upstreamOf: `
+    MATCH (t:Package) WHERE t.key IN $keys
+    CALL (t) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      RETURN collect(x) AS xs
+    }
+    WITH collect(t) AS ts, collect(xs) AS lists
+    UNWIND ts + lists AS group
+    UNWIND (CASE WHEN group IS :: LIST<ANY> THEN group ELSE [group] END) AS n
+    RETURN collect(DISTINCT n.key) AS keys`,
   maintained: `
     MATCH (:Person {name: $person})-[:MAINTAINS]->(k:Package)
     RETURN collect(k.key) AS keys`,
@@ -182,8 +212,8 @@ export class GraphDb {
       { rows: packages },
     );
     this.run(
-      "UNWIND $rows AS r MATCH (a:Package {key: r[0]}), (b:Package {key: r[1]}) CREATE (a)-[:DEPENDS_ON]->(b)",
-      { rows: graph.edges },
+      "UNWIND $rows AS r MATCH (a:Package {key: r[0]}), (b:Package {key: r[1]}) CREATE (a)-[:DEPENDS_ON {range: r[2], kind: r[3]}]->(b)",
+      { rows: graph.edges.map(([a, b, range, kind]) => [a, b, range ?? "", kind ?? "prod"]) },
     );
     const owns: Array<[string, string]> = [];
     for (const [key, info] of Object.entries(maintainers)) {
@@ -243,6 +273,23 @@ export class GraphDb {
 
   blastByNames(names: string[]): { hits: string[]; affected: string[] } {
     return this.run<{ hits: string[]; affected: string[] }>(QUERIES.blastByNames, { names })[0] ?? { hits: [], affected: [] };
+  }
+
+  replay(packages: Array<{ name: string; badVersion: string }>): Replay {
+    const bad = new Map(packages.map((p) => [p.name, p.badVersion]));
+    const names = [...bad.keys()];
+    const byName = this.blastByNames(names);
+    const requests = this.run<{ from: string; to: string; name: string; range: string }>(QUERIES.requestsFor, { names });
+    // The one step Cypher cannot do: semver. An unparseable range (a git URL,
+    // an alias) is not counted as accepting.
+    const edges = requests
+      .filter((r) => semver.validRange(r.range) !== null && semver.satisfies(bad.get(r.name)!, r.range, { includePrerelease: false }))
+      .map((r) => [r.from, r.to] as [string, string]);
+    const parents = [...new Set(edges.map(([from]) => from))];
+    const affected = parents.length
+      ? this.run<{ keys: string[] }>(QUERIES.upstreamOf, { keys: parents })[0]?.keys ?? []
+      : [];
+    return { byName, fresh: { edges, parents, affected } };
   }
 
   licenses(): Array<{ license: string; packages: number }> {
