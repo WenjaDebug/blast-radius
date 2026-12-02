@@ -36,8 +36,8 @@ No account, no API key, no server.
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx github:WenjaDebug/blast-radius#c2c539a package-lock.json   # your lockfile
-npx github:WenjaDebug/blast-radius#c2c539a louislam/uptime-kuma  # or a public GitHub project
+npx github:WenjaDebug/blast-radius#f10df86 package-lock.json   # your lockfile
+npx github:WenjaDebug/blast-radius#f10df86 louislam/uptime-kuma  # or a public GitHub project
 ```
 
 Pin a tag or a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 8 packages and 11 npm accounts (the Relate client, `tsx`, `semver` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -59,7 +59,7 @@ The CLI asks npm for the exact write-access list of each package (the browser ca
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx github:WenjaDebug/blast-radius#c2c539a public/examples/acme-webshop/package-lock.json \
+npx github:WenjaDebug/blast-radius#f10df86 public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -83,10 +83,38 @@ In GitHub Actions, on pull requests:
 - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
   with:
     node-version: 22
-- run: npx --yes github:WenjaDebug/blast-radius#c2c539a package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes github:WenjaDebug/blast-radius#f10df86 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Keyholders runs the same check on itself: the `keyholders` job in [`ci.yml`](.github/workflows/ci.yml) writes the answer to the job summary and fails a pull request that adds an account. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+
+### Before a coding agent installs a package
+
+Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
+
+```sh
+npx github:WenjaDebug/blast-radius#f10df86 package-lock.json --add mongoose --max-new-accounts 0
+```
+
+```text
+Keyholders: what npm install mongoose would change for acme-webshop (in production)
+Trust diff: 140 -> 161 accounts (21 added, 0 gone), 177 -> 195 packages.
+New accounts that can publish code you run:
+  + domenic                can publish tr46, webidl-conversions, whatwg-url; reach 6
+    comes in through mongoose -> mongodb -> mongodb-connection-string-url -> whatwg-url
+  ...
+keyholders: 21 new accounts, more than the allowed 0.   (exit code 1)
+```
+
+npm resolves the new lockfile in a temporary copy of the project (`--package-lock-only --ignore-scripts`): nothing is installed, no install script runs, and only registry package names are passed on.
+
+For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with three tools: `trust_diff_install` (the same answer as `--add`, as JSON), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
+
+```json
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "github:WenjaDebug/blast-radius#f10df86", "package-lock.json", "--mcp"] } } }
+```
+
+One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
 
 ## What it found in the example
 
