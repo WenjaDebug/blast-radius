@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { Scope } from "./worker/db.worker";
-import { BlastGraph, type Spread } from "./components/BlastGraph";
+import type { Spread } from "./components/BlastGraph";
 import { QueryPanel } from "./components/QueryPanel";
+
+// Cytoscape is the largest part of the page script; load it with the first graph.
+const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
 
 const EXAMPLES = [{ id: "acme-webshop", title: "a typical Next.js web shop (30 direct dependencies)" }];
@@ -262,7 +265,7 @@ export default function App() {
               <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
             </>
           )}
-          <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
+          <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
           <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
         </section>
       )}
@@ -274,7 +277,7 @@ export default function App() {
             It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
             would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
           </p>
-          <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
+          <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
           <QueryPanel names={["maintained", "personBlast", "spreadPaths"]} />
         </section>
       )}
@@ -321,7 +324,7 @@ export default function App() {
               {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
             </>
           )}
-          {graph && focus.replay.fresh.edges.length > 0 && <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />}
+          {graph && focus.replay.fresh.edges.length > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
           <QueryPanel
             names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
             note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."

@@ -32,6 +32,9 @@ let ready: Promise<Record<Scope, GraphDb>> | null = null;
 const start = () =>
   (ready ??= init({ module_or_path: wasmUrl }).then(() => ({ prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) })));
 let scope: Scope = "prod";
+// Start downloading and compiling the 7 MB engine as soon as the page opens,
+// so it is usually ready by the time someone clicks "Try the example".
+void start();
 
 function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
   const g = dbs[scope];

@@ -6,7 +6,7 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 
 > Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
-<!-- TODO(demo): screenshot or GIF of the red cascade -->
+<img src="docs/replay.png" width="800" alt="Replay of the September 2025 npm phishing on the example web shop: three direct dependencies (axios, sharp, winston) carry the malware from four compromised packages (amber) into 13 packages that run it (red).">
 
 ## Try it in 30 seconds
 
