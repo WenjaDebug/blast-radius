@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import { localPublisherCache, localReleaseCache } from "./browserCache";
@@ -63,7 +63,8 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
         one install. Sources:{" "}
         <a href="https://github.com/npm/cli/blob/latest/workspaces/config/lib/definitions/definitions.js" target="_blank" rel="noreferrer">npm</a>,{" "}
         <a href="https://pnpm.io/settings#minimumreleaseage" target="_blank" rel="noreferrer">pnpm</a>,{" "}
-        <a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">Dependabot</a>,{" "}
+        Dependabot (<a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">changelog</a>,{" "}
+        <a href="https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference" target="_blank" rel="noreferrer">options</a>),{" "}
         <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>.
       </p>
     </div>
@@ -401,7 +402,7 @@ export default function App() {
   })();
 
   const directAmong = async (keys: string[]) => ((await client.cypher(
-    "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
+    "MATCH (e:Package)-[:DEPENDS_ON]->(d:Package) WHERE (e.key = '<root>' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false) AND d.key IN $keys RETURN collect(DISTINCT d.key) AS direct",
     { keys },
   )) as Array<{ direct: string[] }>)[0]?.direct ?? [];
 
@@ -409,7 +410,7 @@ export default function App() {
     const r = await client.replay(incident.packages);
     const { edges, parents } = r.fresh;
     const [directFresh, directByName, spread] = await Promise.all([
-      directAmong([...r.fresh.affected, ...edges.filter(([a]) => a === ROOT_KEY).map(([, b]) => b)]),
+      directAmong([...r.fresh.affected, ...edges.filter(([a]) => a === ROOT_KEY || graph?.packages.some((p) => p.key === a && p.workspace)).map(([, b]) => b)]),
       directAmong([...r.byName.affected, ...r.byName.hits]),
       client.spread(parents.filter((p) => p !== ROOT_KEY)),
     ]);
@@ -478,7 +479,7 @@ export default function App() {
   const bare = (k: string) => k.replace(/@[^@]+$/, "");
   const name = (k: string) => (k === ROOT_KEY ? graph?.projectName ?? "your project" : k);
   const directCount = useMemo(
-    () => graph?.edges.filter(([a, , , kind]) => a === ROOT_KEY && (scope === "all" || kind !== "dev")).length ?? 0,
+    () => (graph ? directDependencies(graph, scope === "all").size : 0),
     [graph, scope],
   );
   const prod = scope === "prod";

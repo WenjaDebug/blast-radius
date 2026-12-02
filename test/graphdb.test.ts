@@ -217,3 +217,22 @@ describe("releaseFacts", () => {
     expect(releaseFacts(null)).toBeNull();
   });
 });
+
+describe("a monorepo", () => {
+  it("does not count the project's own workspace packages", async () => {
+    const { parseLockfile: parse } = await import("../src/core/lockfile");
+    const g = new GraphDb(newRelate());
+    g.load(parse(JSON.stringify({
+      name: "mono", lockfileVersion: 3,
+      packages: {
+        "": { name: "mono", workspaces: ["packages/*"] },
+        "node_modules/app": { resolved: "packages/app", link: true },
+        "packages/app": { version: "1.0.0", dependencies: { dep: "^1" } },
+        "node_modules/dep": { version: "1.0.0" },
+      },
+    })), { "dep@1.0.0": { maintainers: ["dana"] } });
+    expect(g.stats()).toEqual({ packages: 1, dependencies: 2, people: 1 });
+    expect(g.rankPeople()).toMatchObject([{ person: "dana", reach: 1, share: 1 }]);
+    expect(g.rankPackages().map((p) => p.key)).toEqual(["dep@1.0.0"]);
+  });
+});

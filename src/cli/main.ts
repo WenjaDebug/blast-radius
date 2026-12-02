@@ -10,7 +10,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
-import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
@@ -132,7 +132,7 @@ async function main() {
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
-  const direct = scoped.edges.filter(([a]) => a === ROOT_KEY).length;
+  const direct = directDependencies(scoped, o.dev).size;
 
   let diff: TrustDiff | undefined;
   if (o.diff) {
@@ -146,7 +146,7 @@ async function main() {
 
   let storeFile: string | undefined;
   if (o.store) {
-    storeFile = resolve(o.out ?? `${full.projectName.replace(/[^A-Za-z0-9._-]+/g, "-")}.rl`);
+    storeFile = resolve(o.out ?? `${full.projectName.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|-+$/g, "") || "keyholders"}.rl`);
     for (const f of [storeFile, storeFile + "-wal", storeFile + ".lock"]) if (existsSync(f)) rmSync(f);
     const store = openNativeStore(storeFile);
     const sg = new GraphDb(store);
@@ -177,7 +177,7 @@ async function main() {
     }
     if (publishing.checked) {
       lines.push("", `How the versions you run reached npm: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
-      if (uploaders.length) lines.push(`Uploaded the most of what you run: ${uploaders.map((u) => `${u.person} (${u.uploaded})`).join(", ")}.`);
+      if (uploaders.length) lines.push(`Accounts that uploaded the versions you run, widest reach first: ${uploaders.map((u) => `${u.person} (${u.uploaded} ${u.uploaded === 1 ? "version" : "versions"}, reach ${u.reach})`).join(", ")}.`);
     }
     if (diff) lines.push("", ...formatDiff(diff));
     if (storeFile) {
@@ -185,7 +185,7 @@ async function main() {
       lines.push(
         "",
         `Wrote the graph to ${f} (all ${n(full.packages.length - 1)} packages; Package.dev marks dev tools). Ask it yourself:`,
-        `  relate --database ${f} --read-only "MATCH (p:Person)-[:MAINTAINS]->(:Package {name: 'debug'}) RETURN p.name"`,
+        `  relate --database ${f} --read-only "MATCH (:Person {name: '${people[0]?.person ?? ""}'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name"`,
         "Or let a coding agent ask it over MCP (read-only):",
         `  relate serve --mcp stdio --database ${f} --read-only`,
         "  MCP client config:",

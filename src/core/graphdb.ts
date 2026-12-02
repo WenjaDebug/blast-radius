@@ -73,14 +73,17 @@ export interface RankedPackage { key: string; name: string; dependents: number }
 // their own packages included. share: reach as a fraction of all packages.
 export interface RankedPerson { person: string; packages: number; reach: number; direct: number; share: number }
 
-// Counting rules used everywhere: the project ('<root>') is never counted as a
-// package, and a package never counts as its own dependent (cycles exist).
+// Direct dependencies: what the project, or one of its own workspace
+// packages in a monorepo, depends on (the workspaces themselves are not).
+// Counting rules used everywhere: the project ('<root>') and its own
+// workspace packages (in a monorepo) are never counted as packages, and a
+// package never counts as its own dependent (cycles exist).
 export const QUERIES = {
   blastCount: `
     MATCH (t:Package {key: $key})
     OPTIONAL CALL (t) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
-      WHERE x <> t AND x.key <> '${ROOT_KEY}'
+      WHERE x <> t AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
       RETURN count(DISTINCT x) AS dependents
     }
     OPTIONAL CALL (t) {
@@ -89,7 +92,8 @@ export const QUERIES = {
     }
     RETURN coalesce(dependents, 0) AS dependents, coalesce(reached, false) AS projectAffected`,
   blastDirect: `
-    MATCH (root:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
+    MATCH (e:Package)-[:DEPENDS_ON]->(d:Package) WHERE (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false)
+    WITH DISTINCT d
     MATCH (t:Package {key: $key})
     WHERE d = t OR EXISTS { MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->+(t) }
     RETURN collect(d.key) AS direct`,
@@ -99,28 +103,28 @@ export const QUERIES = {
     RETURN [n IN nodes(p) | n.key] AS path
     LIMIT $limit`,
   rankPackages: `
-    MATCH (t:Package) WHERE t.key <> '${ROOT_KEY}'
+    MATCH (t:Package) WHERE t.key <> '${ROOT_KEY}' AND NOT coalesce(t.workspace, false)
     CALL (t) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
-      WHERE x <> t AND x.key <> '${ROOT_KEY}'
+      WHERE x <> t AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
       RETURN count(DISTINCT x) AS dependents
     }
     RETURN t.key AS key, t.name AS name, dependents
     ORDER BY dependents DESC, key
     LIMIT $limit`,
   rankPeople: `
-    MATCH (pkg:Package) WHERE pkg.key <> '${ROOT_KEY}'
+    MATCH (pkg:Package) WHERE pkg.key <> '${ROOT_KEY}' AND NOT coalesce(pkg.workspace, false)
     WITH count(pkg) AS total
     MATCH (m:Person)
     CALL (m) {
       MATCH (m)-[:MAINTAINS]->(k:Package)
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
-      WHERE x.key <> '${ROOT_KEY}'
+      WHERE x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
       RETURN count(DISTINCT k) AS packages, count(DISTINCT x) AS reach, collect(DISTINCT x) AS xs
     }
     OPTIONAL CALL (xs) {
-      MATCH (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package) WHERE d IN xs
-      RETURN count(d) AS direct
+      MATCH (e:Package)-[:DEPENDS_ON]->(d:Package) WHERE (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false) AND d IN xs
+      RETURN count(DISTINCT d) AS direct
     }
     RETURN m.name AS person, packages, reach, coalesce(direct, 0) AS direct, toFloat(reach) / total AS share
     ORDER BY reach DESC, person
@@ -196,7 +200,8 @@ export const QUERIES = {
     UNWIND (CASE WHEN size(l) = 0 THEN [null] ELSE l END) AS k
     RETURN hits, [x IN collect(DISTINCT k) WHERE x IS NOT NULL] AS affected`,
   trustByDirect: `
-    MATCH (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
+    MATCH (e:Package)-[:DEPENDS_ON]->(d:Package) WHERE (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false)
+    WITH DISTINCT d
     CALL (d) {
       MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->*(k:Package)
       OPTIONAL MATCH (p:Person)-[:MAINTAINS]->(k)
@@ -220,7 +225,7 @@ export const QUERIES = {
     WHERE size(accounts) = 1
     CALL (k) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(k)
-      WHERE x <> k AND x.key <> '${ROOT_KEY}'
+      WHERE x <> k AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
       RETURN count(DISTINCT x) AS dependents
     }
     RETURN k.key AS key, k.name AS name, accounts[0] AS account, dependents
@@ -232,11 +237,12 @@ export const QUERIES = {
     SEARCH p IN (FULLTEXT INDEX package_names FOR $text LIMIT 40) SCORE AS score
     RETURN p.key AS key, p.name AS name, p.version AS version, score`,
   licenses: `
-    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}'
+    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
     RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
     ORDER BY packages DESC`,
   stats: `
-    MATCH (p:Package) WITH count(p) - 1 AS packages
+    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
+    WITH count(p) AS packages
     OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, count(r) AS dependencies
     OPTIONAL MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
     RETURN packages, dependencies, count(m) AS people`,
@@ -256,7 +262,7 @@ export const QUERIES = {
     CALL (ks) {
       UNWIND ks AS k
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
-      WHERE x.key <> '${ROOT_KEY}'
+      WHERE x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
       RETURN count(DISTINCT x) AS reach
     }
     RETURN m.name AS person, size(ks) AS uploaded, bare, reach, EXISTS { (m)-[:MAINTAINS]->(:Package) } AS canPublish

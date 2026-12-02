@@ -217,3 +217,13 @@ export function forPlatform(graph: DependencyGraph, platform: Platform = DEFAULT
     edges: graph.edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
   };
 }
+
+// The project's direct dependencies: what the project, or one of its own
+// workspace packages in a monorepo, asks for (the workspaces themselves are
+// not counted). Dev dependencies only when `dev` is set.
+export function directDependencies(graph: DependencyGraph, dev: boolean): Set<string> {
+  const own = new Set(graph.packages.filter((p) => p.workspace).map((p) => p.key));
+  return new Set(
+    graph.edges.filter(([a, b, , kind]) => (a === ROOT_KEY || own.has(a)) && !own.has(b) && (dev || kind !== "dev")).map(([, b]) => b),
+  );
+}
