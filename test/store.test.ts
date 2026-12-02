@@ -33,7 +33,10 @@ describe("stores/acme-webshop.rl", () => {
       forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8"))),
       JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8")),
     );
+    wasm.addReleases(JSON.parse(readFileSync(new URL("releases.json", dir), "utf8")));
     expect(store.stats()).toEqual(wasm.stats());
+    expect(store.publishing()).toEqual(wasm.publishing());
+    expect(store.rankUploaders(5)).toEqual(wasm.rankUploaders(5));
     expect(store.rankPackages(5)).toEqual(wasm.rankPackages(5));
     expect(store.rankPeople(5)).toEqual(wasm.rankPeople(5));
   });

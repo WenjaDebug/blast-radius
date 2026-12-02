@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
-import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
+import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
-import { localPublisherCache } from "./browserCache";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow } from "./core/graphdb";
+import { localPublisherCache, localReleaseCache } from "./browserCache";
+import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
@@ -33,7 +33,7 @@ type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
   | { kind: "trust"; row: TrustRow }
-  | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread }
+  | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread; uploaded: { uploaded: number; bare: number } }
   | { kind: "incident"; incident: Incident; replay: Replay; directFresh: string[]; directByName: string[]; spread: Spread };
 
 // Keep the address shareable: ?repo=owner/name reopens the same project.
@@ -55,6 +55,10 @@ export default function App() {
   const [people, setPeople] = useState<RankedPerson[]>([]);
   const [trust, setTrust] = useState<TrustRow[]>([]);
   const [single, setSingle] = useState<SinglePublisher[]>([]);
+  const [publishing, setPublishing] = useState<Publishing | null>(null);
+  const [uploaders, setUploaders] = useState<Uploader[]>([]);
+  // Progress of the second npm pass (how each installed version was published).
+  const [releaseStatus, setReleaseStatus] = useState("");
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -87,9 +91,40 @@ export default function App() {
     setPeople(await client.rankPeople(10));
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
+    setPublishing(null);
+    setUploaders([]);
     setSource(from);
     setStatus("");
+    return g;
   }, [client]);
+
+  const applyReleases = useCallback(async (releases: Releases) => {
+    await client.releases(releases);
+    const [pub, up] = await Promise.all([client.publishing(), client.rankUploaders(8)]);
+    setPublishing(pub);
+    setUploaders(up);
+  }, [client]);
+
+  // After the headline is on screen: one request per installed version, in
+  // the background, so the page is usable while it runs.
+  const checkReleases = async (g: DependencyGraph, ctl: AbortController) => {
+    const cache = localReleaseCache();
+    const what = "Checking how each installed version was published";
+    try {
+      setReleaseStatus(`${what}…`);
+      const releases = await fetchReleases(g.packages, {
+        signal: ctl.signal,
+        cache,
+        onProgress: (p) => setReleaseStatus(`${what}: ${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")}`),
+      });
+      if (!ctl.signal.aborted) await applyReleases(releases);
+    } catch {
+      /* cancelled or offline: the section stays hidden */
+    } finally {
+      cache.flush();
+      setReleaseStatus("");
+    }
+  };
 
   // Every user action goes through this, so a failed fetch or query shows a
   // message instead of a stuck status line.
@@ -124,8 +159,9 @@ export default function App() {
         if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
         return res.text();
       };
-      const [lock, maint] = await Promise.all([get("package-lock.json"), get("maintainers.json")]);
+      const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
       await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      await applyReleases(JSON.parse(rel));
       setUrlRepo(null);
     } finally {
       endLoad(ctl);
@@ -147,7 +183,8 @@ export default function App() {
         cache,
         onProgress: (p: FetchProgress) => { last = p; setStatus(`${ask}: ${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")} packages`); },
       });
-      await ingest(g, maint, from);
+      const mineGraph = await ingest(g, maint, from);
+      void checkReleases(mineGraph, ctl);
     } finally {
       cache.flush();
     }
@@ -209,8 +246,9 @@ export default function App() {
     if (next === scope) return;
     setStatus("Switching graphs…");
     await client.scope(next);
-    const [pk, pp, tr, sp] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8)]);
+    const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
     setFocus(null);
+    if (publishing) { setPublishing(pub); setUploaders(up); }
     setPackages(pk);
     setPeople(pp);
     setTrust(tr);
@@ -267,8 +305,8 @@ export default function App() {
 
   const showPerson = (person: string) => guard(async () => {
     const keys = await client.maintained(person);
-    const [affected, spread] = await Promise.all([client.personBlast(person), client.spread(keys)]);
-    setFocus({ kind: "person", person, affected, publishes: keys.length, spread: { ...spread, account: person } });
+    const [affected, spread, uploaded] = await Promise.all([client.personBlast(person), client.spread(keys), client.uploadedBy(person)]);
+    setFocus({ kind: "person", person, affected, publishes: keys.length, spread: { ...spread, account: person }, uploaded });
   })();
 
   useEffect(() => {
@@ -426,6 +464,36 @@ export default function App() {
               <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
             </form>
           </section>
+          {publishing && publishing.checked > 0 && (
+            <section className="published">
+              <h2>How the versions you run reached npm</h2>
+              <p className="headline">
+                Of the {publishing.packages} packages{prod ? " in production" : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
+                account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
+                of the repository and workflow that built them{publishing.trusted > 0 ? <>, and {publishing.trusted} of those were published by the workflow itself, through trusted publishing</> : null}.
+              </p>
+              <p className="hint">
+                The September 2025 malware was uploaded the first way, from the phished maintainer's own account. Anyone with the login or a token of an
+                account that can publish could do the same. Provenance does not prevent that, but it shows where a release came from, so a release
+                without it stands out. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
+              </p>
+              {uploaders.length > 0 && (
+                <table>
+                  <tbody>
+                    {uploaders.map((u) => (
+                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)}>
+                        <td>{u.person}{!u.canPublish && <span className="hint"> (not on a publish list today)</span>}</td>
+                        <td className="num">uploaded {u.uploaded} of the versions you run{u.bare === u.uploaded ? ", none with provenance" : u.bare > 0 ? `, ${u.bare} without provenance` : ", all with provenance"}; {u.reach} packages run them</td>
+                        <td className="go" aria-hidden>›</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <QueryPanel names={["publishing", "rankUploaders"]} note="Uploaders, provenance and trusted publishing come from npm's record of each installed version (registry.npmjs.org/<name>/<version>), stored as (:Person)-[:PUBLISHED]->(:Package) and two properties on Package." />
+            </section>
+          )}
+          {releaseStatus && <p className="hint">{releaseStatus}</p>}
           <section className="columns">
             <div>
               <h2>Packages with the biggest blast radius</h2>
@@ -548,12 +616,22 @@ export default function App() {
       {focus?.kind === "person" && graph && (
         <section className="focus">
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
-          <p>
-            It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
-            would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
-          </p>
-          <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
-          <QueryPanel names={["maintained", "personBlast", "spreadPaths"]} />
+          {focus.publishes > 0 ? (
+            <p>
+              It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
+              would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+            </p>
+          ) : (
+            <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
+          )}
+          {focus.uploaded.uploaded > 0 && (
+            <p>
+              It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
+              {focus.uploaded.bare === focus.uploaded.uploaded ? ", none of them with provenance" : focus.uploaded.bare > 0 ? `, ${focus.uploaded.bare} without provenance` : ", all with provenance"}.
+            </p>
+          )}
+          {focus.publishes > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
+          <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
 

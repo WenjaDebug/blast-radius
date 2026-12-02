@@ -4,7 +4,9 @@
 //
 // Graph model:
 //   (:Package {key, name, version, license, dev})-[:DEPENDS_ON]->(:Package)
-//   (:Person {name})-[:MAINTAINS]->(:Package)
+//   (:Person {name})-[:MAINTAINS]->(:Package)    can publish the next version
+//   (:Person {name})-[:PUBLISHED]->(:Package)    uploaded the installed version
+//   Package.provenance / Package.trusted         how the installed version was published
 //   The project itself is the Package with key '<root>'.
 //
 // Performance rule (measured on a 1,328-package lockfile): always anchor a
@@ -14,6 +16,7 @@
 
 import semver from "semver";
 import { ROOT_KEY, type DependencyGraph } from "./lockfile";
+import type { Releases } from "./npmMeta";
 
 export interface RelateLike {
   execute(query: string, paramsJson?: string | null): string;
@@ -59,6 +62,11 @@ export interface Replay {
 export interface TrustRow { key: string; name: string; packages: number; accounts: number; only: string[] }
 
 export interface SinglePublisher { key: string; name: string; account: string; dependents: number }
+
+// How the installed versions were published. checked: packages with facts
+// from npm (missing for private or unreachable ones).
+export interface Publishing { packages: number; checked: number; provenance: number; trusted: number; direct: number }
+export interface Uploader { person: string; uploaded: number; bare: number; reach: number; canPublish: boolean }
 
 export interface RankedPackage { key: string; name: string; dependents: number }
 // reach: packages (not the project) that run code this person can publish,
@@ -230,7 +238,33 @@ export const QUERIES = {
   stats: `
     MATCH (p:Package) WITH count(p) - 1 AS packages
     OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, count(r) AS dependencies
-    OPTIONAL MATCH (m:Person) RETURN packages, dependencies, count(m) AS people`,
+    OPTIONAL MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
+    RETURN packages, dependencies, count(m) AS people`,
+  // How the versions you run reached npm. The project's own workspaces are not on npm.
+  publishing: `
+    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
+    RETURN count(p) AS packages,
+      count(p.provenance) AS checked,
+      count(CASE WHEN p.provenance THEN 1 END) AS provenance,
+      count(CASE WHEN p.trusted THEN 1 END) AS trusted,
+      count(CASE WHEN p.provenance = false AND NOT p.trusted THEN 1 END) AS direct`,
+  // The accounts that uploaded the versions you run, by how many packages run
+  // those versions. bare: uploads without a public build record (provenance).
+  rankUploaders: `
+    MATCH (m:Person)-[:PUBLISHED]->(k:Package)
+    WITH m, collect(k) AS ks, count(CASE WHEN NOT k.provenance THEN 1 END) AS bare
+    CALL (ks) {
+      UNWIND ks AS k
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+      WHERE x.key <> '${ROOT_KEY}'
+      RETURN count(DISTINCT x) AS reach
+    }
+    RETURN m.name AS person, size(ks) AS uploaded, bare, reach, EXISTS { (m)-[:MAINTAINS]->(:Package) } AS canPublish
+    ORDER BY reach DESC, uploaded DESC, person
+    LIMIT $limit`,
+  uploadedBy: `
+    MATCH (:Person {name: $person})-[:PUBLISHED]->(k:Package)
+    RETURN count(k) AS uploaded, count(CASE WHEN NOT k.provenance THEN 1 END) AS bare`,
 } as const;
 
 export class GraphDb {
@@ -255,9 +289,9 @@ export class GraphDb {
     this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
     this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
     this.run("CREATE FULLTEXT INDEX package_names IF NOT EXISTS FOR (p:Package) ON EACH [p.name]");
-    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license }));
+    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace }));
     this.run(
-      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev})",
+      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev, workspace: r.workspace})",
       { rows: packages },
     );
     this.run(
@@ -274,6 +308,31 @@ export class GraphDb {
         { rows: owns },
       );
     }
+  }
+
+  // Facts about how each installed version was published; they can arrive
+  // after the graph, because they need one more npm request per version.
+  addReleases(releases: Releases): void {
+    const rows = Object.entries(releases).map(([key, r]) => ({ key, provenance: r.provenance, trusted: r.trusted, publisher: r.publisher ?? null }));
+    if (!rows.length) return;
+    this.run("MATCH (:Person)-[r:PUBLISHED]->() DELETE r");
+    this.run("UNWIND $rows AS r MATCH (k:Package {key: r.key}) SET k.provenance = r.provenance, k.trusted = r.trusted", { rows });
+    this.run(
+      "UNWIND $rows AS r WITH r WHERE r.publisher IS NOT NULL MATCH (k:Package {key: r.key}) MERGE (m:Person {name: r.publisher}) CREATE (m)-[:PUBLISHED]->(k)",
+      { rows },
+    );
+  }
+
+  publishing(): Publishing {
+    return this.run<Publishing>(QUERIES.publishing)[0];
+  }
+
+  rankUploaders(limit = 8): Uploader[] {
+    return this.run<Uploader>(QUERIES.rankUploaders, { limit });
+  }
+
+  uploadedBy(person: string): { uploaded: number; bare: number } {
+    return this.run<{ uploaded: number; bare: number }>(QUERIES.uploadedBy, { person })[0] ?? { uploaded: 0, bare: 0 };
   }
 
   stats() {

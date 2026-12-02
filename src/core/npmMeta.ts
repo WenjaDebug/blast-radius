@@ -114,3 +114,53 @@ export async function fetchMaintainers(
   await Promise.all(Array.from({ length: Math.min(concurrency, names.length) }, worker));
   return out;
 }
+
+// How one installed version reached the registry, from
+// registry.npmjs.org/<name>/<version> (CORS allowed). Facts, not a verdict:
+//  - publisher: the npm account that uploaded it (`_npmUser`). Absent when it
+//    came through trusted publishing, where a CI workflow publishes with a
+//    short-lived identity instead of an account's token.
+//  - trusted: published through npm trusted publishing (OIDC).
+//  - provenance: a signed, public record of the repository and workflow that
+//    built it (`dist.attestations`).
+// E-mail addresses in `_npmUser` are dropped here, as for maintainers.
+export interface Release { publisher?: string; trusted: boolean; provenance: boolean }
+export type Releases = Record<string, Release>; // name@version -> facts
+export interface ReleaseCache { get(key: string): Release | undefined; set(key: string, r: Release): void }
+
+export function releaseFacts(doc: unknown): Release | null {
+  if (!doc || typeof doc !== "object") return null;
+  const d = doc as { _npmUser?: { name?: string; trustedPublisher?: unknown }; dist?: { attestations?: { provenance?: unknown } } };
+  const trusted = !!d._npmUser?.trustedPublisher;
+  const provenance = !!d.dist?.attestations?.provenance;
+  const publisher = !trusted && typeof d._npmUser?.name === "string" ? d._npmUser.name : undefined;
+  return { ...(publisher ? { publisher } : {}), trusted, provenance };
+}
+
+export async function fetchReleases(
+  packages: PackageNode[],
+  options: { concurrency?: number; onProgress?: (p: FetchProgress) => void; fetchImpl?: typeof fetch; signal?: AbortSignal; cache?: ReleaseCache } = {},
+): Promise<Releases> {
+  const { concurrency = 20, onProgress, fetchImpl = fetch, signal, cache } = options;
+  const todo = packages.filter((p) => p.key !== ROOT_KEY && !p.workspace && p.version);
+  const out: Releases = {};
+  const progress: FetchProgress = { done: 0, total: todo.length, failed: 0, cached: 0 };
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const p = todo[next++];
+      let r = cache?.get(p.key) ?? null;
+      if (r) progress.cached!++;
+      else {
+        r = releaseFacts(await getJson(fetchImpl, `${REGISTRY}/${encodeName(p.name)}/${encodeURIComponent(p.version)}`, signal));
+        if (r) cache?.set(p.key, r); // a published version never changes
+      }
+      if (r) out[p.key] = r;
+      else progress.failed++;
+      progress.done++;
+      onProgress?.({ ...progress });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker));
+  return out;
+}

@@ -50,6 +50,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | Which direct dependency makes us trust the most accounts, and which accounts come only through it? | Per direct dependency, accounts maintaining anything below it (`DEPENDS_ON*0..` then `MAINTAINS`); then keep the accounts that appear in only one list |
 | Would a real incident have reached us? | Requests (`DEPENDS_ON.range`) that accept the bad version, then reverse traversal from the requesting packages |
 | What if the next release of X were malicious? | The same replay for a version you type; the next patch release is suggested, because caret and tilde ranges accept it |
+| How did the versions you run reach npm, and who uploaded them? | `PUBLISHED` per account, `provenance` per package, then reach per account inside `CALL (ks) { ... }` |
 | Which packages hang on a single account? | `MAINTAINS` collected per package, kept when there is one, then reach per package inside `CALL (k) { ... }` |
 | Is package X in my project at all? | A `FULLTEXT` index on `Package.name`, queried with the `SEARCH` clause |
 
@@ -83,13 +84,15 @@ A lockfile is private, so the database runs where the file already is: in the us
 ### What the graph models
 
 ```
-(:Package {key, name, version, license, dev})-[:DEPENDS_ON {range, kind}]->(:Package)
-(:Person {name})-[:MAINTAINS]->(:Package)
+(:Package {key, name, version, license, dev, workspace, provenance, trusted})-[:DEPENDS_ON {range, kind}]->(:Package)
+(:Person {name})-[:MAINTAINS]->(:Package)   // can publish the next version
+(:Person {name})-[:PUBLISHED]->(:Package)   // uploaded the version you run
 ```
 
 - The project itself is the `Package` with key `<root>`. Packages are keyed by `name@version`.
 - `range` is the version range the dependent asked for (`^4.3.1`), `kind` is `prod`, `optional`, `peer` or `dev` (dev only on the project's own edges).
-- A `Person` is an npm account that can publish the package (some are bots).
+- A `Person` is an npm account (some are bots). `MAINTAINS`: it can publish the package's next version. `PUBLISHED`: it uploaded the installed version (`_npmUser` in npm's record of that version). A version published through npm's trusted publishing has no `PUBLISHED` edge, because a CI workflow published it, not an account.
+- `provenance`: the installed version has a signed, public record of the repository and workflow that built it. `trusted`: it was published through trusted publishing. Both are facts, not verdicts.
 
 All Cypher lives in [`src/core/graphdb.ts`](src/core/graphdb.ts). Every number on the page comes from a Cypher query; the only step outside Cypher is checking a version against a semver range in the incident replay. The blast radius of one package:
 

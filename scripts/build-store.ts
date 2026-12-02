@@ -13,6 +13,8 @@ if (!name) throw new Error("usage: build-store.ts <example-folder>");
 const dir = new URL(`../public/examples/${name}/`, import.meta.url);
 const graph = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
 const maintainers = JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8"));
+const releasesFile = new URL("releases.json", dir);
+const releases = existsSync(releasesFile) ? JSON.parse(readFileSync(releasesFile, "utf8")) : {};
 
 const outDir = new URL("../stores/", import.meta.url);
 mkdirSync(outDir, { recursive: true });
@@ -22,5 +24,6 @@ for (const f of [file, file + "-wal", file + ".lock"]) if (existsSync(f)) rmSync
 const store = openNativeStore(file);
 const g = new GraphDb(store);
 g.load(graph, maintainers);
+g.addReleases(releases);
 store.checkpoint();
 console.log("wrote", file, g.stats());

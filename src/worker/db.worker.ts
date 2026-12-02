@@ -5,6 +5,7 @@ import init, { RelateDb, renderResult } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
+import type { Releases } from "../core/npmMeta";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
@@ -31,7 +32,11 @@ export type Request =
   | { op: "maintained"; person: string }
   | { op: "cypher"; query: string; params?: Record<string, unknown> }
   | { op: "console"; query: string; profile: boolean }
-  | { op: "find"; text: string };
+  | { op: "find"; text: string }
+  | { op: "releases"; releases: Releases }
+  | { op: "publishing" }
+  | { op: "rankUploaders"; limit?: number }
+  | { op: "uploadedBy"; person: string };
 
 // "Ask the graph yourself": any statement, as Relate returns it, ready to draw.
 export interface PlanStep { op: string; details: string; rows: number; hits: number; ms: number; children: PlanStep[] }
@@ -146,6 +151,10 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "cypher": return g.run(req.query, req.params);
     case "console": return runConsole(g, req.query, req.profile);
     case "find": return g.findPackages(req.text);
+    case "releases": dbs.all.addReleases(req.releases); dbs.prod.addReleases(req.releases); return g.publishing();
+    case "publishing": return g.publishing();
+    case "rankUploaders": return g.rankUploaders(req.limit);
+    case "uploadedBy": return g.uploadedBy(req.person);
   }
 }
 

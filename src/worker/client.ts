@@ -1,6 +1,7 @@
 // Promise wrapper around the Relate worker.
 import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
-import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow } from "../core/graphdb";
+import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "../core/graphdb";
+import type { Releases } from "../core/npmMeta";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
@@ -16,6 +17,7 @@ export class RelateClient {
   private worker!: Worker;
   // What the worker holds, so a stopped worker can be replaced with the same graph.
   private loaded: { graph: DependencyGraph; maintainers: Maintainers } | null = null;
+  private loadedReleases: Releases | null = null;
   private currentScope: Scope = "prod";
   private seq = 0;
   private pending = new Map<number, Pending>();
@@ -58,6 +60,7 @@ export class RelateClient {
     this.spawn();
     if (this.loaded) {
       await this.call({ op: "load", ...this.loaded });
+      if (this.loadedReleases) await this.call({ op: "releases", releases: this.loadedReleases });
       await this.call({ op: "scope", scope: this.currentScope });
     }
   }
@@ -72,6 +75,7 @@ export class RelateClient {
 
   load(graph: DependencyGraph, maintainers: Maintainers) {
     this.loaded = { graph, maintainers };
+    this.loadedReleases = null;
     return this.call<Record<Scope, Stats>>({ op: "load", graph, maintainers });
   }
   // Which graph the following questions go to.
@@ -108,6 +112,10 @@ export class RelateClient {
       rows: 0, ms: CONSOLE_LIMIT_MS, wrote: false,
     };
   }
+  releases(releases: Releases) { this.loadedReleases = releases; return this.call<Publishing>({ op: "releases", releases }); }
+  publishing() { return this.call<Publishing>({ op: "publishing" }); }
+  rankUploaders(limit = 8) { return this.call<Uploader[]>({ op: "rankUploaders", limit }); }
+  uploadedBy(person: string) { return this.call<{ uploaded: number; bare: number }>({ op: "uploadedBy", person }); }
   find(text: string) { return this.call<Array<{ key: string; name: string; version: string }>>({ op: "find", text }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }

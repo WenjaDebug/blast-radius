@@ -183,3 +183,37 @@ describe("semver-aware incident replay", () => {
     expect(g.replay([{ name: "d", badVersion: "5.0.0" }]).fresh).toEqual({ edges: [], parents: [], affected: [] });
   });
 });
+
+describe("how the installed versions were published", () => {
+  it("records uploaders and build records, and ranks uploaders by reach", () => {
+    const g = new GraphDb(newRelate());
+    g.load(tiny, { "left-pad@1.3.0": { maintainers: ["stevemao"] }, "a@1.0.0": { maintainers: ["alice"] } });
+    g.addReleases({
+      "left-pad@1.3.0": { publisher: "stevemao", trusted: false, provenance: false },
+      "a@1.0.0": { trusted: true, provenance: true }, // trusted publishing: no account uploaded it
+      "c@2.0.0": { publisher: "ci-bot", trusted: false, provenance: true },
+    });
+    expect(g.publishing()).toEqual({ packages: 6, checked: 3, provenance: 2, trusted: 1, direct: 1 });
+    // left-pad is run by a, c@2, b (and itself); c@2 by b (and itself).
+    expect(g.rankUploaders()).toEqual([
+      { person: "stevemao", uploaded: 1, bare: 1, reach: 4, canPublish: true },
+      { person: "ci-bot", uploaded: 1, bare: 0, reach: 2, canPublish: false },
+    ]);
+    // An uploader that cannot publish anything here is not counted as trusted.
+    expect(g.stats().people).toBe(2);
+    expect(g.uploadedBy("stevemao")).toEqual({ uploaded: 1, bare: 1 });
+    // Facts arriving again replace the old uploads instead of doubling them.
+    g.addReleases({ "left-pad@1.3.0": { publisher: "stevemao", trusted: false, provenance: false } });
+    expect(g.uploadedBy("stevemao")).toEqual({ uploaded: 1, bare: 1 });
+  });
+});
+
+describe("releaseFacts", () => {
+  it("reads npm's version document and drops e-mail addresses", async () => {
+    const { releaseFacts } = await import("../src/core/npmMeta");
+    expect(releaseFacts({ _npmUser: { name: "qix", email: "x@example.com" }, dist: {} })).toEqual({ publisher: "qix", trusted: false, provenance: false });
+    expect(releaseFacts({ _npmUser: { name: "GitHub Actions", email: "x@example.com", trustedPublisher: { id: "github" } }, dist: { attestations: { provenance: { predicateType: "https://slsa.dev/provenance/v1" } } } }))
+      .toEqual({ trusted: true, provenance: true });
+    expect(releaseFacts(null)).toBeNull();
+  });
+});
