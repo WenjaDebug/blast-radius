@@ -67,6 +67,7 @@ npm run report acme-webshop
 - A WASM trap (panic, stack overflow) kills the instance; the worker drops it and starts a new one on the next call.
 - Dependency graphs have cycles (3 in the example). Queries must tolerate them.
 - Node: `@relate/relate` (native, installs a `@relate/relate-linux-x64` etc. optional dependency) opens `:memory:`, a directory, or a `.rl` file. `conn.query(cypher, params)` returns `{columns, rows}` and throws `RelateError`. `src/cli/relate-node.ts` adapts it to the `execute` interface.
+- `@relate/relate` has no `close()`: a process cannot open the same `.rl` file twice, and `Database.open` fails with "internal error" for a file that does not end in `.rl`. `setStatementTimeout` stops some runaway queries, not all (an unbounded path count ran past 120 s with a 5 s limit). `src/cli/guarded.ts` runs agent queries in a child process with a time and memory limit for that reason.
 - If relatedb.ai is not reachable from your environment, the `relate` CLI cannot be installed; the npm packages still work. Docs: https://relatedb.ai/docs/llms.txt (add `.md` to any docs URL).
 
 ## Working agreement for multiple agents

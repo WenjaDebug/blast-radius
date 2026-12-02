@@ -12,6 +12,7 @@ import { loadDiff, trustDiff } from "../core/diff";
 import { writeClause } from "../core/readonly";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
+import type { GuardedQueries } from "./guarded";
 
 export interface McpContext {
   lockfile: string;
@@ -19,6 +20,7 @@ export interface McpContext {
   db: GraphDb; // the same graph in Relate; Package.dev marks dev packages
   maintainersFor: (graph: DependencyGraph) => Promise<Maintainers>;
   maintainers: Maintainers;
+  queries: GuardedQueries; // read_cypher, with a time limit per query
 }
 
 const TOOLS = [
@@ -43,7 +45,7 @@ const TOOLS = [
   {
     name: "read_cypher",
     description:
-      "Run a read-only Cypher query on the project's dependency graph. (:Package {key, name, version, dev, license, workspace})-[:DEPENDS_ON {range, kind}]->(:Package); (:Person {name})-[:MAINTAINS]->(:Package) means the npm account can publish it. The project is the Package with key '<root>'.",
+      "Run a read-only Cypher query on the project's dependency graph. (:Package {key, name, version, dev, license, workspace})-[:DEPENDS_ON {range, kind}]->(:Package); (:Person {name})-[:MAINTAINS]->(:Package) means the npm account can publish it. The project is the Package with key '<root>'. Each query is stopped after 30 s: bound variable-length paths (*1..6) or use ANY SHORTEST.",
     inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
   },
 ];
@@ -61,7 +63,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const query = String(args.query ?? "");
     const write = writeClause(query);
     if (write) throw new Error(`read-only: ${write} is refused`);
-    return ctx.db.run(query);
+    return ctx.queries.run(query);
   }
   if (name === "trust_diff_install") {
     const specs = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
@@ -87,6 +89,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
 export function serveMcp(ctx: McpContext): void {
   const send = (m: unknown) => process.stdout.write(JSON.stringify(m) + "\n");
   const rl = createInterface({ input: process.stdin });
+  rl.on("close", () => process.exit(0)); // the agent hung up
   rl.on("line", async (line) => {
     if (!line.trim()) return;
     let m: { id?: number | string; method?: string; params?: Record<string, unknown> };

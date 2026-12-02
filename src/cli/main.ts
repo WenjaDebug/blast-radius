@@ -6,8 +6,9 @@
 //
 //   keyholders <lockfile | owner/name | GitHub URL> [options]
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
 import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
@@ -16,6 +17,7 @@ import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
 import { serveMcp } from "./mcp";
+import { GuardedQueries } from "./guarded";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -145,7 +147,19 @@ async function main() {
   const maintainers = await maintainersFor(full);
   if (o.mcp) {
     if (!existsSync(o.target!)) fail("--mcp needs a package-lock.json file");
-    serveMcp({ lockfile: o.target!, graph: full, db: memoryDb(full, maintainers), maintainers, maintainersFor });
+    // read_cypher runs in a child process over a read-only copy of the graph,
+    // so a runaway query can be stopped without stopping the server.
+    const dir = mkdtempSync(join(tmpdir(), "keyholders-mcp-"));
+    const file = join(dir, "graph.rl");
+    const store = openNativeStore(file);
+    const db = new GraphDb(store);
+    db.load(full, maintainers);
+    store.checkpoint();
+    const queries = new GuardedQueries(file);
+    const cleanup = () => { queries.close(); rmSync(dir, { recursive: true, force: true }); };
+    process.on("exit", cleanup);
+    for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
+    serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries });
     log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install.");
     return;
   }
