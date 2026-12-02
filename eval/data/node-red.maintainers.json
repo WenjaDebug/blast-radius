@@ -1,0 +1,3215 @@
+{
+ "takenAt": "2026-12-02",
+ "source": "registry.npmjs.org/<name>/latest maintainers",
+ "maintainers": {
+  "@antfu/install-pkg": [
+   "antfu"
+  ],
+  "@babel/code-frame": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/compat-data": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/core": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/generator": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-compilation-targets": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-globals": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-module-imports": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-module-transforms": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-string-parser": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-validator-identifier": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helper-validator-option": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/helpers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/parser": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/runtime": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/template": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/traverse": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@babel/types": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ],
+  "@braintree/sanitize-url": [
+   "braintree"
+  ],
+  "@chevrotain/types": [
+   "bd82"
+  ],
+  "@emnapi/core": [
+   "toyobayashi"
+  ],
+  "@emnapi/runtime": [
+   "toyobayashi"
+  ],
+  "@emnapi/wasi-threads": [
+   "toyobayashi"
+  ],
+  "@esbuild/linux-x64": [
+   "esbuild"
+  ],
+  "@eslint-community/eslint-utils": [
+   "eslint-community-bot",
+   "michaeldeboey"
+  ],
+  "@eslint-community/regexpp": [
+   "eslint-community-bot",
+   "michaeldeboey"
+  ],
+  "@eslint/config-array": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/config-helpers": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/core": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/eslintrc": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/js": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/object-schema": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@eslint/plugin-kit": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "@gar/promise-retry": [
+   "gar",
+   "nlf"
+  ],
+  "@humanfs/core": [
+   "nzakas"
+  ],
+  "@humanfs/node": [
+   "nzakas"
+  ],
+  "@humanfs/types": [
+   "nzakas"
+  ],
+  "@humanwhocodes/module-importer": [
+   "nzakas"
+  ],
+  "@humanwhocodes/retry": [
+   "nzakas"
+  ],
+  "@iconify/types": [
+   "cyberalien"
+  ],
+  "@iconify/utils": [
+   "cyberalien"
+  ],
+  "@isaacs/cliui": [
+   "isaacs"
+  ],
+  "@isaacs/fs-minipass": [
+   "isaacs"
+  ],
+  "@isaacs/nonrecursive-glob-match": [
+   "isaacs"
+  ],
+  "@isaacs/string-locale-compare": [
+   "isaacs"
+  ],
+  "@istanbuljs/load-nyc-config": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz"
+  ],
+  "@istanbuljs/schema": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz",
+   "oss-bot"
+  ],
+  "@jridgewell/gen-mapping": [
+   "jridgewell"
+  ],
+  "@jridgewell/remapping": [
+   "jridgewell"
+  ],
+  "@jridgewell/resolve-uri": [
+   "jridgewell"
+  ],
+  "@jridgewell/sourcemap-codec": [
+   "jridgewell"
+  ],
+  "@jridgewell/trace-mapping": [
+   "jridgewell"
+  ],
+  "@jsdoc/salty": [
+   "hegemonic"
+  ],
+  "@keyv/serialize": [
+   "jaredwray"
+  ],
+  "@mermaid-js/parser": [
+   "aloisklink",
+   "ashishjain0512",
+   "knsv",
+   "p_brolin47",
+   "sidv",
+   "ugnikalnis"
+  ],
+  "@napi-rs/wasm-runtime": [
+   "broooooklyn",
+   "forehalo"
+  ],
+  "@noble/hashes": [
+   "paulmillr"
+  ],
+  "@node-rs/bcrypt": [
+   "broooooklyn"
+  ],
+  "@node-rs/bcrypt-linux-x64-gnu": [
+   "broooooklyn"
+  ],
+  "@nodelib/fs.scandir": [
+   "mrmlnc"
+  ],
+  "@nodelib/fs.stat": [
+   "mrmlnc"
+  ],
+  "@nodelib/fs.walk": [
+   "mrmlnc"
+  ],
+  "@npmcli/agent": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/arborist": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/config": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/fs": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/git": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/installed-package-contents": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/map-workspaces": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/metavuln-calculator": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/name-from-folder": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/node-gyp": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/package-json": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/promise-spawn": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/query": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/redact": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@npmcli/run-script": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "@paralleldrive/cuid2": [
+   "brunomoutinho",
+   "ericelliott"
+  ],
+  "@pkgjs/parseargs": [
+   "oss-bot"
+  ],
+  "@sec-ant/readable-stream": [
+   "sec-ant"
+  ],
+  "@sigstore/bundle": [
+   "bdehamer"
+  ],
+  "@sigstore/core": [
+   "bdehamer"
+  ],
+  "@sigstore/protobuf-specs": [
+   "bdehamer"
+  ],
+  "@sigstore/sign": [
+   "bdehamer"
+  ],
+  "@sigstore/tuf": [
+   "bdehamer"
+  ],
+  "@sigstore/verify": [
+   "bdehamer"
+  ],
+  "@sindresorhus/is": [
+   "sindresorhus"
+  ],
+  "@sinonjs/commons": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ],
+  "@sinonjs/fake-timers": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ],
+  "@sinonjs/samsam": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ],
+  "@sinonjs/text-encoding": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ],
+  "@tufjs/canonical-json": [
+   "bdehamer",
+   "eugenethehub"
+  ],
+  "@tufjs/models": [
+   "bdehamer",
+   "eugenethehub"
+  ],
+  "@tybys/wasm-util": [
+   "toyobayashi"
+  ],
+  "@types/d3": [
+   "types"
+  ],
+  "@types/d3-array": [
+   "types"
+  ],
+  "@types/d3-axis": [
+   "types"
+  ],
+  "@types/d3-brush": [
+   "types"
+  ],
+  "@types/d3-chord": [
+   "types"
+  ],
+  "@types/d3-color": [
+   "types"
+  ],
+  "@types/d3-contour": [
+   "types"
+  ],
+  "@types/d3-delaunay": [
+   "types"
+  ],
+  "@types/d3-dispatch": [
+   "types"
+  ],
+  "@types/d3-drag": [
+   "types"
+  ],
+  "@types/d3-dsv": [
+   "types"
+  ],
+  "@types/d3-ease": [
+   "types"
+  ],
+  "@types/d3-fetch": [
+   "types"
+  ],
+  "@types/d3-force": [
+   "types"
+  ],
+  "@types/d3-format": [
+   "types"
+  ],
+  "@types/d3-geo": [
+   "types"
+  ],
+  "@types/d3-hierarchy": [
+   "types"
+  ],
+  "@types/d3-interpolate": [
+   "types"
+  ],
+  "@types/d3-path": [
+   "types"
+  ],
+  "@types/d3-polygon": [
+   "types"
+  ],
+  "@types/d3-quadtree": [
+   "types"
+  ],
+  "@types/d3-random": [
+   "types"
+  ],
+  "@types/d3-scale": [
+   "types"
+  ],
+  "@types/d3-scale-chromatic": [
+   "types"
+  ],
+  "@types/d3-selection": [
+   "types"
+  ],
+  "@types/d3-shape": [
+   "types"
+  ],
+  "@types/d3-time": [
+   "types"
+  ],
+  "@types/d3-time-format": [
+   "types"
+  ],
+  "@types/d3-timer": [
+   "types"
+  ],
+  "@types/d3-transition": [
+   "types"
+  ],
+  "@types/d3-zoom": [
+   "types"
+  ],
+  "@types/estree": [
+   "types"
+  ],
+  "@types/geojson": [
+   "types"
+  ],
+  "@types/http-cache-semantics": [
+   "types"
+  ],
+  "@types/json-schema": [
+   "types"
+  ],
+  "@types/linkify-it": [
+   "types"
+  ],
+  "@types/markdown-it": [
+   "types"
+  ],
+  "@types/mdurl": [
+   "types"
+  ],
+  "@types/node": [
+   "types"
+  ],
+  "@types/readable-stream": [
+   "types"
+  ],
+  "@types/trusted-types": [
+   "types"
+  ],
+  "@types/ws": [
+   "types"
+  ],
+  "@upsetjs/venn.js": [
+   "sgratzl"
+  ],
+  "abbrev": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "abort-controller": [
+   "mysticatea"
+  ],
+  "accepts": [
+   "dougwilson"
+  ],
+  "acorn": [
+   "adrianheine",
+   "marijn",
+   "rreverser"
+  ],
+  "acorn-jsx": [
+   "adrianheine",
+   "marijn",
+   "rreverser"
+  ],
+  "acorn-walk": [
+   "adrianheine",
+   "marijn",
+   "rreverser"
+  ],
+  "agent-base": [
+   "tootallnate"
+  ],
+  "aggregate-error": [
+   "sindresorhus"
+  ],
+  "ajv": [
+   "blakeembrey",
+   "esp"
+  ],
+  "ansi-colors": [
+   "doowb",
+   "jonschlinkert"
+  ],
+  "ansi-regex": [
+   "sindresorhus"
+  ],
+  "ansi-styles": [
+   "sindresorhus"
+  ],
+  "anymatch": [
+   "doowb",
+   "es128",
+   "jonschlinkert",
+   "paulmillr",
+   "phated"
+  ],
+  "append-field": [
+   "linusu"
+  ],
+  "append-transform": [
+   "bcoe",
+   "jakxz",
+   "jamestalmage",
+   "novemberborn",
+   "sindresorhus"
+  ],
+  "aproba": [
+   "iarna"
+  ],
+  "archiver": [
+   "ctalkington"
+  ],
+  "archiver-utils": [
+   "ctalkington"
+  ],
+  "archy": [
+   "substack"
+  ],
+  "argparse": [
+   "vitaly"
+  ],
+  "args": [
+   "leo",
+   "ntwcklng"
+  ],
+  "array-back": [
+   "75lb"
+  ],
+  "array-flatten": [
+   "blakeembrey"
+  ],
+  "asap": [
+   "forbeslindesay",
+   "kriskowal"
+  ],
+  "async": [
+   "aearly",
+   "beaugunderson",
+   "caolan",
+   "hargasinski",
+   "megawac"
+  ],
+  "async-mutex": [
+   "dirtyhairy"
+  ],
+  "asynckit": [
+   "alexindigo"
+  ],
+  "axios": [
+   "jasonsaayman"
+  ],
+  "b4a": [
+   "mafintosh"
+  ],
+  "balanced-match": [
+   "juliangruber"
+  ],
+  "bare-buffer": [
+   "mafintosh"
+  ],
+  "bare-events": [
+   "mafintosh"
+  ],
+  "bare-fs": [
+   "mafintosh"
+  ],
+  "bare-path": [
+   "mafintosh"
+  ],
+  "bare-stream": [
+   "mafintosh"
+  ],
+  "bare-url": [
+   "mafintosh"
+  ],
+  "base64-js": [
+   "beatgammit",
+   "feross"
+  ],
+  "baseline-browser-mapping": [
+   "tonypconway"
+  ],
+  "basic-auth": [
+   "blakeembrey",
+   "dougwilson",
+   "jonathanong",
+   "jongleberry",
+   "tjholowaychuk",
+   "ulisesgascon"
+  ],
+  "basic-auth-parser": [
+   "mmalecki"
+  ],
+  "bcryptjs": [
+   "dcode"
+  ],
+  "bin-links": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "binary-extensions": [
+   "paulmillr",
+   "sindresorhus"
+  ],
+  "bl": [
+   "matteo.collina",
+   "rvagg"
+  ],
+  "bluebird": [
+   "esailija"
+  ],
+  "body-parser": [
+   "dougwilson",
+   "jonchurch",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "boolbase": [
+   "fb55"
+  ],
+  "brace-expansion": [
+   "isaacs",
+   "juliangruber"
+  ],
+  "braces": [
+   "doowb",
+   "es128",
+   "jonschlinkert",
+   "paulmillr"
+  ],
+  "broker-factory": [
+   "chrisguttandin"
+  ],
+  "browser-stdout": [
+   "kumavis"
+  ],
+  "browserslist": [
+   "ai"
+  ],
+  "buffer": [
+   "feross"
+  ],
+  "buffer-crc32": [
+   "brianloveswords",
+   "kibertoad"
+  ],
+  "buffer-from": [
+   "linusu"
+  ],
+  "busboy": [
+   "mscdex"
+  ],
+  "byte-counter": [
+   "sindresorhus"
+  ],
+  "bytes": [
+   "dougwilson",
+   "tjholowaychuk"
+  ],
+  "cacache": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "cache-point": [
+   "75lb"
+  ],
+  "cacheable-lookup": [
+   "sindresorhus",
+   "szmarczak"
+  ],
+  "cacheable-request": [
+   "jaredwray",
+   "lukechilds",
+   "szmarczak"
+  ],
+  "caching-transform": [
+   "bcoe",
+   "coreyfarrell",
+   "novemberborn",
+   "sindresorhus",
+   "vdemedes"
+  ],
+  "call-bind-apply-helpers": [
+   "ljharb"
+  ],
+  "call-bound": [
+   "ljharb"
+  ],
+  "callsites": [],
+  "camelcase": [
+   "sindresorhus"
+  ],
+  "caniuse-lite": [
+   "ai"
+  ],
+  "catharsis": [
+   "hegemonic"
+  ],
+  "chalk": [
+   "sindresorhus"
+  ],
+  "chalk-template": [
+   "sindresorhus"
+  ],
+  "cheerio": [
+   "feedic",
+   "jugglinmike"
+  ],
+  "cheerio-select": [
+   "feedic",
+   "mattmueller"
+  ],
+  "chokidar": [
+   "paulmillr"
+  ],
+  "chownr": [
+   "isaacs"
+  ],
+  "ci-info": [
+   "sibiraj-s",
+   "watson"
+  ],
+  "cidr-regex": [
+   "silverwind"
+  ],
+  "clean-stack": [
+   "sindresorhus"
+  ],
+  "cli-table": [
+   "quasistar",
+   "rauchg"
+  ],
+  "cliui": [
+   "bcoe",
+   "oss-bot"
+  ],
+  "clone": [
+   "pvorb"
+  ],
+  "cmd-shim": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "color-convert": [
+   "qix"
+  ],
+  "color-name": [
+   "dfcreative",
+   "dy",
+   "moox"
+  ],
+  "colors": [
+   "dabh",
+   "marak"
+  ],
+  "combined-stream": [
+   "alexindigo",
+   "apechimp",
+   "celer",
+   "felixge"
+  ],
+  "command-line-args": [
+   "75lb"
+  ],
+  "command-line-usage": [
+   "75lb"
+  ],
+  "commander": [
+   "abetomo",
+   "shadowspawn"
+  ],
+  "commist": [
+   "matteo.collina"
+  ],
+  "common-ancestor-path": [
+   "isaacs"
+  ],
+  "common-sequence": [
+   "75lb"
+  ],
+  "commondir": [
+   "substack"
+  ],
+  "component-emitter": [
+   "amasad",
+   "anthonyshort",
+   "blakeembrey",
+   "calvinfo",
+   "clintwood",
+   "coreh",
+   "cristiandouce",
+   "defunctzombie",
+   "dfcreative",
+   "dominicbarnes",
+   "forbeslindesay",
+   "hughsk",
+   "ianstormtaylor",
+   "jonathanong",
+   "jongleberry",
+   "juliangruber",
+   "kelonye",
+   "mattmueller",
+   "nami-doc",
+   "queckezz",
+   "rauchg",
+   "retrofox",
+   "sindresorhus",
+   "stagas",
+   "stephenmathieson",
+   "swatinem",
+   "thehydroimpulse",
+   "timaschew",
+   "timoxley",
+   "tjholowaychuk",
+   "tootallnate",
+   "trevorgerhardt",
+   "yields"
+  ],
+  "compress-commons": [
+   "ctalkington"
+  ],
+  "concat-map": [
+   "ljharb",
+   "nopersonsmodules",
+   "substack"
+  ],
+  "concat-stream": [
+   "mafintosh",
+   "maxogden"
+  ],
+  "config-master": [
+   "75lb"
+  ],
+  "content-disposition": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "content-type": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "convert-source-map": [
+   "phated",
+   "thlorenz"
+  ],
+  "cookie": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "cookie-parser": [
+   "defunctzombie",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "cookie-signature": [
+   "dougwilson",
+   "natevw",
+   "tjholowaychuk"
+  ],
+  "cookiejar": [
+   "andyburke",
+   "bradleymeck"
+  ],
+  "core-util-is": [
+   "isaacs"
+  ],
+  "cors": [
+   "dougwilson",
+   "troygoode",
+   "ulisesgascon"
+  ],
+  "cose-base": [
+   "ivisatbilkent"
+  ],
+  "crc-32": [
+   "sheetjs"
+  ],
+  "crc32-stream": [
+   "ctalkington"
+  ],
+  "cronosjs": [
+   "jaclarke"
+  ],
+  "cross-spawn": [
+   "satazor"
+  ],
+  "css-select": [
+   "fb55"
+  ],
+  "css-what": [
+   "fb55"
+  ],
+  "cssesc": [
+   "mathias"
+  ],
+  "current-module-paths": [
+   "75lb"
+  ],
+  "cytoscape": [
+   "chrtannus",
+   "dylanfong",
+   "maxkfranz",
+   "mikekucera",
+   "ndexbio-org",
+   "sreuland"
+  ],
+  "cytoscape-cose-bilkent": [
+   "balcihasan",
+   "cytoscapenpm",
+   "dylanfong",
+   "maxkfranz",
+   "metincansiper",
+   "mj3cheun",
+   "ugurdogrusoz"
+  ],
+  "cytoscape-fcose": [
+   "ivisatbilkent"
+  ],
+  "d3": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-array": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-axis": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-brush": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-chord": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-color": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-contour": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-delaunay": [
+   "mbostock",
+   "mourner",
+   "recifs"
+  ],
+  "d3-dispatch": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-drag": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-dsv": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-ease": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-fetch": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-force": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-format": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-geo": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-hierarchy": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-interpolate": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-path": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-polygon": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-quadtree": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-random": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-sankey": [
+   "mbostock",
+   "xaranke"
+  ],
+  "d3-scale": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-scale-chromatic": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-selection": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-shape": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-time": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-time-format": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-timer": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-transition": [
+   "mbostock",
+   "recifs"
+  ],
+  "d3-zoom": [
+   "mbostock",
+   "recifs"
+  ],
+  "dagre-d3-es": [
+   "teebo47"
+  ],
+  "dayjs": [
+   "iamkun"
+  ],
+  "debug": [
+   "qix",
+   "tootallnate"
+  ],
+  "decamelize": [
+   "sindresorhus"
+  ],
+  "decompress-response": [
+   "sindresorhus"
+  ],
+  "deep-is": [
+   "thlorenz"
+  ],
+  "default-require-extensions": [
+   "novemberborn",
+   "sindresorhus"
+  ],
+  "delaunator": [
+   "mapbox-admin",
+   "mapbox-machine-user",
+   "mapbox-npm",
+   "mapbox-npm-01",
+   "mapbox-npm-02",
+   "mapbox-npm-03",
+   "mapbox-npm-04",
+   "mapbox-npm-05",
+   "mapbox-npm-06",
+   "mapbox-npm-07",
+   "mapbox-npm-08",
+   "mapbox-npm-09",
+   "mapbox-npm-advanced-actions",
+   "mapbox-npm-ci",
+   "mbx-npm-01-production",
+   "mbx-npm-02-production",
+   "mbx-npm-02-staging",
+   "mbx-npm-03-production",
+   "mbx-npm-04-production",
+   "mbx-npm-05-production",
+   "mbx-npm-06-production",
+   "mbx-npm-07-production",
+   "mbx-npm-08-production",
+   "mbx-npm-09-production",
+   "mbx-npm-advanced-actions-production",
+   "mbx-npm-advanced-actions-staging",
+   "mbx-npm-ci-production",
+   "mbx-npm-ci-staging",
+   "mourner"
+  ],
+  "delayed-stream": [
+   "apechimp",
+   "felixge"
+  ],
+  "denque": [
+   "salakar"
+  ],
+  "depd": [
+   "dougwilson"
+  ],
+  "destroy": [
+   "dougwilson",
+   "jongleberry"
+  ],
+  "dezalgo": [
+   "darcyclarke",
+   "fritzy",
+   "gar",
+   "lukekarrys",
+   "nlf",
+   "ruyadorno"
+  ],
+  "diff": [
+   "explodingcabbage",
+   "kpdecker"
+  ],
+  "dmd": [
+   "75lb"
+  ],
+  "dom-serializer": [
+   "fb55"
+  ],
+  "domelementtype": [
+   "fb55"
+  ],
+  "domhandler": [
+   "fb55"
+  ],
+  "dompurify": [
+   "cure53"
+  ],
+  "domutils": [
+   "fb55"
+  ],
+  "dunder-proto": [
+   "ljharb"
+  ],
+  "eastasianwidth": [
+   "komagata"
+  ],
+  "ee-first": [
+   "dougwilson",
+   "jongleberry"
+  ],
+  "electron-to-chromium": [
+   "kilianvalkhof"
+  ],
+  "emoji-regex": [
+   "google-wombot",
+   "mathias"
+  ],
+  "encodeurl": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "enquirer": [
+   "doowb",
+   "jonschlinkert"
+  ],
+  "entities": [
+   "fb55"
+  ],
+  "env-paths": [
+   "sindresorhus"
+  ],
+  "es-define-property": [
+   "ljharb"
+  ],
+  "es-errors": [
+   "ljharb"
+  ],
+  "es-object-atoms": [
+   "ljharb"
+  ],
+  "es-set-tostringtag": [
+   "ljharb"
+  ],
+  "es-toolkit": [
+   "raon0211",
+   "toss-build-bot",
+   "toss-public"
+  ],
+  "es6-error": [
+   "bjy"
+  ],
+  "esbuild": [
+   "esbuild"
+  ],
+  "escalade": [
+   "lukeed"
+  ],
+  "escape-html": [
+   "dougwilson",
+   "tjholowaychuk"
+  ],
+  "escape-string-regexp": [
+   "sindresorhus"
+  ],
+  "eslint": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "eslint-scope": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "eslint-visitor-keys": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "espree": [
+   "eslintbot",
+   "openjsfoundation"
+  ],
+  "esprima": [
+   "ariya"
+  ],
+  "esquery": [
+   "jrfeenst",
+   "michaelficarra"
+  ],
+  "esrecurse": [
+   "constellation",
+   "michaelficarra",
+   "nzakas"
+  ],
+  "estraverse": [
+   "constellation",
+   "michaelficarra",
+   "nzakas"
+  ],
+  "esutils": [
+   "constellation",
+   "michaelficarra"
+  ],
+  "etag": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "event-target-shim": [
+   "mysticatea"
+  ],
+  "events": [
+   "defunctzombie",
+   "goto-bus-stop",
+   "gozala"
+  ],
+  "events-universal": [
+   "kasperisager",
+   "mafintosh"
+  ],
+  "exponential-backoff": [
+   "aboissinot",
+   "coveo-organization",
+   "coveoit",
+   "mmitiche",
+   "msrioux",
+   "ndlr",
+   "nlegros",
+   "npmcoveo",
+   "oa-npmcoveo",
+   "olamothe",
+   "pixhel",
+   "sallain",
+   "sssayegh",
+   "talao-coveo",
+   "ylakhdar"
+  ],
+  "express": [
+   "ctcpip",
+   "jonchurch",
+   "sheplu",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "express-session": [
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "fast-deep-equal": [
+   "esp"
+  ],
+  "fast-fifo": [
+   "mafintosh"
+  ],
+  "fast-glob": [
+   "mrmlnc"
+  ],
+  "fast-json-stable-stringify": [
+   "esp"
+  ],
+  "fast-levenshtein": [
+   "hiddentao"
+  ],
+  "fast-safe-stringify": [
+   "bridgear",
+   "davidmarkclements",
+   "matteo.collina"
+  ],
+  "fast-unique-numbers": [
+   "chrisguttandin"
+  ],
+  "fast-uri": [
+   "climba03003",
+   "delvedor",
+   "eomm",
+   "jsumners",
+   "matteo.collina",
+   "zekth"
+  ],
+  "fastdom": [
+   "wilsonpage"
+  ],
+  "fastest-levenshtein": [
+   "ka-weihe"
+  ],
+  "fastq": [
+   "matteo.collina"
+  ],
+  "fdir": [
+   "thecodrr"
+  ],
+  "file-entry-cache": [
+   "jaredwray"
+  ],
+  "file-set": [
+   "75lb"
+  ],
+  "fill-range": [
+   "doowb",
+   "es128",
+   "jonschlinkert",
+   "paulmillr"
+  ],
+  "finalhandler": [
+   "dougwilson",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "find-cache-dir": [
+   "sindresorhus"
+  ],
+  "find-replace": [
+   "75lb"
+  ],
+  "find-up": [
+   "sindresorhus"
+  ],
+  "find-up-simple": [
+   "sindresorhus"
+  ],
+  "flat-cache": [
+   "jaredwray"
+  ],
+  "flatted": [
+   "webreflection"
+  ],
+  "follow-redirects": [
+   "olalonde",
+   "rubenverborgh"
+  ],
+  "foreground-child": [
+   "bcoe",
+   "coreyfarrell",
+   "isaacs"
+  ],
+  "form-data": [
+   "alexindigo",
+   "dylanpiercey",
+   "ljharb",
+   "mikeal",
+   "niftylettuce",
+   "titanism"
+  ],
+  "form-data-encoder": [
+   "octetstream"
+  ],
+  "formidable": [
+   "felixge",
+   "grossacasacs",
+   "kornel",
+   "quantumsheep",
+   "tunnckocore"
+  ],
+  "forwarded": [
+   "dougwilson"
+  ],
+  "fresh": [
+   "dougwilson"
+  ],
+  "fromentries": [
+   "feross"
+  ],
+  "fs-extra": [
+   "jprichardson",
+   "manidlou",
+   "ryanzim"
+  ],
+  "fs-minipass": [
+   "fritzy",
+   "gar",
+   "lukekarrys",
+   "npm-cli-ops",
+   "saquibkhan"
+  ],
+  "function-bind": [
+   "ljharb",
+   "raynos"
+  ],
+  "gensync": [
+   "loganfsmyth"
+  ],
+  "get-caller-file": [
+   "stefanpenner"
+  ],
+  "get-intrinsic": [
+   "ljharb"
+  ],
+  "get-package-type": [
+   "coreyfarrell"
+  ],
+  "get-proto": [
+   "ljharb"
+  ],
+  "get-stream": [
+   "ehmicky",
+   "sindresorhus"
+  ],
+  "glob": [
+   "isaacs"
+  ],
+  "glob-parent": [
+   "phated",
+   "yocontra"
+  ],
+  "globals": [
+   "byk",
+   "lo1tuma",
+   "nzakas",
+   "sindresorhus"
+  ],
+  "gopd": [
+   "ljharb"
+  ],
+  "got": [
+   "sindresorhus"
+  ],
+  "graceful-fs": [
+   "isaacs"
+  ],
+  "hachure-fill": [
+   "shihn"
+  ],
+  "handlebars": [
+   "erisds",
+   "jaylinski",
+   "knappi",
+   "kpdecker",
+   "lawnsea",
+   "wycats"
+  ],
+  "has-flag": [
+   "sindresorhus"
+  ],
+  "has-symbols": [
+   "ljharb"
+  ],
+  "has-tostringtag": [
+   "ljharb"
+  ],
+  "hash-sum": [
+   "bevacqua"
+  ],
+  "hasha": [
+   "sindresorhus"
+  ],
+  "hasown": [
+   "ljharb",
+   "radubrehar"
+  ],
+  "help-me": [
+   "matteo.collina"
+  ],
+  "hosted-git-info": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "hpagent": [
+   "delvedor"
+  ],
+  "html-escaper": [
+   "webreflection"
+  ],
+  "htmlparser2": [
+   "fb55"
+  ],
+  "http-cache-semantics": [
+   "kornel"
+  ],
+  "http-errors": [
+   "dougwilson",
+   "egeste",
+   "jongleberry",
+   "ulisesgascon"
+  ],
+  "http-proxy-agent": [
+   "tootallnate"
+  ],
+  "http2-wrapper": [
+   "sindresorhus",
+   "szmarczak"
+  ],
+  "https-proxy-agent": [
+   "tootallnate"
+  ],
+  "i18next": [
+   "adrai",
+   "jamuhl"
+  ],
+  "i18next-http-backend": [
+   "adrai",
+   "jamuhl"
+  ],
+  "iconv-lite": [
+   "ashtuchkin",
+   "bsebas",
+   "wesleytodd"
+  ],
+  "ieee754": [
+   "feross"
+  ],
+  "ignore": [
+   "kael"
+  ],
+  "ignore-by-default": [
+   "novemberborn"
+  ],
+  "ignore-walk": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "immutable": [
+   "jdeniau",
+   "leebyron"
+  ],
+  "import-fresh": [
+   "sindresorhus"
+  ],
+  "import-meta-resolve": [
+   "wooorm"
+  ],
+  "imurmurhash": [
+   "jensyt"
+  ],
+  "indent-string": [
+   "sindresorhus"
+  ],
+  "inherits": [
+   "isaacs"
+  ],
+  "ini": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "init-package-json": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "internmap": [
+   "mbostock"
+  ],
+  "ip-address": [
+   "beaugunderson"
+  ],
+  "ipaddr.js": [
+   "whitequark"
+  ],
+  "is-binary-path": [
+   "paulmillr",
+   "sindresorhus"
+  ],
+  "is-cidr": [
+   "silverwind"
+  ],
+  "is-extglob": [
+   "jonschlinkert"
+  ],
+  "is-fullwidth-code-point": [
+   "sindresorhus"
+  ],
+  "is-glob": [
+   "doowb",
+   "jonschlinkert",
+   "phated"
+  ],
+  "is-number": [
+   "doowb",
+   "jonschlinkert",
+   "realityking"
+  ],
+  "is-path-inside": [
+   "sindresorhus"
+  ],
+  "is-stream": [
+   "sindresorhus"
+  ],
+  "is-typedarray": [
+   "hughsk"
+  ],
+  "is-unicode-supported": [
+   "sindresorhus"
+  ],
+  "is-utf8": [
+   "wayfind"
+  ],
+  "is-windows": [
+   "doowb",
+   "jonschlinkert"
+  ],
+  "isarray": [
+   "juliangruber"
+  ],
+  "isexe": [
+   "isaacs"
+  ],
+  "istanbul-lib-coverage": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ],
+  "istanbul-lib-hook": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost"
+  ],
+  "istanbul-lib-instrument": [],
+  "istanbul-lib-processinfo": [
+   "bcoe",
+   "coreyfarrell",
+   "isaacs"
+  ],
+  "istanbul-lib-report": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ],
+  "istanbul-lib-source-maps": [],
+  "istanbul-reports": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz",
+   "oss-bot"
+  ],
+  "jackspeak": [
+   "isaacs"
+  ],
+  "jquery-i18next": [
+   "adrai",
+   "jamuhl"
+  ],
+  "js-sdsl": [
+   "noname0310",
+   "yaozilong"
+  ],
+  "js-tokens": [
+   "lydell"
+  ],
+  "js-yaml": [
+   "vitaly"
+  ],
+  "js2xmlparser": [
+   "michaelkourlas"
+  ],
+  "jsdoc": [
+   "hegemonic"
+  ],
+  "jsdoc-api": [
+   "75lb"
+  ],
+  "jsdoc-nr-template": [
+   "giscafer"
+  ],
+  "jsdoc-parse": [
+   "75lb"
+  ],
+  "jsdoc-to-markdown": [
+   "75lb"
+  ],
+  "jsesc": [
+   "mathias"
+  ],
+  "json-buffer": [
+   "dominictarr"
+  ],
+  "json-parse-even-better-errors": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "json-schema-traverse": [
+   "esp"
+  ],
+  "json-stable-stringify-without-jsonify": [
+   "samn"
+  ],
+  "json-stringify-nice": [
+   "isaacs"
+  ],
+  "json-stringify-safe": [
+   "isaacs",
+   "moll"
+  ],
+  "json5": [
+   "aseemk",
+   "jordanbtucker"
+  ],
+  "jsonfile": [
+   "jprichardson",
+   "ryanzim"
+  ],
+  "jsonparse": [
+   "creationix",
+   "substack"
+  ],
+  "just-diff": [
+   "angus-c"
+  ],
+  "just-diff-apply": [
+   "angus-c"
+  ],
+  "just-extend": [
+   "angus-c"
+  ],
+  "katex": [
+   "edemaine",
+   "gagern",
+   "kevinbarabash",
+   "khanacademy",
+   "sophiebits",
+   "xymostech",
+   "ylemkimon"
+  ],
+  "keyv": [
+   "jaredwray",
+   "lukechilds"
+  ],
+  "khroma": [
+   "fabiospampinato"
+  ],
+  "klaw": [
+   "jprichardson",
+   "manidlou",
+   "ryanzim"
+  ],
+  "layout-base": [
+   "balcihasan",
+   "ivisatbilkent",
+   "leonarddrv",
+   "livogindo",
+   "metincansiper",
+   "mrsfy"
+  ],
+  "lazystream": [
+   "jpommerening"
+  ],
+  "leven": [
+   "sindresorhus"
+  ],
+  "levn": [
+   "gkz"
+  ],
+  "libnpmaccess": [
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmdiff": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmexec": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmfund": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmorg": [
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmpack": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmpublish": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmsearch": [
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmteam": [
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "libnpmversion": [
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "linkify-it": [
+   "vitaly"
+  ],
+  "locate-path": [
+   "sindresorhus"
+  ],
+  "lodash": [
+   "bnjmnt4n",
+   "jdalton",
+   "mathias"
+  ],
+  "lodash-es": [
+   "bnjmnt4n",
+   "jdalton",
+   "mathias"
+  ],
+  "lodash.camelcase": [
+   "jdalton",
+   "mathias",
+   "phated"
+  ],
+  "lodash.flattendeep": [
+   "jdalton",
+   "mathias",
+   "phated"
+  ],
+  "lodash.get": [
+   "jdalton",
+   "mathias",
+   "phated"
+  ],
+  "lodash.merge": [
+   "jdalton",
+   "mathias"
+  ],
+  "lowercase-keys": [
+   "sindresorhus"
+  ],
+  "lru-cache": [
+   "isaacs"
+  ],
+  "make-dir": [
+   "sindresorhus"
+  ],
+  "make-fetch-happen": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "markdown-it": [
+   "vitaly"
+  ],
+  "markdown-it-anchor": [
+   "nagaozen",
+   "valeriangalliat"
+  ],
+  "marked": [
+   "amidknight",
+   "chjj",
+   "styfle",
+   "tonybrix"
+  ],
+  "math-intrinsics": [
+   "ljharb"
+  ],
+  "mdurl": [
+   "vitaly"
+  ],
+  "media-typer": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "memorystore": [
+   "roccomuso"
+  ],
+  "memorystream": [
+   "jsbizon"
+  ],
+  "merge-descriptors": [
+   "dougwilson",
+   "jonathanong",
+   "jongleberry",
+   "juliangruber",
+   "sindresorhus",
+   "tjholowaychuk"
+  ],
+  "merge2": [
+   "zensh"
+  ],
+  "mermaid": [
+   "aloisklink",
+   "ashishjain0512",
+   "knsv",
+   "p_brolin47",
+   "sidv"
+  ],
+  "methods": [
+   "blakeembrey",
+   "dougwilson",
+   "jonathanong",
+   "jongleberry",
+   "tjholowaychuk",
+   "ulisesgascon"
+  ],
+  "micromatch": [
+   "danez",
+   "doowb",
+   "es128",
+   "jonschlinkert",
+   "paulmillr"
+  ],
+  "mime": [
+   "broofa"
+  ],
+  "mime-db": [
+   "blakeembrey",
+   "dougwilson",
+   "wesleytodd"
+  ],
+  "mime-types": [
+   "blakeembrey",
+   "dougwilson",
+   "jongleberry",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "mimic-response": [
+   "sindresorhus"
+  ],
+  "minami": [
+   "nijikokun"
+  ],
+  "minimatch": [
+   "isaacs"
+  ],
+  "minimist": [
+   "emilbayes",
+   "ljharb",
+   "shadowspawn"
+  ],
+  "minipass": [
+   "isaacs"
+  ],
+  "minipass-collect": [
+   "isaacs"
+  ],
+  "minipass-fetch": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "minipass-flush": [
+   "isaacs"
+  ],
+  "minipass-pipeline": [
+   "isaacs"
+  ],
+  "minipass-sized": [
+   "isaacs"
+  ],
+  "minizlib": [
+   "isaacs"
+  ],
+  "mkdirp": [
+   "isaacs"
+  ],
+  "mocha": [
+   "joshuakgoldberg",
+   "mark-wiemer"
+  ],
+  "moment": [
+   "gilmoreorless",
+   "ichernev",
+   "maggiepint",
+   "marwahaha",
+   "mattjohnsonpint",
+   "timrwood"
+  ],
+  "moment-timezone": [
+   "ellenaua",
+   "gilmoreorless",
+   "ichernev",
+   "maggiepint",
+   "marwahaha",
+   "mattjohnsonpint",
+   "timrwood"
+  ],
+  "mqtt": [
+   "adamvr",
+   "avishekpant-msft",
+   "matteo.collina",
+   "roberts_lando"
+  ],
+  "mqtt-packet": [
+   "matteo.collina"
+  ],
+  "mri": [
+   "lukeed"
+  ],
+  "ms": [
+   "anatrajkovska",
+   "andybitz",
+   "arzafran",
+   "atcastle",
+   "chibicode",
+   "cleishm",
+   "codetheory",
+   "coetry",
+   "dav-is",
+   "developit",
+   "elsigh",
+   "gielcobben",
+   "gmonaco",
+   "guybedford",
+   "hankvercel",
+   "housseindjirdeh",
+   "iamevilrabbit",
+   "igorklopov",
+   "ijjk",
+   "janicklas-ralph",
+   "jaredpalmer",
+   "javivelasco",
+   "jkrems",
+   "joecohens",
+   "juancampa",
+   "keanulee",
+   "kikobeats",
+   "leerobinson",
+   "leo",
+   "lfades",
+   "lucleray",
+   "matheuss",
+   "mfix22",
+   "mglagola",
+   "msweeneydev",
+   "nazarenooviedo",
+   "nkzawa",
+   "okbel",
+   "paco",
+   "paulogdm",
+   "prateekbh",
+   "quietshu",
+   "rabaut",
+   "ragojose",
+   "rauchg",
+   "samsisle",
+   "skllcrn",
+   "spanicker",
+   "styfle",
+   "timer",
+   "timneutkens",
+   "tootallnate",
+   "umegaya",
+   "williamli",
+   "zeit-bot"
+  ],
+  "multer": [
+   "ctcpip",
+   "hacksparrow",
+   "jpfluger",
+   "linusu",
+   "ulisesgascon"
+  ],
+  "mustache": [
+   "dasilvacontin",
+   "flipp",
+   "jan"
+  ],
+  "mute-stream": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "natural-compare": [
+   "megawac"
+  ],
+  "negotiator": [
+   "blakeembrey",
+   "dougwilson",
+   "jongleberry",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "neo-async": [
+   "suguru03"
+  ],
+  "nise": [
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck"
+  ],
+  "node-gyp": [
+   "lukekarrys",
+   "nodejs-foundation",
+   "rvagg"
+  ],
+  "node-preload": [
+   "coreyfarrell"
+  ],
+  "node-red-admin": [
+   "dceejay",
+   "knolleary"
+  ],
+  "node-red-node-test-helper": [
+   "knolleary",
+   "mblackstock"
+  ],
+  "node-releases": [
+   "chicoxyzzy"
+  ],
+  "node-watch": [
+   "intervalia",
+   "yuanchuan"
+  ],
+  "nodemon": [
+   "remy"
+  ],
+  "nopt": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "normalize-path": [
+   "doowb",
+   "jonschlinkert",
+   "phated"
+  ],
+  "normalize-url": [
+   "sindresorhus"
+  ],
+  "npm": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-audit-report": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-bundled": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-install-checks": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-normalize-package-bin": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-package-arg": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-packlist": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-pick-manifest": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-profile": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-registry-fetch": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "npm-run-all2": [
+   "bret",
+   "voxpelli"
+  ],
+  "npm-user-validate": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "nth-check": [
+   "fb55"
+  ],
+  "number-allocator": [
+   "redboltz"
+  ],
+  "nyc": [
+   "bcoe",
+   "coreyfarrell",
+   "isaacs"
+  ],
+  "oauth2orize": [
+   "jaredhanson"
+  ],
+  "object-assign": [
+   "gaearon",
+   "sindresorhus",
+   "spicyj"
+  ],
+  "object-inspect": [
+   "ljharb"
+  ],
+  "object-to-spawn-args": [
+   "75lb"
+  ],
+  "on-finished": [
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "on-headers": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "once": [
+   "isaacs"
+  ],
+  "optionator": [
+   "gkz"
+  ],
+  "p-cancelable": [
+   "sindresorhus"
+  ],
+  "p-limit": [
+   "sindresorhus"
+  ],
+  "p-locate": [
+   "sindresorhus"
+  ],
+  "p-map": [
+   "sindresorhus"
+  ],
+  "p-try": [
+   "sindresorhus"
+  ],
+  "package-hash": [
+   "coreyfarrell",
+   "novemberborn"
+  ],
+  "package-json-from-dist": [
+   "isaacs"
+  ],
+  "package-manager-detector": [
+   "antfu",
+   "benmccann",
+   "userquin"
+  ],
+  "pacote": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "parent-module": [
+   "sindresorhus"
+  ],
+  "parse-conflict-json": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "parse5": [
+   "43081j",
+   "fb55",
+   "inikulin",
+   "rreverser",
+   "wooorm"
+  ],
+  "parse5-htmlparser2-tree-adapter": [
+   "43081j",
+   "fb55",
+   "inikulin",
+   "rreverser",
+   "wooorm"
+  ],
+  "parseurl": [
+   "dougwilson"
+  ],
+  "passport": [
+   "jaredhanson"
+  ],
+  "passport-http-bearer": [
+   "jaredhanson"
+  ],
+  "passport-oauth2-client-password": [
+   "jaredhanson"
+  ],
+  "passport-strategy": [
+   "jaredhanson"
+  ],
+  "path-data-parser": [
+   "shihn"
+  ],
+  "path-exists": [
+   "sindresorhus"
+  ],
+  "path-key": [
+   "sindresorhus"
+  ],
+  "path-scurry": [
+   "isaacs"
+  ],
+  "path-to-regexp": [
+   "blakeembrey",
+   "defunctzombie",
+   "dougwilson",
+   "jonathanong",
+   "jongleberry",
+   "ulisesgascon"
+  ],
+  "pause": [
+   "dougwilson",
+   "jongleberry",
+   "tjholowaychuk"
+  ],
+  "picocolors": [
+   "alexeyraspopov"
+  ],
+  "picomatch": [
+   "danez",
+   "doowb",
+   "jonschlinkert",
+   "mrmlnc"
+  ],
+  "pidtree": [
+   "simonepri"
+  ],
+  "pkg-dir": [
+   "sindresorhus"
+  ],
+  "points-on-curve": [
+   "shihn"
+  ],
+  "points-on-path": [
+   "shihn"
+  ],
+  "postcss-selector-parser": [
+   "ai",
+   "chriseppstein",
+   "evilebottnawi",
+   "jonathantneal",
+   "moox"
+  ],
+  "prelude-ls": [
+   "gkz"
+  ],
+  "proc-log": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "process": [
+   "coolaj86",
+   "cwmma",
+   "defunctzombie"
+  ],
+  "process-nextick-args": [
+   "cwmma"
+  ],
+  "process-on-spawn": [
+   "coreyfarrell"
+  ],
+  "proggy": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "promise-all-reject-late": [
+   "isaacs"
+  ],
+  "promise-call-limit": [
+   "isaacs"
+  ],
+  "promzard": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "proxy": [
+   "tootallnate"
+  ],
+  "proxy-addr": [
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "proxy-from-env": [
+   "rob-w"
+  ],
+  "pseudomap": [
+   "isaacs"
+  ],
+  "pstree.remy": [
+   "remy"
+  ],
+  "punycode": [
+   "google-wombot",
+   "mathias"
+  ],
+  "punycode.js": [
+   "google-wombot",
+   "mathias"
+  ],
+  "qrcode-terminal": [
+   "gtanner",
+   "mwbrooks"
+  ],
+  "qs": [
+   "ljharb",
+   "nlf"
+  ],
+  "queue-microtask": [
+   "feross"
+  ],
+  "quick-lru": [
+   "sindresorhus"
+  ],
+  "random-bytes": [
+   "dougwilson"
+  ],
+  "range-parser": [
+   "blakeembrey",
+   "dougwilson",
+   "jonathanong",
+   "jongleberry",
+   "tjholowaychuk",
+   "ulisesgascon"
+  ],
+  "raw-body": [
+   "blakeembrey",
+   "bsebas",
+   "dougwilson",
+   "jongleberry",
+   "ljharb"
+  ],
+  "read": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "read-cmd-shim": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "read-package-json-fast": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "readable-stream": [
+   "cwmma",
+   "matteo.collina",
+   "nodejs-foundation"
+  ],
+  "readdir-glob": [
+   "yqnn"
+  ],
+  "readdirp": [
+   "paulmillr",
+   "thlorenz"
+  ],
+  "release-zalgo": [
+   "novemberborn"
+  ],
+  "require-directory": [
+   "troygoode"
+  ],
+  "require-from-string": [
+   "floatdrop"
+  ],
+  "require-main-filename": [
+   "bcoe"
+  ],
+  "requizzle": [
+   "hegemonic"
+  ],
+  "resolve-alpn": [
+   "szmarczak"
+  ],
+  "resolve-from": [
+   "sindresorhus"
+  ],
+  "responselike": [
+   "sindresorhus"
+  ],
+  "reusify": [
+   "matteo.collina"
+  ],
+  "rfdc": [
+   "davidmarkclements",
+   "matteo.collina"
+  ],
+  "rimraf": [
+   "isaacs"
+  ],
+  "robust-predicates": [
+   "mourner"
+  ],
+  "roughjs": [
+   "shihn"
+  ],
+  "run-parallel": [
+   "feross"
+  ],
+  "rw": [
+   "mbostock"
+  ],
+  "safe-buffer": [
+   "feross",
+   "mafintosh"
+  ],
+  "safer-buffer": [
+   "chalker"
+  ],
+  "sass": [
+   "hcatlin",
+   "nex3"
+  ],
+  "sax": [
+   "isaacs"
+  ],
+  "semver": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ],
+  "send": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "serialize-javascript": [
+   "ericf",
+   "okuryu",
+   "redonkulus"
+  ],
+  "serve-static": [
+   "dougwilson",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "set-blocking": [
+   "bcoe"
+  ],
+  "setprototypeof": [
+   "wesleytodd"
+  ],
+  "shebang-command": [
+   "kevva"
+  ],
+  "shebang-regex": [
+   "sindresorhus"
+  ],
+  "shell-quote": [
+   "goto-bus-stop",
+   "jiwaddell",
+   "karissa",
+   "ljharb"
+  ],
+  "should": [
+   "btd",
+   "gjohnson",
+   "travisjeffery"
+  ],
+  "should-equal": [
+   "btd"
+  ],
+  "should-format": [
+   "btd"
+  ],
+  "should-sinon": [
+   "btd"
+  ],
+  "should-type": [
+   "btd"
+  ],
+  "should-type-adaptors": [
+   "btd"
+  ],
+  "should-util": [
+   "btd"
+  ],
+  "side-channel": [
+   "ljharb"
+  ],
+  "side-channel-list": [
+   "ljharb"
+  ],
+  "side-channel-map": [
+   "ljharb"
+  ],
+  "side-channel-weakmap": [
+   "ljharb"
+  ],
+  "signal-exit": [
+   "bcoe",
+   "isaacs"
+  ],
+  "sigstore": [
+   "bdehamer"
+  ],
+  "simple-update-notifier": [
+   "aejbrazier"
+  ],
+  "sinon": [
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck"
+  ],
+  "smart-buffer": [
+   "joshglazebrook"
+  ],
+  "socks": [
+   "joshglazebrook"
+  ],
+  "socks-proxy-agent": [
+   "kikobeats",
+   "tootallnate"
+  ],
+  "sort-array": [
+   "75lb"
+  ],
+  "source-map": [
+   "ahanot",
+   "aplacitelli",
+   "brizental",
+   "eemeli",
+   "ejpbruel",
+   "factorui.npm",
+   "gijs",
+   "hmanilla",
+   "jdarcangelo-mozilla",
+   "jdescottes-mozilla-npm",
+   "jkratzer",
+   "knowtheory",
+   "llisi-moz",
+   "loganfsmyth",
+   "mlifshin",
+   "mozilla-devtools",
+   "mozilla-npm",
+   "mozrhelmer",
+   "mythmon",
+   "nbaumgardner",
+   "nchevobbe",
+   "nickfitzgerald",
+   "project-nimbus-publishing",
+   "tigleym",
+   "tromey"
+  ],
+  "source-map-js": [
+   "7rulnik"
+  ],
+  "spawn-wrap": [
+   "bcoe",
+   "coreyfarrell",
+   "isaacs"
+  ],
+  "spdx-exceptions": [
+   "kemitchell"
+  ],
+  "spdx-expression-parse": [
+   "kemitchell",
+   "motet-a"
+  ],
+  "spdx-license-ids": [
+   "kemitchell",
+   "shinnn"
+  ],
+  "split2": [
+   "matteo.collina"
+  ],
+  "sprintf-js": [
+   "alexei"
+  ],
+  "ssri": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "statuses": [
+   "blakeembrey",
+   "dougwilson",
+   "jongleberry",
+   "ulisesgascon"
+  ],
+  "stoppable": [
+   "boneskull",
+   "gergelyke",
+   "hunterloftis"
+  ],
+  "streamsearch": [
+   "mscdex"
+  ],
+  "streamx": [
+   "mafintosh"
+  ],
+  "strictdom": [
+   "wilsonpage"
+  ],
+  "string_decoder": [
+   "cwmma",
+   "matteo.collina",
+   "nodejs-foundation",
+   "rvagg"
+  ],
+  "string-width": [
+   "sindresorhus"
+  ],
+  "strip-ansi": [
+   "sindresorhus"
+  ],
+  "strip-bom": [
+   "sindresorhus"
+  ],
+  "strip-json-comments": [
+   "sindresorhus"
+  ],
+  "stylis": [
+   "andarist",
+   "thysultan"
+  ],
+  "superagent": [
+   "kornel",
+   "niftylettuce",
+   "rauchg",
+   "superjoe",
+   "titanism",
+   "tjholowaychuk",
+   "travisjeffery"
+  ],
+  "supertest": [
+   "defunctzombie",
+   "kof",
+   "mikelax",
+   "niftylettuce",
+   "titanism",
+   "tjholowaychuk"
+  ],
+  "supports-color": [
+   "sindresorhus"
+  ],
+  "table-layout": [
+   "75lb"
+  ],
+  "tar": [
+   "isaacs"
+  ],
+  "tar-stream": [
+   "mafintosh"
+  ],
+  "teex": [
+   "mafintosh"
+  ],
+  "test-exclude": [
+   "bcoe",
+   "coreyfarrell",
+   "jakxz"
+  ],
+  "text-decoder": [
+   "kasperisager",
+   "mafintosh"
+  ],
+  "text-table": [
+   "substack"
+  ],
+  "tiny-relative-date": [
+   "wildlyinaccurate"
+  ],
+  "tinyexec": [
+   "43081j"
+  ],
+  "tinyglobby": [
+   "superchupu"
+  ],
+  "tldts": [
+   "remusao"
+  ],
+  "tldts-core": [
+   "remusao"
+  ],
+  "to-regex-range": [
+   "doowb",
+   "jonschlinkert"
+  ],
+  "toidentifier": [
+   "dougwilson",
+   "jongleberry",
+   "niftylettuce"
+  ],
+  "touch": [
+   "isaacs"
+  ],
+  "tough-cookie": [
+   "awaterma",
+   "ccasey"
+  ],
+  "treeverse": [
+   "darcyclarke",
+   "fritzy",
+   "gar",
+   "lukekarrys",
+   "nlf"
+  ],
+  "ts-dedent": [
+   "tamino-martinius"
+  ],
+  "tslib": [
+   "andrewbranch",
+   "jakebailey",
+   "microsoft-oss-releases",
+   "microsoft1es",
+   "typescript-bot",
+   "typescript-deploys",
+   "weswigham"
+  ],
+  "tuf-js": [
+   "bdehamer",
+   "eugenethehub"
+  ],
+  "type-check": [
+   "gkz"
+  ],
+  "type-detect": [
+   "chaijs"
+  ],
+  "type-fest": [
+   "sindresorhus"
+  ],
+  "type-is": [
+   "blakeembrey",
+   "dougwilson",
+   "jongleberry",
+   "ulisesgascon",
+   "wesleytodd"
+  ],
+  "typedarray": [
+   "ljharb",
+   "substack"
+  ],
+  "typedarray-to-buffer": [
+   "feross"
+  ],
+  "typical": [
+   "75lb"
+  ],
+  "uc.micro": [
+   "vitaly"
+  ],
+  "uglify-js": [
+   "alexlamsl",
+   "mishoo",
+   "rvanvelzen1"
+  ],
+  "uid-safe": [
+   "dougwilson",
+   "fishrock123",
+   "jongleberry"
+  ],
+  "uid2": [
+   "coreh"
+  ],
+  "undefsafe": [
+   "remy"
+  ],
+  "underscore": [
+   "jashkenas",
+   "jgonggrijp"
+  ],
+  "undici": [
+   "ethan_arrowood",
+   "matteo.collina",
+   "ronag"
+  ],
+  "undici-types": [
+   "ethan_arrowood",
+   "matteo.collina"
+  ],
+  "universalify": [
+   "ryanzim"
+  ],
+  "unpipe": [
+   "dougwilson"
+  ],
+  "update-browserslist-db": [
+   "ai"
+  ],
+  "uri-js": [
+   "garycourt"
+  ],
+  "util-deprecate": [
+   "tootallnate"
+  ],
+  "utils-merge": [
+   "jaredhanson"
+  ],
+  "uuid": [
+   "broofa",
+   "ctavan"
+  ],
+  "validate-npm-package-name": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "vary": [
+   "blakeembrey",
+   "dougwilson",
+   "ulisesgascon"
+  ],
+  "walk-back": [
+   "75lb"
+  ],
+  "walk-up-path": [
+   "isaacs"
+  ],
+  "which": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "which-module": [
+   "nexdrew"
+  ],
+  "word-wrap": [
+   "doowb",
+   "jonschlinkert"
+  ],
+  "wordwrap": [
+   "substack"
+  ],
+  "wordwrapjs": [
+   "75lb"
+  ],
+  "worker-factory": [
+   "chrisguttandin"
+  ],
+  "worker-timers": [
+   "chrisguttandin"
+  ],
+  "worker-timers-broker": [
+   "chrisguttandin"
+  ],
+  "worker-timers-worker": [
+   "chrisguttandin"
+  ],
+  "workerpool": [
+   "josdejong",
+   "stefanpenner"
+  ],
+  "wrap-ansi": [
+   "sindresorhus"
+  ],
+  "wrappy": [
+   "isaacs",
+   "zkat"
+  ],
+  "write-file-atomic": [
+   "npm-cli-ops",
+   "owlstronaut",
+   "reggi",
+   "saquibkhan"
+  ],
+  "ws": [
+   "lpinca"
+  ],
+  "xml2js": [
+   "leonidas"
+  ],
+  "xmlbuilder": [
+   "oozcitak"
+  ],
+  "xmlcreate": [
+   "michaelkourlas"
+  ],
+  "y18n": [
+   "bcoe",
+   "nexdrew",
+   "oss-bot"
+  ],
+  "yallist": [
+   "isaacs"
+  ],
+  "yargs": [
+   "bcoe",
+   "oss-bot",
+   "shadowspawn"
+  ],
+  "yargs-parser": [
+   "bcoe",
+   "nexdrew",
+   "oss-bot"
+  ],
+  "yocto-queue": [
+   "sindresorhus"
+  ],
+  "zip-stream": [
+   "ctalkington"
+  ]
+ }
+}

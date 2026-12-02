@@ -1,0 +1,58 @@
+{
+ "id": "node-red-q5-graph",
+ "repo": "node-red",
+ "question": "q5",
+ "setup": "graph",
+ "seconds": 19,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 189640,
+  "output": 1371
+ },
+ "answer": {
+  "dependency": "npm",
+  "accounts": 47
+ },
+ "final": "`npm` brings in the most accounts that no other direct production dependency brings in: 47.\n\nHow I counted:\n- **Direct dependencies:** the 57 non-dev dependencies of the project node in the graph (56 regular, 1 optional; none are peer).\n- **Accounts per dependency:** for each one, I followed every chain of production packages below it and collected the maintainers of the dependency and of everything in those chains.\n- **Unique accounts:** for each dependency, I counted the accounts that appear in no other direct dependency's set.\n\nTop results (unique accounts / all accounts reached):\n\n| Dependency | Unique | All |\n|---|---|---|\n| npm | 47 | 132 |\n| mqtt | 18 | 99 |\n| node-red-admin | 9 | 95 |\n| cheerio | 7 | 15 |\n| got | 6 | 9 |\n\nThe path search only filters out dev packages at the end of each chain, not along the way. That shouldn't matter here: all 25 dev edges in the graph start at the project itself, so no chain from a production dependency passes through a dev package.\n\nANSWER: {\"dependency\": \"npm\", \"accounts\": 47}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, p.dev, count(*) "
+   },
+   "output": "[{\"d.kind\":\"dev\",\"p.dev\":true,\"count(*)\":25},{\"d.kind\":\"prod\",\"p.dev\":false,\"count(*)\":56},{\"d.kind\":\"optional\",\"p.dev\":false,\"count(*)\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->(p) RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":25},{\"d.kind\":\"prod\",\"count(*)\":1531},{\"d.kind\":\"optional\",\"count(*)\":11},{\"d.kind\":\"peer\",\"count(*)\":15}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(dd) WHERE d.kind <> 'dev'\nMATCH (dd)-[:DEPENDS_ON*0..]->(p:Package) WHERE p.dev = false OR p = dd\nWITH DISTINCT dd, p\nMATCH (a:Person)-[:MAINTAINS]-(p)\nWITH dd.name AS dep, collect(DISTINCT a.name) AS accts\nWITH collect({dep:dep, accts:accts}) AS all\nUNWIND all AS x\nWITH x, [y IN all WHERE y.dep <> x.dep | y.accts] AS others\nWITH x, reduce(s=[], l IN others | s + l) AS oth\nRETURN x.dep, size([a IN x.accts WHERE NOT a IN oth]) AS uniq, size(x.accts) ORDER BY uniq DESC LIMIT 5"
+   },
+   "output": "[{\"x.dep\":\"npm\",\"uniq\":47,\"size(x.accts)\":132},{\"x.dep\":\"mqtt\",\"uniq\":18,\"size(x.accts)\":99},{\"x.dep\":\"node-red-admin\",\"uniq\":9,\"size(x.accts)\":95},{\"x.dep\":\"cheerio\",\"uniq\":7,\"size(x.accts)\":15},{\"x.dep\":\"got\",\"uniq\":6,\"size(x.accts)\":9}]"
+  },
+  {
+   "text": "`npm` brings in the most accounts that no other direct production dependency brings in: 47.\n\nHow I counted:\n- **Direct dependencies:** the 57 non-dev dependencies of the project node in the graph (56 regular, 1 optional; none are peer).\n- **Accounts per dependency:** for each one, I followed every chain of production packages below it and collected the maintainers of the dependency and of everything in those chains.\n- **Unique accounts:** for each dependency, I counted the accounts that appear in no other direct dependency's set.\n\nTop results (unique accounts / all accounts reached):\n\n| Dependency | Unique | All |\n|---|---|---|\n| npm | 47 | 132 |\n| mqtt | 18 | 99 |\n| node-red-admin | 9 | 95 |\n| cheerio | 7 | 15 |\n| got | 6 | 9 |\n\nThe path search only filters out dev packages at the end of each chain, not along the way. That shouldn't matter here: all 25 dev edges in the graph start at the project itself, so no chain from a production dependency passes through a dev package.\n\nANSWER: {\"dependency\": \"npm\", \"accounts\": 47}"
+  }
+ ]
+}

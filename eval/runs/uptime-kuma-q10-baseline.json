@@ -1,0 +1,59 @@
+{
+ "id": "uptime-kuma-q10-baseline",
+ "repo": "uptime-kuma",
+ "question": "q10",
+ "setup": "baseline",
+ "seconds": 59,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 255900,
+  "output": 2479
+ },
+ "answer": {
+  "accounts": 102
+ },
+ "final": "I counted **102 distinct npm accounts** that can publish code running as part of `mssql` in production.\n\n1. **Packages.** Starting from `mssql` in `package-lock.json`, I followed its dependencies, optional dependencies and peer dependencies the way npm would find them in the install folders. I skipped packages marked `dev` or `devOptional`, and optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 37 package names, `mssql` included.\n2. **Maintainers.** I ran `npm view <name> maintainers --json` for each of the 37 names. Every one returned at least one maintainer. After removing duplicates there are 102 distinct accounts.\n\n**Choice that affects the count:** some lockfile entries are aliases. For example, `node_modules/@azure/identity` and `node_modules/@azure/keyvault-keys` actually install a package called `useless-module`. Because `useless-module` is the code that ends up installed, I counted its maintainers and not those of the `@azure` packages. Counting the `@azure` maintainers instead would give a different number.\n\nThe package list is in `<path>` and the account list is in `<path>`.\n\nANSWER: {\"accounts\": 102}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > <path> <<'EOF'\nimport json,sys\nL=json.load(open('package-lock.json'))['packages']\ndef ok(p):\n    if p.get('dev') or p.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        a=p.get(k)\n        if a:\n            if any(x.startswith('!') for x in a):\n                if '!'+v in a: return False\n            elif v not in a: return False\n    return True\ndef name(path): return path.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+dep\n        if c in L: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nstart='node_modules/mssql'\nseen=set();st=[start]\nwhile st:\n    p=st.pop()\n    if p in seen: continue\n    if not ok(L[p]): continue\n    seen.add(p)\n    d=L[p]\n    for k in ('dependencies','optionalDependencies','peerDependencies'):\n        for dep in d.get(k,{}):\n            r=resolve(p,dep)\n            if r and r not in seen: st.append(r)\nnames=sorted({L[p].get('name') or name(p) for p in seen})\nprint('\\n'.join(names))\nEOF\npython3 -I <path> > <path> wc -l < <path> grep '\"mssql\"' package.json"
+   },
+   "output": "37\n        \"mssql\": \"~12.0.0\","
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && cat names.txt | tr '\\n' ' '; echo; for n in $(cat names.txt); do npm view \"$n\" maintainers --json 2>/dev/null | python3 -c \"import json,sys;d=json.load(sys.stdin);d=d if isinstance(d,list) else [d];[print(x['name'] if isinstance(x,dict) else x.split(' <')[0]) for x in d]\"; done | sort -u > m.txt; wc -l < m.txt"
+   },
+   "output": "@azure/abort-controller @azure/core-auth @azure/core-util @js-joda/core @tediousjs/connection-string @types/node @types/readable-stream @typespec/ts-http-runtime abort-controller agent-base base64-js bl buffer commander debug event-target-shim events http-proxy-agent https-proxy-agent iconv-lite ieee754 inherits js-md4 ms mssql native-duplexpair process readable-stream safe-buffer safer-buffer sprintf-js string_decoder tarn tedious tslib undici-types useless-module \n102\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && for n in $(cat names.txt); do echo \"$n $(npm view \"$n\" maintainers --json 2>/dev/null | python3 -c 'import json,sys;d=json.load(sys.stdin);print(len(d) if isinstance(d,list) else 1)')\"; done | awk '$2<1||$2==\"\"'; grep -c . m.txt; grep -B2 -A8 '\"node_modules/useless-module\"' <workdir>/package-lock.json | head -20"
+   },
+   "output": "102\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "grep -n 'useless-module' package-lock.json | head; "
+   },
+   "output": "208:            \"name\": \"useless-module\",\n210:            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\",\n259:            \"name\": \"useless-module\",\n261:            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\",\n269:            \"name\": \"useless-module\",\n271:            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\","
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "sed -n 195,280p package-lock.json"
+   },
+   "output": "        },\n        \"node_modules/@actions/http-client\": {\n            \"version\": \"3.0.2\",\n            \"resolved\": \"https://registry.npmjs.org/@actions/http-client/-/http-client-3.0.2.tgz\",\n            \"integrity\": \"sha512-JP38FYYpyqvUsz+Igqlc/JG6YO9PaKuvqjM3iGvaLqFnJ7TFmcLyy2IDrY0bI0qCQug8E9K+elv5ZNfw62ZJzA==\",\n            \"dev\": true,\n            \"license\": \"MIT\",\n            \"dependencies\": {\n                \"tunnel\": \"^0.0.6\",\n                \"undici\": \"^6.23.0\"\n            }\n        },\n        \"node_modules/@aws-sdk/credential-providers\": {\n            \"name\": \"useless-module\",\n            \"version\": \"1.0.0\",\n            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\",\n            \"integrity\": \"sha512-BV2KT2mDMF/+ya/LDwnjjm+K9CoiyM5BfBwA/5QhXFuTBFGIImTCPIj0r6FviOqyGBSq8t3F5KMTaqizhZscbA==\",\n            \"license\": \"MIT\",\n            \"optional\": true,\n            \"engines\": {\n                \"node\": \">=4.2.4\"\n            }\n        },\n        \"node_modules/@azure/abort-controller\": {\n            \"version\": \"2.1.2\",\n            \"resolved\": \"https://registry.npmjs.org/@azure/abort-controller/-/abort-controller-2.1.2.tgz\",\n            \"integrity\": \"sha512-nBrLsEWm4J2u5LpAPjxADTlq3trDgVZZXHNKabeXZtpq3d3AbN/KGO82R87rdDz5/lYB024rtEf10/q0urNgsA==\",\n            \"license\": \"MIT\",\n            \"dependencies\": {\n                \"tslib\": \"^2.6.2\"\n            },\n            \"engines\": {\n                \"node\": \">=18.0.0\"\n            }\n        },\n        \"node_modules/@azure/core-auth\": {\n            \"version\": \"1.10.1\",\n            \"resolved\": \"https://registry.npmjs.org/@azure/core-auth/-/core-auth-1.10.1.tgz\",\n            \"integrity\": \"sha512-ykRMW8PjVAn+RS6ww5cmK9U2CyH9p4Q88YJwvUslfuMmN98w/2rdGRLPqJYObapBCdzBVeDgYWdJnFPFb7qzpg==\",\n            \"license\": \"MIT\",\n            \"dependencies\": {\n                \"@azure/abort-controller\": \"^2.1.2\",\n                \"@azure/core-util\": \"^1.13.0\",\n                \"tslib\": \"^2.6.2\"\n            },\n            \"engines\": {\n                \"node\": \">=20.0.0\"\n            }\n        },\n        \"node_modules/@azure/core-util\": {\n            \"version\": \"1.13.1\",\n            \"resolved\": \"https://registry.npmjs.org/@azure/core-util/-/core-util-1.13.1.tgz\",\n            \"integrity\": \"sha512-XPArKLzsvl0Hf0CaGyKHUyVgF7oDnhKoP85Xv6M4StF/1AhfORhZudHtOyf2s+FcbuQ9dPRAjB8J2KvRRMUK2A==\",\n            \"license\": \"MIT\",\n            \"dependencies\": {\n                \"@azure/abort-controller\": \"^2.1.2\",\n                \"@typespec/ts-http-runtime\": \"^0.3.0\",\n                \"tslib\": \"^2.6.2\"\n            },\n            \"engines\": {\n                \"node\": \">=20.0.0\"\n            }\n        },\n        \"node_modules/@azure/identity\": {\n            \"name\": \"useless-module\",\n            \"version\": \"1.0.0\",\n            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\",\n            \"integrity\": \"sha512-BV2KT2mDMF/+ya/LDwnjjm+K9CoiyM5BfBwA/5QhXFuTBFGIImTCPIj0r6FviOqyGBSq8t3F5KMTaqizhZscbA==\",\n            \"license\": \"MIT\",\n            \"engines\": {\n                \"node\": \">=4.2.4\"\n            }\n        },\n        \"node_modules/@azure/keyvault-keys\": {\n            \"name\": \"useless-module\",\n            \"version\": \"1.0.0\",\n            \"resolved\": \"https://registry.npmjs.org/useless-module/-/useless-module-1.0.0.tgz\",\n            \"integrity\": \"sha512-BV2KT2mDMF/+ya/LDwnjjm+K9CoiyM5BfBwA/5QhXFuTBFGIImTCPIj0r6FviOqyGBSq8t3F5KMTaqizhZscbA==\",\n            \"license\": \"MIT\",\n            \"engines\": {\n                \"node\": \">=4.2.4\"\n            }\n        },\n        \"node_modules/@babel/code-frame\": {\n            \"version\": \"7.29.7\",\n            \"resolved\": \"https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz\","
+  },
+  {
+   "text": "I counted **102 distinct npm accounts** that can publish code running as part of `mssql` in production.\n\n1. **Packages.** Starting from `mssql` in `package-lock.json`, I followed its dependencies, optional dependencies and peer dependencies the way npm would find them in the install folders. I skipped packages marked `dev` or `devOptional`, and optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 37 package names, `mssql` included.\n2. **Maintainers.** I ran `npm view <name> maintainers --json` for each of the 37 names. Every one returned at least one maintainer. After removing duplicates there are 102 distinct accounts.\n\n**Choice that affects the count:** some lockfile entries are aliases. For example, `node_modules/@azure/identity` and `node_modules/@azure/keyvault-keys` actually install a package called `useless-module`. Because `useless-module` is the code that ends up installed, I counted its maintainers and not those of the `@azure` packages. Counting the `@azure` maintainers instead would give a different number.\n\nThe package list is in `<path>` and the account list is in `<path>`.\n\nANSWER: {\"accounts\": 102}"
+  }
+ ]
+}

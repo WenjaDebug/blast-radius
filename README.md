@@ -13,8 +13,9 @@ Keyholders turns a `package-lock.json` into a graph of packages *and the account
 | Criterion | Where to look |
 | --- | --- |
 | Relate and connected context | [How it uses Relate](#how-it-uses-relate): Relate as WebAssembly in a worker, the native Node.js client, a committed `.rl` store, and `relate serve` (Bolt, HTTP, MCP) on that store. Accounts and packages are one graph: `MAINTAINS`, `PUBLISHED`, `DEPENDS_ON {range}`. |
-| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/) (no install), [the CLI](#from-the-command-line) (`npx`, no clone), 47 tests in `test/`, CI on every push. |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/) (no install), [the CLI](#from-the-command-line) (`npx`, no clone), 49 tests in `test/`, CI on every push. |
 | Usefulness | Any public GitHub project by link, [five real projects](#on-real-projects) one tap away, [what `npm ls` and `npm audit` cannot see](#what-npm-ls-and-npm-audit-cannot-see), a trust diff for updates that can fail CI, and the defence that would have stopped the September 2025 attack. |
+| Agent evaluation | [eval/](eval/README.md): 10 fixed questions on 3 real lockfiles, an agent with the graph over MCP vs. the same agent with the lockfile and npm CLI. 30/30 vs. 27/30 correct (the 3 misses are a definition edge, explained), median 19 s vs. 51 s per answer, 40% more tokens with the graph. Prompts, truth (computed without Relate) and all 60 transcripts are committed. |
 | Documentation | This file, [AGENTS.md](AGENTS.md) for coding agents, [docs/mcp-agent.md](docs/mcp-agent.md) (an agent answering over MCP), every query in [`src/core/graphdb.ts`](src/core/graphdb.ts) and behind "Show the Cypher" on the page. |
 | Creativity | The people layer: who can publish, who actually uploaded, which dependency brings in accounts nothing else does. |
 

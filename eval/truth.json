@@ -1,0 +1,321 @@
+{
+ "uptime-kuma": {
+  "q1": {
+   "params": {},
+   "answer": {
+    "accounts": 416
+   }
+  },
+  "q2": {
+   "params": {},
+   "answer": {
+    "account": "isaacs"
+   },
+   "accept": [
+    {
+     "account": "isaacs"
+    }
+   ]
+  },
+  "q3": {
+   "params": {
+    "account": "isaacs"
+   },
+   "answer": {
+    "direct": [
+     "@inquirer/core",
+     "@inquirer/prompts",
+     "better-sqlite3",
+     "express",
+     "express-static-gzip",
+     "feed",
+     "gamedig",
+     "mqtt",
+     "mssql",
+     "openid-client",
+     "redbean-node",
+     "semver",
+     "ssh2-sftp-client",
+     "tar",
+     "web-push"
+    ]
+   }
+  },
+  "q4": {
+   "params": {
+    "account": "matteo.collina"
+   },
+   "answer": {
+    "packages": 57
+   }
+  },
+  "q5": {
+   "params": {},
+   "answer": {
+    "dependency": "gamedig",
+    "accounts": 31
+   },
+   "accept": [
+    {
+     "dependency": "gamedig",
+     "accounts": 31
+    }
+   ]
+  },
+  "q6": {
+   "params": {
+    "package": "undici-types"
+   },
+   "answer": {
+    "packages": 34
+   }
+  },
+  "q7": {
+   "params": {
+    "package": "long"
+   },
+   "answer": {
+    "direct": [
+     "@better-auth/api-key",
+     "@grpc/grpc-js",
+     "better-auth",
+     "gamedig",
+     "mysql2",
+     "protobufjs"
+    ]
+   }
+  },
+  "q8": {
+   "params": {
+    "package": "ansi-regex"
+   },
+   "answer": {
+    "links": 6
+   }
+  },
+  "q9": {
+   "params": {},
+   "answer": {
+    "packages": 273
+   }
+  },
+  "q10": {
+   "params": {
+    "package": "mssql"
+   },
+   "answer": {
+    "accounts": 102
+   }
+  }
+ },
+ "juice-shop": {
+  "q1": {
+   "params": {},
+   "answer": {
+    "accounts": 464
+   }
+  },
+  "q2": {
+   "params": {},
+   "answer": {
+    "account": "ljharb"
+   },
+   "accept": [
+    {
+     "account": "ljharb"
+    }
+   ]
+  },
+  "q3": {
+   "params": {
+    "account": "ljharb"
+   },
+   "answer": {
+    "direct": [
+     "express",
+     "express-rate-limit",
+     "express-robots-txt",
+     "hbs",
+     "i18n",
+     "pdfkit",
+     "pug",
+     "sqlite3",
+     "swagger-ui-express"
+    ]
+   }
+  },
+  "q4": {
+   "params": {
+    "account": "dougwilson"
+   },
+   "answer": {
+    "packages": 58
+   }
+  },
+  "q5": {
+   "params": {},
+   "answer": {
+    "dependency": "sqlite3",
+    "accounts": 48
+   },
+   "accept": [
+    {
+     "dependency": "sqlite3",
+     "accounts": 48
+    }
+   ]
+  },
+  "q6": {
+   "params": {
+    "package": "es-errors"
+   },
+   "answer": {
+    "packages": 50
+   }
+  },
+  "q7": {
+   "params": {
+    "package": "cookie"
+   },
+   "answer": {
+    "direct": [
+     "cookie-parser",
+     "express",
+     "express-rate-limit",
+     "express-robots-txt",
+     "socket.io",
+     "swagger-ui-express"
+    ]
+   }
+  },
+  "q8": {
+   "params": {
+    "package": "@gar/promisify"
+   },
+   "answer": {
+    "links": 6
+   }
+  },
+  "q9": {
+   "params": {},
+   "answer": {
+    "packages": 256
+   }
+  },
+  "q10": {
+   "params": {
+    "package": "sqlite3"
+   },
+   "answer": {
+    "accounts": 135
+   }
+  }
+ },
+ "node-red": {
+  "q1": {
+   "params": {},
+   "answer": {
+    "accounts": 269
+   }
+  },
+  "q2": {
+   "params": {},
+   "answer": {
+    "account": "isaacs"
+   },
+   "accept": [
+    {
+     "account": "isaacs"
+    }
+   ]
+  },
+  "q3": {
+   "params": {
+    "account": "isaacs"
+   },
+   "answer": {
+    "direct": [
+     "body-parser",
+     "express",
+     "fs-extra",
+     "json-stringify-safe",
+     "memorystore",
+     "mqtt",
+     "npm",
+     "raw-body",
+     "tar",
+     "xml2js"
+    ]
+   }
+  },
+  "q4": {
+   "params": {
+    "account": "dougwilson"
+   },
+   "answer": {
+    "packages": 70
+   }
+  },
+  "q5": {
+   "params": {},
+   "answer": {
+    "dependency": "npm",
+    "accounts": 47
+   },
+   "accept": [
+    {
+     "dependency": "npm",
+     "accounts": 47
+    }
+   ]
+  },
+  "q6": {
+   "params": {
+    "package": "minipass"
+   },
+   "answer": {
+    "packages": 40
+   }
+  },
+  "q7": {
+   "params": {
+    "package": "debug"
+   },
+   "answer": {
+    "direct": [
+     "body-parser",
+     "express",
+     "express-session",
+     "https-proxy-agent",
+     "memorystore",
+     "mqtt",
+     "node-red-admin",
+     "npm",
+     "oauth2orize"
+    ]
+   }
+  },
+  "q8": {
+   "params": {
+    "package": "@tufjs/canonical-json"
+   },
+   "answer": {
+    "links": 5
+   }
+  },
+  "q9": {
+   "params": {},
+   "answer": {
+    "packages": 179
+   }
+  },
+  "q10": {
+   "params": {
+    "package": "npm"
+   },
+   "answer": {
+    "accounts": 132
+   }
+  }
+ }
+}

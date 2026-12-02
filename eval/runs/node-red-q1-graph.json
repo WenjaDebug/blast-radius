@@ -1,0 +1,50 @@
+{
+ "id": "node-red-q1-graph",
+ "repo": "node-red",
+ "question": "q1",
+ "setup": "graph",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 188758,
+  "output": 807
+ },
+ "answer": {
+  "accounts": 269
+ },
+ "final": "269 distinct npm accounts can publish at least one production package.\n\nI counted production packages as every package node except the project root (`<root>`) whose `dev` flag is false. That gives 358 distinct package names. Then I counted the distinct accounts linked to them through `MAINTAINS`. Every package node has `dev` set to either true or false, so no package was missed because the flag was empty. None of the production packages is marked as a workspace package.\n\nANSWER: {\"accounts\": 269}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.key <> '<root>' AND coalesce(p.dev,false) = false\nOPTIONAL MATCH (a:Person)-[:MAINTAINS]->(p)\nRETURN count(DISTINCT p.name) AS pkgs, count(DISTINCT a.name) AS accounts, count(DISTINCT CASE WHEN p.workspace THEN p.name END) AS ws"
+   },
+   "output": "[{\"pkgs\":358,\"accounts\":269,\"ws\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.dev AS dev, count(*) AS n UNION ALL MATCH ()-[r:MAINTAINS]->(x) RETURN labels(x)[0] AS dev, count(*) AS n"
+   },
+   "output": "[{\"dev\":false,\"n\":391},{\"dev\":true,\"n\":508},{\"dev\":\"Package\",\"n\":1978}]"
+  },
+  {
+   "text": "269 distinct npm accounts can publish at least one production package.\n\nI counted production packages as every package node except the project root (`<root>`) whose `dev` flag is false. That gives 358 distinct package names. Then I counted the distinct accounts linked to them through `MAINTAINS`. Every package node has `dev` set to either true or false, so no package was missed because the flag was empty. None of the production packages is marked as a workspace package.\n\nANSWER: {\"accounts\": 269}"
+  }
+ ]
+}

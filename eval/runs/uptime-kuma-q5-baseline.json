@@ -1,0 +1,53 @@
+{
+ "id": "uptime-kuma-q5-baseline",
+ "repo": "uptime-kuma",
+ "question": "q5",
+ "setup": "baseline",
+ "seconds": 82,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 209969,
+  "output": 2437
+ },
+ "answer": {
+  "dependency": "gamedig",
+  "accounts": 31
+ },
+ "final": "The answer is **gamedig**: 31 npm accounts can publish it or something it depends on, and no other direct production dependency brings any of them in.\n\n**How I got this:**\n- **Production packages:** 483 names in `package-lock.json` count as production after applying your rules (dev, devOptional and non-Linux-x64-glibc optional packages left out).\n- **Dependency trees:** For each of the 88 direct dependencies in `package.json`, I followed every chain through production packages. Each package's `dependencies`, `optionalDependencies` and `peerDependencies` were looked up the way Node looks for `node_modules` folders.\n- **Accounts:** I ran `npm view <name> maintainers --json` for all 483 names; every lookup returned data. That gives 419 distinct accounts in total.\n- **Comparison:** For each direct dependency, I counted the accounts in its tree that appear in no other direct dependency's tree.\n\n**Top results:**\n\n| Direct dependency | Accounts no other direct dependency brings in |\n|---|---|\n| gamedig | 31 |\n| mssql | 21 |\n| ssh2-sftp-client | 19 |\n| web-push | 15 |\n| better-sqlite3 | 12 |\n| mqtt | 9 |\n\nThe maintainer lists are today's registry data, so the counts can change if maintainers are added or removed.\n\nANSWER: {\"dependency\": \"gamedig\", \"accounts\": 31}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; ls; python3 -c \"\nimport json;l=json.load(open('package-lock.json'));print(l['lockfileVersion'],len(l['packages']))\np=json.load(open('package.json'));print({k:len(p.get(k,{})) for k in ['dependencies','optionalDependencies','peerDependencies']})\""
+   },
+   "output": "package-lock.json\npackage.json\n3 1281\n{'dependencies': 88, 'optionalDependencies': 0, 'peerDependencies': 0}"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; S=<path> cat > $S/g.py <<'EOF'\nimport json,sys\nl=json.load(open(sys.argv[1]+'/package-lock.json'));P=l['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    def chk(lst,v):\n        if not lst: return True\n        neg=[x[1:] for x in lst if x.startswith('!')]; pos=[x for x in lst if not x.startswith('!')]\n        if v in neg: return False\n        return (not pos) or v in pos\n    return chk(m.get('os'),'linux') and chk(m.get('cpu'),'x64') and chk(m.get('libc'),'glibc')\nprod={k:m for k,m in P.items() if k and ok(m)}\ndef name(k,m): return m.get('name') or k.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+dep\n        if c in P: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\ndef deps(k):\n    m=P[k];out=[]\n    for f in ['dependencies','optionalDependencies','peerDependencies']:\n        for d in m.get(f,{}):\n            r=resolve(k,d)\n            if r and r in prod: out.append(r)\n    return out\nroot=json.load(open(sys.argv[1]+'/package.json'))\nres={}\nfor d in root.get('dependencies',{}):\n    r=resolve('',d)\n    if r not in prod: print('skip',d,file=sys.stderr);continue\n    seen={r};st=[r]\n    while st:\n        x=st.pop()\n        for y in deps(x):\n            if y not in seen: seen.add(y);st.append(y)\n    res[d]=sorted({name(x,P[x]) for x in seen})\njson.dump(res,open(sys.argv[2],'w'))\nprint(len({name(k,m) for k,m in prod.items()}))\nEOF\npython3 -I $S/g.py . $S/closure.json; python3 -c \"\nimport json;r=json.load(open('$S/closure.json'));s=set().union(*r.values());print(len(r),len(s));open('$S/names.txt','w').write('\\n'.join(sorted(s)))\""
+   },
+   "output": "483\n88 483"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> mkdir -p $S/m; cd $S; cat names.txt | xargs -P 16 -I{} sh -c 'f=$(echo \"{}\" | tr / _); npm view \"{}\" maintainers --json > m/$f.json 2>/dev/null || echo FAIL {}'; ls m | wc -l; find m -size 0 | head"
+   },
+   "output": "483\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> python3 -I - <<EOF\nimport json,re\nr=json.load(open('$S/closure.json'))\nM={}\nfor n in set().union(*r.values()):\n    d=json.load(open('$S/m/'+n.replace('/','_')+'.json'))\n    if isinstance(d,dict): d=[d]\n    s=set()\n    for x in d:\n        if isinstance(x,dict): s.add(x['name'])\n        else: s.add(re.sub(r'\\s*<.*','',x).strip())\n    M[n]=s\nacc={d:set().union(*(M[n] for n in ns)) for d,ns in r.items()}\nu=[]\nfor d in acc:\n    o=set().union(*(acc[e] for e in acc if e!=d)); u.append((len(acc[d]-o),d))\nu.sort(reverse=True);print(u[:6]); print(len(set().union(*acc.values())))\nEOF"
+   },
+   "output": "[(31, 'gamedig'), (21, 'mssql'), (19, 'ssh2-sftp-client'), (15, 'web-push'), (12, 'better-sqlite3'), (9, 'mqtt')]\n419"
+  },
+  {
+   "text": "The answer is **gamedig**: 31 npm accounts can publish it or something it depends on, and no other direct production dependency brings any of them in.\n\n**How I got this:**\n- **Production packages:** 483 names in `package-lock.json` count as production after applying your rules (dev, devOptional and non-Linux-x64-glibc optional packages left out).\n- **Dependency trees:** For each of the 88 direct dependencies in `package.json`, I followed every chain through production packages. Each package's `dependencies`, `optionalDependencies` and `peerDependencies` were looked up the way Node looks for `node_modules` folders.\n- **Accounts:** I ran `npm view <name> maintainers --json` for all 483 names; every lookup returned data. That gives 419 distinct accounts in total.\n- **Comparison:** For each direct dependency, I counted the accounts in its tree that appear in no other direct dependency's tree.\n\n**Top results:**\n\n| Direct dependency | Accounts no other direct dependency brings in |\n|---|---|\n| gamedig | 31 |\n| mssql | 21 |\n| ssh2-sftp-client | 19 |\n| web-push | 15 |\n| better-sqlite3 | 12 |\n| mqtt | 9 |\n\nThe maintainer lists are today's registry data, so the counts can change if maintainers are added or removed.\n\nANSWER: {\"dependency\": \"gamedig\", \"accounts\": 31}"
+  }
+ ]
+}

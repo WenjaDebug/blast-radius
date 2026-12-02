@@ -31,13 +31,16 @@ So: a judge must be able to open the demo link, click one button and see it work
 | --- | --- |
 | `src/core/lockfile.ts` | package-lock.json (v2/v3) to graph. Pure, tested. |
 | `src/core/graphdb.ts` | Every Cypher query. Pure (takes anything with `execute`), tested in Node. |
-| `src/core/npmMeta.ts` | Maintainers and licenses from registry.npmjs.org. |
+| `src/core/npmMeta.ts` | Maintainers, licenses and publish facts from registry.npmjs.org. |
+| `src/core/diff.ts` | Trust diff: two lockfiles in one graph (`before`/`after` flags), new accounts with their chain. |
+| `src/cli/` | The `keyholders` CLI (`main.ts`), `--add` what-if installs (`whatif.ts`), the `--mcp` server (`mcp.ts`), the native Relate adapter. |
 | `src/worker/` | Relate runs in a Web Worker; `client.ts` is the promise API. |
 | `src/App.tsx`, `src/components/` | UI. |
 | `public/examples/<name>/` | Bundled demo: lockfile + maintainers snapshot (offline, no rate limits). |
 | `test/` | Vitest. `test/relate.ts` loads the WASM synchronously for Node. |
-| `scripts/` | `snapshot-example.ts`, `report.ts`, `build-store.ts` (run with `npx tsx` or the npm scripts). |
-| `stores/` | Committed single-file Relate stores of the examples, for judges to open with the CLI. Rebuild after changing the graph model. |
+| `scripts/` | `snapshot-example.ts`, `report.ts`, `build-store.ts`, `build-projects-store.ts`, `compare-sources.ts`, `history-diff.ts` (run with `npx tsx` or the npm scripts). |
+| `eval/` | Agent evaluation: questions, truth (computed without Relate), prompts, transcripts, results. See `eval/README.md`. |
+| `stores/` | Committed single-file Relate stores: the example, and five real projects in one graph (`projects.rl`). Rebuild after changing the graph model. |
 | `docs/ROADMAP.md` | Open tasks, in priority order. Pick from the top. |
 
 ## Commands

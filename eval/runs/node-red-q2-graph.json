@@ -1,0 +1,74 @@
+{
+ "id": "node-red-q2-graph",
+ "repo": "node-red",
+ "question": "q2",
+ "setup": "graph",
+ "seconds": 67,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 8,
+ "toolCalls": 7,
+ "tokens": {
+  "input": 230832,
+  "output": 1513
+ },
+ "answer": {
+  "account": "isaacs"
+ },
+ "final": "The account **isaacs** could put its code into the most production packages: **86** of them, counted by name.\n\nI worked this out with one query on the graph. For each npm account, I took the production packages it maintains. I then counted every production package (by name, leaving out the project itself) that either is one of those or depends on one, directly or through a chain of production packages only. Dev packages were never allowed in a chain.\n\n| Rank | Account | Production packages reachable |\n|---|---|---|\n| 1 | isaacs | 86 |\n| 2 | dougwilson | 70 |\n| 3 | saquibkhan | 68 |\n| 3 | npm-cli-ops | 68 |\n| 5 | reggi | 67 |\n\nisaacs leads the next account by 16 packages. I did not check whether one package name with several installed versions lists different maintainers on different versions. A gap that size makes it unlikely that would change the top answer.\n\nANSWER: {\"account\": \"isaacs\"}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a)-[r:DEPENDS_ON]->(b) RETURN r.kind, a.dev, b.dev, count(*) "
+   },
+   "output": "[{\"r.kind\":\"dev\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":25},{\"r.kind\":\"prod\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":755},{\"r.kind\":\"optional\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":5},{\"r.kind\":\"prod\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":699},{\"r.kind\":\"prod\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":76},{\"r.kind\":\"peer\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":12},{\"r.kind\":\"optional\",\"a.dev\":true,\"b.dev\":true,\"count(*)\":5},{\"r.kind\":\"peer\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":2},{\"r.kind\":\"optional\",\"a.dev\":true,\"b.dev\":false,\"count(*)\":1},{\"r.kind\":\"prod\",\"a.dev\":false,\"b.dev\":true,\"count(*)\":1},{\"r.kind\":\"peer\",\"a.dev\":false,\"b.dev\":false,\"count(*)\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.key, p.name, p.version, p.dev, p.workspace LIMIT 8"
+   },
+   "output": "[{\"p.key\":\"<root>\",\"p.name\":\"node-red\",\"p.version\":\"5.0.10\",\"p.dev\":false,\"p.workspace\":false},{\"p.key\":\"@antfu/install-pkg@2.1.0\",\"p.name\":\"@antfu/install-pkg\",\"p.version\":\"2.1.0\",\"p.dev\":true,\"p.workspace\":false},{\"p.key\":\"@babel/code-frame@7.29.7\",\"p.name\":\"@babel/code-frame\",\"p.version\":\"7.29.7\",\"p.dev\":true,\"p.workspace\":false},{\"p.key\":\"@babel/compat-data@7.29.7\",\"p.name\":\"@babel/compat-data\",\"p.version\":\"7.29.7\",\"p.dev\":true,\"p.workspace\":false},{\"p.key\":\"@babel/core@7.29.13\",\"p.name\":\"@babel/core\",\"p.version\":\"7.29.13\",\"p.dev\":true,\"p.workspace\":false},{\"p.key\":\"convert-source-map@2.0.0\",\"p.name\":\"convert-source-map\",\"p.version\":\"2.0.0\",\"p.dev\":true,\"p.workspace\":false},{\"p.key\":\"debug@4.4.3\",\"p.name\":\"debug\",\"p.version\":\"4.4.3\",\"p.dev\":false,\"p.workspace\":false},{\"p.key\":\"ms@2.1.3\",\"p.name\":\"ms\",\"p.version\":\"2.1.3\",\"p.dev\":false,\"p.workspace\":false}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x)-[:MAINTAINS]->(p) RETURN labels(x), labels(p), count(*)"
+   },
+   "output": "[{\"labels(x)\":[\"Person\"],\"labels(p)\":[\"Package\"],\"count(*)\":1978}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.workspace OR p.key='<root>' OPTIONAL MATCH (x:Person)-[:MAINTAINS]->(p) RETURN p.key, p.name, p.dev, collect(x.name)"
+   },
+   "output": "[{\"p.key\":\"<root>\",\"p.name\":\"node-red\",\"p.dev\":false,\"collect(x.name)\":[]}]"
+  },
+  {
+   "text": "Now compute: for each person, production packages (not root) that are maintained by them or reach one via prod-only chains."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Person)-[:MAINTAINS]->(m:Package) WHERE m.dev=false AND m.key<>'<root>'\nMATCH (p:Package) WHERE p.dev=false AND p.key<>'<root>' AND (p=m OR EXISTS { MATCH path=(p)-[:DEPENDS_ON*1..]->(m) WHERE all(n IN nodes(path) WHERE n.dev=false AND n.key<>'<root>') })\nRETURN x.name AS acct, count(DISTINCT p.name) AS c ORDER BY c DESC LIMIT 8"
+   },
+   "output": "[{\"acct\":\"isaacs\",\"c\":86},{\"acct\":\"dougwilson\",\"c\":70},{\"acct\":\"saquibkhan\",\"c\":68},{\"acct\":\"npm-cli-ops\",\"c\":68},{\"acct\":\"reggi\",\"c\":67},{\"acct\":\"owlstronaut\",\"c\":63},{\"acct\":\"sindresorhus\",\"c\":55},{\"acct\":\"blakeembrey\",\"c\":54}]"
+  },
+  {
+   "text": "The account **isaacs** could put its code into the most production packages: **86** of them, counted by name.\n\nI worked this out with one query on the graph. For each npm account, I took the production packages it maintains. I then counted every production package (by name, leaving out the project itself) that either is one of those or depends on one, directly or through a chain of production packages only. Dev packages were never allowed in a chain.\n\n| Rank | Account | Production packages reachable |\n|---|---|---|\n| 1 | isaacs | 86 |\n| 2 | dougwilson | 70 |\n| 3 | saquibkhan | 68 |\n| 3 | npm-cli-ops | 68 |\n| 5 | reggi | 67 |\n\nisaacs leads the next account by 16 packages. I did not check whether one package name with several installed versions lists different maintainers on different versions. A gap that size makes it unlikely that would change the top answer.\n\nANSWER: {\"account\": \"isaacs\"}"
+  }
+ ]
+}

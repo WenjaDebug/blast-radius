@@ -1,0 +1,64 @@
+{
+ "id": "juice-shop-q10-graph",
+ "repo": "juice-shop",
+ "question": "q10",
+ "setup": "graph",
+ "seconds": 18,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 227977,
+  "output": 1162
+ },
+ "answer": {
+  "accounts": 135
+ },
+ "final": "I queried the lockfile graph for `sqlite3` 5.1.7, which the project depends on directly for production. I then followed every dependency chain from it, keeping only production packages and skipping dev links.\n\n- `sqlite3` plus everything it depends on directly or indirectly comes to 100 production packages, counted by name.\n- Every one of those packages has at least one maintainer listed, and 135 different npm accounts maintain them.\n\nANSWER: {\"accounts\": 135}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1079},{\"label\":\"Person\",\"count\":687}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2117},{\"type\":\"MAINTAINS\",\"count\":2349}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(s:Package) WHERE s.name='sqlite3' RETURN s.key, s.version, s.dev, d.kind, d.range"
+   },
+   "output": "[{\"s.key\":\"sqlite3@5.1.7\",\"s.version\":\"5.1.7\",\"s.dev\":false,\"d.kind\":\"prod\",\"d.range\":\"^5.1.7\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->() RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":44},{\"d.kind\":\"prod\",\"count(*)\":2012},{\"d.kind\":\"peer\",\"count(*)\":47},{\"d.kind\":\"optional\",\"count(*)\":14}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (s:Package {key:'sqlite3@5.1.7'})-[:DEPENDS_ON*0..]->(p:Package) WHERE p.dev=false WITH collect(DISTINCT p) AS ps UNWIND ps AS p OPTIONAL MATCH (u:Person)-[:MAINTAINS]->(p) RETURN count(DISTINCT p.name) AS pkgs, count(DISTINCT u.name) AS accounts, [x IN ps WHERE NOT (x)<-[:MAINTAINS]-() | x.key] AS nomaint"
+   },
+   "output": "[{\"pkgs\":100,\"accounts\":135,\"nomaint\":[]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH path=(s:Package {key:'sqlite3@5.1.7'})-[:DEPENDS_ON*0..]->(p:Package) WHERE all(n IN nodes(path) WHERE n.dev=false) AND all(r IN relationships(path) WHERE r.kind<>'dev') WITH collect(DISTINCT p) AS ps UNWIND ps AS p MATCH (u:Person)-[:MAINTAINS]->(p) RETURN count(DISTINCT p.name) AS pkgs, count(DISTINCT u.name) AS accounts"
+   },
+   "output": "[{\"pkgs\":100,\"accounts\":135}]"
+  },
+  {
+   "text": "I queried the lockfile graph for `sqlite3` 5.1.7, which the project depends on directly for production. I then followed every dependency chain from it, keeping only production packages and skipping dev links.\n\n- `sqlite3` plus everything it depends on directly or indirectly comes to 100 production packages, counted by name.\n- Every one of those packages has at least one maintainer listed, and 135 different npm accounts maintain them.\n\nANSWER: {\"accounts\": 135}"
+  }
+ ]
+}

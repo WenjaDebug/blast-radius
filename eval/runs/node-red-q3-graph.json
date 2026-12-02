@@ -1,0 +1,96 @@
+{
+ "id": "node-red-q3-graph",
+ "repo": "node-red",
+ "question": "q3",
+ "setup": "graph",
+ "seconds": 33,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 10,
+ "toolCalls": 9,
+ "tokens": {
+  "input": 391044,
+  "output": 2131
+ },
+ "answer": {
+  "direct": [
+   "body-parser",
+   "express",
+   "fs-extra",
+   "json-stringify-safe",
+   "memorystore",
+   "mqtt",
+   "npm",
+   "raw-body",
+   "tar",
+   "xml2js"
+  ]
+ },
+ "final": "Through 10 of the project's direct production dependencies, `isaacs` could get published code into the project. I followed dependency chains from each direct dependency, using only production packages and skipping devDependencies.\n\n| Direct dependency | How `isaacs` reaches it |\n|---|---|\n| json-stringify-safe | `isaacs` maintains it directly |\n| tar | `isaacs` maintains it directly |\n| fs-extra | one of its direct dependencies is maintained by `isaacs` |\n| memorystore | one of its direct dependencies is maintained by `isaacs` |\n| mqtt | one of its direct dependencies is maintained by `isaacs` |\n| npm | one of its direct dependencies is maintained by `isaacs` |\n| xml2js | one of its direct dependencies is maintained by `isaacs` |\n| body-parser | two steps down its dependency chain |\n| express | two steps down its dependency chain |\n| raw-body | two steps down its dependency chain |\n\nSome packages that `isaacs` maintains appear only as dev packages here, such as `once`, `rimraf` and `nyc`. Those don't count under your definitions. I also ran the search with a chain limit of 15 and of 30, and both gave the same list.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"fs-extra\", \"json-stringify-safe\", \"memorystore\", \"mqtt\", \"npm\", \"raw-body\", \"tar\", \"xml2js\"]}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, count(*), collect(p.name)[..5], sum(CASE WHEN p.dev THEN 1 ELSE 0 END)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":25,\"collect(p.name)[..5]\":[\"supertest\",\"stoppable\",\"sinon\",\"should\",\"sass\"],\"sum(CASE WHEN p.dev THEN 1 ELSE 0 END)\":25},{\"d.kind\":\"prod\",\"count(*)\":56,\"collect(p.name)[..5]\":[\"xml2js\",\"ws\",\"validate-npm-package-name\",\"uglify-js\",\"tough-cookie\"],\"sum(CASE WHEN p.dev THEN 1 ELSE 0 END)\":0},{\"d.kind\":\"optional\",\"count(*)\":1,\"collect(p.name)[..5]\":[\"@node-rs/bcrypt\"],\"sum(CASE WHEN p.dev THEN 1 ELSE 0 END)\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(dd:Package) WHERE d.kind <> 'dev' AND NOT dd.dev\nMATCH path=(dd)-[:DEPENDS_ON*0..]->(x:Package)<-[:MAINTAINS]-(:Person {name:'isaacs'})\nWHERE all(n IN nodes(path) WHERE NOT n.dev) AND all(e IN relationships(path) WHERE e.kind <> 'dev')\nRETURN DISTINCT dd.name ORDER BY dd.name"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WHERE p.name CONTAINS 'isaac' RETURN p.name"
+   },
+   "output": "[{\"p.name\":\"isaacs\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'isaacs'})-[m:MAINTAINS]-(x) RETURN startNode(m)=p AS fromPerson, x.name, x.dev LIMIT 50"
+   },
+   "output": "[{\"fromPerson\":true,\"x.name\":\"yallist\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"wrappy\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"touch\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"foreground-child\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"spawn-wrap\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"sax\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"path-scurry\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"minimatch\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"glob\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"rimraf\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"minimatch\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"pseudomap\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"path-scurry\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"package-json-from-dist\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"once\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"signal-exit\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"nyc\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"yallist\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"walk-up-path\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"tar\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"signal-exit\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"promise-call-limit\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"promise-all-reject-late\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass-sized\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"yallist\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass-pipeline\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass-flush\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass-collect\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minimatch\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"lru-cache\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"json-stringify-nice\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"isexe\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"graceful-fs\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"glob\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"common-ancestor-path\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"brace-expansion\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"@isaacs/string-locale-compare\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"isexe\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"lru-cache\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"path-scurry\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minimatch\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"lru-cache\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"glob\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"brace-expansion\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"mkdirp\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"minizlib\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minipass\",\"x.dev\":false},{\"fromPerson\":true,\"x.name\":\"minimatch\",\"x.dev\":true},{\"fromPerson\":true,\"x.name\":\"lru-cache\",\"x.dev\":false}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->() RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":25},{\"d.kind\":\"prod\",\"count(*)\":1531},{\"d.kind\":\"optional\",\"count(*)\":11},{\"d.kind\":\"peer\",\"count(*)\":15}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(dd:Package) WHERE d.kind <> 'dev' AND NOT dd.dev\nMATCH path=(dd)-[:DEPENDS_ON*0..15]->(x:Package)\nWHERE NOT x.dev AND EXISTS { MATCH (:Person {name:'isaacs'})-[:MAINTAINS]->(x) } AND all(n IN nodes(path) WHERE NOT n.dev)\nRETURN DISTINCT dd.name ORDER BY dd.name"
+   },
+   "output": "[{\"dd.name\":\"body-parser\"},{\"dd.name\":\"express\"},{\"dd.name\":\"fs-extra\"},{\"dd.name\":\"json-stringify-safe\"},{\"dd.name\":\"memorystore\"},{\"dd.name\":\"mqtt\"},{\"dd.name\":\"npm\"},{\"dd.name\":\"raw-body\"},{\"dd.name\":\"tar\"},{\"dd.name\":\"xml2js\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(dd:Package) WHERE d.kind <> 'dev' AND coalesce(dd.dev,false)=false\nMATCH path=(dd)-[:DEPENDS_ON*0..30]->(x:Package)<-[:MAINTAINS]-(:Person {name:'isaacs'})\nWHERE all(n IN nodes(path) WHERE coalesce(n.dev,false)=false)\nRETURN DISTINCT dd.name, min(length(path))-1 AS depth ORDER BY dd.name"
+   },
+   "output": "[{\"dd.name\":\"body-parser\",\"depth\":2},{\"dd.name\":\"express\",\"depth\":2},{\"dd.name\":\"fs-extra\",\"depth\":1},{\"dd.name\":\"json-stringify-safe\",\"depth\":0},{\"dd.name\":\"memorystore\",\"depth\":1},{\"dd.name\":\"mqtt\",\"depth\":1},{\"dd.name\":\"npm\",\"depth\":1},{\"dd.name\":\"raw-body\",\"depth\":2},{\"dd.name\":\"tar\",\"depth\":0},{\"dd.name\":\"xml2js\",\"depth\":1}]"
+  },
+  {
+   "text": "Through 10 of the project's direct production dependencies, `isaacs` could get published code into the project. I followed dependency chains from each direct dependency, using only production packages and skipping devDependencies.\n\n| Direct dependency | How `isaacs` reaches it |\n|---|---|\n| json-stringify-safe | `isaacs` maintains it directly |\n| tar | `isaacs` maintains it directly |\n| fs-extra | one of its direct dependencies is maintained by `isaacs` |\n| memorystore | one of its direct dependencies is maintained by `isaacs` |\n| mqtt | one of its direct dependencies is maintained by `isaacs` |\n| npm | one of its direct dependencies is maintained by `isaacs` |\n| xml2js | one of its direct dependencies is maintained by `isaacs` |\n| body-parser | two steps down its dependency chain |\n| express | two steps down its dependency chain |\n| raw-body | two steps down its dependency chain |\n\nSome packages that `isaacs` maintains appear only as dev packages here, such as `once`, `rimraf` and `nyc`. Those don't count under your definitions. I also ran the search with a chain limit of 15 and of 30, and both gave the same list.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"fs-extra\", \"json-stringify-safe\", \"memorystore\", \"mqtt\", \"npm\", \"raw-body\", \"tar\", \"xml2js\"]}"
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "id": "juice-shop-q4-baseline",
+ "repo": "juice-shop",
+ "question": "q4",
+ "setup": "baseline",
+ "seconds": 203,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 253885,
+  "output": 2763
+ },
+ "answer": {
+  "packages": 58
+ },
+ "final": "**58 production packages** would run code that `dougwilson` can publish.\n\n1. **Production packages:** I read `package-lock.json` and kept the packages not marked dev or devOptional, leaving out optional packages built for platforms other than Linux x64 with glibc. That gives 564 installed entries, which is **474 distinct names**.\n2. **Who can publish:** I ran `npm view <name> maintainers --json` for all 474 names. `dougwilson` is a maintainer of **47** of them. These are mostly the Express and jshttp family, such as `body-parser`, `send`, `serve-static`, `cookie`, `mime-types`, `http-errors`, `morgan`, `cors`, `hbs` and `compression`.\n3. **Packages that depend on them:** I worked out which version of each dependency every package actually loads (dependencies, optionalDependencies and peerDependencies), counting only links between production packages. Then I looked for packages that reach one of the 47 through any chain. That adds **11** more: `express`, `express-ipfilter`, `express-rate-limit`, `express-robots-txt`, `swagger-ui-express`, `multer`, `socket.io`, `engine.io`, `sqlite3`, `node-gyp` and `make-fetch-happen`.\n\n47 + 11 = 58. The project itself is not counted.\n\nThe maintainer lookups ran in parallel, and during that run the system killed at least one process for lack of memory. Afterwards all 474 result files were there and each one read as valid JSON, so I don't believe any lookup was lost.\n\nANSWER: {\"packages\": 58}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"\nimport json;l=json.load(open('package-lock.json'));print(l['lockfileVersion'],len(l['packages']))\"",
+    "description": "Inspect lockfile"
+   },
+   "output": "package-lock.json\npackage.json\n3 1277"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cat > $S/g.py <<'EOF'\nimport json,sys\nl=json.load(open('package-lock.json'));P=l['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'):return False\n    for k,v in (('os','linux'),('cpu','x64')):\n        a=m.get(k)\n        if a:\n            if any(x=='!'+v for x in a):return False\n            pos=[x for x in a if not x.startswith('!')]\n            if pos and v not in pos:return False\n    a=m.get('libc')\n    if a and 'glibc' not in a:return False\n    return True\ndef name(p,m):\n    return m.get('name') or p.split('node_modules/')[-1]\nprod={p:m for p,m in P.items() if p and ok(m)}\ndef resolve(frm,d):\n    base=frm\n    while True:\n        c=(base+'/node_modules/'+d) if base else 'node_modules/'+d\n        if c in P:return c\n        if not base:return None\n        i=base.rfind('/node_modules/')\n        base=base[:i] if i>=0 else ''\nedges={}\nfor p,m in list(prod.items())+[('',P[''])]:\n    ds=dict(m.get('dependencies',{}));ds.update(m.get('optionalDependencies',{}));ds.update(m.get('peerDependencies',{}))\n    out=[]\n    for d in ds:\n        r=resolve(p,d)\n        if r and r in prod:out.append(r)\n    edges[p]=out\njson.dump({'names':{p:name(p,m) for p,m in prod.items()},'edges':edges},open(sys.argv[1],'w'))\nprint(len(prod),len({name(p,m) for p,m in prod.items()}))\nEOF\npython3 $S/g.py $S/graph.json",
+    "description": "Build production dependency graph"
+   },
+   "output": "564 474"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> mkdir -p $S/m; python3 -c \"\nimport json;g=json.load(open('$S/graph.json'));print('\\n'.join(sorted(set(g['names'].values()))))\" > $S/names.txt\ncat $S/names.txt | xargs -P 16 -I{} sh -c 'f=$(echo \"{}\"|tr / _); npm view \"{}\" maintainers --json > '$S'/m/$f.json 2>/dev/null || echo FAIL {}'\nls $S/m | wc -l; grep -l dougwilson $S/m/*.json | xargs -n1 basename",
+    "description": "Fetch maintainers and find dougwilson packages",
+    "timeout": 600000
+   },
+   "output": "474\naccepts.json\nbasic-auth.json\nbatch.json\nbody-parser.json\nbytes.json\ncompressible.json\ncompression.json\ncontent-disposition.json\ncontent-type.json\ncookie-parser.json\ncookie-signature.json\ncookie.json\ncors.json\ndepd.json\ndestroy.json\nee-first.json\nencodeurl.json\nerrorhandler.json\nescape-html.json\netag.json\nfinalhandler.json\nforwarded.json\nfresh.json\nhbs.json\nhttp-errors.json\nmedia-typer.json\nmerge-descriptors.json\nmethods.json\nmime-db.json\nmime-types.json\nmorgan.json\nnegotiator.json\non-finished.json\non-headers.json\nparseurl.json\npath-to-regexp.json\nproxy-addr.json\nrange-parser.json\nraw-body.json\nsend.json\nserve-index.json\nserve-static.json\nstatuses.json\ntoidentifier.json\ntype-is.json\nunpipe.json\nvary.json\n[While this command ran, the kernel killed at least one process for lack of memory. All commands in this session share one memory limit. The killed process may have been a worker that a test or build runner replaced, so this output may not show it. It may also have belonged to another command, a background task or another program under the same limit. If this command was the heavy one, run fewer workers in parallel, or a smaller part at a time.]"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; for f in m/*.json; do python3 -c \"import json,sys;d=json.load(open(sys.argv[1]));assert d\" $f 2>/dev/null || echo BAD $f; done | head",
+    "description": "Validate fetched maintainer files"
+   },
+   "output": "Shell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> python3 - <<EOF\nimport json\ng=json.load(open('$S/graph.json'));N=g['names'];E=g['edges']\ndef mt(n):\n    d=json.load(open('$S/m/'+n.replace('/','_')+'.json'))\n    if isinstance(d,dict):d=[d]\n    return [x['name'] if isinstance(x,dict) else x.split(' <')[0] for x in d]\ntgt={p for p,n in N.items() if 'dougwilson' in mt(n)}\nmemo={}\nimport sys;sys.setrecursionlimit(10000)\nhit=set(tgt)\nchanged=True\nwhile changed:\n    changed=False\n    for p in N:\n        if p not in hit and any(q in hit for q in E.get(p,[])):hit.add(p);changed=True\nnames={N[p] for p in hit}\nprint(len({N[p] for p in tgt}),len(names));print(sorted(names))\nEOF",
+    "description": "Compute affected production packages"
+   },
+   "output": "47 58\n['accepts', 'basic-auth', 'batch', 'body-parser', 'bytes', 'compressible', 'compression', 'content-disposition', 'content-type', 'cookie', 'cookie-parser', 'cookie-signature', 'cors', 'depd', 'destroy', 'ee-first', 'encodeurl', 'engine.io', 'errorhandler', 'escape-html', 'etag', 'express', 'express-ipfilter', 'express-rate-limit', 'express-robots-txt', 'finalhandler', 'forwarded', 'fresh', 'hbs', 'http-errors', 'make-fetch-happen', 'media-typer', 'merge-descriptors', 'methods', 'mime-db', 'mime-types', 'morgan', 'multer', 'negotiator', 'node-gyp', 'on-finished', 'on-headers', 'parseurl', 'path-to-regexp', 'proxy-addr', 'range-parser', 'raw-body', 'send', 'serve-index', 'serve-static', 'socket.io', 'sqlite3', 'statuses', 'swagger-ui-express', 'toidentifier', 'type-is', 'unpipe', 'vary']"
+  },
+  {
+   "text": "**58 production packages** would run code that `dougwilson` can publish.\n\n1. **Production packages:** I read `package-lock.json` and kept the packages not marked dev or devOptional, leaving out optional packages built for platforms other than Linux x64 with glibc. That gives 564 installed entries, which is **474 distinct names**.\n2. **Who can publish:** I ran `npm view <name> maintainers --json` for all 474 names. `dougwilson` is a maintainer of **47** of them. These are mostly the Express and jshttp family, such as `body-parser`, `send`, `serve-static`, `cookie`, `mime-types`, `http-errors`, `morgan`, `cors`, `hbs` and `compression`.\n3. **Packages that depend on them:** I worked out which version of each dependency every package actually loads (dependencies, optionalDependencies and peerDependencies), counting only links between production packages. Then I looked for packages that reach one of the 47 through any chain. That adds **11** more: `express`, `express-ipfilter`, `express-rate-limit`, `express-robots-txt`, `swagger-ui-express`, `multer`, `socket.io`, `engine.io`, `sqlite3`, `node-gyp` and `make-fetch-happen`.\n\n47 + 11 = 58. The project itself is not counted.\n\nThe maintainer lookups ran in parallel, and during that run the system killed at least one process for lack of memory. Afterwards all 474 result files were there and each one read as valid JSON, so I don't believe any lookup was lost.\n\nANSWER: {\"packages\": 58}"
+  }
+ ]
+}

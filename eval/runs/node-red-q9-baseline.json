@@ -1,0 +1,38 @@
+{
+ "id": "node-red-q9-baseline",
+ "repo": "node-red",
+ "question": "q9",
+ "setup": "baseline",
+ "seconds": 58,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 123927,
+  "output": 1195
+ },
+ "answer": {
+  "packages": 179
+ },
+ "final": "179 of the 358 production packages have exactly one npm account that can publish them.\n\nHow I got there:\n- **Production packages:** I took every entry in `package-lock.json` that isn't marked `dev` or `devOptional`. I dropped any whose `os`, `cpu` or `libc` fields rule out Linux x64 with glibc, and I left out the project itself. Counting each name once gives 358 packages.\n- **Publishers:** I ran `npm view <name> maintainers --json` for all 358 against the live registry, and every lookup returned a result. 179 of them list a single maintainer.\n\nThe maintainer lists come from the registry as it is today, not as it was at commit cb41af94cd1e, so a later re-run could give a slightly different number.\n\nANSWER: {\"packages\": 179}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"\nimport json\nd=json.load(open('package-lock.json'))\np=d['packages']\nnames=set()\nfor k,v in p.items():\n  if k=='' : continue\n  if v.get('dev') or v.get('devOptional'): continue\n  if v.get('link'): \n    pass\n  os_=v.get('os');cpu=v.get('cpu');libc=v.get('libc')\n  def ok(lst,val):\n    if not lst: return True\n    pos=[x for x in lst if not x.startswith('!')]; neg=[x[1:] for x in lst if x.startswith('!')]\n    if val in neg: return False\n    return (not pos) or val in pos\n  if not(ok(os_,'linux') and ok(cpu,'x64') and ok(libc,'glibc')): continue\n  n=v.get('name') or k.split('node_modules/')[-1]\n  names.add(n)\nprint(len(names))\nopen('<path>','w').write('\\n'.join(sorted(names)))\n\"; grep -c '\"link\"' package-lock.json"
+   },
+   "output": "package-lock.json\npackage.json\n358\n0"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && cat names.txt | xargs -P16 -I{} sh -c 'n=\"{}\"; m=$(npm view \"$n\" maintainers --json 2>/dev/null | tr -d \"\\n \"); echo \"$n\t$m\"' > maint.tsv; wc -l maint.tsv; python3 -c \"\nimport json\nc=0;bad=[]\nfor l in open('maint.tsv'):\n  n,m=l.rstrip('\\n').split('\\t')\n  if not m: bad.append(n);continue\n  j=json.loads(m)\n  if isinstance(j,str): j=[j]\n  if len(j)==1: c+=1\nprint(c,bad)\""
+   },
+   "output": "358 maint.tsv\n179 []\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "179 of the 358 production packages have exactly one npm account that can publish them.\n\nHow I got there:\n- **Production packages:** I took every entry in `package-lock.json` that isn't marked `dev` or `devOptional`. I dropped any whose `os`, `cpu` or `libc` fields rule out Linux x64 with glibc, and I left out the project itself. Counting each name once gives 358 packages.\n- **Publishers:** I ran `npm view <name> maintainers --json` for all 358 against the live registry, and every lookup returned a result. 179 of them list a single maintainer.\n\nThe maintainer lists come from the registry as it is today, not as it was at commit cb41af94cd1e, so a later re-run could give a slightly different number.\n\nANSWER: {\"packages\": 179}"
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "id": "node-red-q9-graph",
+ "repo": "node-red",
+ "question": "q9",
+ "setup": "graph",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 189084,
+  "output": 907
+ },
+ "answer": {
+  "packages": 179
+ },
+ "final": "I counted 179 production packages that exactly one npm account can publish.\n\nHow I got there:\n- **Production packages:** The graph has 359 distinct package names marked non-dev. Leaving out the project itself leaves 358. There are no workspace packages to consider.\n- **Maintainer counts:** For each name I counted the distinct npm accounts linked to it as maintainers, matching on the package name, so packages installed in several versions count once.\n- **Result:** 179 names have exactly one maintainer account. Of the rest, 53 have two, 37 have three, 66 have four, and 23 have five or more. Every production package has at least one maintainer recorded.\n\nANSWER: {\"packages\": 179}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.key<>'<root>' AND p.dev=false\nOPTIONAL MATCH (a:Person)-[:MAINTAINS]->(q:Package {name:p.name})\nWITH p.name AS n, count(DISTINCT a) AS c, collect(DISTINCT p.workspace) AS ws\nRETURN c, count(*) AS pk, sum(CASE WHEN true IN ws THEN 1 ELSE 0 END) AS wsCount ORDER BY c"
+   },
+   "output": "[{\"c\":1,\"pk\":179,\"wsCount\":0},{\"c\":2,\"pk\":53,\"wsCount\":0},{\"c\":3,\"pk\":37,\"wsCount\":0},{\"c\":4,\"pk\":66,\"wsCount\":0},{\"c\":5,\"pk\":11,\"wsCount\":0},{\"c\":6,\"pk\":8,\"wsCount\":0},{\"c\":7,\"pk\":2,\"wsCount\":0},{\"c\":15,\"pk\":1,\"wsCount\":0},{\"c\":55,\"pk\":1,\"wsCount\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.dev, p.workspace, count(*), count(DISTINCT p.name)"
+   },
+   "output": "[{\"p.dev\":false,\"p.workspace\":false,\"count(*)\":391,\"count(DISTINCT p.name)\":359},{\"p.dev\":true,\"p.workspace\":false,\"count(*)\":508,\"count(DISTINCT p.name)\":455}]"
+  },
+  {
+   "text": "I counted 179 production packages that exactly one npm account can publish.\n\nHow I got there:\n- **Production packages:** The graph has 359 distinct package names marked non-dev. Leaving out the project itself leaves 358. There are no workspace packages to consider.\n- **Maintainer counts:** For each name I counted the distinct npm accounts linked to it as maintainers, matching on the package name, so packages installed in several versions count once.\n- **Result:** 179 names have exactly one maintainer account. Of the rest, 53 have two, 37 have three, 66 have four, and 23 have five or more. Every production package has at least one maintainer recorded.\n\nANSWER: {\"packages\": 179}"
+  }
+ ]
+}

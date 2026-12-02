@@ -1,0 +1,64 @@
+{
+ "id": "uptime-kuma-q6-graph",
+ "repo": "uptime-kuma",
+ "question": "q6",
+ "setup": "graph",
+ "seconds": 20,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 266744,
+  "output": 1304
+ },
+ "answer": {
+  "packages": 34
+ },
+ "final": "If `undici-types` were compromised, 34 other production packages would run its code.\n\nOnly one production copy of `undici-types` (version 8.9.0) is in the lockfile. Version 5.26.5 is also there, but it's marked dev, so it doesn't count. The only package that uses the production copy directly is `@types/node`. Everything else reaches it through `@types/node`. I counted every package that depends on it through any chain made only of production packages and production links, by name, leaving out the project itself and `undici-types`.\n\nThe 34 packages:\n- **Type packages:** @types/node, @types/cors, @types/readable-stream, @types/whatwg-url, @types/ws\n- **gRPC:** @grpc/grpc-js, @grpc/proto-loader, protobufjs\n- **Inquirer prompts:** @inquirer/prompts, checkbox, confirm, core, editor, expand, external-editor, input, number, password, rawlist, search, select, type\n- **Auth:** better-auth, @better-auth/api-key, @better-auth/mongo-adapter\n- **Databases:** mongodb, mongodb-connection-string-url, mssql, mysql2, tedious, redbean-node\n- **Other:** bl, engine.io, socket.io\n\nANSWER: {\"packages\": 34}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {name:'undici-types'}) OPTIONAL MATCH (a)-[r:DEPENDS_ON]->(t) RETURN t.key, t.dev, a.name, a.dev, r.kind"
+   },
+   "output": "[{\"t.key\":\"undici-types@5.26.5\",\"t.dev\":true,\"a.name\":\"@types/node\",\"a.dev\":true,\"r.kind\":\"prod\"},{\"t.key\":\"undici-types@8.9.0\",\"t.dev\":false,\"a.name\":\"@types/node\",\"a.dev\":false,\"r.kind\":\"prod\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {name:'undici-types', dev:false}) MATCH p=(a:Package)-[:DEPENDS_ON*1..]->(t) WHERE all(n IN nodes(p) WHERE n.dev = false) AND a.key <> '<root>' AND a.name <> 'undici-types' RETURN count(DISTINCT a.name) AS c, collect(DISTINCT a.name) AS names"
+   },
+   "output": "[{\"c\":34,\"names\":[\"@better-auth/api-key\",\"@better-auth/mongo-adapter\",\"@grpc/grpc-js\",\"@grpc/proto-loader\",\"protobufjs\",\"@inquirer/checkbox\",\"@inquirer/core\",\"@inquirer/confirm\",\"@inquirer/editor\",\"@inquirer/expand\",\"@inquirer/external-editor\",\"@inquirer/input\",\"@inquirer/number\",\"@inquirer/password\",\"@inquirer/prompts\",\"@inquirer/rawlist\",\"@inquirer/search\",\"@inquirer/select\",\"@inquirer/type\",\"@types/cors\",\"@types/node\",\"@types/readable-stream\",\"@types/whatwg-url\",\"@types/ws\",\"better-auth\",\"bl\",\"engine.io\",\"mongodb\",\"mongodb-connection-string-url\",\"mssql\",\"mysql2\",\"redbean-node\",\"socket.io\",\"tedious\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[r:DEPENDS_ON]->() RETURN r.kind, count(*)"
+   },
+   "output": "[{\"r.kind\":\"dev\",\"count(*)\":73},{\"r.kind\":\"prod\",\"count(*)\":1841},{\"r.kind\":\"peer\",\"count(*)\":130},{\"r.kind\":\"optional\",\"count(*)\":16}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {name:'undici-types', dev:false}) MATCH p=(a:Package)-[:DEPENDS_ON*1..]->(t) WHERE all(n IN nodes(p) WHERE n.dev = false) AND all(r IN relationships(p) WHERE r.kind <> 'dev') AND a.key <> '<root>' AND a.name <> 'undici-types' RETURN count(DISTINCT a.name) AS c"
+   },
+   "output": "[{\"c\":34}]"
+  },
+  {
+   "text": "If `undici-types` were compromised, 34 other production packages would run its code.\n\nOnly one production copy of `undici-types` (version 8.9.0) is in the lockfile. Version 5.26.5 is also there, but it's marked dev, so it doesn't count. The only package that uses the production copy directly is `@types/node`. Everything else reaches it through `@types/node`. I counted every package that depends on it through any chain made only of production packages and production links, by name, leaving out the project itself and `undici-types`.\n\nThe 34 packages:\n- **Type packages:** @types/node, @types/cors, @types/readable-stream, @types/whatwg-url, @types/ws\n- **gRPC:** @grpc/grpc-js, @grpc/proto-loader, protobufjs\n- **Inquirer prompts:** @inquirer/prompts, checkbox, confirm, core, editor, expand, external-editor, input, number, password, rawlist, search, select, type\n- **Auth:** better-auth, @better-auth/api-key, @better-auth/mongo-adapter\n- **Databases:** mongodb, mongodb-connection-string-url, mssql, mysql2, tedious, redbean-node\n- **Other:** bl, engine.io, socket.io\n\nANSWER: {\"packages\": 34}"
+  }
+ ]
+}

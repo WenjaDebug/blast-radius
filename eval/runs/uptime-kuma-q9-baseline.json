@@ -1,0 +1,52 @@
+{
+ "id": "uptime-kuma-q9-baseline",
+ "repo": "uptime-kuma",
+ "question": "q9",
+ "setup": "baseline",
+ "seconds": 51,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 209989,
+  "output": 2045
+ },
+ "answer": {
+  "packages": 274
+ },
+ "final": "Of the 483 production packages, 274 can be published by exactly one npm account.\n\n1. **Package list.** I took every package in `package-lock.json` that isn't marked `dev` or `devOptional`, dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc, and counted each name once. That gives 483 packages.\n2. **Maintainers.** I counted the maintainers of each package's latest release from the npm registry. For three packages I checked that `npm view <name> maintainers` uses these per-release lists rather than the package-wide list (the two often differ). 273 packages have exactly one maintainer.\n3. **Two packages with an empty list.** `prom-client` and `stream` list no maintainers on their latest release, so `npm view` falls back to the package-wide list. That gives `stream` one maintainer, bringing the total to 274, and `prom-client` three.\n\nANSWER: {\"packages\": 274}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -I - <<'EOF'\nimport json\nl=json.load(open('package-lock.json'))\nnames=set()\nfor p,v in l['packages'].items():\n    if p=='' : continue\n    if v.get('dev') or v.get('devOptional'): continue\n    os_=v.get('os');cpu=v.get('cpu');libc=v.get('libc')\n    def ok(lst,val):\n        if not lst: return True\n        pos=[x for x in lst if not x.startswith('!')]\n        neg=[x[1:] for x in lst if x.startswith('!')]\n        if val in neg: return False\n        return not pos or val in pos\n    if not(ok(os_,'linux') and ok(cpu,'x64') and ok(libc,'glibc')): continue\n    n=v.get('name') or p.split('node_modules/')[-1]\n    names.add(n)\nprint(len(names))\nopen('<path>','w').write('\\n'.join(sorted(names)))\nEOF"
+   },
+   "output": "package-lock.json\npackage.json\n483"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && grep -c . names.txt; cat names.txt | xargs -P 16 -I{} sh -c 'n=\"{}\"; e=$(echo \"$n\" | sed \"s|/|%2F|\"); curl -s \"https://registry.npmjs.org/$e\" | python3 -I -c \"import json,sys;d=json.load(sys.stdin);print(\\\"$n\\t\\\"+str(len(d.get(\\\"maintainers\\\",[])) if \\\"versions\\\" in d else -1))\"' > m.tsv; wc -l m.tsv; awk -F'\\t' '{print $2}' m.tsv | sort -n | uniq -c"
+   },
+   "output": "483\n483 m.tsv\n    278 1\n     96 2\n     45 3\n     25 4\n     13 5\n     14 6\n      7 7\n      2 8\n      1 9\n      2 10\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && cat names.txt | xargs -P 16 -I{} sh -c 'n=\"{}\"; e=$(echo \"$n\" | sed \"s|/|%2F|\"); curl -s \"https://registry.npmjs.org/$e/latest\" | python3 -I -c \"import json,sys;d=json.load(sys.stdin);print(\\\"$n\\t\\\"+str(len(d.get(\\\"maintainers\\\",[]))))\"' > v.tsv; awk -F'\\t' '{print $2}' v.tsv | sort -n | uniq -c; join -t$'\\t' <(sort m.tsv) <(sort v.tsv) | awk -F'\\t' '$2!=$3' | head; for p in $(join -t$'\\t' <(sort m.tsv) <(sort v.tsv) | awk -F'\\t' '$2!=$3{print $1}' | head -3); do npm view $p maintainers --json | grep -c '\"'; done"
+   },
+   "output": "      2 0\n    273 1\n     97 2\n     46 3\n     25 4\n     13 5\n     14 6\n      7 7\n      3 8\n      1 12\n      1 22\n      1 55\naccepts\t4\t1\nasn1\t10\t12\nbcrypt-pbkdf\t10\t4\nbinary-search\t2\t3\nbuffer-equal-constant-time\t2\t1\ncacheable-lookup\t1\t2\ncheerio-select\t1\t2\ncliui\t3\t2\nconcat-map\t1\t3\nconcat-stream\t3\t2\n(node:31779) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n1\n(node:31791) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n12\n(node:31804) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n4\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && for p in $(awk -F'\\t' '$2==0{print $1}' v.tsv); do echo $p; npm view $p maintainers --json 2>/dev/null; done"
+   },
+   "output": "prom-client\n[\n  \"siimon <e-mail removed>\",\n  \"simenb <e-mail removed>\",\n  \"zbjornson <e-mail removed>\"\n]\nstream\n[\n  \"juliangruber <e-mail removed>\"\n]\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "Of the 483 production packages, 274 can be published by exactly one npm account.\n\n1. **Package list.** I took every package in `package-lock.json` that isn't marked `dev` or `devOptional`, dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc, and counted each name once. That gives 483 packages.\n2. **Maintainers.** I counted the maintainers of each package's latest release from the npm registry. For three packages I checked that `npm view <name> maintainers` uses these per-release lists rather than the package-wide list (the two often differ). 273 packages have exactly one maintainer.\n3. **Two packages with an empty list.** `prom-client` and `stream` list no maintainers on their latest release, so `npm view` falls back to the package-wide list. That gives `stream` one maintainer, bringing the total to 274, and `prom-client` three.\n\nANSWER: {\"packages\": 274}"
+  }
+ ]
+}

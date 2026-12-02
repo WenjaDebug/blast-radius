@@ -1,0 +1,5 @@
+[
+  { "id": "uptime-kuma", "repo": "louislam/uptime-kuma", "sha": "e24ab8732dc395234c8824c47a57465f86f9ecd1" },
+  { "id": "juice-shop", "repo": "juice-shop/juice-shop", "sha": "bbcf269708853b5b0456566e66f812e9104117cc" },
+  { "id": "node-red", "repo": "node-red/node-red", "sha": "cb41af94cd1e0bece24280e49b846ec5d6e85e47" }
+]

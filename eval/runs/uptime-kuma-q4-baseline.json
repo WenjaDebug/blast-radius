@@ -1,0 +1,56 @@
+{
+ "id": "uptime-kuma-q4-baseline",
+ "repo": "uptime-kuma",
+ "question": "q4",
+ "setup": "baseline",
+ "seconds": 64,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 209047,
+  "output": 2270
+ },
+ "answer": {
+  "packages": 57
+ },
+ "final": "If the `matteo.collina` npm account were taken over, **57 production packages** would run code it can publish.\n\n**Packages the account can publish directly (11):** bl, commist, help-me, mqtt, mqtt-packet, readable-stream, rfdc, split2, string_decoder, undici and undici-types.\n\n**How I counted:**\n- **Production packages:** I took the entries in `package-lock.json` that are neither dev nor devOptional, and dropped optional ones that can't install on Linux x64 with glibc. That leaves 561 installed copies under 483 different names.\n- **Dependency links:** I followed each package's dependencies, optional dependencies and peer dependencies the way Node finds them on disk. Links that land on a dev package were not followed.\n- **Who can publish:** I got the maintainer list for all 483 names from the npm registry.\n- **The count:** a package name counts once if any installed copy of it is published by `matteo.collina`, or depends on one directly or indirectly. readable-stream, for example, is installed in more than one version, and it counts once.\n\nI read the maintainer list from the top level of each package's registry record rather than running `npm view <name> maintainers` for each one. That list normally matches the latest release, but I didn't check it separately for every package.\n\nANSWER: {\"packages\": 57}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"import json;d=json.load(open('package-lock.json'));print(d['lockfileVersion'],len(d['packages']))\"",
+    "description": "Inspect lockfile"
+   },
+   "output": "package-lock.json\npackage.json\n3 1281"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cat > $S/a.py <<'EOF'\nimport json,sys\nd=json.load(open('package-lock.json'));P=d['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        l=m.get(k)\n        if l:\n            neg=[x[1:] for x in l if x.startswith('!')]; pos=[x for x in l if not x.startswith('!')]\n            if v in neg or (pos and v not in pos): return False\n    return True\nprod={p:m for p,m in P.items() if p and ok(m)}\ndef name(p,m): return m.get('name') or p.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+dep\n        if c in P: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nedges={}\nfor p,m in list(prod.items())+[('',P[''])]:\n    ds={}\n    for k in ('dependencies','optionalDependencies','peerDependencies'): ds.update(m.get(k,{}))\n    edges[p]=[r for r in (resolve(p,x) for x in ds) if r in prod]\njson.dump({'names':{p:name(p,m) for p,m in prod.items()},'edges':edges},open(sys.argv[1],'w'))\nprint(len(prod),len({name(p,m) for p,m in prod.items()}))\nEOF\npython3 $S/a.py $S/g.json",
+    "description": "Build production graph"
+   },
+   "output": "561 483"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cd $S && python3 -c \"\nimport json;g=json.load(open('g.json'));print('\\n'.join(sorted(set(g['names'].values()))))\" > names.txt && mkdir -p m && cat names.txt | xargs -P 16 -I{} sh -c 'f=m/$(echo {} | tr / _).json; curl -s https://registry.npmjs.org/$(echo {} | sed \"s#/#%2F#\") | python3 -c \"import json,sys;d=json.load(sys.stdin);print(json.dumps([x[\\\"name\\\"] for x in d.get(\\\"maintainers\\\",[])]))\" > $f' ; ls m | wc -l; grep -l '^\\[\\]$' m/* | head; grep -L . m/* | head",
+    "description": "Fetch maintainers for all names"
+   },
+   "output": "483\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cd $S && python3 -c \"\nimport json\ng=json.load(open('g.json'));N=g['names'];E=g['edges']\nmt={n:json.load(open('m/'+n.replace('/','_')+'.json')) for n in set(N.values())}\nbad={p for p in N if 'matteo.collina' in mt[N[p]]}\nprint(sorted({N[p] for p in bad}))\nmemo={}\ndef reach(p,st=()):\n  # iterative DFS\n  seen=set([p]);s=[p]\n  while s:\n    x=s.pop()\n    for y in E.get(x,[]):\n      if y not in seen: seen.add(y);s.append(y)\n  return seen\nhit={N[p] for p in N if reach(p)&bad}\nprint(len(hit))\n\"",
+    "description": "Count affected packages"
+   },
+   "output": "['bl', 'commist', 'help-me', 'mqtt', 'mqtt-packet', 'readable-stream', 'rfdc', 'split2', 'string_decoder', 'undici', 'undici-types']\n57\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "If the `matteo.collina` npm account were taken over, **57 production packages** would run code it can publish.\n\n**Packages the account can publish directly (11):** bl, commist, help-me, mqtt, mqtt-packet, readable-stream, rfdc, split2, string_decoder, undici and undici-types.\n\n**How I counted:**\n- **Production packages:** I took the entries in `package-lock.json` that are neither dev nor devOptional, and dropped optional ones that can't install on Linux x64 with glibc. That leaves 561 installed copies under 483 different names.\n- **Dependency links:** I followed each package's dependencies, optional dependencies and peer dependencies the way Node finds them on disk. Links that land on a dev package were not followed.\n- **Who can publish:** I got the maintainer list for all 483 names from the npm registry.\n- **The count:** a package name counts once if any installed copy of it is published by `matteo.collina`, or depends on one directly or indirectly. readable-stream, for example, is installed in more than one version, and it counts once.\n\nI read the maintainer list from the top level of each package's registry record rather than running `npm view <name> maintainers` for each one. That list normally matches the latest release, but I didn't check it separately for every package.\n\nANSWER: {\"packages\": 57}"
+  }
+ ]
+}

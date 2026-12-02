@@ -1,0 +1,65 @@
+{
+ "id": "uptime-kuma-q5-graph",
+ "repo": "uptime-kuma",
+ "question": "q5",
+ "setup": "graph",
+ "seconds": 21,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 230019,
+  "output": 1463
+ },
+ "answer": {
+  "dependency": "gamedig",
+  "accounts": 31
+ },
+ "final": "The direct production dependency that brings in the most accounts of its own is **gamedig**. It brings in **31** npm accounts that no other direct production dependency brings in.\n\nI ran this against the graph database in four steps:\n1. I took the project's direct production dependencies from its links to its dependencies, leaving out the dev ones.\n2. For each one, I followed dependency links through any chain, but only through production packages, so dev packages never form part of a chain.\n3. I collected every account that can publish the dependency itself or anything it reaches.\n4. I kept only the accounts reached through exactly one direct dependency and counted them for each dependency.\n\nThe next highest are mssql with 21, ssh2-sftp-client with 19, web-push with 15 and better-sqlite3 with 12.\n\nANSWER: {\"dependency\": \"gamedig\", \"accounts\": 31}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a:Package)-[r:DEPENDS_ON]->(b:Package) RETURN a.key='<root>' AS root, r.kind, b.dev, count(*) ORDER BY root"
+   },
+   "output": "[{\"root\":false,\"r.kind\":\"prod\",\"b.dev\":false,\"count(*)\":961},{\"root\":false,\"r.kind\":\"prod\",\"b.dev\":true,\"count(*)\":792},{\"root\":false,\"r.kind\":\"peer\",\"b.dev\":false,\"count(*)\":60},{\"root\":false,\"r.kind\":\"peer\",\"b.dev\":true,\"count(*)\":70},{\"root\":false,\"r.kind\":\"optional\",\"b.dev\":true,\"count(*)\":10},{\"root\":false,\"r.kind\":\"optional\",\"b.dev\":false,\"count(*)\":6},{\"root\":true,\"r.kind\":\"dev\",\"b.dev\":true,\"count(*)\":71},{\"root\":true,\"r.kind\":\"dev\",\"b.dev\":false,\"count(*)\":2},{\"root\":true,\"r.kind\":\"prod\",\"b.dev\":false,\"count(*)\":88}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.key, p.name, p.version, p.dev LIMIT 5"
+   },
+   "output": "[{\"p.key\":\"<root>\",\"p.name\":\"uptime-kuma\",\"p.version\":\"3.0.0-beta.4\",\"p.dev\":false},{\"p.key\":\"@actions/github@9.1.1\",\"p.name\":\"@actions/github\",\"p.version\":\"9.1.1\",\"p.dev\":true},{\"p.key\":\"@actions/http-client@3.0.2\",\"p.name\":\"@actions/http-client\",\"p.version\":\"3.0.2\",\"p.dev\":true},{\"p.key\":\"useless-module@1.0.0\",\"p.name\":\"useless-module\",\"p.version\":\"1.0.0\",\"p.dev\":false},{\"p.key\":\"@azure/abort-controller@2.1.2\",\"p.name\":\"@azure/abort-controller\",\"p.version\":\"2.1.2\",\"p.dev\":false}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[e:DEPENDS_ON]->(d:Package) WHERE e.kind<>'dev' AND d.dev=false\nMATCH (d)-[:DEPENDS_ON*0..]->(x:Package) WHERE all(n IN [d,x] WHERE n.dev=false)\nWITH DISTINCT d.name AS dep, x\nMATCH (pp:Person)-[:MAINTAINS]->(x)\nWITH pp, collect(DISTINCT dep) AS deps\nWHERE size(deps)=1\nRETURN deps[0] AS dep, count(pp) AS n ORDER BY n DESC LIMIT 5"
+   },
+   "output": "[{\"dep\":\"gamedig\",\"n\":31},{\"dep\":\"mssql\",\"n\":21},{\"dep\":\"ssh2-sftp-client\",\"n\":19},{\"dep\":\"web-push\",\"n\":15},{\"dep\":\"better-sqlite3\",\"n\":12}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[e:DEPENDS_ON]->(d:Package) WHERE e.kind<>'dev' AND d.dev=false\nMATCH p=(d)-[:DEPENDS_ON*0..]->(x:Package) WHERE all(n IN nodes(p) WHERE n.dev=false)\nWITH DISTINCT d.name AS dep, x\nMATCH (pp:Person)-[:MAINTAINS]->(x)\nWITH pp, collect(DISTINCT dep) AS deps\nWHERE size(deps)=1\nRETURN deps[0] AS dep, count(pp) AS n ORDER BY n DESC LIMIT 5"
+   },
+   "output": "[{\"dep\":\"gamedig\",\"n\":31},{\"dep\":\"mssql\",\"n\":21},{\"dep\":\"ssh2-sftp-client\",\"n\":19},{\"dep\":\"web-push\",\"n\":15},{\"dep\":\"better-sqlite3\",\"n\":12}]"
+  },
+  {
+   "text": "The direct production dependency that brings in the most accounts of its own is **gamedig**. It brings in **31** npm accounts that no other direct production dependency brings in.\n\nI ran this against the graph database in four steps:\n1. I took the project's direct production dependencies from its links to its dependencies, leaving out the dev ones.\n2. For each one, I followed dependency links through any chain, but only through production packages, so dev packages never form part of a chain.\n3. I collected every account that can publish the dependency itself or anything it reaches.\n4. I kept only the accounts reached through exactly one direct dependency and counted them for each dependency.\n\nThe next highest are mssql with 21, ssh2-sftp-client with 19, web-push with 15 and better-sqlite3 with 12.\n\nANSWER: {\"dependency\": \"gamedig\", \"accounts\": 31}"
+  }
+ ]
+}

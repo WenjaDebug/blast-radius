@@ -1,0 +1,72 @@
+{
+ "id": "node-red-q4-graph",
+ "repo": "node-red",
+ "question": "q4",
+ "setup": "graph",
+ "seconds": 26,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 8,
+ "toolCalls": 7,
+ "tokens": {
+  "input": 309167,
+  "output": 1876
+ },
+ "answer": {
+  "packages": 70
+ },
+ "final": "If the npm account `dougwilson` were taken over, 70 production packages would run code it can publish.\n\n- **Packages it can publish directly:** `dougwilson` is listed as a maintainer of 44 production packages.\n- **Packages that depend on those:** another 26 production packages pull at least one of those 44 in through a chain of production packages. Chains count production, optional and peer dependency links, but skip dev links and dev packages.\n- **Counting:** packages are counted once per name, even when several versions are installed. The project itself is left out.\n\nOne thing I checked: the graph contains no workspace packages, so none had to be considered. One package, `@napi-rs/wasm-runtime`, is marked production but nothing in the graph depends on it. It isn't among the 70.\n\nANSWER: {\"packages\": 70}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a:Package)-[r:DEPENDS_ON]->(b:Package) RETURN a.key,a.name,a.dev,r.kind,r.range,b.key,b.name,b.dev LIMIT 5 UNION ALL MATCH (a:Package {key:'<root>'})-[r:DEPENDS_ON]->(b) RETURN a.key,a.name,a.dev,r.kind,r.range,b.key,b.name,b.dev LIMIT 3"
+   },
+   "output": "[{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"6.3.3\",\"b.key\":\"supertest@6.3.3\",\"b.name\":\"supertest\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"^1.1.0\",\"b.key\":\"stoppable@1.1.0\",\"b.name\":\"stoppable\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"11.1.2\",\"b.key\":\"sinon@11.1.2\",\"b.name\":\"sinon\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"13.2.3\",\"b.key\":\"should@13.2.3\",\"b.name\":\"should\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"1.62.1\",\"b.key\":\"sass@1.62.1\",\"b.name\":\"sass\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"6.3.3\",\"b.key\":\"supertest@6.3.3\",\"b.name\":\"supertest\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"^1.1.0\",\"b.key\":\"stoppable@1.1.0\",\"b.name\":\"stoppable\",\"b.dev\":true},{\"a.key\":\"<root>\",\"a.name\":\"node-red\",\"a.dev\":false,\"r.kind\":\"dev\",\"r.range\":\"11.1.2\",\"b.key\":\"sinon@11.1.2\",\"b.name\":\"sinon\",\"b.dev\":true}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (u:Person {name:'dougwilson'})-[:MAINTAINS]->(t:Package) WHERE t.dev=false\nMATCH path=(p:Package)-[:DEPENDS_ON*0..]->(t)\nWHERE p.dev=false AND p.key<>'<root>' AND all(n IN nodes(path) WHERE n.dev=false) AND all(r IN relationships(path) WHERE r.kind<>'dev')\nRETURN count(DISTINCT p.name) AS n, count(DISTINCT t.name) AS direct, collect(DISTINCT r IN [] ) AS x"
+   },
+   "output": "syntax error: UndefinedVariable: variable 'r' not defined",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (u:Person {name:'dougwilson'})-[:MAINTAINS]->(t:Package) WHERE t.dev=false\nMATCH path=(p:Package)-[:DEPENDS_ON*0..]->(t)\nWHERE p.dev=false AND p.key<>'<root>' AND all(n IN nodes(path) WHERE n.dev=false) AND all(r IN relationships(path) WHERE r.kind<>'dev')\nRETURN count(DISTINCT p.name) AS n, count(DISTINCT t.name) AS direct, collect(DISTINCT p.workspace) AS ws"
+   },
+   "output": "[{\"n\":70,\"direct\":44,\"ws\":[false]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.workspace=true OR p.name STARTS WITH '@node-red' OPTIONAL MATCH (p)-[r:DEPENDS_ON]->(b) RETURN p.key,p.dev,p.workspace,count(b) AS deps, collect(DISTINCT r.kind) AS kinds"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[r:DEPENDS_ON]->() RETURN r.kind, count(*) UNION ALL MATCH (p:Package) WHERE p.key<>'<root>' AND NOT ()-[:DEPENDS_ON]->(p) RETURN p.key AS `r.kind`, p.dev AS `count(*)`"
+   },
+   "output": "[{\"r.kind\":\"dev\",\"count(*)\":25},{\"r.kind\":\"prod\",\"count(*)\":1531},{\"r.kind\":\"optional\",\"count(*)\":11},{\"r.kind\":\"peer\",\"count(*)\":15},{\"r.kind\":\"@napi-rs/wasm-runtime@0.2.12\",\"count(*)\":false}]"
+  },
+  {
+   "text": "If the npm account `dougwilson` were taken over, 70 production packages would run code it can publish.\n\n- **Packages it can publish directly:** `dougwilson` is listed as a maintainer of 44 production packages.\n- **Packages that depend on those:** another 26 production packages pull at least one of those 44 in through a chain of production packages. Chains count production, optional and peer dependency links, but skip dev links and dev packages.\n- **Counting:** packages are counted once per name, even when several versions are installed. The project itself is left out.\n\nOne thing I checked: the graph contains no workspace packages, so none had to be considered. One package, `@napi-rs/wasm-runtime`, is marked production but nothing in the graph depends on it. It isn't among the 70.\n\nANSWER: {\"packages\": 70}"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "id": "node-red-q1-baseline",
+ "repo": "node-red",
+ "question": "q1",
+ "setup": "baseline",
+ "seconds": 105,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 165501,
+  "output": 1433
+ },
+ "answer": {
+  "accounts": 269
+ },
+ "final": "**269** distinct npm accounts can publish at least one production package of node-red at this commit.\n\nHow I got there:\n\n1. **Production packages.** In `package-lock.json` I kept the entries not marked `dev` or `devOptional`. I dropped optional packages whose `os`, `cpu` or `libc` fields exclude Linux x64 with glibc, and left out the project itself. Counting by name, with multiple versions of one name counted once, that leaves **358** packages.\n2. **Maintainers.** I ran `npm view <name> maintainers --json` for all 358 packages, and every lookup returned a result.\n3. **Accounts.** I took the account name from each maintainer entry, dropping the email part, and removed duplicates across all packages.\n\nI didn't trace dependency chains from `package.json`, because the lockfile's dev markings already separate production packages from dev ones. The lockfile has no linked workspace entries.\n\nANSWER: {\"accounts\": 269}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; ls; python3 -c \"\nimport json;l=json.load(open('package-lock.json'));print(l.get('lockfileVersion'));p=l['packages'];print(len(p));print([k for k in p if not k.startswith('node_modules/') ][:20])\""
+   },
+   "output": "package-lock.json\npackage.json\n3\n1050\n['']"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; S=<path> python3 -I -c \"\nimport json;l=json.load(open('package-lock.json'));p=l['packages']\nnames=set()\nfor k,v in p.items():\n  if not k or v.get('dev') or v.get('devOptional'): continue\n  if v.get('link'): print('link',k)\n  def ok(lst,val):\n    if not lst: return True\n    if any(x=='!'+val for x in lst): return False\n    pos=[x for x in lst if not x.startswith('!')]\n    return not pos or val in pos\n  if not ok(v.get('os'),'linux') or not ok(v.get('cpu'),'x64') or not ok(v.get('libc'),'glibc'): continue\n  names.add(v.get('name') or k.split('node_modules/')[-1])\nprint(len(names))\nopen('$S/names.txt','w').write('\\n'.join(sorted(names)))\n\""
+   },
+   "output": "358"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; mkdir -p m; cat names.txt | xargs -P 16 -I{} sh -c 'f=m/$(echo {} | tr / _).json; npm view {} maintainers --json > $f 2>/dev/null || echo FAIL {}'; python3 -I -c \"\nimport json,glob\na=set();e=0\nfor f in glob.glob('m/*.json'):\n  t=open(f).read().strip()\n  if not t: e+=1;continue\n  d=json.loads(t)\n  if isinstance(d,dict): d=[d]\n  for x in d:\n    n=x['name'] if isinstance(x,dict) else x.split(' <')[0]\n    a.add(n)\nprint(len(glob.glob('m/*.json')),e,len(a))\""
+   },
+   "output": "358 0 269\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "**269** distinct npm accounts can publish at least one production package of node-red at this commit.\n\nHow I got there:\n\n1. **Production packages.** In `package-lock.json` I kept the entries not marked `dev` or `devOptional`. I dropped optional packages whose `os`, `cpu` or `libc` fields exclude Linux x64 with glibc, and left out the project itself. Counting by name, with multiple versions of one name counted once, that leaves **358** packages.\n2. **Maintainers.** I ran `npm view <name> maintainers --json` for all 358 packages, and every lookup returned a result.\n3. **Accounts.** I took the account name from each maintainer entry, dropping the email part, and removed duplicates across all packages.\n\nI didn't trace dependency chains from `package.json`, because the lockfile's dev markings already separate production packages from dev ones. The lockfile has no linked workspace entries.\n\nANSWER: {\"accounts\": 269}"
+  }
+ ]
+}

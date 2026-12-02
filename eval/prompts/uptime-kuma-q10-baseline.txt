@@ -1,0 +1,13 @@
+Project: the npm project louislam/uptime-kuma at commit e24ab8732dc3.
+
+Definitions for this question:
+- Production packages: the packages in package-lock.json that npm marks neither "dev": true nor "devOptional": true, for Linux x64 with glibc (leave out optional packages whose os, cpu or libc exclude that platform), not counting the project itself. Count packages by name: several installed versions of one name count once.
+- Direct production dependencies: the project's dependencies, optionalDependencies and peerDependencies in package.json, not devDependencies.
+- An npm account can publish a package if it is listed in `npm view <name> maintainers` (the maintainers of the latest release).
+- "Depends on" includes indirect dependencies through any chain of production packages; dev packages are never part of a chain.
+
+Data: package.json and package-lock.json in the current folder, and the npm registry through the npm CLI (for example `npm view <name> maintainers --json`) or https://registry.npmjs.org with curl.
+
+Question: How many distinct npm accounts can publish code that runs as part of the direct dependency `mssql` in production, that is, can publish `mssql` or any production package it depends on?
+
+End with exactly one line: ANSWER: {"accounts": <number>}

@@ -1,0 +1,71 @@
+{
+ "id": "node-red-q3-baseline",
+ "repo": "node-red",
+ "question": "q3",
+ "setup": "baseline",
+ "seconds": 83,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 258100,
+  "output": 2885
+ },
+ "answer": {
+  "direct": [
+   "body-parser",
+   "express",
+   "fs-extra",
+   "json-stringify-safe",
+   "memorystore",
+   "mqtt",
+   "npm",
+   "raw-body",
+   "tar",
+   "xml2js"
+  ]
+ },
+ "final": "I built the dependency graph from `package-lock.json`. It has 358 production package names for Linux x64 with glibc, including the packages bundled inside `npm`. I then looked up `npm view <name> maintainers` for each name.\n\n`isaacs` is a maintainer of 28 of these packages. They include `tar`, `minipass`, `glob`, `minimatch`, `lru-cache`, `graceful-fs`, `inherits`, `json-stringify-safe`, `sax`, `signal-exit` and `yallist`.\n\nTen direct production dependencies reach one of those packages, either directly or through a chain of production packages:\n\n- **`json-stringify-safe` and `tar`:** `isaacs` can publish these two directly.\n- **`npm`:** its bundled dependencies include many `isaacs` packages, such as `glob`, `minipass`, `lru-cache` and `graceful-fs`.\n- **`body-parser`, `express` and `raw-body`:** they reach `inherits`.\n- **`fs-extra`:** it reaches `graceful-fs`.\n- **`memorystore`:** it reaches `lru-cache` and `yallist`.\n- **`mqtt`:** it reaches `lru-cache`, `inherits` and others.\n- **`xml2js`:** it reaches `sax`.\n\nThe other direct dependencies, including the optional `@node-rs/bcrypt`, reach no package that `isaacs` can publish. The project has no peer dependencies.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"fs-extra\", \"json-stringify-safe\", \"memorystore\", \"mqtt\", \"npm\", \"raw-body\", \"tar\", \"xml2js\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; ls; python3 -c \"\nimport json;p=json.load(open('package.json'));print({k:p.get(k) for k in ['dependencies','optionalDependencies','peerDependencies']})\nl=json.load(open('package-lock.json'));print(l.get('lockfileVersion'),len(l['packages']))\""
+   },
+   "output": "package-lock.json\npackage.json\n{'dependencies': {'acorn': '8.19.0', 'acorn-walk': '8.3.5', 'ajv': '8.20.0', 'async-mutex': '0.5.0', 'basic-auth': '2.0.1', 'bcryptjs': '3.0.3', 'body-parser': '1.20.9', 'chalk': '^4.1.2', 'cheerio': '1.0.0-rc.10', 'clone': '2.1.2', 'content-type': '1.0.5', 'cookie': '0.7.2', 'cookie-parser': '1.4.7', 'cors': '2.8.6', 'cronosjs': '1.7.1', 'denque': '2.1.0', 'express': '4.22.3', 'express-session': '1.19.0', 'form-data': '4.0.6', 'fs-extra': '11.4.1', 'got': '14.6.6', 'hash-sum': '2.0.0', 'hpagent': '1.2.0', 'https-proxy-agent': '5.0.1', 'i18next': '27.1.3', 'iconv-lite': '0.7.3', 'is-utf8': '0.2.1', 'js-yaml': '4.3.2', 'json-stringify-safe': '5.0.1', 'lodash': '4.18.1', 'media-typer': '1.1.0', 'memorystore': '1.6.8', 'mime': '3.0.0', 'moment': '2.31.0', 'moment-timezone': '0.5.48', 'mqtt': '5.15.2', 'multer': '2.5.0', 'mustache': '4.2.0', 'node-red-admin': '^4.1.9', 'node-watch': '0.7.4', 'nopt': '5.0.0', 'npm': '11.21.2', 'oauth2orize': '1.12.0', 'on-headers': '1.1.0', 'passport': '0.7.0', 'passport-http-bearer': '1.0.1', 'passport-oauth2-client-password': '0.1.2', 'raw-body': '3.0.0', 'rfdc': '1.4.1', 'semver': '7.8.5', 'tar': '7.5.22', 'tough-cookie': '5.1.2', 'uglify-js': '3.19.3', 'validate-npm-package-name': '7.0.2', 'ws': '7.5.13', 'xml2js': '0.6.2'}, 'optionalDependencies': {'@node-rs/bcrypt': '1.10.7'}, 'peerDependencies': None}\n3 1050"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; S=<path> cat > $S/g.py <<'EOF'\nimport json,sys\nl=json.load(open('package-lock.json'))['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        a=m.get(k)\n        if a:\n            if any(x.startswith('!') for x in a):\n                if '!'+v in a: return False\n            elif v not in a: return False\n    return True\nP={p:m for p,m in l.items() if p and ok(m)}\ndef name(p,m): return m.get('name') or p.split('node_modules/')[-1]\ndef resolve(path,dep):\n    cur=path\n    while True:\n        c=(cur+'/' if cur else '')+'node_modules/'+dep\n        if c in P: return c\n        if c in l: return None\n        if not cur: return None\n        i=cur.rfind('/node_modules/')\n        cur= cur[:i] if i>=0 else ''\nedges={}\nfor p,m in P.items():\n    ds=set()\n    for k in ('dependencies','optionalDependencies','peerDependencies'):\n        for d in (m.get(k) or {}):\n            r=resolve(p,d)\n            if r: ds.add(r)\n    edges[p]=ds\njson.dump({'edges':{p:sorted(v) for p,v in edges.items()},'names':{p:name(p,m) for p,m in P.items()}},open(sys.argv[1],'w'))\nprint(len(P),len({name(p,m) for p,m in P.items()}))\nEOF\npython3 $S/g.py $S/graph.json"
+   },
+   "output": "418 358"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; python3 -c \"\nimport json;g=json.load(open('graph.json'));print('\\n'.join(sorted(set(g['names'].values()))))\" > names.txt\nmkdir -p m; cat names.txt | xargs -P 16 -I{} sh -c 'f=m/$(echo {} | tr / _).json; curl -s https://registry.npmjs.org/$(echo {} | sed \"s#/#%2f#\") -o /dev/null -w \"\" ; npm view {} maintainers --json > $f 2>/dev/null'; grep -l '\"isaacs' m/*.json | wc -l; for f in m/*.json; do [ -s $f ] || echo empty $f; done",
+    "timeout": 600000
+   },
+   "output": "28\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; python3 -c \"\nimport json\ng=json.load(open('graph.json'));E=g['edges'];N=g['names']\ndef mt(n):\n    d=json.load(open('m/'+n.replace('/','_')+'.json'))\n    if isinstance(d,dict): d=[d]\n    return any((x if isinstance(x,str) else x.get('name','')).split(' ')[0]=='isaacs' for x in d)\nbad={n for n in set(N.values()) if mt(n)}\nprint(sorted(bad))\nroot=json.load(open('<workdir>/package.json'))\ndirect=list(root['dependencies'])+list(root.get('optionalDependencies',{}))\nres=[]\nfor d in direct:\n    s='node_modules/'+d\n    if s not in E: print('missing',d);continue\n    seen={s};st=[s]\n    while st:\n        x=st.pop()\n        for y in E[x]:\n            if y not in seen: seen.add(y);st.append(y)\n    if any(N[x] in bad for x in seen): res.append(d)\nprint(json.dumps(res))\n\""
+   },
+   "output": "['@isaacs/fs-minipass', '@isaacs/string-locale-compare', 'brace-expansion', 'chownr', 'common-ancestor-path', 'glob', 'graceful-fs', 'inherits', 'isexe', 'json-stringify-nice', 'json-stringify-safe', 'lru-cache', 'minimatch', 'minipass', 'minipass-collect', 'minipass-flush', 'minipass-pipeline', 'minipass-sized', 'minizlib', 'path-scurry', 'promise-all-reject-late', 'promise-call-limit', 'pseudomap', 'sax', 'signal-exit', 'tar', 'walk-up-path', 'yallist']\n[\"body-parser\", \"express\", \"fs-extra\", \"json-stringify-safe\", \"memorystore\", \"mqtt\", \"npm\", \"raw-body\", \"tar\", \"xml2js\"]\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; python3 -c \"\nimport json;l=json.load(open('package-lock.json'))['packages']\nfor k in ['node_modules/multer','node_modules/node-red-admin','node_modules/cheerio','node_modules/got']: print(k,l[k].get('dependencies'))\nfor k,v in l.items():\n  if k.endswith('/inherits') or k.endswith('/graceful-fs') or k.endswith('/lru-cache'): print(k,v.get('dev'),v.get('devOptional'))\""
+   },
+   "output": "node_modules/multer {'append-field': '^1.0.0', 'busboy': '^1.6.0', 'type-is': '^1.6.18'}\nnode_modules/node-red-admin {'ansi-colors': '4.1.3', 'axios': '1.21.1', 'bcryptjs': '3.0.3', 'cli-table': '0.3.11', 'enquirer': '2.4.1', 'minimist': '1.2.8', 'mustache': '4.2.0', 'read': '3.0.1'}\nnode_modules/cheerio {'cheerio-select': '^1.5.0', 'dom-serializer': '^1.3.2', 'domhandler': '^4.2.0', 'htmlparser2': '^6.1.0', 'parse5': '^6.0.1', 'parse5-htmlparser2-tree-adapter': '^6.0.1', 'tslib': '^2.2.0'}\nnode_modules/got {'@sindresorhus/is': '^7.0.1', 'byte-counter': '^0.1.0', 'cacheable-lookup': '^7.0.0', 'cacheable-request': '^13.0.12', 'decompress-response': '^10.0.0', 'form-data-encoder': '^4.0.2', 'http2-wrapper': '^2.2.1', 'keyv': '^5.5.3', 'lowercase-keys': '^3.0.0', 'p-cancelable': '^4.0.1', 'responselike': '^4.0.2', 'type-fest': '^4.26.1'}\nnode_modules/@babel/helper-compilation-targets/node_modules/lru-cache True None\nnode_modules/graceful-fs None None\nnode_modules/inherits None None\nnode_modules/lru-cache None None\nnode_modules/mocha/node_modules/lru-cache True None\nnode_modules/mqtt/node_modules/lru-cache None None\nnode_modules/npm/node_modules/graceful-fs None None\nnode_modules/npm/node_modules/lru-cache None None\nnode_modules/nyc/node_modules/lru-cache True None\nnode_modules/path-scurry/node_modules/lru-cache True None\nnode_modules/rimraf/node_modules/lru-cache True None\nnode_modules/test-exclude/node_modules/lru-cache True None"
+  },
+  {
+   "text": "I built the dependency graph from `package-lock.json`. It has 358 production package names for Linux x64 with glibc, including the packages bundled inside `npm`. I then looked up `npm view <name> maintainers` for each name.\n\n`isaacs` is a maintainer of 28 of these packages. They include `tar`, `minipass`, `glob`, `minimatch`, `lru-cache`, `graceful-fs`, `inherits`, `json-stringify-safe`, `sax`, `signal-exit` and `yallist`.\n\nTen direct production dependencies reach one of those packages, either directly or through a chain of production packages:\n\n- **`json-stringify-safe` and `tar`:** `isaacs` can publish these two directly.\n- **`npm`:** its bundled dependencies include many `isaacs` packages, such as `glob`, `minipass`, `lru-cache` and `graceful-fs`.\n- **`body-parser`, `express` and `raw-body`:** they reach `inherits`.\n- **`fs-extra`:** it reaches `graceful-fs`.\n- **`memorystore`:** it reaches `lru-cache` and `yallist`.\n- **`mqtt`:** it reaches `lru-cache`, `inherits` and others.\n- **`xml2js`:** it reaches `sax`.\n\nThe other direct dependencies, including the optional `@node-rs/bcrypt`, reach no package that `isaacs` can publish. The project has no peer dependencies.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"fs-extra\", \"json-stringify-safe\", \"memorystore\", \"mqtt\", \"npm\", \"raw-body\", \"tar\", \"xml2js\"]}"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "uptime-kuma-q6-baseline",
+ "repo": "uptime-kuma",
+ "question": "q6",
+ "setup": "baseline",
+ "seconds": 19,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 83054,
+  "output": 1576
+ },
+ "answer": {
+  "packages": 34
+ },
+ "final": "If `undici-types` were compromised, 34 other production packages would run its code, either directly or through a chain of other production packages.\n\nI worked this out from `package-lock.json` alone, so no registry lookups were needed. The script:\n- kept only production packages for Linux x64 with glibc;\n- linked each one to the packages it pulls in through `dependencies`, `optionalDependencies` and `peerDependencies`, using the copy npm would actually load;\n- walked backwards from `undici-types` and counted every package that reaches it, once per name.\n\nOnly one copy of `undici-types` is installed. Most chains run through `@types/node`, which depends on it directly; examples include `ws`, `engine.io`/`socket.io` and `mongodb`.\n\nThe 34 packages are:\n- **`@better-auth`:** `api-key`, `mongo-adapter`, and `better-auth` itself\n- **`@grpc`:** `grpc-js`, `proto-loader`\n- **`@inquirer` (13):** `checkbox`, `confirm`, `core`, `editor`, `expand`, `external-editor`, `input`, `number`, `password`, `prompts`, `rawlist`, `search`, `select`, `type`\n- **`@types`:** `cors`, `node`, `readable-stream`, `whatwg-url`, `ws`\n- **Others:** `bl`, `engine.io`, `mongodb`, `mongodb-connection-string-url`, `mssql`, `mysql2`, `protobufjs`, `redbean-node`, `socket.io`, `tedious`\n\nANSWER: {\"packages\": 34}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > <path> <<'EOF'\nimport json,sys\nL=json.load(open(sys.argv[1]))['packages']\ndef ok(p):\n    if p.get('dev') or p.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        a=p.get(k)\n        if a:\n            if any(x.startswith('!') for x in a):\n                if '!'+v in a: return False\n            elif v not in a: return False\n    return True\nprod={k:v for k,v in L.items() if k and ok(v)}\ndef name(k,v): return v.get('name') or k.rsplit('node_modules/',1)[1]\ndef resolve(frm,d):\n    base=frm\n    while True:\n        c=(base+'/' if base else '')+'node_modules/'+d\n        if c in L: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nedges={}\nfor k,v in list(prod.items())+[('',L[''])]:\n    ds={}\n    for f in ('dependencies','optionalDependencies','peerDependencies'): ds.update(v.get(f,{}))\n    edges[k]=[r for d in ds if (r:=resolve(k,d)) and r in prod]\nrev={}\nfor k,vs in edges.items():\n    for r in vs: rev.setdefault(r,set()).add(k)\ntg=[k for k,v in prod.items() if name(k,v)=='undici-types']\nprint(tg)\nseen=set(tg);st=list(tg)\nwhile st:\n    x=st.pop()\n    for p in rev.get(x,()):\n        if p not in seen: seen.add(p);st.append(p)\nns={name(k,prod[k]) for k in seen if k}-{'undici-types'}\nprint(len(ns),sorted(ns))\nEOF\npython3 -I <path> package-lock.json"
+   },
+   "output": "['node_modules/undici-types']\n34 ['@better-auth/api-key', '@better-auth/mongo-adapter', '@grpc/grpc-js', '@grpc/proto-loader', '@inquirer/checkbox', '@inquirer/confirm', '@inquirer/core', '@inquirer/editor', '@inquirer/expand', '@inquirer/external-editor', '@inquirer/input', '@inquirer/number', '@inquirer/password', '@inquirer/prompts', '@inquirer/rawlist', '@inquirer/search', '@inquirer/select', '@inquirer/type', '@types/cors', '@types/node', '@types/readable-stream', '@types/whatwg-url', '@types/ws', 'better-auth', 'bl', 'engine.io', 'mongodb', 'mongodb-connection-string-url', 'mssql', 'mysql2', 'protobufjs', 'redbean-node', 'socket.io', 'tedious']"
+  },
+  {
+   "text": "If `undici-types` were compromised, 34 other production packages would run its code, either directly or through a chain of other production packages.\n\nI worked this out from `package-lock.json` alone, so no registry lookups were needed. The script:\n- kept only production packages for Linux x64 with glibc;\n- linked each one to the packages it pulls in through `dependencies`, `optionalDependencies` and `peerDependencies`, using the copy npm would actually load;\n- walked backwards from `undici-types` and counted every package that reaches it, once per name.\n\nOnly one copy of `undici-types` is installed. Most chains run through `@types/node`, which depends on it directly; examples include `ws`, `engine.io`/`socket.io` and `mongodb`.\n\nThe 34 packages are:\n- **`@better-auth`:** `api-key`, `mongo-adapter`, and `better-auth` itself\n- **`@grpc`:** `grpc-js`, `proto-loader`\n- **`@inquirer` (13):** `checkbox`, `confirm`, `core`, `editor`, `expand`, `external-editor`, `input`, `number`, `password`, `prompts`, `rawlist`, `search`, `select`, `type`\n- **`@types`:** `cors`, `node`, `readable-stream`, `whatwg-url`, `ws`\n- **Others:** `bl`, `engine.io`, `mongodb`, `mongodb-connection-string-url`, `mssql`, `mysql2`, `protobufjs`, `redbean-node`, `socket.io`, `tedious`\n\nANSWER: {\"packages\": 34}"
+  }
+ ]
+}

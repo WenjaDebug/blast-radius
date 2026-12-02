@@ -1,0 +1,52 @@
+{
+ "id": "node-red-q2-baseline",
+ "repo": "node-red",
+ "question": "q2",
+ "setup": "baseline",
+ "seconds": 45,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 209823,
+  "output": 2522
+ },
+ "answer": {
+  "account": "isaacs"
+ },
+ "final": "**isaacs** is the account that could reach the most production packages: 86 of the 358.\n\n1. **Packages counted:** I read `package-lock.json` and kept the entries npm marks neither `dev` nor `devOptional`. I dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 418 installed entries, which is 358 distinct package names.\n2. **Dependency chains:** I followed each package's dependencies, optional dependencies and peer dependencies to the copy npm would actually load from the nested `node_modules` folders. Only production packages were followed, never dev ones. Five production packages can't be reached from the project's own dependencies. They are still counted, since the question counts every production package.\n3. **Maintainers:** For each name I took the maintainers listed on its latest release from registry.npmjs.org.\n4. **Counting:** An account counts a package if it maintains that package or anything the package depends on, directly or indirectly.\n\n| Account | Packages it could reach |\n|---|---|\n| isaacs | 86 |\n| dougwilson | 70 |\n| saquibkhan | 68 |\n| npm-cli-ops | 68 |\n| reggi | 67 |\n| owlstronaut | 63 |\n\nANSWER: {\"account\": \"isaacs\"}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; ls; python3 -c \"\nimport json;l=json.load(open('package-lock.json'));p=l['packages'];print(l.get('lockfileVersion'),len(p));print([k for k in p if 'node_modules' not in k][:20]);print(p[''].keys())\nimport collections\nprint(sum(1 for k,v in p.items() if v.get('link')))\"; python3 -c \"import json;d=json.load(open('package.json'));print(d.get('workspaces'),len(d.get('dependencies',{})),d.get('optionalDependencies'),d.get('peerDependencies'))\""
+   },
+   "output": "package-lock.json\npackage.json\n3 1050\n['']\ndict_keys(['name', 'version', 'license', 'dependencies', 'devDependencies', 'engines', 'optionalDependencies'])\n0\nNone 56 {'@node-rs/bcrypt': '1.10.7'} None"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <workdir>; S=<path> cat > $S/a.py <<'EOF'\nimport json,sys\nl=json.load(open('package-lock.json'));P=l['packages']\ndef ok(v):\n    if v.get('dev') or v.get('devOptional'): return False\n    for f,val in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        x=v.get(f)\n        if x:\n            if any(i.startswith('!') for i in x):\n                if '!'+val in x: return False\n            elif val not in x: return False\n    return True\ndef name(k,v): return v.get('name') or k.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/node_modules/'+dep) if base else 'node_modules/'+dep\n        if c in P: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nprod={k for k,v in P.items() if k and ok(v)}\nedges={}\nfor k in list(prod)+['']:\n    v=P[k];ds={}\n    for f in ('dependencies','optionalDependencies','peerDependencies'):\n        ds.update(v.get(f,{}))\n    edges[k]=[r for d in ds if (r:=resolve(k,d)) in prod]\nnames={name(k,P[k]) for k in prod}\njson.dump({'edges':edges,'names':{k:name(k,P[k]) for k in prod}},open(sys.argv[1]+'/g.json','w'))\nopen(sys.argv[1]+'/names.txt','w').write('\\n'.join(sorted(names)))\nprint(len(prod),len(names))\nEOF\npython3 $S/a.py $S"
+   },
+   "output": "418 358"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> mkdir -p $S/m; cd $S; cat names.txt | xargs -P 16 -I{} sh -c 'f=$(echo \"{}\"|tr / _); curl -s https://registry.npmjs.org/$(echo \"{}\"|sed \"s#/#%2F#\") -o m/$f.json' ; ls m|wc -l"
+   },
+   "output": "358\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; python3 -I - <<'EOF'\nimport json,collections\ng=json.load(open('g.json'));E=g['edges'];N=g['names']\nM={}\nfor n in set(N.values()):\n    try:d=json.load(open('m/'+n.replace('/','_')+'.json'))\n    except Exception as e: print('ERR',n);continue\n    lv=d.get('dist-tags',{}).get('latest');vm=d.get('versions',{}).get(lv,{}).get('maintainers') or d.get('maintainers') or []\n    M[n]={x['name'] if isinstance(x,dict) else x.split(' ')[0] for x in vm}\n# reach from root\nseen=set();st=['']\nwhile st:\n    k=st.pop()\n    for c in E.get(k,[]):\n        if c not in seen: seen.add(c);st.append(c)\nprint('unreached',len(set(N)-seen))\nmemo={}\ndef clos(k):\n    # names of packages k depends on (inclusive)\n    s=set();st=[k];vis={k}\n    while st:\n        x=st.pop();s.add(N[x])\n        for c in E[x]:\n            if c not in vis: vis.add(c);st.append(c)\n    return s\nC={}\nfor k in N: C.setdefault(N[k],set()).update(clos(k))\ncnt=collections.Counter()\naccts=set().union(*M.values())\nfor a in accts:\n    cnt[a]=sum(1 for n in C if any(a in M.get(m,()) for m in C[n]))\nprint(cnt.most_common(8))\nEOF"
+   },
+   "output": "unreached 5\n[('isaacs', 86), ('dougwilson', 70), ('saquibkhan', 68), ('npm-cli-ops', 68), ('reggi', 67), ('owlstronaut', 63), ('sindresorhus', 55), ('blakeembrey', 54)]\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "**isaacs** is the account that could reach the most production packages: 86 of the 358.\n\n1. **Packages counted:** I read `package-lock.json` and kept the entries npm marks neither `dev` nor `devOptional`. I dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 418 installed entries, which is 358 distinct package names.\n2. **Dependency chains:** I followed each package's dependencies, optional dependencies and peer dependencies to the copy npm would actually load from the nested `node_modules` folders. Only production packages were followed, never dev ones. Five production packages can't be reached from the project's own dependencies. They are still counted, since the question counts every production package.\n3. **Maintainers:** For each name I took the maintainers listed on its latest release from registry.npmjs.org.\n4. **Counting:** An account counts a package if it maintains that package or anything the package depends on, directly or indirectly.\n\n| Account | Packages it could reach |\n|---|---|\n| isaacs | 86 |\n| dougwilson | 70 |\n| saquibkhan | 68 |\n| npm-cli-ops | 68 |\n| reggi | 67 |\n| owlstronaut | 63 |\n\nANSWER: {\"account\": \"isaacs\"}"
+  }
+ ]
+}

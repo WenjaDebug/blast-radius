@@ -1,0 +1,57 @@
+{
+ "id": "uptime-kuma-q1-graph",
+ "repo": "uptime-kuma",
+ "question": "q1",
+ "setup": "graph",
+ "seconds": 16,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 227193,
+  "output": 983
+ },
+ "answer": {
+  "accounts": 416
+ },
+ "final": "416 distinct npm accounts can publish at least one production package.\n\nHow I counted it in the graph:\n- **Production packages:** 524 package entries have `dev = false`, leaving out the project itself (`<root>`). Several of these are extra versions of the same package, so there are 483 distinct names.\n- **Accounts:** 416 distinct people are linked through `MAINTAINS` to at least one of those production packages. Matching by package name only, so every installed version counts, also gives 416.\n- **Sanity check:** every package in the graph has `dev` set to true or false, with no empty values, so no package was missed because of a missing flag.\n\nANSWER: {\"accounts\": 416}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>' WITH collect(DISTINCT p.name) AS names, count(p) AS nodes\nMATCH (q:Package) WHERE q.name IN names AND q.dev=false AND q.key <> '<root>'\nOPTIONAL MATCH (a:Person)-[:MAINTAINS]->(q)\nRETURN size(names) AS prodNames, nodes, count(DISTINCT a.name) AS accounts, count(DISTINCT a) AS personNodes"
+   },
+   "output": "[{\"prodNames\":483,\"nodes\":524,\"accounts\":416,\"personNodes\":416}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>' WITH collect(DISTINCT p.name) AS names\nMATCH (a:Person)-[:MAINTAINS]->(q:Package) WHERE q.name IN names\nRETURN count(DISTINCT a.name) AS accounts"
+   },
+   "output": "[{\"accounts\":416}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.dev AS dev, count(*) AS c"
+   },
+   "output": "[{\"dev\":false,\"c\":525},{\"dev\":true,\"c\":579}]"
+  },
+  {
+   "text": "416 distinct npm accounts can publish at least one production package.\n\nHow I counted it in the graph:\n- **Production packages:** 524 package entries have `dev = false`, leaving out the project itself (`<root>`). Several of these are extra versions of the same package, so there are 483 distinct names.\n- **Accounts:** 416 distinct people are linked through `MAINTAINS` to at least one of those production packages. Matching by package name only, so every installed version counts, also gives 416.\n- **Sanity check:** every package in the graph has `dev` set to true or false, with no empty values, so no package was missed because of a missing flag.\n\nANSWER: {\"accounts\": 416}"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "id": "node-red-q10-graph",
+ "repo": "node-red",
+ "question": "q10",
+ "setup": "graph",
+ "seconds": 19,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 265957,
+  "output": 1134
+ },
+ "answer": {
+  "accounts": 132
+ },
+ "final": "132 distinct npm accounts can publish `npm` itself or a production package it depends on.\n\nI started from `npm@11.21.2`, which the project lists as a direct production dependency. From there I followed every dependency link, direct and indirect, and kept only chains made entirely of non-dev packages; dev-only links were excluded. That gives 144 package versions under 142 distinct names, `npm` included. I then counted the distinct maintainer accounts across all of them.\n\nANSWER: {\"accounts\": 132}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":899},{\"label\":\"Person\",\"count\":527}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1582},{\"type\":\"MAINTAINS\",\"count\":1978}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(n:Package {name:'npm'}) RETURN n.key, n.version, n.dev, d.kind"
+   },
+   "output": "[{\"n.key\":\"npm@11.21.2\",\"n.version\":\"11.21.2\",\"n.dev\":false,\"d.kind\":\"prod\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (n:Package {key:'npm@11.21.2'})-[:DEPENDS_ON*0..]->(p:Package) WHERE p.dev=false WITH collect(DISTINCT p) AS ps\nUNWIND ps AS p OPTIONAL MATCH (a:Person)-[:MAINTAINS]->(p)\nRETURN size(ps) AS pkgs, count(DISTINCT p.name) AS names, count(DISTINCT a.name) AS accounts"
+   },
+   "output": "[{\"pkgs\":144,\"names\":142,\"accounts\":132}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH path=(n:Package {key:'npm@11.21.2'})-[:DEPENDS_ON*0..]->(p:Package) WHERE all(x IN nodes(path) WHERE x.dev=false) AND all(r IN relationships(path) WHERE r.kind<>'dev') WITH collect(DISTINCT p) AS ps\nUNWIND ps AS p OPTIONAL MATCH (a:Person)-[:MAINTAINS]->(p)\nRETURN size(ps) AS pkgs, count(DISTINCT a.name) AS accounts, collect(DISTINCT [r IN [1] | p.name]) [0..0] AS x"
+   },
+   "output": "[{\"pkgs\":144,\"accounts\":132,\"x\":[]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[r:DEPENDS_ON]->() RETURN r.kind, count(*)"
+   },
+   "output": "[{\"r.kind\":\"dev\",\"count(*)\":25},{\"r.kind\":\"prod\",\"count(*)\":1531},{\"r.kind\":\"optional\",\"count(*)\":11},{\"r.kind\":\"peer\",\"count(*)\":15}]"
+  },
+  {
+   "text": "132 distinct npm accounts can publish `npm` itself or a production package it depends on.\n\nI started from `npm@11.21.2`, which the project lists as a direct production dependency. From there I followed every dependency link, direct and indirect, and kept only chains made entirely of non-dev packages; dev-only links were excluded. That gives 144 package versions under 142 distinct names, `npm` included. I then counted the distinct maintainer accounts across all of them.\n\nANSWER: {\"accounts\": 132}"
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "id": "juice-shop-q9-graph",
+ "repo": "juice-shop",
+ "question": "q9",
+ "setup": "graph",
+ "seconds": 20,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 227008,
+  "output": 932
+ },
+ "answer": {
+  "packages": 256
+ },
+ "final": "**256** production packages can be published by exactly one npm account.\n\nI counted this from the graph database:\n\n1. I took every package marked as not dev, left out the project itself, and grouped the rest by name. That gives 474 production packages.\n2. For each name, I counted the distinct npm accounts with a MAINTAINS link to any package node of that name.\n3. 256 names have exactly one account, 217 have two or more, and 1 has no maintainer recorded in the graph.\n\nThe 512 non-dev package nodes come down to 474 because some names are installed in more than one version, and each name counts once.\n\nANSWER: {\"packages\": 256}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1079},{\"label\":\"Person\",\"count\":687}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2117},{\"type\":\"MAINTAINS\",\"count\":2349}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>' WITH DISTINCT p.name AS n MATCH (q:Package {name:n})<-[:MAINTAINS]-(m:Person) WITH n, count(DISTINCT m) AS c RETURN c=1 AS one, count(*) AS cnt"
+   },
+   "output": "[{\"one\":true,\"cnt\":256},{\"one\":false,\"cnt\":217}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>' WITH DISTINCT p.name AS n OPTIONAL MATCH (q:Package {name:n})<-[:MAINTAINS]-(m:Person) WITH n, count(DISTINCT m) AS c RETURN count(*) AS total, sum(CASE WHEN c=0 THEN 1 ELSE 0 END) AS none"
+   },
+   "output": "[{\"total\":474,\"none\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.dev AS dev, count(*) AS c"
+   },
+   "output": "[{\"dev\":false,\"c\":512},{\"dev\":true,\"c\":567}]"
+  },
+  {
+   "text": "**256** production packages can be published by exactly one npm account.\n\nI counted this from the graph database:\n\n1. I took every package marked as not dev, left out the project itself, and grouped the rest by name. That gives 474 production packages.\n2. For each name, I counted the distinct npm accounts with a MAINTAINS link to any package node of that name.\n3. 256 names have exactly one account, 217 have two or more, and 1 has no maintainer recorded in the graph.\n\nThe 512 non-dev package nodes come down to 474 because some names are installed in more than one version, and each name counts once.\n\nANSWER: {\"packages\": 256}"
+  }
+ ]
+}

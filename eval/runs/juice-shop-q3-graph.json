@@ -1,0 +1,95 @@
+{
+ "id": "juice-shop-q3-graph",
+ "repo": "juice-shop",
+ "question": "q3",
+ "setup": "graph",
+ "seconds": 31,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 10,
+ "toolCalls": 9,
+ "tokens": {
+  "input": 385893,
+  "output": 2081
+ },
+ "answer": {
+  "direct": [
+   "express",
+   "express-rate-limit",
+   "express-robots-txt",
+   "hbs",
+   "i18n",
+   "pdfkit",
+   "pug",
+   "sqlite3",
+   "swagger-ui-express"
+  ]
+ },
+ "final": "I queried the graph for paths that start at a direct production dependency, run only through production packages, and end at a package that `ljharb` maintains. The project has 53 direct production dependencies, and 9 of them have such a path.\n\n- **The account:** `ljharb` maintains 120 packages in the graph, and 64 of them are production packages. Examples are `qs`, `raw-body`, `side-channel` and `which-typed-array`.\n- **What counted:** I left out the project's devDependencies and any path that passes through a dev package. I counted a dependency both when `ljharb` maintains it directly and when it reaches an `ljharb` package indirectly.\n- **One limit:** I only searched paths of up to 30 links. That is far longer than any real dependency chain here, so it shouldn't change the result.\n\nThe 9 direct dependencies are `express`, `express-rate-limit`, `express-robots-txt`, `hbs`, `i18n`, `pdfkit`, `pug`, `sqlite3` and `swagger-ui-express`.\n\nANSWER: {\"direct\": [\"express\", \"express-rate-limit\", \"express-robots-txt\", \"hbs\", \"i18n\", \"pdfkit\", \"pug\", \"sqlite3\", \"swagger-ui-express\"]}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1079},{\"label\":\"Person\",\"count\":687}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2117},{\"type\":\"MAINTAINS\",\"count\":2349}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, p.dev, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"p.dev\":true,\"count(*)\":42},{\"d.kind\":\"dev\",\"p.dev\":false,\"count(*)\":2},{\"d.kind\":\"prod\",\"p.dev\":false,\"count(*)\":53}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->() RETURN d.kind, count(*) UNION ALL MATCH (a)-[m:MAINTAINS]->(b) RETURN labels(a)[0]+'>'+labels(b)[0] AS `d.kind`, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":44},{\"d.kind\":\"prod\",\"count(*)\":2012},{\"d.kind\":\"peer\",\"count(*)\":47},{\"d.kind\":\"optional\",\"count(*)\":14},{\"d.kind\":\"Person>Package\",\"count(*)\":2349}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p:Package) WHERE d.kind <> 'dev' AND p.dev = false\nMATCH path=(p)-[:DEPENDS_ON*0..]->(q:Package)<-[:MAINTAINS]-(:Person {name:'ljharb'})\nWHERE all(n IN nodes(path) WHERE n.dev = false)\nRETURN DISTINCT p.name ORDER BY p.name"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (u:Person) WHERE toLower(u.name) CONTAINS 'ljharb' OPTIONAL MATCH (u)-[:MAINTAINS]->(p) RETURN u.name, count(p), collect(p.name)[..10]"
+   },
+   "output": "[{\"u.name\":\"ljharb\",\"count(p)\":120,\"collect(p.name)[..10]\":[\"which-typed-array\",\"which-collection\",\"which-builtin-type\",\"which-boxed-primitive\",\"unbox-primitive\",\"typed-array-length\",\"typed-array-byte-offset\",\"typed-array-byte-length\",\"typed-array-buffer\",\"supports-preserve-symlinks-flag\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'ljharb'})-[:MAINTAINS]->(q:Package) RETURN q.dev, count(*), collect(q.name)[..15]"
+   },
+   "output": "[{\"q.dev\":false,\"count(*)\":64,\"collect(q.name)[..15]\":[\"which-typed-array\",\"which-collection\",\"which-boxed-primitive\",\"supports-preserve-symlinks-flag\",\"stop-iteration-iterator\",\"side-channel-weakmap\",\"side-channel-map\",\"side-channel-list\",\"side-channel\",\"set-function-name\",\"set-function-length\",\"safe-regex-test\",\"regexp.prototype.flags\",\"raw-body\",\"qs\"]},{\"q.dev\":true,\"count(*)\":56,\"collect(q.name)[..15]\":[\"which-builtin-type\",\"unbox-primitive\",\"typed-array-length\",\"typed-array-byte-offset\",\"typed-array-byte-length\",\"typed-array-buffer\",\"string.prototype.trimstart\",\"string.prototype.trimend\",\"string.prototype.trim\",\"string.prototype.matchall\",\"set-proto\",\"safe-push-apply\",\"safe-array-concat\",\"resolve\",\"reflect.getprototypeof\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p:Package) WHERE d.kind <> 'dev' AND p.dev = false\nMATCH path=(p)-[:DEPENDS_ON*0..30]->(q:Package)\nWHERE all(n IN nodes(path) WHERE n.dev = false) AND EXISTS { MATCH (:Person {name:'ljharb'})-[:MAINTAINS]->(q) }\nRETURN DISTINCT p.name ORDER BY p.name"
+   },
+   "output": "[{\"p.name\":\"express\"},{\"p.name\":\"express-rate-limit\"},{\"p.name\":\"express-robots-txt\"},{\"p.name\":\"hbs\"},{\"p.name\":\"i18n\"},{\"p.name\":\"pdfkit\"},{\"p.name\":\"pug\"},{\"p.name\":\"sqlite3\"},{\"p.name\":\"swagger-ui-express\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p:Package) WHERE d.kind <> 'dev' RETURN collect(p.name)"
+   },
+   "output": "[{\"collect(p.name)\":[\"zod\",\"z85\",\"winston\",\"unzipper\",\"swagger-ui-express\",\"svg-captcha\",\"sqlite3\",\"socket.io\",\"serve-index\",\"sequelize\",\"semver\",\"sanitize-html\",\"sanitize-filename\",\"pug\",\"proxy-agent\",\"prom-client\",\"pdfkit\",\"otplib\",\"notevil\",\"multer\",\"morgan\",\"material-icons\",\"marsdb\",\"libxml2-wasm\",\"jsonwebtoken\",\"js-yaml\",\"i18n\",\"html-entities\",\"helmet\",\"hbs\",\"hashids\",\"finale-rest\",\"file-type\",\"file-stream-rotator\",\"express-security.txt\",\"express-robots-txt\",\"express-rate-limit\",\"express-jwt\",\"express-ipfilter\",\"express\",\"ethers\",\"errorhandler\",\"cors\",\"cookieconsent\",\"cookie-parser\",\"config\",\"compression\",\"clarinet\",\"beercss\",\"ai\",\"@simplewebauthn/server\",\"@fontsource/roboto\",\"@ai-sdk/openai-compatible\"]}]"
+  },
+  {
+   "text": "I queried the graph for paths that start at a direct production dependency, run only through production packages, and end at a package that `ljharb` maintains. The project has 53 direct production dependencies, and 9 of them have such a path.\n\n- **The account:** `ljharb` maintains 120 packages in the graph, and 64 of them are production packages. Examples are `qs`, `raw-body`, `side-channel` and `which-typed-array`.\n- **What counted:** I left out the project's devDependencies and any path that passes through a dev package. I counted a dependency both when `ljharb` maintains it directly and when it reaches an `ljharb` package indirectly.\n- **One limit:** I only searched paths of up to 30 links. That is far longer than any real dependency chain here, so it shouldn't change the result.\n\nThe 9 direct dependencies are `express`, `express-rate-limit`, `express-robots-txt`, `hbs`, `i18n`, `pdfkit`, `pug`, `sqlite3` and `swagger-ui-express`.\n\nANSWER: {\"direct\": [\"express\", \"express-rate-limit\", \"express-robots-txt\", \"hbs\", \"i18n\", \"pdfkit\", \"pug\", \"sqlite3\", \"swagger-ui-express\"]}"
+  }
+ ]
+}

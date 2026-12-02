@@ -1,0 +1,78 @@
+{
+ "id": "uptime-kuma-q2-baseline",
+ "repo": "uptime-kuma",
+ "question": "q2",
+ "setup": "baseline",
+ "seconds": 115,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 301556,
+  "output": 3707
+ },
+ "answer": {
+  "account": "isaacs"
+ },
+ "final": "The account is **isaacs**. If it were taken over, it could put code into 69 of the 483 production packages.\n\n**Method:**\n- **Production packages.** I took every package in `package-lock.json` that isn't marked `dev` or `devOptional`, and dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 561 installed copies, which are 483 distinct names.\n- **Dependency links.** Each package's dependencies, optional dependencies and peer dependencies were matched to the copy npm installs for it, following the lockfile's folder layout. Links to dev packages were ignored.\n- **Who can publish.** For each name I took the maintainers listed on its latest release from the npm registry. For the two names where the latest release had no maintainer list (prom-client, stream), I used the package-level list, and `npm view` gives the same names for both.\n- **Counting.** A package counts for an account if that account maintains the package or anything it depends on, directly or indirectly. Several copies of one name count once.\n\n**Top accounts:**\n\n| Account | Production packages it could reach |\n|---|---|\n| isaacs | 69 |\n| matteo.collina | 57 |\n| sindresorhus | 55 |\n| tootallnate | 51 |\n| ljharb | 48 |\n\nANSWER: {\"account\": \"isaacs\"}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"\nimport json;l=json.load(open('package-lock.json'));print(l['lockfileVersion'],len(l['packages']))\"",
+    "description": "Inspect lockfile"
+   },
+   "output": "package-lock.json\npackage.json\n3 1281"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cd <path> && cat > a.py <<'EOF'\nimport json,sys\nL=json.load(open(sys.argv[1]+'/package-lock.json'))\nP=L['packages']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'): return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        if k in m:\n            vals=m[k]\n            if isinstance(vals,str): vals=[vals]\n            pos=[x for x in vals if not x.startswith('!')]\n            if v in [x[1:] for x in vals if x.startswith('!')]: return False\n            if pos and v not in pos: return False\n    return True\ndef name(path,m): return m.get('name') or path.split('node_modules/')[-1]\ndef resolve(path,dep):\n    p=path\n    while True:\n        c=(p+'/' if p else '')+'node_modules/'+dep\n        if c in P: return c\n        if not p: return None\n        i=p.rfind('/node_modules/')\n        p= p[:i] if i>=0 else ''\nprod={p for p,m in P.items() if p and ok(m) and not m.get('link')}\nG={}\nfor p in prod:\n    m=P[p]; s=set()\n    for k in ('dependencies','optionalDependencies','peerDependencies'):\n        for d in m.get(k,{}):\n            r=resolve(p,d)\n            if r in prod: s.add(r)\n    G[p]=s\nnames={name(p,P[p]) for p in prod}\njson.dump({'G':{p:sorted(v) for p,v in G.items()},'name':{p:name(p,P[p]) for p in prod}},open('g.json','w'))\nprint(len(prod),len(names))\nopen('names.txt','w').write('\\n'.join(sorted(names)))\nEOF\npython3 -I a.py <workdir>",
+    "description": "Build prod dependency graph"
+   },
+   "output": "561 483\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && mkdir -p m && cat names.txt | xargs -P 24 -I{} sh -c 'f=m/$(echo {} | tr / _).json; curl -s https://registry.npmjs.org/$(echo {} | sed \"s#/#%2f#\") | python3 -I -c \"import json,sys;d=json.load(sys.stdin);print(json.dumps(d.get(\\\"maintainers\\\")))\" > $f' ; ls m | wc -l; grep -l null m/* | head; grep -L name m/* | head",
+    "description": "Fetch maintainers for all prod packages",
+    "timeout": 600000
+   },
+   "output": "483\nm/badge-maker.json\nm/node-radius-utils.json\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && rm -rf m && mkdir m && cat names.txt | xargs -P 24 -I{} sh -c 'f=m/$(echo {} | tr / _).json; curl -s https://registry.npmjs.org/$(echo {} | sed \"s#/#%2f#\") | python3 -I -c \"\nimport json,sys;d=json.load(sys.stdin);v=d.get(\\\"versions\\\",{}).get(d.get(\\\"dist-tags\\\",{}).get(\\\"latest\\\"),{});print(json.dumps(v.get(\\\"maintainers\\\") or d.get(\\\"maintainers\\\")))\" > $f' ; grep -l null m/*; grep -c . m/* | grep ':0'; npm view badge-maker maintainers --json",
+    "description": "Refetch using latest version maintainers",
+    "timeout": 600000
+   },
+   "output": "<persisted-output>\nOutput too large (188.5KB). Full output saved to: <path>\n\nPreview (start and end):\n  File \"<string>\", line 2\n    import json,sys;d=json.load(sys.stdin);v=d.get(\"versions\",@better-auth/telemetry).get(d.get(\"dist-tags\",@better-auth/telemetry).get(\"latest\"),@better-auth/telemetry);print(json.dumps(v.get(\"maintainers\") or d.get(\"maintainers\")))\n                                                              ^\nSyntaxError: invalid syntax\n  File \"<string>\", line 2\n[… 186.7KB omitted …]\nm/string_decoder.json:0\nm/strip-ansi.json:0\nm/strip-json-comments.json:0\nm/strnum.json:0\nm/supports-preserve-symlinks-flag.json:0\nm/tagged-tag.json:0\nm/tar-fs.json:0\nm/tar-stream.json:0\nm/tar.json:0\nm/tarn.json:0\nm/tcp-ping.json:0\nm/tdigest.json:0\nm/tedious.json:0\nm/telnet-client.json:0\nm/tildify.json:0\nm/tldts-core.json:0\nm/tldts.json:0\nm/toidentifier.json:0\nm/tough-cookie.json:0\nm/tr46.json:0\nm/tslib.json:0\nm/tsx.json:0\nm/tunnel-agent.json:0\nm/tweetnacl.json:0\nm/type-fest.json:0\nm/type-is.json:0\nm/typedarray.json:0\nm/undici-types.json:0\nm/undici.json:0\nm/universalify.json:0\nm/unlimited-timeout.json:0\nm/unpipe.json:0\nm/url-parse.json:0\nm/useless-module.json:0\nm/util-deprecate.json:0\nm/utils-merge.json:0\nm/validator.json:0\nm/varint.json:0\nm/vary.json:0\nm/web-push.json:0\nm/webidl-conversions.json:0\nm/whatwg-encoding.json:0\nm/whatwg-mimetype.json:0\nm/whatwg-url.json:0\nm/wrap-ansi.json:0\nm/wrappy.json:0\nm/ws.json:0\nm/xml-js.json:0\nm/xml-naming.json:0\nm/xmlbuilder.json:0\nm/xmlhttprequest-ssl.json:0\nm/xmlrpc.json:0\nm/xtend.json:0\nm/y18n.json:0\nm/yallist.json:0\nm/yargs-parser.json:0\nm/yargs.json:0\nm/zod-openapi.json:0\nm/zod.json:0\n(node:11105) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n[\n  \"paulmelnikow <e-mail removed>\",\n  \"chris48s <e-mail removed>\",\n  \"pyves <e-mail removed>\",\n  \"jnullj <e-mail removed>\"\n]\n</persisted-output>\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "Braces got eaten by xargs; use a script file."
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && cat > f.py <<'EOF'\nimport json,sys,urllib.request,os,concurrent.futures as cf\nnames=open('names.txt').read().split()\ndef get(n):\n    import subprocess\n    out=subprocess.run(['curl','-s','https://registry.npmjs.org/'+n.replace('/','%2f')],capture_output=True).stdout\n    d=json.loads(out)\n    v=d.get('versions',{}).get(d.get('dist-tags',{}).get('latest'),{})\n    m=v.get('maintainers') or d.get('maintainers') or []\n    return n,[x['name'] if isinstance(x,dict) else x.split(' ')[0] for x in m], bool(v.get('maintainers'))\nwith cf.ThreadPoolExecutor(24) as ex: R=list(ex.map(get,names))\njson.dump({n:m for n,m,_ in R},open('maint.json','w'))\nprint(sum(1 for r in R if not r[1]), [r[0] for r in R if not r[2]][:20])\nEOF\npython3 -I f.py",
+    "description": "Fetch maintainers via script",
+    "timeout": 600000
+   },
+   "output": "0 ['prom-client', 'stream']\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && for p in prom-client stream; do npm view $p maintainers --json 2>/dev/null | tr -d '\\n'; python3 -I -c \"import json;print(json.load(open('maint.json'))['$p'])\"; done\ncat > c.py <<'EOF'\nimport json\ng=json.load(open('g.json'));G=g['G'];N=g['name'];M=json.load(open('maint.json'))\nfrom functools import lru_cache\nimport sys;sys.setrecursionlimit(10000)\n# transitive closure per path node\nclo={}\nfor s in G:\n    seen={s};st=[s]\n    while st:\n        x=st.pop()\n        for y in G[x]:\n            if y not in seen: seen.add(y);st.append(y)\n    clo[s]={N[x] for x in seen}\n# per name: union over instances\nbyname={}\nfor p,c in clo.items(): byname.setdefault(N[p],set()).update(c)\nacc={}\nfor n,c in byname.items():\n    for d in c:\n        for a in M[d]: acc.setdefault(a,set()).add(n)\nfor a,s in sorted(acc.items(),key=lambda x:-len(x[1]))[:8]: print(a,len(s))\nEOF\npython3 -I c.py",
+    "description": "Verify fallbacks and compute ranking"
+   },
+   "output": "[  \"siimon <e-mail removed>\",  \"simenb <e-mail removed>\",  \"zbjornson <e-mail removed>\"]['siimon', 'simenb', 'zbjornson']\n[  \"juliangruber <e-mail removed>\"]['juliangruber']\nisaacs 69\nmatteo.collina 57\nsindresorhus 55\ntootallnate 51\nljharb 48\ndougwilson 46\nmafintosh 44\ntypes 39\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "The account is **isaacs**. If it were taken over, it could put code into 69 of the 483 production packages.\n\n**Method:**\n- **Production packages.** I took every package in `package-lock.json` that isn't marked `dev` or `devOptional`, and dropped optional packages whose os, cpu or libc rule out Linux x64 with glibc. That leaves 561 installed copies, which are 483 distinct names.\n- **Dependency links.** Each package's dependencies, optional dependencies and peer dependencies were matched to the copy npm installs for it, following the lockfile's folder layout. Links to dev packages were ignored.\n- **Who can publish.** For each name I took the maintainers listed on its latest release from the npm registry. For the two names where the latest release had no maintainer list (prom-client, stream), I used the package-level list, and `npm view` gives the same names for both.\n- **Counting.** A package counts for an account if that account maintains the package or anything it depends on, directly or indirectly. Several copies of one name count once.\n\n**Top accounts:**\n\n| Account | Production packages it could reach |\n|---|---|\n| isaacs | 69 |\n| matteo.collina | 57 |\n| sindresorhus | 55 |\n| tootallnate | 51 |\n| ljharb | 48 |\n\nANSWER: {\"account\": \"isaacs\"}"
+  }
+ ]
+}

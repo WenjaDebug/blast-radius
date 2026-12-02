@@ -1,0 +1,71 @@
+{
+ "id": "uptime-kuma-q7-graph",
+ "repo": "uptime-kuma",
+ "question": "q7",
+ "setup": "graph",
+ "seconds": 17,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 7,
+ "toolCalls": 6,
+ "tokens": {
+  "input": 189497,
+  "output": 1132
+ },
+ "answer": {
+  "direct": [
+   "protobufjs",
+   "mysql2",
+   "gamedig",
+   "better-auth",
+   "@grpc/grpc-js",
+   "@better-auth/api-key"
+  ]
+ },
+ "final": "Seven of the project's direct production dependencies bring in `long` (version 5.3.2, a production package). I found them with a graph query that only follows chains made of production packages.\n\n| Direct dependency | Chain to `long` |\n|---|---|\n| protobufjs | protobufjs → long |\n| mysql2 | mysql2 → long |\n| gamedig | gamedig → long |\n| better-auth | better-auth → mysql2 → long |\n| @grpc/grpc-js | @grpc/grpc-js → @grpc/proto-loader → long (also through protobufjs) |\n| @better-auth/api-key | @better-auth/api-key → better-auth → mysql2 → long |\n\nThe `better-auth` → `mysql2` link may be a peer dependency rather than a regular one. That doesn't change the answer, because `mysql2` is itself a production package.\n\nANSWER: {\"direct\": [\"protobufjs\", \"mysql2\", \"gamedig\", \"better-auth\", \"@grpc/grpc-js\", \"@better-auth/api-key\"]}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(x) RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":73},{\"d.kind\":\"prod\",\"count(*)\":88}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (l:Package {name:'long'}) RETURN l.key, l.version, l.dev"
+   },
+   "output": "[{\"l.key\":\"long@5.3.2\",\"l.version\":\"5.3.2\",\"l.dev\":false}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->() RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":73},{\"d.kind\":\"prod\",\"count(*)\":1841},{\"d.kind\":\"peer\",\"count(*)\":130},{\"d.kind\":\"optional\",\"count(*)\":16}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON {kind:'prod'}]->(x:Package) WHERE x.dev = false MATCH p=(x)-[:DEPENDS_ON*0..]->(l:Package {name:'long'}) WHERE all(n IN nodes(p) WHERE n.dev = false) RETURN DISTINCT x.name, [n IN nodes(p) | n.name] AS path"
+   },
+   "output": "[{\"x.name\":\"protobufjs\",\"path\":[\"protobufjs\",\"long\"]},{\"x.name\":\"mysql2\",\"path\":[\"mysql2\",\"long\"]},{\"x.name\":\"gamedig\",\"path\":[\"gamedig\",\"long\"]},{\"x.name\":\"better-auth\",\"path\":[\"better-auth\",\"mysql2\",\"long\"]},{\"x.name\":\"@grpc/grpc-js\",\"path\":[\"@grpc/grpc-js\",\"@grpc/proto-loader\",\"protobufjs\",\"long\"]},{\"x.name\":\"@grpc/grpc-js\",\"path\":[\"@grpc/grpc-js\",\"@grpc/proto-loader\",\"long\"]},{\"x.name\":\"@better-auth/api-key\",\"path\":[\"@better-auth/api-key\",\"better-auth\",\"mysql2\",\"long\"]}]"
+  },
+  {
+   "text": "Seven of the project's direct production dependencies bring in `long` (version 5.3.2, a production package). I found them with a graph query that only follows chains made of production packages.\n\n| Direct dependency | Chain to `long` |\n|---|---|\n| protobufjs | protobufjs → long |\n| mysql2 | mysql2 → long |\n| gamedig | gamedig → long |\n| better-auth | better-auth → mysql2 → long |\n| @grpc/grpc-js | @grpc/grpc-js → @grpc/proto-loader → long (also through protobufjs) |\n| @better-auth/api-key | @better-auth/api-key → better-auth → mysql2 → long |\n\nThe `better-auth` → `mysql2` link may be a peer dependency rather than a regular one. That doesn't change the answer, because `mysql2` is itself a production package.\n\nANSWER: {\"direct\": [\"protobufjs\", \"mysql2\", \"gamedig\", \"better-auth\", \"@grpc/grpc-js\", \"@better-auth/api-key\"]}"
+  }
+ ]
+}

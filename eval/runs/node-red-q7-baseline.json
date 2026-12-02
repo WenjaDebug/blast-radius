@@ -1,0 +1,48 @@
+{
+ "id": "node-red-q7-baseline",
+ "repo": "node-red",
+ "question": "q7",
+ "setup": "baseline",
+ "seconds": 20,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 125941,
+  "output": 1635
+ },
+ "answer": {
+  "direct": [
+   "body-parser",
+   "express",
+   "express-session",
+   "https-proxy-agent",
+   "memorystore",
+   "mqtt",
+   "node-red-admin",
+   "npm",
+   "oauth2orize"
+  ]
+ },
+ "final": "`debug` gets installed through 9 of the project's 57 direct production dependencies.\n\nI worked this out from `package-lock.json` alone. Starting from each direct dependency, I followed every chain of production packages, looking each one up the way npm's nested `node_modules` does. Dev packages, and optional ones that wouldn't install on Linux x64 with glibc, were left out of the chains. None of these 9 is `debug` itself; each one reaches it through a chain:\n\n- `express`, `body-parser`, `express-session` and `oauth2orize` reach the top-level `debug`.\n- `https-proxy-agent`, `memorystore` and `mqtt` reach their own nested copies of `debug` (for `mqtt`, through `mqtt-packet` and `number-allocator` too).\n- `node-red-admin` reaches it through its dependencies.\n- `npm` ships its own copy of `debug` inside its package (`node_modules/npm/node_modules/debug`). I counted it because that copy is installed in production too.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"express-session\", \"https-proxy-agent\", \"memorystore\", \"mqtt\", \"node-red-admin\", \"npm\", \"oauth2orize\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > <path> <<'EOF'\nimport json,sys\nlock=json.load(open(sys.argv[1]+'/package-lock.json'));P=lock['packages'];root=P['']\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'):return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        l=m.get(k)\n        if l:\n            if any(x.startswith('!') for x in l):\n                if '!'+v in l: return False\n            elif v not in l: return False\n    return True\ndef resolve(path,name):\n    p=path\n    while True:\n        c=(p+'/node_modules/' if p else 'node_modules/')+name\n        if c in P: return c\n        if not p: return None\n        i=p.rfind('/node_modules/')\n        p=p[:i] if i>=0 else ''\ndef deps(m):\n    d={}\n    for k in ('dependencies','optionalDependencies','peerDependencies'): d.update(m.get(k,{}))\n    return d\nmemo={}\ndef reach(path,seen):\n    found=False\n    stack=[path];vis=set()\n    while stack:\n        x=stack.pop()\n        if x in vis: continue\n        vis.add(x)\n        m=P[x]\n        if not ok(m): continue\n        nm=m.get('name') or x.split('node_modules/')[-1]\n        if nm=='debug': return True\n        for d in deps(m):\n            r=resolve(x,d)\n            if r: stack.append(r)\n    return False\nres=[]\nfor d in deps(root):\n    r=resolve('',d)\n    if r and reach(r,set()): res.append(d)\nprint(sorted(res)); print(len(deps(root)))\nEOF\npython3 -I <path> .; grep -c '\"node_modules/[^\"]*debug\"' package-lock.json"
+   },
+   "output": "['body-parser', 'express', 'express-session', 'https-proxy-agent', 'memorystore', 'mqtt', 'node-red-admin', 'npm', 'oauth2orize']\n57\n19"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "grep -n '\"npm\"\\|\"node-red-admin\"' package.json; grep -n '\"node_modules/[^\"]*debug\"' package-lock.json | head -30; python3 -c \"\nimport json;P=json.load(open('package-lock.json'))['packages'];print({k:v for k,v in P['node_modules/npm'].items() if k in('version','dev','devOptional','bundleDependencies','inBundle')})\""
+   },
+   "output": "84:        \"node-red-admin\": \"^4.1.9\",\n87:        \"npm\": \"11.21.2\",\n180:        \"node_modules/@babel/core/node_modules/debug\": {\n421:        \"node_modules/@babel/traverse/node_modules/debug\": {\n1004:        \"node_modules/@eslint/config-array/node_modules/debug\": {\n1096:        \"node_modules/@eslint/eslintrc/node_modules/debug\": {\n2360:        \"node_modules/agent-base/node_modules/debug\": {\n4354:        \"node_modules/debug\": {\n4912:        \"node_modules/eslint/node_modules/debug\": {\n6020:        \"node_modules/https-proxy-agent/node_modules/debug\": {\n6461:        \"node_modules/istanbul-lib-source-maps/node_modules/debug\": {\n7135:        \"node_modules/memorystore/node_modules/debug\": {\n7447:        \"node_modules/mocha/node_modules/debug\": {\n7663:        \"node_modules/mqtt-packet/node_modules/debug\": {\n7686:        \"node_modules/mqtt/node_modules/debug\": {\n7920:        \"node_modules/node-red-node-test-helper/node_modules/debug\": {\n8125:        \"node_modules/nodemon/node_modules/debug\": {\n9010:        \"node_modules/npm/node_modules/debug\": {\n10139:        \"node_modules/number-allocator/node_modules/debug\": {\n11019:        \"node_modules/proxy/node_modules/debug\": {\n12309:        \"node_modules/superagent/node_modules/debug\": {\n{'version': '11.21.2', 'bundleDependencies': ['@isaacs/string-locale-compare', '@npmcli/arborist', '@npmcli/config', '@npmcli/fs', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@npmcli/package-json', '@npmcli/promise-spawn', '@npmcli/redact', '@npmcli/run-script', '@sigstore/tuf', 'abbrev', 'archy', 'cacache', 'chalk', 'ci-info', 'fastest-levenshtein', 'fs-minipass', 'glob', 'graceful-fs', 'hosted-git-info', 'ini', 'init-package-json', 'is-cidr', 'json-parse-even-better-errors', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'minimatch', 'minipass', 'minipass-pipeline', 'ms', 'node-gyp', 'nopt', 'npm-audit-report', 'npm-install-checks', 'npm-package-arg', 'npm-pick-manifest', 'npm-profile', 'npm-registry-fetch', 'npm-user-validate', 'p-map', 'pacote', 'parse-conflict-json', 'proc-log', 'qrcode-terminal', 'read', 'semver', 'spdx-expression-parse', 'ssri', 'supports-color', 'tar', 'text-table', 'tiny-relative-date', 'treeverse', 'validate-npm-package-name', 'which']}"
+  },
+  {
+   "text": "`debug` gets installed through 9 of the project's 57 direct production dependencies.\n\nI worked this out from `package-lock.json` alone. Starting from each direct dependency, I followed every chain of production packages, looking each one up the way npm's nested `node_modules` does. Dev packages, and optional ones that wouldn't install on Linux x64 with glibc, were left out of the chains. None of these 9 is `debug` itself; each one reaches it through a chain:\n\n- `express`, `body-parser`, `express-session` and `oauth2orize` reach the top-level `debug`.\n- `https-proxy-agent`, `memorystore` and `mqtt` reach their own nested copies of `debug` (for `mqtt`, through `mqtt-packet` and `number-allocator` too).\n- `node-red-admin` reaches it through its dependencies.\n- `npm` ships its own copy of `debug` inside its package (`node_modules/npm/node_modules/debug`). I counted it because that copy is installed in production too.\n\nANSWER: {\"direct\": [\"body-parser\", \"express\", \"express-session\", \"https-proxy-agent\", \"memorystore\", \"mqtt\", \"node-red-admin\", \"npm\", \"oauth2orize\"]}"
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "id": "uptime-kuma-q3-baseline",
+ "repo": "uptime-kuma",
+ "question": "q3",
+ "setup": "baseline",
+ "seconds": 104,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 209976,
+  "output": 2416
+ },
+ "answer": {
+  "direct": [
+   "@inquirer/core",
+   "@inquirer/prompts",
+   "better-sqlite3",
+   "express",
+   "express-static-gzip",
+   "feed",
+   "gamedig",
+   "mqtt",
+   "mssql",
+   "openid-client",
+   "redbean-node",
+   "semver",
+   "ssh2-sftp-client",
+   "tar",
+   "web-push"
+  ]
+ },
+ "final": "`isaacs` can publish 19 of the 483 production packages, and 15 of the project's direct production dependencies lead to at least one of them.\n\n**How I got this:**\n1. From `package-lock.json` I kept the packages npm marks neither `dev` nor `devOptional`, and dropped optional packages that exclude Linux x64 with glibc. That left 483 package names.\n2. I ran `npm view <name> maintainers --json` for each name. The only maintainer entry matching \"isaacs\" was exactly `isaacs <e-mail removed>`, so no similarly named accounts were counted.\n3. For each direct dependency, I followed every chain of production packages through npm's nested `node_modules` lookup. A direct dependency counts if it or anything beneath it is one of those 19 packages.\n\n**The 19 packages `isaacs` can publish:** @isaacs/fs-minipass, brace-expansion, chownr, core-util-is, fs.realpath, glob, inflight, inherits, lru-cache, minimatch, minipass, minizlib, once, path-scurry, sax, signal-exit, tar, wrappy, yallist.\n\nTwo of the direct dependencies are on that list themselves: `tar` and `semver`. `semver` qualifies because it depends on `lru-cache`, not because `isaacs` publishes `semver`.\n\nANSWER: {\"direct\": [\"@inquirer/core\", \"@inquirer/prompts\", \"better-sqlite3\", \"express\", \"express-static-gzip\", \"feed\", \"gamedig\", \"mqtt\", \"mssql\", \"openid-client\", \"redbean-node\", \"semver\", \"ssh2-sftp-client\", \"tar\", \"web-push\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && python3 -c \"\nimport json;l=json.load(open('package-lock.json'));print(l['lockfileVersion'],len(l['packages']))\"",
+    "description": "Inspect lockfile"
+   },
+   "output": "package-lock.json\npackage.json\n3 1281"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cat > $S/g.py <<'EOF'\nimport json,sys\nl=json.load(open('package-lock.json'));P=l['packages'];pj=json.load(open('package.json'))\ndef ok(m):\n    if m.get('dev') or m.get('devOptional'):return False\n    for k,v in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        a=m.get(k)\n        if a:\n            if any(x.startswith('!') for x in a):\n                if '!'+v in a:return False\n            elif v not in a:return False\n    return True\ndef name(p,m): return m.get('name') or p.split('node_modules/')[-1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/node_modules/'+dep) if base else 'node_modules/'+dep\n        if c in P:return c\n        if not base:return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nprod={p for p,m in P.items() if p and ok(m)}\ndef deps(p):\n    m=P[p];out=[]\n    for k in ('dependencies','optionalDependencies','peerDependencies'):\n        for d in m.get(k,{}):\n            r=resolve(p,d)\n            if r and r in prod: out.append(r)\n    return out\ndirect={}\nfor k in ('dependencies','optionalDependencies','peerDependencies'):\n    for d in pj.get(k,{}):\n        r=resolve('',d)\n        if r in prod: direct[d]=r\n        else: print('skip',d,r,file=sys.stderr)\nnames=sorted({name(p,P[p]) for p in prod})\nif sys.argv[1]=='names': print('\\n'.join(names))\nelse:\n    bad=set(open(sys.argv[2]).read().split())\n    res=[]\n    for d,r in direct.items():\n        seen=set();st=[r]\n        while st:\n            x=st.pop()\n            if x in seen:continue\n            seen.add(x);st+=deps(x)\n        if any(name(x,P[x]) in bad for x in seen): res.append(d)\n    print(json.dumps(sorted(res)))\nEOF\npython3 $S/g.py names > $S/names.txt; wc -l $S/names.txt",
+    "description": "Build production package list"
+   },
+   "output": "483 <path>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S; mkdir -p m; cat names.txt | xargs -P 16 -I{} sh -c 'n=\"{}\"; f=m/$(echo \"$n\"|tr / _).json; npm view \"$n\" maintainers --json > \"$f\" 2>/dev/null || echo FAIL \"$n\"'; grep -l '\"isaacs' m/*.json | sed 's#m/##;s#.json##' | tr _ / > bad.txt; cat bad.txt; for f in m/*.json; do [ -s $f ] || echo empty $f; done | head",
+    "description": "Fetch maintainers, find isaacs packages",
+    "timeout": 600000
+   },
+   "output": "@isaacs/fs-minipass\nbrace-expansion\nchownr\ncore-util-is\nfs.realpath\nglob\ninflight\ninherits\nlru-cache\nminimatch\nminipass\nminizlib\nonce\npath-scurry\nsax\nsignal-exit\ntar\nwrappy\nyallist\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> grep -ho '\"isaacs[^\"]*' $S/m/*.json | sort | uniq -c; cd <workdir> && python3 $S/g.py check $S/bad.txt",
+    "description": "Verify and compute reaching direct deps"
+   },
+   "output": "     19 \"isaacs <e-mail removed>\n[\"@inquirer/core\", \"@inquirer/prompts\", \"better-sqlite3\", \"express\", \"express-static-gzip\", \"feed\", \"gamedig\", \"mqtt\", \"mssql\", \"openid-client\", \"redbean-node\", \"semver\", \"ssh2-sftp-client\", \"tar\", \"web-push\"]"
+  },
+  {
+   "text": "`isaacs` can publish 19 of the 483 production packages, and 15 of the project's direct production dependencies lead to at least one of them.\n\n**How I got this:**\n1. From `package-lock.json` I kept the packages npm marks neither `dev` nor `devOptional`, and dropped optional packages that exclude Linux x64 with glibc. That left 483 package names.\n2. I ran `npm view <name> maintainers --json` for each name. The only maintainer entry matching \"isaacs\" was exactly `isaacs <e-mail removed>`, so no similarly named accounts were counted.\n3. For each direct dependency, I followed every chain of production packages through npm's nested `node_modules` lookup. A direct dependency counts if it or anything beneath it is one of those 19 packages.\n\n**The 19 packages `isaacs` can publish:** @isaacs/fs-minipass, brace-expansion, chownr, core-util-is, fs.realpath, glob, inflight, inherits, lru-cache, minimatch, minipass, minizlib, once, path-scurry, sax, signal-exit, tar, wrappy, yallist.\n\nTwo of the direct dependencies are on that list themselves: `tar` and `semver`. `semver` qualifies because it depends on `lru-cache`, not because `isaacs` publishes `semver`.\n\nANSWER: {\"direct\": [\"@inquirer/core\", \"@inquirer/prompts\", \"better-sqlite3\", \"express\", \"express-static-gzip\", \"feed\", \"gamedig\", \"mqtt\", \"mssql\", \"openid-client\", \"redbean-node\", \"semver\", \"ssh2-sftp-client\", \"tar\", \"web-push\"]}"
+  }
+ ]
+}

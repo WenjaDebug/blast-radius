@@ -1,0 +1,64 @@
+{
+ "id": "node-red-q4-baseline",
+ "repo": "node-red",
+ "question": "q4",
+ "setup": "baseline",
+ "seconds": 43,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 258022,
+  "output": 2933
+ },
+ "answer": {
+  "packages": 70
+ },
+ "final": "If the `dougwilson` npm account were taken over, **70** of node-red's 358 production packages would run code that account can publish.\n\n1. **Production packages.** From `package-lock.json` I kept the 418 entries that aren't marked `dev` or `devOptional` and that can install on Linux x64 with glibc. That gives 358 distinct names. Packages that npm bundles inside the `npm` package are included.\n2. **What `dougwilson` can publish.** I checked the maintainers of the latest release of every one of those 358 names on the npm registry; none failed to load. `dougwilson` is a maintainer of 44 of them, mostly packages in the Express ecosystem. These include `body-parser`, `send`, `serve-static`, `cookie`, `mime-types`, `negotiator`, `raw-body`, `http-errors`, `depd` and `cors`.\n3. **What depends on them.** I linked each package to the exact copy it would load under npm's normal lookup rules, using production packages only. Then I marked every package that depends on one of the 44, directly or through other packages. That adds 26 more. They include `express` (he is no longer listed as its maintainer, but it depends on his packages), `axios`, `form-data`, `multer`, `passport` and `node-red-admin`. The rest are `npm` and many of its bundled packages, such as `pacote`, `make-fetch-happen`, `@npmcli/arborist` and `sigstore`.\n\n44 + 26 = 70.\n\nANSWER: {\"packages\": 70}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls && head -c 600 package-lock.json && python3 -c \"import json;d=json.load(open('package-lock.json'));print(d['lockfileVersion'],len(d['packages']))\"",
+    "description": "Inspect lockfile"
+   },
+   "output": "package-lock.json\npackage.json\n{\n    \"name\": \"node-red\",\n    \"version\": \"5.0.10\",\n    \"lockfileVersion\": 3,\n    \"requires\": true,\n    \"packages\": {\n        \"\": {\n            \"name\": \"node-red\",\n            \"version\": \"5.0.10\",\n            \"license\": \"Apache-2.0\",\n            \"dependencies\": {\n                \"acorn\": \"8.19.0\",\n                \"acorn-walk\": \"8.3.5\",\n                \"ajv\": \"8.20.0\",\n                \"async-mutex\": \"0.5.0\",\n                \"basic-auth\": \"2.0.1\",\n                \"bcryptjs\": \"3.0.3\",\n                \"body-parser\": \"1.20.9\",\n                \"chalk\": \"^4.1.2\",\n                \"cheerio\": \"1.0.0-rc.13 1050"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 - <<'E'\nimport json\nd=json.load(open('package-lock.json'))['packages']\nprint(json.dumps(d[''],indent=1)[:1500])\nlinks=[k for k,v in d.items() if v.get('link')]\nprint(links)\nE",
+    "description": "Check root and workspace links"
+   },
+   "output": "{\n \"name\": \"node-red\",\n \"version\": \"5.0.10\",\n \"license\": \"Apache-2.0\",\n \"dependencies\": {\n  \"acorn\": \"8.19.0\",\n  \"acorn-walk\": \"8.3.5\",\n  \"ajv\": \"8.20.0\",\n  \"async-mutex\": \"0.5.0\",\n  \"basic-auth\": \"2.0.1\",\n  \"bcryptjs\": \"3.0.3\",\n  \"body-parser\": \"1.20.9\",\n  \"chalk\": \"^4.1.2\",\n  \"cheerio\": \"1.0.0-rc.10\",\n  \"clone\": \"2.1.2\",\n  \"content-type\": \"1.0.5\",\n  \"cookie\": \"0.7.2\",\n  \"cookie-parser\": \"1.4.7\",\n  \"cors\": \"2.8.6\",\n  \"cronosjs\": \"1.7.1\",\n  \"denque\": \"2.1.0\",\n  \"express\": \"4.22.3\",\n  \"express-session\": \"1.19.0\",\n  \"form-data\": \"4.0.6\",\n  \"fs-extra\": \"11.4.1\",\n  \"got\": \"14.6.6\",\n  \"hash-sum\": \"2.0.0\",\n  \"hpagent\": \"1.2.0\",\n  \"https-proxy-agent\": \"5.0.1\",\n  \"i18next\": \"27.1.3\",\n  \"iconv-lite\": \"0.7.3\",\n  \"is-utf8\": \"0.2.1\",\n  \"js-yaml\": \"4.3.2\",\n  \"json-stringify-safe\": \"5.0.1\",\n  \"lodash\": \"4.18.1\",\n  \"media-typer\": \"1.1.0\",\n  \"memorystore\": \"1.6.8\",\n  \"mime\": \"3.0.0\",\n  \"moment\": \"2.31.0\",\n  \"moment-timezone\": \"0.5.48\",\n  \"mqtt\": \"5.15.2\",\n  \"multer\": \"2.5.0\",\n  \"mustache\": \"4.2.0\",\n  \"node-red-admin\": \"^4.1.9\",\n  \"node-watch\": \"0.7.4\",\n  \"nopt\": \"5.0.0\",\n  \"npm\": \"11.21.2\",\n  \"oauth2orize\": \"1.12.0\",\n  \"on-headers\": \"1.1.0\",\n  \"passport\": \"0.7.0\",\n  \"passport-http-bearer\": \"1.0.1\",\n  \"passport-oauth2-client-password\": \"0.1.2\",\n  \"raw-body\": \"3.0.0\",\n  \"rfdc\": \"1.4.1\",\n  \"semver\": \"7.8.5\",\n  \"tar\": \"7.5.22\",\n  \"tough-cookie\": \"5.1.2\",\n  \"uglify-js\": \"3.19.3\",\n  \"validate-npm-package-name\": \"7.0.2\",\n  \"ws\": \"7.5.13\",\n  \"xml2js\": \"0.6.2\"\n },\n \"devDependencies\": {\n  \"archiver\": \n[]"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> && cat > $S/g.py <<'E'\nimport json,sys\nd=json.load(open('package-lock.json'))['packages']\ndef ok(v):\n    if v.get('dev') or v.get('devOptional'): return False\n    for k,want in (('os','linux'),('cpu','x64'),('libc','glibc')):\n        l=v.get(k)\n        if not l: continue\n        if any(x.startswith('!') for x in l):\n            if '!'+want in l: return False\n        elif want not in l: return False\n    return True\nprod={p:v for p,v in d.items() if p and ok(v)}\ndef name(p,v): return v.get('name') or p.rsplit('node_modules/',1)[1]\ndef resolve(frm,dep):\n    base=frm\n    while True:\n        c=(base+'/node_modules/'+dep) if base else 'node_modules/'+dep\n        if c in d: return c\n        if not base: return None\n        i=base.rfind('/node_modules/')\n        base= base[:i] if i>=0 else ''\nedges={}\nfor p,v in list(prod.items())+[('',d[''])]:\n    deps={}\n    for k in ('dependencies','optionalDependencies','peerDependencies'): deps.update(v.get(k,{}))\n    t=[]\n    for dep in deps:\n        r=resolve(p,dep)\n        if r and r in prod: t.append(r)\n    edges[p]=t\nnames={name(p,v) for p,v in prod.items()}\njson.dump({'edges':edges,'names':{p:name(p,v) for p,v in prod.items()}},open(sys.argv[1]+'/graph.json','w'))\nopen(sys.argv[1]+'/names.txt','w').write('\\n'.join(sorted(names)))\nprint(len(prod),len(names))\nE\npython3 $S/g.py $S",
+    "description": "Build production dependency graph"
+   },
+   "output": "418 358"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> mkdir -p $S/m; cd $S && cat names.txt | xargs -P 16 -I{} sh -c 'f=$(echo \"{}\"|tr / _); curl -s --retry 3 \"https://registry.npmjs.org/$(echo {}|sed s#/#%2F#)/latest\" > m/$f.json' ; python3 - <<'E'\nimport json,os\nhits=[];bad=[]\nfor n in open('names.txt').read().split():\n    try:\n        j=json.load(open('m/'+n.replace('/','_')+'.json'))\n        ms=[m['name'] for m in j.get('maintainers',[])]\n        if not ms: bad.append(n)\n        if 'dougwilson' in ms: hits.append(n)\n    except Exception as e: bad.append(n)\nprint(hits,len(hits)); print('bad',bad)\njson.dump(hits,open('hits.json','w'))\nE",
+    "description": "Fetch maintainers and find dougwilson packages"
+   },
+   "output": "['accepts', 'basic-auth', 'body-parser', 'bytes', 'content-disposition', 'content-type', 'cookie', 'cookie-parser', 'cookie-signature', 'cors', 'depd', 'destroy', 'ee-first', 'encodeurl', 'escape-html', 'etag', 'express-session', 'finalhandler', 'forwarded', 'fresh', 'http-errors', 'media-typer', 'merge-descriptors', 'methods', 'mime-db', 'mime-types', 'negotiator', 'on-finished', 'on-headers', 'parseurl', 'path-to-regexp', 'pause', 'proxy-addr', 'random-bytes', 'range-parser', 'raw-body', 'send', 'serve-static', 'statuses', 'toidentifier', 'type-is', 'uid-safe', 'unpipe', 'vary'] 44\nbad []\nShell cwd was reset to <workdir>"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "S=<path> cd $S && python3 - <<'E'\nimport json\ng=json.load(open('graph.json'));E=g['edges'];N=g['names'];hits=set(json.load(open('hits.json')))\nbad={p for p in N if N[p] in hits}\nmemo={}\ndef reach(p,stack=set()):\n    # iterative fixpoint instead\n    pass\naff=set(bad);ch=True\nwhile ch:\n    ch=False\n    for p,t in E.items():\n        if p and p not in aff and any(x in aff for x in t): aff.add(p);ch=True\nnames={N[p] for p in aff}\nprint(len(aff),len(names)); print(sorted(names))\nE",
+    "description": "Count affected production packages"
+   },
+   "output": "76 70\n['@npmcli/arborist', '@npmcli/metavuln-calculator', '@sigstore/sign', '@sigstore/tuf', 'accepts', 'axios', 'basic-auth', 'body-parser', 'bytes', 'content-disposition', 'content-type', 'cookie', 'cookie-parser', 'cookie-signature', 'cors', 'depd', 'destroy', 'ee-first', 'encodeurl', 'escape-html', 'etag', 'express', 'express-session', 'finalhandler', 'form-data', 'forwarded', 'fresh', 'http-errors', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'make-fetch-happen', 'media-typer', 'merge-descriptors', 'methods', 'mime-db', 'mime-types', 'multer', 'negotiator', 'node-red-admin', 'npm', 'npm-profile', 'npm-registry-fetch', 'on-finished', 'on-headers', 'pacote', 'parseurl', 'passport', 'path-to-regexp', 'pause', 'proxy-addr', 'random-bytes', 'range-parser', 'raw-body', 'send', 'serve-static', 'sigstore', 'statuses', 'toidentifier', 'tuf-js', 'type-is', 'uid-safe', 'unpipe', 'vary']\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "If the `dougwilson` npm account were taken over, **70** of node-red's 358 production packages would run code that account can publish.\n\n1. **Production packages.** From `package-lock.json` I kept the 418 entries that aren't marked `dev` or `devOptional` and that can install on Linux x64 with glibc. That gives 358 distinct names. Packages that npm bundles inside the `npm` package are included.\n2. **What `dougwilson` can publish.** I checked the maintainers of the latest release of every one of those 358 names on the npm registry; none failed to load. `dougwilson` is a maintainer of 44 of them, mostly packages in the Express ecosystem. These include `body-parser`, `send`, `serve-static`, `cookie`, `mime-types`, `negotiator`, `raw-body`, `http-errors`, `depd` and `cors`.\n3. **What depends on them.** I linked each package to the exact copy it would load under npm's normal lookup rules, using production packages only. Then I marked every package that depends on one of the 44, directly or through other packages. That adds 26 more. They include `express` (he is no longer listed as its maintainer, but it depends on his packages), `axios`, `form-data`, `multer`, `passport` and `node-red-admin`. The rest are `npm` and many of its bundled packages, such as `pacote`, `make-fetch-happen`, `@npmcli/arborist` and `sigstore`.\n\n44 + 26 = 70.\n\nANSWER: {\"packages\": 70}"
+  }
+ ]
+}

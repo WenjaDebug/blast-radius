@@ -1,0 +1,50 @@
+{
+ "id": "uptime-kuma-q9-graph",
+ "repo": "uptime-kuma",
+ "question": "q9",
+ "setup": "graph",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 188698,
+  "output": 805
+ },
+ "answer": {
+  "packages": 273
+ },
+ "final": "273 production packages can be published by exactly one npm account.\n\nHow I got there:\n- I took every package in the graph that isn't marked `dev` and isn't the project itself (`<root>`). All 1,104 packages have `dev` set to either true or false, so none were left out by accident.\n- I grouped them by name, so a package installed in several versions counts once. If different versions of a name had different maintainer lists, their accounts were combined before counting.\n- For each name, I counted the distinct `Person` accounts linked to it by `MAINTAINS`.\n\n| Accounts that can publish | Packages |\n|---|---|\n| 0 | 2 |\n| 1 | **273** |\n| 2 | 97 |\n| 3 | 46 |\n| 4 or more | 63 |\n\nTwo production packages have no maintainer recorded in the graph, so they aren't in the 273.\n\nANSWER: {\"packages\": 273}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WHERE p.dev = false AND p.key <> '<root>'\nOPTIONAL MATCH (m:Person)-[:MAINTAINS]->(p)\nWITH p.name AS name, count(DISTINCT m) AS c\nRETURN c, count(*) AS n ORDER BY c LIMIT 10"
+   },
+   "output": "[{\"c\":0,\"n\":2},{\"c\":1,\"n\":273},{\"c\":2,\"n\":97},{\"c\":3,\"n\":46},{\"c\":4,\"n\":25},{\"c\":5,\"n\":13},{\"c\":6,\"n\":14},{\"c\":7,\"n\":7},{\"c\":8,\"n\":3},{\"c\":12,\"n\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.dev AS d, count(*) AS n"
+   },
+   "output": "[{\"d\":false,\"n\":525},{\"d\":true,\"n\":579}]"
+  },
+  {
+   "text": "273 production packages can be published by exactly one npm account.\n\nHow I got there:\n- I took every package in the graph that isn't marked `dev` and isn't the project itself (`<root>`). All 1,104 packages have `dev` set to either true or false, so none were left out by accident.\n- I grouped them by name, so a package installed in several versions counts once. If different versions of a name had different maintainer lists, their accounts were combined before counting.\n- For each name, I counted the distinct `Person` accounts linked to it by `MAINTAINS`.\n\n| Accounts that can publish | Packages |\n|---|---|\n| 0 | 2 |\n| 1 | **273** |\n| 2 | 97 |\n| 3 | 46 |\n| 4 or more | 63 |\n\nTwo production packages have no maintainer recorded in the graph, so they aren't in the 273.\n\nANSWER: {\"packages\": 273}"
+  }
+ ]
+}

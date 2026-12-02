@@ -1,0 +1,13 @@
+Project: the npm project node-red/node-red at commit cb41af94cd1e.
+
+Definitions for this question:
+- Production packages: the packages in package-lock.json that npm marks neither "dev": true nor "devOptional": true, for Linux x64 with glibc (leave out optional packages whose os, cpu or libc exclude that platform), not counting the project itself. Count packages by name: several installed versions of one name count once.
+- Direct production dependencies: the project's dependencies, optionalDependencies and peerDependencies in package.json, not devDependencies.
+- An npm account can publish a package if it is listed in `npm view <name> maintainers` (the maintainers of the latest release).
+- "Depends on" includes indirect dependencies through any chain of production packages; dev packages are never part of a chain.
+
+Data: a graph database of this lockfile and npm's maintainer lists, through the tools get_schema and read_cypher (read-only Cypher). It holds only Linux x64 packages; Package.dev is true for packages the lockfile marks dev or devOptional; the project is the Package with key '<root>'. Use only these tools.
+
+Question: If the npm account `dougwilson` were taken over, how many production packages would run code it can publish? A package counts if `dougwilson` can publish it or anything it depends on.
+
+End with exactly one line: ANSWER: {"packages": <number>}

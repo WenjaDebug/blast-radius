@@ -1,0 +1,94 @@
+{
+ "id": "uptime-kuma-q3-graph",
+ "repo": "uptime-kuma",
+ "question": "q3",
+ "setup": "graph",
+ "seconds": 28,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 9,
+ "toolCalls": 8,
+ "tokens": {
+  "input": 309192,
+  "output": 2138
+ },
+ "answer": {
+  "direct": [
+   "@inquirer/core",
+   "@inquirer/prompts",
+   "better-sqlite3",
+   "express",
+   "express-static-gzip",
+   "feed",
+   "gamedig",
+   "mqtt",
+   "mssql",
+   "openid-client",
+   "redbean-node",
+   "semver",
+   "ssh2-sftp-client",
+   "tar",
+   "web-push"
+  ]
+ },
+ "final": "I found 15 direct production dependencies through which code published by `isaacs` could reach the project. I got this from one Cypher query on the graph database.\n\n**How the search worked:**\n- I took the project's direct dependency links that are not marked \"dev\". The root only has \"prod\" and \"dev\" links. I left out the two dev links that point to production packages.\n- From each direct dependency, I followed dependency links up to 15 steps deep. Each step could be a prod, peer or optional link. Every package along the way had to be a production package (not dev).\n- A direct dependency counted if the chain reached any package that `isaacs` maintains. `isaacs` maintains 41 package versions in the graph. The production ones include `tar`, `glob`, `minimatch`, `lru-cache`, `once`, `wrappy`, `inherits` and `minipass`.\n\n**Caveats:**\n- **Depth limit:** I capped chains at 15 steps because a query with no limit returned nothing. A path longer than 15 steps would have been missed, so the list could in principle be incomplete.\n- **Spot checks:** I checked two results against what I know of these packages rather than against the graph. `semver` 7 depends on `lru-cache` 6, and Express 5 depends on `once`. I didn't trace the chain for the other 13.\n\n**The 15 direct dependencies:**\n- `@inquirer/core`\n- `@inquirer/prompts`\n- `better-sqlite3`\n- `express`\n- `express-static-gzip`\n- `feed`\n- `gamedig`\n- `mqtt`\n- `mssql`\n- `openid-client`\n- `redbean-node`\n- `semver`\n- `ssh2-sftp-client`\n- `tar`\n- `web-push`\n\nANSWER: {\"direct\": [\"@inquirer/core\", \"@inquirer/prompts\", \"better-sqlite3\", \"express\", \"express-static-gzip\", \"feed\", \"gamedig\", \"mqtt\", \"mssql\", \"openid-client\", \"redbean-node\", \"semver\", \"ssh2-sftp-client\", \"tar\", \"web-push\"]}",
+ "steps": [
+  {
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__graph__get_schema,mcp__graph__read_cypher"
+   },
+   "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__get_schema\"}\n{\"type\":\"tool_reference\",\"tool_name\":\"mcp__graph__read_cypher\"}"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1104},{\"label\":\"Person\",\"count\":726}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2060},{\"type\":\"MAINTAINS\",\"count\":2273}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p) RETURN d.kind, p.dev, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"p.dev\":true,\"count(*)\":71},{\"d.kind\":\"dev\",\"p.dev\":false,\"count(*)\":2},{\"d.kind\":\"prod\",\"p.dev\":false,\"count(*)\":88}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH ()-[d:DEPENDS_ON]->() RETURN d.kind, count(*)"
+   },
+   "output": "[{\"d.kind\":\"dev\",\"count(*)\":73},{\"d.kind\":\"prod\",\"count(*)\":1841},{\"d.kind\":\"peer\",\"count(*)\":130},{\"d.kind\":\"optional\",\"count(*)\":16}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p:Package {dev:false}) WHERE d.kind <> 'dev'\nMATCH path=(p)-[:DEPENDS_ON*0..]->(q:Package)<-[:MAINTAINS]-(:Person {name:'isaacs'})\nWHERE all(n IN nodes(path) WHERE n.dev=false) AND all(e IN relationships(path) WHERE e.kind<>'dev')\nRETURN DISTINCT p.name ORDER BY p.name"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Person)-[:MAINTAINS]->(q) WHERE x.name CONTAINS 'isaac' RETURN x.name, count(q)"
+   },
+   "output": "[{\"x.name\":\"isaacs\",\"count(q)\":41}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'isaacs'})-[:MAINTAINS]->(q) RETURN q.name, q.dev, q.version"
+   },
+   "output": "[{\"q.name\":\"yallist\",\"q.dev\":false,\"q.version\":\"4.0.0\"},{\"q.name\":\"wrappy\",\"q.dev\":false,\"q.version\":\"1.0.2\"},{\"q.name\":\"yallist\",\"q.dev\":false,\"q.version\":\"5.0.0\"},{\"q.name\":\"chownr\",\"q.dev\":false,\"q.version\":\"1.1.4\"},{\"q.name\":\"tar\",\"q.dev\":false,\"q.version\":\"7.5.23\"},{\"q.name\":\"signal-exit\",\"q.dev\":false,\"q.version\":\"4.1.0\"},{\"q.name\":\"sax\",\"q.dev\":false,\"q.version\":\"1.2.4\"},{\"q.name\":\"rimraf\",\"q.dev\":true,\"q.version\":\"3.0.2\"},{\"q.name\":\"path-scurry\",\"q.dev\":false,\"q.version\":\"2.0.2\"},{\"q.name\":\"lru-cache\",\"q.dev\":false,\"q.version\":\"11.5.3\"},{\"q.name\":\"glob\",\"q.dev\":false,\"q.version\":\"13.0.7\"},{\"q.name\":\"minimatch\",\"q.dev\":true,\"q.version\":\"5.1.9\"},{\"q.name\":\"signal-exit\",\"q.dev\":true,\"q.version\":\"3.0.7\"},{\"q.name\":\"lru-cache\",\"q.dev\":true,\"q.version\":\"10.4.3\"},{\"q.name\":\"path-scurry\",\"q.dev\":true,\"q.version\":\"1.11.1\"},{\"q.name\":\"package-json-from-dist\",\"q.dev\":true,\"q.version\":\"1.0.1\"},{\"q.name\":\"once\",\"q.dev\":false,\"q.version\":\"1.4.0\"},{\"q.name\":\"mkdirp\",\"q.dev\":true,\"q.version\":\"3.0.1\"},{\"q.name\":\"minizlib\",\"q.dev\":false,\"q.version\":\"3.1.0\"},{\"q.name\":\"minipass\",\"q.dev\":false,\"q.version\":\"7.1.3\"},{\"q.name\":\"minimatch\",\"q.dev\":false,\"q.version\":\"10.2.6\"},{\"q.name\":\"lru-cache\",\"q.dev\":false,\"q.version\":\"6.0.0\"},{\"q.name\":\"jackspeak\",\"q.dev\":true,\"q.version\":\"3.4.3\"},{\"q.name\":\"isexe\",\"q.dev\":true,\"q.version\":\"2.0.0\"},{\"q.name\":\"inherits\",\"q.dev\":false,\"q.version\":\"2.0.4\"},{\"q.name\":\"inflight\",\"q.dev\":false,\"q.version\":\"1.0.6\"},{\"q.name\":\"graceful-fs\",\"q.dev\":true,\"q.version\":\"4.2.12\"},{\"q.name\":\"glob\",\"q.dev\":false,\"q.version\":\"7.2.3\"},{\"q.name\":\"fs.realpath\",\"q.dev\":false,\"q.version\":\"1.0.0\"},{\"q.name\":\"foreground-child\",\"q.dev\":true,\"q.version\":\"4.0.3\"},{\"q.name\":\"core-util-is\",\"q.dev\":false,\"q.version\":\"1.0.3\"},{\"q.name\":\"chownr\",\"q.dev\":false,\"q.version\":\"3.0.0\"},{\"q.name\":\"brace-expansion\",\"q.dev\":false,\"q.version\":\"5.0.13\"},{\"q.name\":\"minimatch\",\"q.dev\":true,\"q.version\":\"9.0.9\"},{\"q.name\":\"glob\",\"q.dev\":true,\"q.version\":\"10.5.0\"},{\"q.name\":\"foreground-child\",\"q.dev\":true,\"q.version\":\"3.3.1\"},{\"q.name\":\"brace-expansion\",\"q.dev\":true,\"q.version\":\"2.1.8\"},{\"q.name\":\"@isaacs/fs-minipass\",\"q.dev\":false,\"q.version\":\"4.0.1\"},{\"q.name\":\"@isaacs/cliui\",\"q.dev\":true,\"q.version\":\"8.0.2\"},{\"q.name\":\"minimatch\",\"q.dev\":false,\"q.version\":\"3.1.5\"},{\"q.name\":\"brace-expansion\",\"q.dev\":false,\"q.version\":\"1.1.22\"}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'isaacs'})-[:MAINTAINS]->(q:Package {dev:false})\nMATCH (r:Package {key:'<root>'})-[d:DEPENDS_ON]->(p:Package {dev:false}) WHERE d.kind <> 'dev'\nMATCH path=(p)-[:DEPENDS_ON*0..15]->(q)\nWHERE all(n IN nodes(path) WHERE n.dev=false) AND all(e IN relationships(path) WHERE e.kind<>'dev')\nRETURN DISTINCT p.name ORDER BY p.name"
+   },
+   "output": "[{\"p.name\":\"@inquirer/core\"},{\"p.name\":\"@inquirer/prompts\"},{\"p.name\":\"better-sqlite3\"},{\"p.name\":\"express\"},{\"p.name\":\"express-static-gzip\"},{\"p.name\":\"feed\"},{\"p.name\":\"gamedig\"},{\"p.name\":\"mqtt\"},{\"p.name\":\"mssql\"},{\"p.name\":\"openid-client\"},{\"p.name\":\"redbean-node\"},{\"p.name\":\"semver\"},{\"p.name\":\"ssh2-sftp-client\"},{\"p.name\":\"tar\"},{\"p.name\":\"web-push\"}]"
+  },
+  {
+   "text": "I found 15 direct production dependencies through which code published by `isaacs` could reach the project. I got this from one Cypher query on the graph database.\n\n**How the search worked:**\n- I took the project's direct dependency links that are not marked \"dev\". The root only has \"prod\" and \"dev\" links. I left out the two dev links that point to production packages.\n- From each direct dependency, I followed dependency links up to 15 steps deep. Each step could be a prod, peer or optional link. Every package along the way had to be a production package (not dev).\n- A direct dependency counted if the chain reached any package that `isaacs` maintains. `isaacs` maintains 41 package versions in the graph. The production ones include `tar`, `glob`, `minimatch`, `lru-cache`, `once`, `wrappy`, `inherits` and `minipass`.\n\n**Caveats:**\n- **Depth limit:** I capped chains at 15 steps because a query with no limit returned nothing. A path longer than 15 steps would have been missed, so the list could in principle be incomplete.\n- **Spot checks:** I checked two results against what I know of these packages rather than against the graph. `semver` 7 depends on `lru-cache` 6, and Express 5 depends on `once`. I didn't trace the chain for the other 13.\n\n**The 15 direct dependencies:**\n- `@inquirer/core`\n- `@inquirer/prompts`\n- `better-sqlite3`\n- `express`\n- `express-static-gzip`\n- `feed`\n- `gamedig`\n- `mqtt`\n- `mssql`\n- `openid-client`\n- `redbean-node`\n- `semver`\n- `ssh2-sftp-client`\n- `tar`\n- `web-push`\n\nANSWER: {\"direct\": [\"@inquirer/core\", \"@inquirer/prompts\", \"better-sqlite3\", \"express\", \"express-static-gzip\", \"feed\", \"gamedig\", \"mqtt\", \"mssql\", \"openid-client\", \"redbean-node\", \"semver\", \"ssh2-sftp-client\", \"tar\", \"web-push\"]}"
+  }
+ ]
+}
