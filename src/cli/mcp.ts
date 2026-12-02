@@ -16,6 +16,7 @@ import { writeClause } from "../core/readonly";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterAdding } from "./whatif";
 import type { GuardedQueries } from "./guarded";
+import { simulateTakeover, type Transactional } from "../core/takeover";
 
 export interface McpContext {
   lockfile: string;
@@ -24,6 +25,7 @@ export interface McpContext {
   maintainersFor: (graph: DependencyGraph) => Promise<Maintainers>;
   maintainers: Maintainers;
   queries: GuardedQueries; // read_cypher, with a time limit per query
+  tx: Transactional; // the store under db, for simulate_takeover's rolled-back writes
 }
 
 const TOOLS = [
@@ -38,6 +40,16 @@ const TOOLS = [
         dev: { type: "boolean", description: "count dev tools too (default: production only)" },
       },
       required: ["packages"],
+    },
+  },
+  {
+    name: "simulate_takeover",
+    description:
+      "What if these npm accounts were taken over today? Each new patch release the attacker could publish is written into the graph inside a transaction, with an edge from every request whose version range accepts it; the tool reports how many would reach production on a fresh install (and none through the lockfile with npm ci), the direct dependencies they come through and the shortest chains, then rolls the transaction back. The graph is unchanged afterwards (node and relationship counts before and after are returned).",
+    inputSchema: {
+      type: "object",
+      properties: { accounts: { type: "array", items: { type: "string" }, description: "npm usernames, e.g. [\"dougwilson\"]" } },
+      required: ["accounts"],
     },
   },
   {
@@ -67,6 +79,11 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const write = writeClause(query);
     if (write) throw new Error(`read-only: ${write} is refused`);
     return ctx.queries.run(query);
+  }
+  if (name === "simulate_takeover") {
+    const accounts = (Array.isArray(args.accounts) ? args.accounts : [args.accounts]).map(String).filter(Boolean);
+    if (!accounts.length) throw new Error("name at least one npm account");
+    return { ...simulateTakeover(ctx.db, ctx.tx, accounts, 10), note: "A simulation of what an attacker could do with these accounts. It is not a finding about the people behind them." };
   }
   if (name === "trust_diff_install") {
     const specs = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);

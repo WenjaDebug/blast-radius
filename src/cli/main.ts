@@ -20,6 +20,7 @@ import { looksLikePnpm } from "../core/pnpm";
 import { collectManifests, looksLikeYarn, type Manifests } from "../core/yarn";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
+import { simulateTakeover, type Takeover } from "../core/takeover";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -34,6 +35,9 @@ Options:
   --out <file.rl>  where to write the Relate store (default: <project>.rl)
   --no-store       do not write a store
   --dev            count dev tools too (default: production only)
+  --takeover <account>  simulate a takeover of this npm account: its new releases
+                   are written into the graph in a transaction, the questions are
+                   answered, and the transaction is rolled back; repeat for several
   --workspace <name>  in a monorepo, count only this workspace package (and what it
                    pulls in) instead of all of them; repeat for several
   --diff <before>  compare with an earlier lockfile (file or git:<rev>), e.g. --diff git:HEAD
@@ -54,10 +58,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, workspaces: [], add: [], json: false, mcp: false };
+  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], json: false, mcp: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -70,6 +74,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--no-store") o.store = false;
     else if (a === "--dev") o.dev = true;
     else if (a === "--workspace") o.workspaces.push(value());
+    else if (a === "--takeover") o.takeover.push(value());
     else if (a === "--diff") o.diff = value();
     else if (a === "--add") o.add.push(value());
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
@@ -218,8 +223,8 @@ async function main() {
     const cleanup = () => { queries.close(); rmSync(dir, { recursive: true, force: true }); };
     process.on("exit", cleanup);
     for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
-    serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries });
-    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install.");
+    serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store });
+    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover.");
     return;
   }
   const g = memoryDb(scoped, maintainers);
@@ -249,20 +254,25 @@ async function main() {
   }
 
   let storeFile: string | undefined;
-  if (o.store) {
-    storeFile = resolve(o.out ?? `${full.projectName.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|-+$/g, "") || "keyholders"}.rl`);
-    for (const f of [storeFile, storeFile + "-wal", storeFile + ".lock"]) if (existsSync(f)) rmSync(f);
-    const store = openNativeStore(storeFile);
+  let takeover: Takeover | undefined;
+  if (o.store || o.takeover.length) {
+    if (o.store) {
+      storeFile = resolve(o.out ?? `${full.projectName.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|-+$/g, "") || "keyholders"}.rl`);
+      for (const f of [storeFile, storeFile + "-wal", storeFile + ".lock"]) if (existsSync(f)) rmSync(f);
+    }
+    const store = openNativeStore(storeFile ?? ":memory:");
     const sg = new GraphDb(store);
     sg.load(full, maintainers); // the whole lockfile; Package.dev tells production from dev tools
     sg.addReleases(releases);
     store.checkpoint();
+    // On the written store itself, so "unchanged" is about the file you get.
+    if (o.takeover.length) takeover = simulateTakeover(sg, store, o.takeover);
   }
 
   if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, single, publishing, uploaders, diff, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -301,6 +311,7 @@ async function main() {
         `  { "mcpServers": { "keyholders": { "command": "relate", "args": ["serve", "--mcp", "stdio", "--database", ${JSON.stringify(storeFile)}, "--read-only"] } } }`,
       );
     }
+    if (takeover) lines.push("", ...formatTakeover(takeover));
     console.log(lines.join("\n"));
   }
 
@@ -315,6 +326,24 @@ async function main() {
     refused = true;
   }
   if (refused) process.exit(1);
+}
+
+export function formatTakeover(t: Takeover): string[] {
+  const who = t.accounts.join(" and ") || t.unknown.join(" and ");
+  const out = [`Takeover of ${who}, simulated in a Relate transaction and rolled back:`];
+  if (t.unknown.length) out.push(`  ${t.unknown.join(", ")} can publish none of your packages.`);
+  if (!t.releases.length) return [...out, "  Nothing to simulate."];
+  const p = t.production;
+  out.push(
+    `  The attacker publishes ${n(t.releases.length)} new patch releases, one for each release line of the ${n(new Set(t.releases.map((r) => r.name)).size)} packages you have that ${t.accounts.length > 1 ? "these accounts" : "the account"} can publish. With your lockfile and \`npm ci\`, ${t.locked ? `${t.locked} requests` : "none of them"} would be installed.`,
+    `  A fresh install or an update would take ${n(p.replaced)} of them into production, and ${n(p.dependents)} more production packages depend on those` +
+      (p.direct.length ? `, through ${p.direct.length} of your direct dependencies: ${p.direct.join(", ")}.` : "."),
+    `  Counting dev tools, a fresh install would run ${n(t.installTime)} of the new releases, install scripts included, on developer machines and in CI.`,
+  );
+  if (p.chains.length) out.push("  Shortest chains:", ...p.chains.map((c) => `    ${c.join(" -> ")}`));
+  const same = t.before.nodes === t.after.nodes && t.before.relationships === t.after.relationships;
+  out.push(`  ${same ? "Nothing was kept" : "WARNING: the store changed"}: ${n(t.before.nodes)} nodes and ${n(t.before.relationships)} relationships before, ${n(t.after.nodes)} and ${n(t.after.relationships)} after the rollback.`);
+  return out;
 }
 
 export function formatDiff(d: TrustDiff): string[] {

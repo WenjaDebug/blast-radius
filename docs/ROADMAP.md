@@ -22,6 +22,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-02: Takeover simulation: `--takeover <account>` and the `simulate_takeover` MCP tool write the attacker's new releases into the graph in an explicit Relate transaction, answer with Cypher, and roll back (store unchanged, checked). Monorepos: `--workspace` and a picker on the page. CLI runs from a commit tarball (no git or SSH).
 - 2026-12-02: Yarn lockfiles, Yarn 1 and Yarn 2+ (Berry), with the `package.json` files for the dev split (GitHub, upload, CLI, git revisions). Same production packages as npm for webpack (Yarn 1 and Yarn 4) and prettier. Outline as a Yarn snapshot.
 - 2026-12-02: pnpm lockfiles, v6 to v9. Excalidraw as a pnpm snapshot.
 - 2026-12-02: Bundled dependencies: `Package.bundled` and `(:Package)-[:BUNDLES]->(:Package)`; a bundled package has no `MAINTAINS` edges, because only the bundler can change that copy. Node-RED: 171 accounts instead of 203. `stores/projects.rl` lists `bundledIn` per package (834 accounts instead of 855; still 37 reach all five).

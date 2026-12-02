@@ -13,7 +13,7 @@ Keyholders turns a `package-lock.json` into a graph of packages *and the account
 | Criterion | Where to look |
 | --- | --- |
 | Relate and connected context | [How it uses Relate](#how-it-uses-relate): Relate as WebAssembly in a worker, the native Node.js client, a committed `.rl` store, and `relate serve` (Bolt, HTTP, MCP) on that store. Accounts and packages are one graph: `MAINTAINS`, `PUBLISHED`, `DEPENDS_ON {range}`. |
-| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/) (no install), [the CLI](#from-the-command-line) (`npx`, no clone), 82 tests in `test/`, CI on every push. Reads npm, pnpm and Yarn lockfiles. |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/) (no install), [the CLI](#from-the-command-line) (`npx`, no clone), 86 tests in `test/`, CI on every push. Reads npm, pnpm and Yarn lockfiles. |
 | Usefulness | Any public GitHub project by link, [five real projects](#on-real-projects) one tap away, [what `npm ls` and `npm audit` cannot see](#what-npm-ls-and-npm-audit-cannot-see), a trust diff for updates that can fail CI, and the defence that would have stopped the September 2025 attack. |
 | Agent evaluation | [eval/](eval/README.md): fixed questions on 3 real lockfiles, the same agent with the graph over MCP vs. with the lockfile, npm CLI and registry. Honest result: both are accurate (set A 30/30 vs. 27/30; set B, written afterwards and committed before it ran, 13/14 each). The graph is faster where maintainer data is needed, because it already holds it, and it lets an agent without a shell or network answer at all. One graph run was lost to a runaway query, so `--mcp` now limits every query; the baseline taught us about bundled dependencies. Prompts, truth (computed without Relate) and all transcripts are committed; [what the graph is and is not good for](eval/README.md#in-short-what-the-graph-is-and-is-not-good-for). |
 | Documentation | This file, [AGENTS.md](AGENTS.md) for coding agents, [docs/mcp-agent.md](docs/mcp-agent.md) (an agent answering over MCP), every query in [`src/core/graphdb.ts`](src/core/graphdb.ts) and behind "Show the Cypher" on the page. |
@@ -111,13 +111,35 @@ keyholders: 21 new accounts, more than the allowed 0.   (exit code 1)
 
 npm resolves the new lockfile in a temporary copy of the project (`--package-lock-only --ignore-scripts`): nothing is installed, no install script runs, and only registry package names are passed on.
 
-For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with three tools: `trust_diff_install` (the same answer as `--add`, as JSON), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
+For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with four tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
 
 ```json
 { "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/1c4370c4a444b3242c6b9f951e71898f04c970d4", "package-lock.json", "--mcp"] } } }
 ```
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
+
+### Play out a takeover, then roll it back
+
+`--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
+
+```sh
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/1c4370c4a444b3242c6b9f951e71898f04c970d4 package-lock.json --takeover dougwilson
+```
+
+```text
+Takeover of dougwilson, simulated in a Relate transaction and rolled back:
+  The attacker publishes 36 new patch releases, one for each release line of the 36 packages you have that the account can publish. With your lockfile and `npm ci`, none of them would be installed.
+  A fresh install or an update would take 31 of them into production, and 4 more production packages depend on those, through 4 of your direct dependencies: axios, cors, express, next-auth.
+  Counting dev tools, a fresh install would run 31 of the new releases, install scripts included, on developer machines and in CI.
+  Shortest chains:
+    cors@2.8.7 (new)
+    cors -> vary@1.1.3 (new)
+    express -> accepts@1.3.9 (new)
+  Nothing was kept: 1,073 nodes and 3,751 relationships before, 1,073 and 3,751 after the rollback.
+```
+
+It runs on the `.rl` file the command writes, so "nothing was kept" is about the file you get: no `malicious` node and no `takenOver` account is left in it. Five of dougwilson's packages are not taken: something asks for an exact version. The same simulation is the `simulate_takeover` MCP tool. The queries are in [`src/core/takeover.ts`](src/core/takeover.ts).
 
 ## What it found in the example
 
@@ -234,6 +256,7 @@ Relate's own cookbook has a recipe for the package half of this, [Trace how vuln
 | `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
 | HTTP Query API | The store from `curl` or any HTTP client | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
 | MCP server | A coding agent asks the graph before it adds a dependency | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
+| Explicit transactions (`begin` / `rollback`) in the native client | `--takeover` writes an attack into the graph, answers with Cypher, and rolls it back; the store is unchanged | [`src/core/takeover.ts`](src/core/takeover.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
 | A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
 
 A 5 s watchdog terminates the worker on a runaway console query and reloads the graph, so the page never hangs.

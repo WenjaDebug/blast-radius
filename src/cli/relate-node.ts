@@ -6,7 +6,7 @@ import type { RelateLike } from "../core/graphdb";
 
 const require = createRequire(import.meta.url);
 
-export function openNativeStore(uri: string): RelateLike & { checkpoint(): void } {
+export function openNativeStore(uri: string): RelateLike & { checkpoint(): void; begin(): void; rollback(): void } {
   const { Database } = require("@relate/relate");
   const db = Database.open(uri);
   const conn = db.connect();
@@ -20,5 +20,8 @@ export function openNativeStore(uri: string): RelateLike & { checkpoint(): void 
       }
     },
     checkpoint: () => db.checkpoint(),
+    // Explicit transactions (the takeover simulation writes, then rolls back).
+    begin: () => conn.begin(),
+    rollback: () => conn.rollback(),
   };
 }
