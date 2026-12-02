@@ -7,6 +7,16 @@ Does a coding agent answer supply-chain questions about a real project better wh
 
 Same agent, same model, same prompt text apart from one paragraph that says where the data is. Results: [results.md](results.md).
 
+## In short: what the graph is and is not good for
+
+Across both sets, an agent with a shell, the lockfile and the npm registry answered about as well as the same agent with the graph (set A 27/30 vs 30/30, set B 13/14 each). The graph is not what makes the answers right. What it changed:
+
+- **Time, where maintainer data is needed.** The graph holds npm's maintainer lists already; the baseline fetched hundreds of registry documents per question. That is a cached-data advantage, not a better algorithm, and we report it as such.
+- **An agent without a shell or network can answer at all.** A sandboxed coding agent with two read-only MCP tools gets the same answers. This is the case `keyholders --mcp` is built for, together with `trust_diff_install` before an install.
+- **A new failure mode.** One graph run was lost to a runaway query; the MCP server now limits every query (set B below).
+
+So the evaluation is evidence that the graph gives correct answers and that its server is safe to hand to an agent. It is not evidence that agents need it to be correct.
+
 ## What we found
 
 | | Graph | Baseline |
@@ -24,7 +34,7 @@ Run 1 of this evaluation had a wording problem: the prompt defined production pa
 
 ## Set B: multi-hop questions, added after set A
 
-Set A turned out to be home ground for an agent with a shell: counts and rankings it can script in one walk over the lockfile. Set B was written afterwards to test chains, ranges and several projects at once. Its questions and truth ([questions-b.ts](questions-b.ts), [truth-b.json](truth-b.json), prompts `prompts/*-b*.txt`) were committed before set B ran even once; it runs once and is reported as it comes out, in [results-b.md](results-b.md). One operator slip: the first launch of set B was cut off after two runs had finished (Juice Shop b1, both setups, kept as they were); the three runs still in progress were discarded unscored and started again with the rest. A second slip: the transcript cleaner crashed on one agent's shell command and stopped the runner; the runs that had finished were cleaned again from their raw output (their seconds are then the agent's own reported duration), and the nine that had not finished were discarded and run again.
+Set A turned out to be home ground for an agent with a shell: counts and rankings it can script in one walk over the lockfile. Set B was written afterwards to test chains, ranges and several projects at once. Its questions and truth ([questions-b.ts](questions-b.ts), [truth-b.json](truth-b.json), prompts `prompts/*-b*.txt`) were committed before set B ran even once; it runs once and is reported as it comes out, in [results-b.md](results-b.md). One operator slip: the first launch of set B was cut off after two runs had finished (Juice Shop b1, both setups, kept as they were); the three runs still in progress were discarded unscored and started again with the rest. A second slip: the transcript cleaner crashed on one agent's shell command and stopped the runner; the runs that had finished were cleaned again from their raw output (their seconds are then the agent's own reported duration), and the nine that had not finished were discarded and run again. The discarded runs had not finished, so they had no answer; nobody looked at their partial output, and the reruns overwrote it (same file names), so it cannot be published.
 
 One truth correction after the run, kept visible: in Node-RED, b3's first truth was 118, because it also counted five lockfile entries (`@emnapi/*`, `@napi-rs/wasm-runtime`, `@tybys/wasm-util`) that no dependency chain reaches. Both agents answered 113, which is right; the corrected truth is 113 (diff in the commit that changed [questions-b.ts](questions-b.ts)). No other answer changed.
 
@@ -41,9 +51,9 @@ b1 to b4 run on each project; b5 and b6 on all three at once. For those two, the
 
 ### What set B showed
 
-Set B ran once: graph **13 / 14**, baseline **13 / 14** ([results-b.md](results-b.md)).
+Set B ran once: graph **13 / 14**, baseline **13 / 14** against the corrected truth ([results-b.md](results-b.md)). Against the truth as committed before the run, both are **12 / 14**: both answered 113 for Node-RED b3, where the committed truth said 118 (see the correction above).
 
-- **Questions that need only the lockfile were a tie.** Chains, ranges and removals (b1 to b3) are a graph walk either way, and an agent with a shell writes that walk in one script. Median 18 s with the graph (not counting the run that hung), 19 s without.
+- **Questions that need only the lockfile were a tie.** Chains, ranges and removals (b1 to b3) are a graph walk either way, and an agent with a shell writes that walk in one script. Median 18 s with the graph (the 900 s run that hung included), 19 s without.
 - **Questions that need maintainer data were not.** b4, b5 and b6 combine the dependency graph with who can publish what. The baseline had to fetch hundreds of registry documents first: 55 to 159 s per answer against 16 to 80 s with the graph, which already holds both. On the three-project questions (b5, b6) the graph answered in 17 and 16 s, the baseline in 75 and 55 s.
 - **The graph miss was two queries that took the server down.** In Juice Shop b3 the agent first wrote an unbounded variable-length path query (`(root)-[:DEPENDS_ON*1..]->(p)` with a filter on every path), which enumerates every chain; the stand-in MCP server ([mcp-server.cjs](mcp-server.cjs)) died on it and was restarted. Two queries later, a `shortestPath` from the root to each of 99 packages ran without end. That server has no time limit, so every later call, `RETURN 1` included, timed out, and the run ended without an answer at 900 s. This is a product finding, not bad luck: `keyholders --mcp` now runs each `read_cypher` query in a separate process and stops it after 30 s or 2 GB of memory, with a hint to bound the path or use `ANY SHORTEST`, and the server keeps answering ([src/cli/guarded.ts](../src/cli/guarded.ts)). Replayed through it, the first query is stopped after 3 s (memory), the second after 30 s, and the query after them answers in 27 ms. The run is scored as it happened; set B was not run again with the fix.
 - **The baseline miss is a fair point against our truth.** In Node-RED b1 the baseline left out three packages (`http-proxy-agent`, `socks-proxy-agent`, `tuf-js`) because they sit inside the `npm` package's own bundle (`"inBundle": true`): their copy of `debug` ships inside npm's tarball, so a fresh install would not pick up a new `debug` release for them. That is right, and our truth (and Keyholders itself) does not model bundled dependencies. Scored as the truth was committed, it is a miss; read the question literally, the baseline is 14 / 14. Node-RED has 143 bundled packages among 431 production entries, so this matters beyond the eval; see the roadmap.
