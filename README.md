@@ -86,6 +86,8 @@ In GitHub Actions, on pull requests:
 - run: npx --yes github:WenjaDebug/blast-radius#f10df86 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
+Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](docs/ci-gate.md)).
+
 Keyholders runs the same check on itself: the `keyholders` job in [`ci.yml`](.github/workflows/ci.yml) writes the answer to the job summary and fails a pull request that adds an account. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
 
 ### Before a coding agent installs a package
