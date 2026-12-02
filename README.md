@@ -86,11 +86,23 @@ Other scripts:
 - `npm run report react-express` prints the headline numbers for a bundled example.
 - `npm run snapshot <example>` refreshes `public/examples/<example>/maintainers.json` from the npm registry.
 
+## Inspect the graph yourself
+
+The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (1,232 packages, 2,724 dependency links, 754 people). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
+
+```sh
+relate --database stores/acme-webshop.rl --read-only \
+  "MATCH (m:Person {name: 'qix'})-[:MAINTAINS]->(p:Package) RETURN p.name ORDER BY p.name"
+```
+
+Rebuild it with `npm run store react-express`.
+
 ## How Relate is used
 
 - `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`), so a large lockfile never freezes the page.
 - The graph is loaded with batched `UNWIND` statements and indexed on `Package.key` and `Person.name`.
 - Every number on the page comes from a Cypher query. There is no graph algorithm written in JavaScript.
+- The same query module runs against a file-backed store through the native Node.js client (`@relate/relate`), which writes `stores/*.rl`. A test checks that both give identical answers.
 
 ## Tools and AI use
 

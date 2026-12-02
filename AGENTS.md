@@ -35,7 +35,8 @@ So: a judge must be able to open the demo link, click one button and see it work
 | `src/App.tsx`, `src/components/` | UI. |
 | `public/examples/<name>/` | Bundled demo: lockfile + maintainers snapshot (offline, no rate limits). |
 | `test/` | Vitest. `test/relate.ts` loads the WASM synchronously for Node. |
-| `scripts/` | `snapshot-example.ts`, `report.ts` (run with `npx tsx`). |
+| `scripts/` | `snapshot-example.ts`, `report.ts`, `build-store.ts` (run with `npx tsx` or the npm scripts). |
+| `stores/` | Committed single-file Relate stores of the examples, for judges to open with the CLI. Rebuild after changing the graph model. |
 | `docs/ROADMAP.md` | Open tasks, in priority order. Pick from the top. |
 
 ## Commands
@@ -60,6 +61,7 @@ npm run report react-express
 - Aggregations need every non-aggregated expression as a grouping key (`WITH t, collect(x) AS xs`).
 - A WASM trap (panic, stack overflow) kills the instance; the worker drops it and starts a new one on the next call.
 - Dependency graphs have cycles (3 in the example). Queries must tolerate them.
+- Node: `@relate/relate` (native, installs a `@relate/relate-linux-x64` etc. optional dependency) opens `:memory:`, a directory, or a `.rl` file. `conn.query(cypher, params)` returns `{columns, rows}` and throws `RelateError`. `scripts/relate-node.ts` adapts it to the `execute` interface.
 - If relatedb.ai is not reachable from your environment, the `relate` CLI cannot be installed; the npm packages still work. Docs: https://relatedb.ai/docs/llms.txt (add `.md` to any docs URL).
 
 ## Working agreement for multiple agents

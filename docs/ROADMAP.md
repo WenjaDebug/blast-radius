@@ -33,3 +33,4 @@ Priority order. Done items move to the bottom with the date.
 - 2026-12-02: Relate in a Web Worker, prototype UI with rankings, blast view and why-paths.
 - 2026-12-02: Bundled example `react-express` with maintainer snapshot (no network needed for the demo).
 - 2026-12-02: CI and GitHub Pages workflows.
+- 2026-12-02: Committed single-file store `stores/acme-webshop.rl` (the overview's submission checklist asks for a persistent store judges can inspect), with a test that it matches the WASM build.
