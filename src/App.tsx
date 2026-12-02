@@ -36,6 +36,35 @@ type Focus =
   | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread; uploaded: { uploaded: number; bare: number } }
   | { kind: "incident"; incident: Incident; replay: Replay; directFresh: string[]; directByName: string[]; spread: Spread };
 
+// The defence that would have worked: a minimum release age. The September
+// 2025 releases were pulled within about two hours; a package manager that
+// skips versions younger than a few days never installs a release like that.
+function Defence({ incident, requests }: { incident: Incident; requests: number }) {
+  const whatIf = incident.id === "what-if";
+  return (
+    <div className="defence">
+      <h3>{whatIf ? "What keeps a release like this out" : "What would have stopped it"}</h3>
+      <p>
+        {whatIf
+          ? "The malicious releases of September 2025 were found and removed within about two hours. "
+          : `The bad versions were online for ${incident.window}. `}
+        A <strong>minimum release age</strong> makes the package manager skip versions younger than a few days, so {whatIf ? "these" : "all"}{" "}
+        {requests} {requests === 1 ? "request" : "requests"} would {whatIf ? "stay" : "have stayed"} on the version before:
+      </p>
+      <pre>{"# .npmrc, npm 11.10 or newer: skip versions younger than 3 days\nmin-release-age=3"}</pre>
+      <p className="hint">
+        pnpm 10.16 or newer: <code>minimumReleaseAge: 4320</code> (minutes) in <code>pnpm-workspace.yaml</code>. Dependabot waits 3 days before
+        version updates by default; Renovate has <code>minimumReleaseAge</code>. For an urgent security fix, <code>--min-release-age=0</code> on that
+        one install. Sources:{" "}
+        <a href="https://github.com/npm/cli/blob/latest/workspaces/config/lib/definitions/definitions.js" target="_blank" rel="noreferrer">npm</a>,{" "}
+        <a href="https://pnpm.io/settings#minimumreleaseage" target="_blank" rel="noreferrer">pnpm</a>,{" "}
+        <a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">Dependabot</a>,{" "}
+        <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>.
+      </p>
+    </div>
+  );
+}
+
 // Keep the address shareable: ?repo=owner/name reopens the same project.
 function setUrlRepo(repo: string | null) {
   const url = new URL(location.href);
@@ -665,6 +694,7 @@ export default function App() {
                 version range that includes the malicious release. With a committed lockfile and <code>npm ci</code>, nothing new would have
                 been installed.
               </p>
+              {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
               <details className="worst">
                 <summary>Worst case, matching by package name only</summary>
                 <p className="hint">
