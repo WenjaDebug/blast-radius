@@ -15,22 +15,24 @@ import { AskGraph } from "./components/AskGraph";
 // Cytoscape is the largest part of the page script; load it with the first graph.
 const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
+import { PROJECTS, type RealProject } from "./data/projects";
 import { suggestVersion, whatIfIncident } from "./core/whatif";
 import semver from "semver";
 
 const EXAMPLE = { id: "acme-webshop", title: "the example web shop" };
 
-// Public repositories with a committed package-lock.json, tested on 2 Dec 2026.
-const REPOS = [
-  { repo: "louislam/uptime-kuma", title: "Uptime Kuma" },
-  { repo: "node-red/node-red", title: "Node-RED" },
-  { repo: "juice-shop/juice-shop", title: "OWASP Juice Shop" },
-  { repo: "jellyfin/jellyfin-web", title: "Jellyfin Web" },
-  { repo: "nestjs/nest", title: "NestJS" },
-];
+// The five real projects: chips and ?repo= links load their dated snapshot
+// (pinned commit, npm's exact write-access lists), so the page matches the
+// README table; any other repository is read live.
+const REPOS = PROJECTS;
+const snapshotFor = (input: string) => {
+  const t = parseRepoInput(input);
+  if (!t || t.ref !== "HEAD" || t.dir || t.file) return undefined;
+  return REPOS.find((r) => r.repo.toLowerCase() === `${t.owner}/${t.repo}`.toLowerCase());
+};
 
 // Where the graph on screen came from.
-type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string };
+type Source = { kind: "example" | "file" | "repo"; label: string; url?: string; home?: string; snapshot?: { takenAt: string; commit: string; repo: string } };
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
@@ -319,7 +321,38 @@ export default function App() {
     }
   })();
 
-  const loadRepo = (input: string) => guard(async () => {
+  const loadSnapshot = (p: RealProject) => guard(async () => {
+    const ctl = startLoad();
+    try {
+      setRepoInput(p.repo);
+      setStatus(`Loading ${p.title}…`);
+      const get = async (file: string) => {
+        const res = await fetch(`${import.meta.env.BASE_URL}examples/${p.id}/${file}`, { signal: ctl.signal });
+        if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
+        return res.text();
+      };
+      const [lock, maint, rel, snap] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json"), get("snapshot.json")]);
+      const { takenAt } = JSON.parse(snap) as { takenAt: string };
+      await ingest(parseLockfile(lock), JSON.parse(maint), {
+        kind: "repo",
+        label: p.repo,
+        url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/package-lock.json`,
+        home: `https://github.com/${p.repo}/tree/${p.sha}`,
+        snapshot: { takenAt, commit: p.sha, repo: p.repo },
+      });
+      await applyReleases(JSON.parse(rel));
+      setUrlRepo(p.repo);
+    } finally {
+      endLoad(ctl);
+    }
+  })();
+
+  const loadRepo = (input: string, live = false) => {
+    const snap = live ? undefined : snapshotFor(input);
+    return snap ? loadSnapshot(snap) : loadLive(input);
+  };
+
+  const loadLive = (input: string) => guard(async () => {
     const ctl = startLoad();
     try {
       setRepoInput(input);
@@ -523,7 +556,7 @@ export default function App() {
         <section className="answer" aria-live="polite">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">package-lock.json</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">package-lock.json</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
             </p>
           )}
           {noAccounts && (
@@ -953,7 +986,7 @@ export default function App() {
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public package-lock.json from GitHub. The bundled example uses a snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public package-lock.json from GitHub. The example and the five real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );

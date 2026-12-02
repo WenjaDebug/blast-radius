@@ -14,14 +14,9 @@ import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY 
 import { fetchMaintainers, type Publishers } from "../src/core/npmMeta";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
+import { PROJECTS as REAL } from "../src/data/projects";
 
-const PROJECTS = [
-  { name: "uptime-kuma", repo: "louislam/uptime-kuma", sha: "e24ab8732dc395234c8824c47a57465f86f9ecd1" },
-  { name: "juice-shop", repo: "juice-shop/juice-shop", sha: "bbcf269708853b5b0456566e66f812e9104117cc" },
-  { name: "node-red", repo: "node-red/node-red", sha: "cb41af94cd1e0bece24280e49b846ec5d6e85e47" },
-  { name: "jellyfin-web", repo: "jellyfin/jellyfin-web", sha: "6d967b1e8b1662bcbe03d27c41f391dd3288fcae" },
-  { name: "nest", repo: "nestjs/nest", sha: "61580e2bd747fe8af8679443c27d856863701d25" },
-];
+const PROJECTS = REAL.map((p) => ({ name: p.id, repo: p.repo, sha: p.sha }));
 
 const packages = new Map<string, { key: string; name: string; version: string; license: string; projects: string[]; bundledIn: string[] }>();
 const bundles = new Map<string, { a: string; b: string; projects: string[] }>();

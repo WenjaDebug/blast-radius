@@ -23,7 +23,7 @@ Keyholders turns a `package-lock.json` into a graph of packages *and the account
 
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
 2. The example loads by itself: a lockfile that npm resolved for a typical Next.js web shop (a made-up `package.json` with 18 production and 12 dev dependencies, real packages from the npm registry). Resolved for one Linux x64 machine, that is 698 packages, 177 of which run in production.
-3. Paste a public GitHub repository (`github.com/owner/name`), or tap one of the five real projects under the box (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS). The browser fetches the committed `package-lock.json` from GitHub and asks npm who can publish each package (about 25 seconds for 1,000 packages, with a count and a Cancel button). Monorepos with npm workspaces work; for a lockfile in a subfolder, paste the link to that folder. A link like `?repo=louislam/uptime-kuma` opens a project directly.
+3. Tap one of the five real projects under the box (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS). Each opens a dated snapshot in about 3 seconds: the lockfile at a pinned commit and npm's exact publish rights as of 2 Dec 2026, so the page shows the numbers in the [table below](#on-real-projects); **Load today's version live** reads the current one instead. Or paste any public GitHub repository (`github.com/owner/name`): the browser fetches the committed `package-lock.json` from GitHub and asks npm who can publish each package (about 25 seconds for 1,000 packages, with a count and a Cancel button). Monorepos with npm workspaces work; for a lockfile in a subfolder, paste the link to that folder. A link like `?repo=louislam/uptime-kuma` opens a project directly.
 4. Click **The phished maintainer (September 2025)** to replay a real attack on it, click the account name in the headline, or click any package to see the red spread through everything that would run its code. Switch between **Production** and **Everything, with dev tools** at the top.
 5. Under the replay button, type a package and a version (**Or the next one: what if debug 4.4.4 were malicious?**) to check a release that has not happened yet.
 6. At the bottom, **Ask the graph yourself**: run your own Cypher on the same in-browser graph, or tap one of six examples. Results come back as a table or drawn as a graph, and **PROFILE** shows how Relate ran the query. The console is read-only.
@@ -132,7 +132,7 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 
 ## On real projects
 
-Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists; the browser uses each package's latest maintainers and [counts more accounts](docs/maintainer-sources.md)). Each opens in the live demo with one tap.
+Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists). Each link opens the same snapshot in the live demo, with the same numbers ([`public/examples/`](public/examples/), built by `scripts/snapshot-projects.ts`). A repository you paste is read live, and there the browser uses each package's latest maintainers, which [counts more accounts](docs/maintainer-sources.md).
 
 | Project | Packages in production | npm accounts | Widest reach of one account | Dependency that alone brings the most accounts | Uploaded straight from an account / with provenance | Time |
 | --- | --: | --: | --- | --- | --- | --: |
