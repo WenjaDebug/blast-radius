@@ -15,3 +15,4 @@ jobs:
         with:
           lockfile: package-lock.json
           max-new-accounts: 0
+          fail-on-error: true   # strict: an unanswered check blocks too
