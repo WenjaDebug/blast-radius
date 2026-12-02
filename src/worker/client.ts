@@ -3,6 +3,7 @@ import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "../core/graphdb";
 import type { Releases } from "../core/npmMeta";
 import type { FixPlan } from "../core/fixes";
+import type { InstallScripts } from "../core/install";
 import type { Takeover } from "../core/takeover";
 import type { TrustDiff } from "../core/diff";
 import type { Incident } from "../data/incidents";
@@ -92,6 +93,7 @@ export class RelateClient {
   singlePublisher(limit = 10) { return this.call<SinglePublisher[]>({ op: "singlePublisher", limit }); }
   trustByDirect(limit = 10) { return this.call<TrustRow[]>({ op: "trustByDirect", limit }); }
   fixPlan(steps = 3) { return this.call<FixPlan>({ op: "fixPlan", steps }); }
+  installScripts() { return this.call<InstallScripts>({ op: "installScripts" }); }
   takeover(accounts: string[]) { return this.call<Takeover | null>({ op: "takeover", accounts }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }

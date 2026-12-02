@@ -23,6 +23,7 @@ import { GuardedQueries } from "./guarded";
 import { simulateTakeover, type Takeover } from "../core/takeover";
 import { fixPlan, type FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
+import { installScripts } from "../core/install";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -250,6 +251,7 @@ async function main() {
   const people = g.rankPeople(5);
   const trust = g.trustByDirect(50);
   const fix = fixPlan(g);
+  const scripts = installScripts(g);
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
@@ -287,7 +289,7 @@ async function main() {
   } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -305,6 +307,12 @@ async function main() {
       for (const p of people) lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}`);
     }
     lines.push("", ...formatFix(fix, where));
+    if (scripts.known && scripts.packages.length) {
+      const names = [...new Set(scripts.packages.map((p) => p.name))];
+      lines.push("", `Code that runs at npm install: ${names.length} ${names.length === 1 ? "package has an install script" : "packages have install scripts"} ${where}, and ${scripts.accounts.length} ${scripts.accounts.length === 1 ? "account" : "accounts"} can publish ${names.length === 1 ? "it" : "them"}:`);
+      for (const p of scripts.packages) lines.push(`  ${`${p.name}@${p.version}`.padEnd(30)} ${p.accounts.join(", ") || "no account known"}${p.chain.length > 1 ? `  (through ${p.chain.slice(0, -1).join(" -> ")})` : ""}`);
+      lines.push(`npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts ${names.join(" ")}`);
+    }
     if (single.length) {
       lines.push("", "Packages only one account can publish, by reach:");
       for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} ${s.dependents === 1 ? "package depends" : "packages depend"} on it`);

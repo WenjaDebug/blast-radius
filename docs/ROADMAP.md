@@ -22,6 +22,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-03: Code that runs at npm install: packages with an install script (lockfile flag stored as `Package.installScript`), who can publish them, the chain, and the `npm approve-scripts` line for npm 12 (page, CLI, JSON).
 - 2026-12-03: `--replace old=new` measures a replacement (npm resolves; trust diff of both sides); the fix plan names well-known alternatives as leads, and the page shows the measured swaps for the example (2 of 6 would add accounts).
 - 2026-12-03: Takeover on the page: "Play out the takeover" on an account writes the attacker's releases into a scratch copy of the graph in the worker (no transactions in WASM), same queries and numbers as the CLI.
 - 2026-12-03: Second replay: the axios takeover of 31 March 2026 (axios 1.14.1 and 0.30.4, checked against npm's publish times); replay now checks every bad release of a name.

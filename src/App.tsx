@@ -5,6 +5,8 @@ import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
 import { FixPanel, type Measured } from "./components/FixPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
+import { InstallPanel } from "./components/InstallPanel";
+import type { InstallScripts } from "./core/install";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -113,6 +115,7 @@ export default function App() {
   const [accountNote, setAccountNote] = useState("");
   const [fix, setFix] = useState<FixPlan | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
+  const [scripts, setScripts] = useState<InstallScripts | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -165,6 +168,7 @@ export default function App() {
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
+    setScripts(await client.installScripts());
     setPublishing(null);
     setUploaders([]);
     setSource(from);
@@ -265,6 +269,7 @@ export default function App() {
     setTrust(tr);
     setSingle(sp);
     setFix(await client.fixPlan(3));
+    setScripts(await client.installScripts());
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
@@ -657,6 +662,7 @@ export default function App() {
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
               {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
+              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}

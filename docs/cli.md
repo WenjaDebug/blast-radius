@@ -112,6 +112,16 @@ A plan that only removes is half an answer, so `--replace old=new` measures a re
 
 Two of the six well-known swaps would add accounts. A replacement is not automatically lighter, which is why each one is measured.
 
+## Code that runs at npm install
+
+Packages with an install script run code on every machine that installs the project, before the app starts. The lockfile marks them (`hasInstallScript`), Keyholders stores that as `Package.installScript`, and every run lists them with the accounts that can publish them ([`src/core/install.ts`](../src/core/install.ts)). npm 12 blocks dependency install scripts until they are approved, so the run ends with the one command that approves only these, pinned to the installed versions:
+
+```text
+Code that runs at npm install: 1 package has an install script in production, and 1 account can publish it:
+  sharp@0.33.5                   lovell
+npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts sharp
+```
+
 ## Before a coding agent installs a package
 
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:

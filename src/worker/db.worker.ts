@@ -11,6 +11,7 @@ import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
 import { fixPlan } from "../core/fixes";
+import { installScripts } from "../core/install";
 import { simulateTakeover } from "../core/takeover";
 
 // Two graphs: everything in the lockfile, and only what runs in production.
@@ -29,6 +30,7 @@ export type Request =
   | { op: "trustByDirect"; limit?: number }
   | { op: "fixPlan"; steps?: number }
   | { op: "takeover"; accounts: string[] }
+  | { op: "installScripts" }
   | { op: "singlePublisher"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
@@ -175,6 +177,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
     case "fixPlan": return fixPlan(g, req.steps);
+    case "installScripts": return installScripts(g);
     case "takeover": {
       // The WASM build has no explicit transactions, so the attack is written
       // into a scratch copy of the graph, answered, and the copy is thrown away.
