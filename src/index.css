@@ -253,3 +253,4 @@ section > h2, .columns h2 { margin-top: 40px; }
 .fix-stubborn strong { color: var(--brass); }
 .note.account-note { color: var(--muted); background: rgba(227, 176, 75, 0.08); border-left: 3px solid var(--brass); border-radius: 6px; padding: 8px 12px; font-size: 0.9rem; line-height: 1.5; }
 @media (max-width: 480px) { .fix-plan { padding: 12px 14px; } .fix-plan li { padding-left: 34px; } }
+@media (max-width: 480px) { .todo { padding-left: 10px; } .fix-plan { margin-left: -4px; } }
