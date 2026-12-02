@@ -673,6 +673,7 @@ export default function App() {
               <h2>What you can do about it</h2>
               {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
+              <h3 className="tips-title">Defences for every project</h3>
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}

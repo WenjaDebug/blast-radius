@@ -149,8 +149,6 @@ code.long { overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .headline-row { grid-template-columns: 1fr; gap: 4px; }
   .headline-graph { max-width: 400px; order: -1; }
-  .todo:not(.open) .more { display: none; }
-  .todo:not(.open) .more-toggle { display: inline-block; }
 }
 
 /* ---- Redesign, Dec 2026: brand bar, hero with the key ring, bars in rankings ---- */
@@ -254,3 +252,30 @@ section > h2, .columns h2 { margin-top: 40px; }
 .note.account-note { color: var(--muted); background: rgba(227, 176, 75, 0.08); border-left: 3px solid var(--brass); border-radius: 6px; padding: 8px 12px; font-size: 0.9rem; line-height: 1.5; }
 @media (max-width: 480px) { .fix-plan { padding: 12px 14px; } .fix-plan li { padding-left: 34px; } }
 @media (max-width: 480px) { .todo { padding-left: 10px; } .fix-plan { margin-left: -4px; } }
+
+/* Generic tips stay short until asked, on every screen: the project-specific
+   panels above them are the answer. */
+.todo:not(.open) .more { display: none; }
+.todo:not(.open) .more-toggle { display: inline-block; }
+.todo .tips-title { font-size: 0.95rem; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+.fix-alt { display: block; font-size: 0.88rem; color: var(--text); opacity: 0.85; margin-top: 2px; }
+.fix-alt strong { color: var(--text); }
+.fix-swaps { margin: 12px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+.fix-swaps strong { color: var(--red); }
+
+.install-scripts { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 4px; margin: 0 0 6px; }
+.install-scripts h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.install-scripts p { line-height: 1.55; margin: 0 0 10px; }
+.install-scripts p strong { color: var(--brass); }
+.install-scripts ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
+.install-scripts li { font-size: 0.9rem; padding: 6px 10px; background: #0f1626; border-radius: 6px; overflow-wrap: anywhere; }
+.install-chain { color: var(--muted); font-size: 0.85rem; }
+
+.takeover-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0; padding: 12px 14px; border: 1px dashed rgba(242, 102, 94, 0.55); border-radius: 10px; }
+.takeover-start button { background: var(--red); color: #1d0705; }
+.takeover-start .hint { margin: 0; flex: 1 1 260px; }
+.takeover { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--red); background: rgba(242, 102, 94, 0.07); border-radius: 6px; line-height: 1.55; }
+.takeover strong { color: var(--red); }
+.takeover-chains { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
+.takeover-chains code { white-space: normal; overflow-wrap: anywhere; font-size: 0.82rem; }
+@media (max-width: 480px) { .install-scripts { padding: 12px 14px 2px; } }
