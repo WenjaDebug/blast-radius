@@ -41,7 +41,10 @@ async function getJson(fetchImpl: typeof fetch, url: string, signal?: AbortSigna
       if (!res.ok) return null; // private, unpublished or unknown package
       return await res.json();
     } catch (e) {
+      // A refused connection (offline, blocked) will not get better in a second:
+      // give up on this package and let the caller count it as failed.
       if ((e as Error).name === "AbortError") throw e;
+      return null;
     }
   }
   return null;

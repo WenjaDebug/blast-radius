@@ -39,7 +39,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 - **2024, xz-utils:** a maintainer account built up over years shipped a backdoor.
 - **2025, npm phishing:** one phished maintainer account pushed malware into `chalk`, `debug` and other packages with billions of weekly downloads.
 
-`npm ls` tells you what is installed. It does not tell you **who** you are trusting, or which single account could reach your app through which path. That is a graph question, and Blast Radius answers it:
+`npm ls` tells you what is installed. It does not tell you **who** you are trusting, or which single account could reach your app through which path. That is a graph question, and Keyholders answers it:
 
 | Question | How |
 | --- | --- |

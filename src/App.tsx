@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_PLATFORM, forPlatform, parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import { localPublisherCache, localReleaseCache } from "./browserCache";
@@ -45,6 +45,10 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
     <div className="defence">
       <h3>{whatIf ? "What keeps a release like this out" : "What would have stopped it"}</h3>
       <p>
+        <strong>A committed lockfile and <code>npm ci</code></strong>: they install exactly the versions in the lockfile, so nothing new{" "}
+        {whatIf ? "comes" : "would have come"} in. The risk is the next <code>npm install</code> or update that rewrites the lockfile.
+      </p>
+      <p>
         {whatIf
           ? "The malicious releases of September 2025 were found and removed within about two hours. "
           : `The bad versions were online for ${incident.window}. `}
@@ -78,6 +82,7 @@ export default function App() {
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [scope, setScope] = useState<Scope>("prod");
+  const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
   const stats = allStats?.[scope] ?? null;
   const [packages, setPackages] = useState<RankedPackage[]>([]);
@@ -88,6 +93,9 @@ export default function App() {
   const [uploaders, setUploaders] = useState<Uploader[]>([]);
   // Progress of the second npm pass (how each installed version was published).
   const [releaseStatus, setReleaseStatus] = useState("");
+  // Accounts for dev-only packages are still being looked up (production comes first).
+  const [devPending, setDevPending] = useState(false);
+  const [noAccounts, setNoAccounts] = useState(false);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -113,6 +121,7 @@ export default function App() {
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
     await client.scope("prod");
+    scopeRef.current = "prod";
     setScope("prod");
     setGraph(g);
     setAllStats(s);
@@ -170,9 +179,16 @@ export default function App() {
   };
 
   // One load at a time: starting a new one cancels the one in flight.
+  // The newest load owns the page: starting one stops the one before,
+  // including npm lookups it still runs in the background.
+  const active = useRef<AbortController | null>(null);
   const startLoad = () => {
-    loading?.abort();
+    active.current?.abort();
     const ctl = new AbortController();
+    active.current = ctl;
+    setDevPending(false);
+    setNoAccounts(false);
+    setReleaseStatus("");
     setLoading(ctl);
     setWarning("");
     return ctl;
@@ -197,34 +213,84 @@ export default function App() {
     }
   })();
 
+  // The rankings for the graph the worker is on now.
+  const refreshLists = async () => {
+    const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
+    setPublishing((had) => (had ? pub : had));
+    setUploaders((had) => (had.length ? up : had));
+    setPackages(pk);
+    setPeople(pp);
+    setTrust(tr);
+    setSingle(sp);
+  };
+
   // A lockfile from a drop or from GitHub: ask npm who can publish each package.
+  // A lockfile from a drop or from GitHub: ask npm who can publish each
+  // package. Production packages first, so the answer shows as soon as they
+  // are known; dev tools follow in the background, then how each installed
+  // version was published.
   const fromLockfile = async (text: string, from: Source, ctl: AbortController) => {
     const g = parseLockfile(text);
-    const mine = forPlatform(g, DEFAULT_PLATFORM).packages;
-    const ask = "Asking npm who can publish each package";
-    setStatus(`${ask}…`);
-    let last: FetchProgress = { done: 0, total: 0, failed: 0 };
+    const mine = forPlatform(g, DEFAULT_PLATFORM);
+    const prodKeys = new Set(productionOnly(mine).packages.map((p) => p.key));
+    const prodPkgs = mine.packages.filter((p) => prodKeys.has(p.key));
+    const devPkgs = mine.packages.filter((p) => !prodKeys.has(p.key));
     const cache = localPublisherCache();
-    try {
-      const maint = await fetchMaintainers(mine, {
+    const lookup = async (packages: typeof mine.packages, say: (p: FetchProgress) => void) => {
+      let last: FetchProgress = { done: 0, total: 0, failed: 0 };
+      const maint = await fetchMaintainers(packages, {
         source: "latest",
         signal: ctl.signal,
         cache,
-        onProgress: (p: FetchProgress) => { last = p; setStatus(`${ask}: ${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")} packages`); },
+        onProgress: (p: FetchProgress) => { last = p; say(p); },
       });
-      const mineGraph = await ingest(g, maint, from);
-      void checkReleases(mineGraph, ctl);
+      return { maint, last };
+    };
+    const count = (p: FetchProgress) => `${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")}`;
+    // Without maintainers the graph still answers package questions, but every
+    // account number would be wrong, so say so instead of showing zeros.
+    const warnIf = (p: FetchProgress) => {
+      if (p.total > 0 && p.failed / p.total > 0.2) {
+        setWarning(
+          `Could not reach the npm registry for ${p.failed.toLocaleString("en")} of ${p.total.toLocaleString("en")} packages (a network filter or an ad blocker can cause this). ` +
+            "Package chains and replays below are complete; account numbers are incomplete. Try again on another network, or use the example.",
+        );
+        return true;
+      }
+      return false;
+    };
+    setStatus("Asking npm who can publish each production package…");
+    let first;
+    try {
+      first = await lookup(prodPkgs, (p) => setStatus(`Asking npm who can publish each production package: ${count(p)}`));
     } finally {
       cache.flush();
     }
-    // Without maintainers the graph still answers package questions, but every
-    // account number would be wrong, so say so instead of showing zeros.
-    if (last.total > 0 && last.failed / last.total > 0.2) {
-      setWarning(
-        `Could not reach the npm registry for ${last.failed} of ${last.total} packages (a network filter or an ad blocker can cause this). ` +
-          "Package chains and replays below are complete; account numbers are incomplete. Try again on another network, or use the example.",
-      );
-    }
+    await ingest(g, first.maint, from);
+    const blocked = warnIf(first.last);
+    setNoAccounts(blocked);
+    if (blocked || ctl.signal.aborted) return;
+    // The rest runs after the answer is on screen; a new load cancels it.
+    void (async () => {
+      try {
+        if (devPkgs.length) {
+          setDevPending(true);
+          const second = await lookup(devPkgs, (p) => setReleaseStatus(`Asking npm about dev tools: ${count(p)}`));
+          cache.flush();
+          if (ctl.signal.aborted) return;
+          setAllStats(await client.load(mine, { ...first.maint, ...second.maint }));
+          await client.scope(scopeRef.current);
+          await refreshLists();
+          setDevPending(false);
+          warnIf(second.last);
+        }
+        await checkReleases(mine, ctl);
+      } catch {
+        /* cancelled by a newer load */
+      } finally {
+        setReleaseStatus("");
+      }
+    })();
   };
 
   const loadFile = (file: File) => guard(async () => {
@@ -275,13 +341,9 @@ export default function App() {
     if (next === scope) return;
     setStatus("Switching graphs…");
     await client.scope(next);
-    const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
+    scopeRef.current = next;
+    await refreshLists();
     setFocus(null);
-    if (publishing) { setPublishing(pub); setUploaders(up); }
-    setPackages(pk);
-    setPeople(pp);
-    setTrust(tr);
-    setSingle(sp);
     setScope(next);
   })();
 
@@ -389,7 +451,12 @@ export default function App() {
               {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">package-lock.json</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
             </p>
           )}
-          {top && (
+          {noAccounts && (
+            <p className="headline">
+              npm could not be reached from this browser, so there are no accounts to count yet. The package chains and the replay below still work.
+            </p>
+          )}
+          {top && !noAccounts && (
             <p className="headline">
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
@@ -408,8 +475,8 @@ export default function App() {
             <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
               Production ({allStats!.prod.packages})
             </button>
-            <button className={!prod ? "on" : ""} aria-pressed={!prod} onClick={() => void switchScope("all")}>
-              Everything, with dev tools ({allStats!.all.packages})
+            <button className={!prod ? "on" : ""} aria-pressed={!prod} disabled={devPending} onClick={() => void switchScope("all")}>
+              Everything, with dev tools ({allStats!.all.packages}{devPending ? ", looking up accounts…" : ""})
             </button>
           </div>
         </section>
@@ -691,8 +758,7 @@ export default function App() {
               )}
               <p className="hint">
                 Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length} requests here ask for a
-                version range that includes the malicious release. With a committed lockfile and <code>npm ci</code>, nothing new would have
-                been installed.
+                version range that includes the malicious release.
               </p>
               {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
               <details className="worst">

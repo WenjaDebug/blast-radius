@@ -1,0 +1,216 @@
+// keyholders: the same graph from the command line, with the native Relate
+// client. Reads a package-lock.json (a file, git revision or public GitHub
+// repository), asks npm who can publish each package, prints the answers, and
+// writes the graph as a single-file Relate store that the relate CLI, Bolt,
+// the HTTP API or a coding agent over MCP can query.
+//
+//   keyholders <lockfile | owner/name | GitHub URL> [options]
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import { GraphDb, type Maintainers } from "../core/graphdb";
+import { fetchRepoLockfile, parseRepoInput } from "../core/github";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../core/lockfile";
+import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
+import { trustDiff, type TrustDiff } from "../core/diff";
+import { openNativeStore } from "./relate-node";
+
+const HELP = `keyholders: who can ship code into your app?
+
+Usage:
+  keyholders <lockfile | owner/name | GitHub URL> [options]
+
+  <lockfile>       a package-lock.json, or git:<rev> for the one in a git revision
+  owner/name       a public GitHub repository with a committed package-lock.json
+
+Options:
+  --out <file.rl>  where to write the Relate store (default: <project>.rl)
+  --no-store       do not write a store
+  --dev            count dev tools too (default: production only)
+  --diff <before>  compare with an earlier lockfile (file or git:<rev>), e.g. --diff git:HEAD
+  --max-new-accounts <n>  with --diff: exit with code 1 if more than n accounts are added
+  --json           print the answers as JSON
+  -h, --help       show this help
+
+Examples:
+  keyholders package-lock.json
+  keyholders louislam/uptime-kuma
+  keyholders package-lock.json --diff git:origin/main --max-new-accounts 0`;
+
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; maxNew?: number; json: boolean }
+
+function parseArgs(argv: string[]): Options {
+  const o: Options = { store: true, dev: false, json: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (v === undefined) fail(`${a} needs a value`);
+      return v;
+    };
+    if (a === "-h" || a === "--help") { console.log(HELP); process.exit(0); }
+    else if (a === "--out") o.out = value();
+    else if (a === "--no-store") o.store = false;
+    else if (a === "--dev") o.dev = true;
+    else if (a === "--diff") o.diff = value();
+    else if (a === "--max-new-accounts") o.maxNew = Number(value());
+    else if (a === "--json") o.json = true;
+    else if (a.startsWith("-")) fail(`unknown option ${a}`);
+    else if (!o.target) o.target = a;
+    else fail(`unexpected argument ${a}`);
+  }
+  if (!o.target) { console.log(HELP); process.exit(2); }
+  if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
+  return o;
+}
+
+function fail(message: string): never {
+  console.error(`keyholders: ${message}`);
+  process.exit(2);
+}
+
+const log = (s: string) => process.stderr.write(s + "\n");
+const n = (x: number) => x.toLocaleString("en");
+
+// A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub.
+async function readLockfile(target: string): Promise<{ text: string; label: string }> {
+  const git = target.match(/^git:([^:]+)(?::(.+))?$/);
+  if (git) {
+    const path = git[2] ?? "package-lock.json";
+    try {
+      return { text: execFileSync("git", ["show", `${git[1]}:./${path}`], { encoding: "utf8", maxBuffer: 256 << 20 }), label: `${path} at ${git[1]}` };
+    } catch {
+      fail(`could not read ${path} at git revision ${git[1]}`);
+    }
+  }
+  if (existsSync(target)) return { text: readFileSync(target, "utf8"), label: target };
+  if (parseRepoInput(target)) {
+    log(`Fetching package-lock.json of ${target} from GitHub…`);
+    const got = await fetchRepoLockfile(target);
+    return { text: got.text, label: got.label };
+  }
+  fail(`${target}: no such file, and not a GitHub repository`);
+}
+
+// One npm answer per package name, shared by both lockfiles of a diff.
+const known = new Map<string, Publishers>();
+async function maintainersFor(graph: DependencyGraph): Promise<Maintainers> {
+  let shown = 0;
+  return fetchMaintainers(graph.packages, {
+    source: "collaborators", // exact write access today; Node is not limited by CORS
+    cache: { get: (k) => known.get(k), set: (k, v) => void known.set(k, v) },
+    onProgress: (p: FetchProgress) => {
+      if (p.done - shown >= 200 || p.done === p.total) { shown = p.done; log(`  npm: ${n(p.done)} of ${n(p.total)} packages`); }
+    },
+  });
+}
+
+function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
+  const g = new GraphDb(openNativeStore(":memory:"));
+  g.load(graph, maintainers);
+  return g;
+}
+
+async function main() {
+  const o = parseArgs(process.argv.slice(2));
+  const { text, label } = await readLockfile(o.target!);
+  const full = forPlatform(parseLockfile(text), DEFAULT_PLATFORM);
+  const scoped = o.dev ? full : productionOnly(full);
+  const where = o.dev ? "counting dev tools" : "in production";
+
+  log(`Asking npm who can publish each of ${n(full.packages.length - 1)} packages…`);
+  const maintainers = await maintainersFor(full);
+  const g = memoryDb(scoped, maintainers);
+  log("Asking npm how each installed version was published…");
+  const releases = await fetchReleases(full.packages);
+  g.addReleases(releases);
+
+  const stats = g.stats();
+  const people = g.rankPeople(5);
+  const trust = g.trustByDirect(50);
+  const loner = trust.reduce<(typeof trust)[number] | undefined>((b, r) => (r.only.length > (b?.only.length ?? 0) ? r : b), undefined);
+  const single = g.singlePublisher(5);
+  const publishing = g.publishing();
+  const uploaders = g.rankUploaders(5);
+  const direct = scoped.edges.filter(([a]) => a === ROOT_KEY).length;
+
+  let diff: TrustDiff | undefined;
+  if (o.diff) {
+    const before = await readLockfile(o.diff);
+    const bFull = forPlatform(parseLockfile(before.text), DEFAULT_PLATFORM);
+    const bScoped = o.dev ? bFull : productionOnly(bFull);
+    log(`Comparing with ${before.label}…`);
+    const bDb = memoryDb(bScoped, await maintainersFor(bFull));
+    diff = trustDiff(bDb, g);
+  }
+
+  let storeFile: string | undefined;
+  if (o.store) {
+    storeFile = resolve(o.out ?? `${full.projectName.replace(/[^A-Za-z0-9._-]+/g, "-")}.rl`);
+    for (const f of [storeFile, storeFile + "-wal", storeFile + ".lock"]) if (existsSync(f)) rmSync(f);
+    const store = openNativeStore(storeFile);
+    const sg = new GraphDb(store);
+    sg.load(full, maintainers); // the whole lockfile; Package.dev tells production from dev tools
+    sg.addReleases(releases);
+    store.checkpoint();
+  }
+
+  if (o.json) {
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", stats, people, trust, single, publishing, uploaders, diff, store: storeFile && basename(storeFile) }, null, 2));
+  } else {
+    const top = people[0];
+    const lines = [
+      "",
+      `Keyholders: ${full.projectName} (${label})`,
+      `${n(stats.packages)} packages ${where}, ${n(stats.people)} npm accounts can publish one of them.`,
+      "",
+    ];
+    if (top) {
+      lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${stats.packages} packages run (${Math.round(top.share * 100)}%), through ${top.direct} of your ${direct} direct dependencies.`);
+      lines.push("", "Accounts with the widest reach:");
+      for (const p of people) lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}`);
+    }
+    if (loner && loner.only.length) lines.push("", `${loner.name} alone brings in ${loner.only.length} accounts that none of your other dependencies does.`);
+    if (single.length) {
+      lines.push("", "Packages only one account can publish, by reach:");
+      for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} packages depend on it`);
+    }
+    if (publishing.checked) {
+      lines.push("", `How the versions you run reached npm: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
+      if (uploaders.length) lines.push(`Uploaded the most of what you run: ${uploaders.map((u) => `${u.person} (${u.uploaded})`).join(", ")}.`);
+    }
+    if (diff) lines.push("", ...formatDiff(diff));
+    if (storeFile) {
+      const f = basename(storeFile);
+      lines.push(
+        "",
+        `Wrote the graph to ${f} (all ${n(full.packages.length - 1)} packages; Package.dev marks dev tools). Ask it yourself:`,
+        `  relate --database ${f} --read-only "MATCH (p:Person)-[:MAINTAINS]->(:Package {name: 'debug'}) RETURN p.name"`,
+        "Or let a coding agent ask it over MCP (read-only):",
+        `  relate serve --mcp stdio --database ${f} --read-only`,
+        "  MCP client config:",
+        `  { "mcpServers": { "keyholders": { "command": "relate", "args": ["serve", "--mcp", "stdio", "--database", ${JSON.stringify(storeFile)}, "--read-only"] } } }`,
+      );
+    }
+    console.log(lines.join("\n"));
+  }
+
+  if (diff && o.maxNew !== undefined && diff.added.length > o.maxNew) {
+    console.error(`\nkeyholders: ${diff.added.length} new ${diff.added.length === 1 ? "account" : "accounts"}, more than the allowed ${o.maxNew}.`);
+    process.exit(1);
+  }
+}
+
+export function formatDiff(d: TrustDiff): string[] {
+  const out = [`Trust diff: ${d.before.people} -> ${d.after.people} accounts (${d.added.length} added, ${d.removed.length} gone), ${d.before.packages} -> ${d.after.packages} packages.`];
+  if (d.added.length) {
+    out.push("New accounts that can publish code you run:");
+    for (const a of d.added) out.push(`  + ${a.person.padEnd(22)} can publish ${a.packages.slice(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}; reach ${a.reach}`);
+  }
+  if (d.removed.length) out.push(`Gone: ${d.removed.join(", ")}.`);
+  if (d.newSingle.length) out.push(`New packages only one account can publish: ${d.newSingle.map((s) => `${s.name} (${s.account})`).join(", ")}.`);
+  if (!d.added.length && !d.removed.length) out.push("No account was added or removed.");
+  return out;
+}
+
+main().catch((e) => fail((e as Error).message));

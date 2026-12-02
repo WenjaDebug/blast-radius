@@ -2,7 +2,7 @@
 // interface the WebAssembly build has, so src/core/graphdb.ts runs unchanged
 // against a file-backed store.
 import { createRequire } from "node:module";
-import type { RelateLike } from "../src/core/graphdb";
+import type { RelateLike } from "../core/graphdb";
 
 const require = createRequire(import.meta.url);
 

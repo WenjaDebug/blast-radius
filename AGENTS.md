@@ -63,7 +63,7 @@ npm run report acme-webshop
 - Aggregations need every non-aggregated expression as a grouping key (`WITH t, collect(x) AS xs`).
 - A WASM trap (panic, stack overflow) kills the instance; the worker drops it and starts a new one on the next call.
 - Dependency graphs have cycles (3 in the example). Queries must tolerate them.
-- Node: `@relate/relate` (native, installs a `@relate/relate-linux-x64` etc. optional dependency) opens `:memory:`, a directory, or a `.rl` file. `conn.query(cypher, params)` returns `{columns, rows}` and throws `RelateError`. `scripts/relate-node.ts` adapts it to the `execute` interface.
+- Node: `@relate/relate` (native, installs a `@relate/relate-linux-x64` etc. optional dependency) opens `:memory:`, a directory, or a `.rl` file. `conn.query(cypher, params)` returns `{columns, rows}` and throws `RelateError`. `src/cli/relate-node.ts` adapts it to the `execute` interface.
 - If relatedb.ai is not reachable from your environment, the `relate` CLI cannot be installed; the npm packages still work. Docs: https://relatedb.ai/docs/llms.txt (add `.md` to any docs URL).
 
 ## Working agreement for multiple agents

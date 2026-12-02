@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { forPlatform, parseLockfile } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
-import { openNativeStore } from "./relate-node";
+import { openNativeStore } from "../src/cli/relate-node";
 
 const name = process.argv[2];
 if (!name) throw new Error("usage: build-store.ts <example-folder>");
