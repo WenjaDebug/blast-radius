@@ -179,7 +179,7 @@ export const QUERIES = {
   requestsFor: `
     MATCH (a:Package)-[r:DEPENDS_ON]->(t:Package)
     WHERE t.name IN $names AND NOT coalesce(a.bundled, false) AND NOT coalesce(t.bundled, false)
-    RETURN a.key AS from, t.key AS to, t.name AS name, r.range AS range`,
+    RETURN a.key AS from, t.key AS to, t.name AS name, r.range AS range, r.kind AS kind`,
   // These packages and everything that depends on them, the project included.
   upstreamOf: `
     MATCH (t:Package) WHERE t.key IN $keys

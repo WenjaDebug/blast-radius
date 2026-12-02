@@ -53,7 +53,7 @@ export const TAKEOVER = {
   accept: `
     UNWIND $edges AS e
     MATCH (a:Package {key: e.from}), (v:Package {key: e.to})
-    CREATE (a)-[:DEPENDS_ON {range: e.range, kind: 'fresh'}]->(v)`,
+    CREATE (a)-[:DEPENDS_ON {range: e.range, kind: e.kind, fresh: true}]->(v)`,
   // In production: the new versions a production chain reaches (they replace
   // the ones you run) and the production packages that depend on them.
   replaced: `
@@ -81,7 +81,7 @@ export const TAKEOVER = {
     MATCH ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->+(v)
     RETURN count(DISTINCT v) AS n`,
   locked: `
-    MATCH (:Package)-[e:DEPENDS_ON]->(:Package {malicious: true}) WHERE e.kind <> 'fresh'
+    MATCH (:Package)-[e:DEPENDS_ON]->(:Package {malicious: true}) WHERE NOT coalesce(e.fresh, false)
     RETURN count(e) AS n`,
 };
 
@@ -109,10 +109,10 @@ export function simulateTakeover(db: GraphDb, tx: Transactional, accounts: strin
       for (const r of releases) bad.set(r.name, [...(bad.get(r.name) ?? []), r.version]);
       // A fresh install takes the highest new release the range accepts.
       const edges = db
-        .run<{ from: string; to: string; name: string; range: string }>(QUERIES.requestsFor, { names: [...bad.keys()] })
+        .run<{ from: string; to: string; name: string; range: string; kind: string }>(QUERIES.requestsFor, { names: [...bad.keys()] })
         .flatMap((r) => {
           const pick = semver.validRange(r.range) ? semver.maxSatisfying(bad.get(r.name)!, r.range) : null;
-          return pick ? [{ from: r.from, to: `${r.name}@${pick}`, range: r.range }] : [];
+          return pick ? [{ from: r.from, to: `${r.name}@${pick}`, range: r.range, kind: r.kind ?? "prod" }] : [];
         });
       // Several installed versions of a name can ask for the same thing; one edge per pair.
       const unique = [...new Map(edges.map((e) => [e.from + "\u0000" + e.to, e])).values()];

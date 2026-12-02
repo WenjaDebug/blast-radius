@@ -36,4 +36,12 @@ describe("takeover simulation", () => {
     expect(db.run<{ n: number }>("MATCH (p:Package) WHERE p.malicious OR p.version = '2.8.7' RETURN count(p) AS n")[0].n).toBe(0);
     expect(db.run<{ n: number }>("MATCH (a:Person) WHERE a.takenOver RETURN count(a) AS n")[0].n).toBe(0);
   });
+
+  it("keeps a dev tool's account out of production", () => {
+    const devOnly = db.run<{ name: string }>("MATCH (a:Person)-[:MAINTAINS]->(p:Package) WITH a, collect(p.dev) AS d WHERE all(x IN d WHERE x) RETURN a.name AS name ORDER BY size(d) DESC LIMIT 1")[0].name;
+    const d = simulateTakeover(db, store, [devOnly]);
+    expect(d.releases.length).toBeGreaterThan(0);
+    expect(d.production.replaced).toBe(0);
+    expect(d.installTime).toBeGreaterThan(0);
+  });
 });
