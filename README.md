@@ -8,6 +8,16 @@ Keyholders turns a `package-lock.json` into a graph of packages *and the account
 
 <img src="docs/replay.png" width="800" alt="Replay of the September 2025 npm phishing on the example web shop: three direct dependencies (axios, sharp, winston) carry the malware from four compromised packages (amber) into 13 packages that run it (red).">
 
+## For judges
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context | [How it uses Relate](#how-it-uses-relate): Relate as WebAssembly in a worker, the native Node.js client, a committed `.rl` store, and `relate serve` (Bolt, HTTP, MCP) on that store. Accounts and packages are one graph: `MAINTAINS`, `PUBLISHED`, `DEPENDS_ON {range}`. |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/) (no install), [the CLI](#from-the-command-line) (`npx`, no clone), 47 tests in `test/`, CI on every push. |
+| Usefulness | Any public GitHub project by link, [five real projects](#on-real-projects) one tap away, [what `npm ls` and `npm audit` cannot see](#what-npm-ls-and-npm-audit-cannot-see), a trust diff for updates that can fail CI, and the defence that would have stopped the September 2025 attack. |
+| Documentation | This file, [AGENTS.md](AGENTS.md) for coding agents, [docs/mcp-agent.md](docs/mcp-agent.md) (an agent answering over MCP), every query in [`src/core/graphdb.ts`](src/core/graphdb.ts) and behind "Show the Cypher" on the page. |
+| Creativity | The people layer: who can publish, who actually uploaded, which dependency brings in accounts nothing else does. |
+
 ## Try it in 30 seconds
 
 1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
@@ -21,15 +31,84 @@ To check your own project, drop its `package-lock.json` (npm 7 or newer) onto th
 
 No account, no API key, no server.
 
+## From the command line
+
+The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
+
+```sh
+npx github:WenjaDebug/blast-radius package-lock.json   # your lockfile
+npx github:WenjaDebug/blast-radius louislam/uptime-kuma  # or a public GitHub project
+```
+
+```text
+Keyholders: acme-webshop (package-lock.json)
+177 packages in production, 140 npm accounts can publish one of them.
+
+If one account were taken over: dougwilson can publish code that 40 of 177 packages run (23%), through 4 of your 18 direct dependencies.
+...
+Wrote the graph to acme-webshop.rl (all 698 packages; Package.dev marks dev tools). Ask it yourself:
+  relate --database acme-webshop.rl --read-only "MATCH (:Person {name: 'dougwilson'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name"
+Or let a coding agent ask it over MCP (read-only):
+  relate serve --mcp stdio --database acme-webshop.rl --read-only
+```
+
+The CLI asks npm for the exact write-access list of each package (the browser cannot, see [Limitations](#limitations)), writes the whole graph to a single-file Relate store, and prints the command that serves it to a coding agent over MCP, so the agent can ask "who could ship code into this app?" before it adds a dependency.
+
+**Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow:
+
+```sh
+npx github:WenjaDebug/blast-radius package-lock.json --diff git:origin/main --max-new-accounts 0 --no-store
+```
+
+```text
+Trust diff: 140 -> 160 accounts (20 added, 0 gone), 177 -> 194 packages.
+New accounts that can publish code you run:
+  + domenic                can publish tr46, webidl-conversions, whatwg-url; reach 6
+  + google-wombot          can publish punycode; reach 6
+  ...
+New packages only one account can publish: kareem (vkarpov15), memory-pager (mafintosh), mpath (vkarpov15), ...
+
+keyholders: 20 new accounts, more than the allowed 0.   (exit code 1)
+```
+
+That was `npm install mongoose` on the example. In GitHub Actions, the same line after `actions/checkout` (with `fetch-depth: 0`) blocks a pull request that adds accounts. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+
 ## What it found in the example
 
 Numbers from `npm run report acme-webshop`, for one Linux x64 machine, production first.
 
 - **One account, almost a quarter of production.** 177 packages run in production. The account with the largest reach can publish code that 40 of them run (23%), through 4 of the 18 production dependencies. Counting dev tools, another account reaches 169 of 698 packages (24%).
-- **One dependency, a sixth of the accounts.** Production trusts 140 npm accounts. `next-auth` (37 packages) brings in 54 of them, and 23 come in through nothing else: replacing it would take them off the list. `winston` also brings 23 that nothing else does. `next`, with 25 accounts, brings none of its own.
+- **One dependency, a sixth of the accounts.** Production trusts 140 npm accounts. `next-auth` (37 packages) brings in 54 of them, and 23 come in through nothing else. `winston` also brings 23 that nothing else does. `next`, with 25 accounts, brings none of its own.
 - **The September 2025 phishing, replayed honestly.** A fresh `npm install` without a lockfile during the roughly two hours the bad versions were online would have put the malware into production through `axios`, `sharp` and `winston`: 13 packages would have run it. Only 6 requests in production ask for a version range that includes a malicious release; matching by name alone (worst case) would have claimed 19 packages. With a committed lockfile and `npm ci`, nothing would have changed.
-- **Not only on our example.** A real Docusaurus 3 lockfile (1,278 entries) loads in about 23 seconds in the browser, including 1,061 live npm lookups, and the September 2025 replay reaches it through `@docusaurus/core` and `@docusaurus/preset-classic`.
+- **Most of what runs was uploaded by hand.** Of the 177 production versions, 145 were uploaded straight from an npm account and 32 carry provenance (29 of them through trusted publishing). `dougwilson` uploaded 22 of the versions you run, `ljharb` another 22. A stolen token for one of those accounts is enough to publish the next one.
+- **Not only on our example.** Five real projects are measured [below](#on-real-projects), and a Docusaurus 3 lockfile (1,278 entries) loads in the browser in about 23 seconds, including the live npm lookups.
 - **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
+
+## On real projects
+
+Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists; the browser uses each package's latest maintainers, so its numbers can differ by a few). Each opens in the live demo with one tap.
+
+| Project | Packages in production | npm accounts | Widest reach of one account | Dependency that alone brings the most accounts | Uploaded straight from an account / with provenance | Time |
+| --- | --: | --: | --- | --- | --- | --: |
+| [Uptime Kuma](https://wenjadebug.github.io/blast-radius/?repo=louislam/uptime-kuma) | 524 | 350 | isaacs, 79 (15%) | mssql, 21 | 413 / 111 | 17 s |
+| [Node-RED](https://wenjadebug.github.io/blast-radius/?repo=node-red/node-red) | 390 | 203 | isaacs, 95 (24%) | npm, 35 | 299 / 91 | 12 s |
+| [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | sqlite3, 51 | 436 / 75 | 15 s |
+| [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 300 | 308 | anders.ekdahl, 44 (15%) | pdfjs-dist, 53 | 252 / 47 | 22 s |
+| [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |
+
+In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does.
+
+## What npm ls and npm audit cannot see
+
+| Question | `npm ls` | `npm audit` | Keyholders |
+| --- | --- | --- | --- |
+| What is installed, and why? | yes | no | yes, as chains in a graph |
+| Known vulnerabilities in installed versions | no | yes | no (see Relate's [cookbook recipe](https://relatedb.ai/cookbook/dependency-blast-radius/)) |
+| Which accounts can publish code you run, and how far each reaches | no | no | yes |
+| Which dependency brings in accounts nothing else does | no | no | yes |
+| Who uploaded the versions you run, with or without provenance | no | no | yes |
+| Whether a malicious release would reach you, through which request range | no | only after an advisory exists | yes, for any package and version, before an advisory |
+| Which accounts an update adds | no | no | yes (trust diff, CI gate) |
 
 ## Use case
 
@@ -71,11 +150,23 @@ Relate's own cookbook has a recipe for the package half of this, [Trace how vuln
 
 ### Relate features used
 
-- **Cypher 25 paths:** `ANY SHORTEST` and `ALL SHORTEST` path selectors with quantified patterns (`-[:DEPENDS_ON]->+`, `->*`), anchored on one node or wrapped in `CALL (x) { ... }` so they stay fast on cyclic graphs.
-- **Subqueries:** `CALL` with scope clauses, `OPTIONAL CALL`, `EXISTS { ... }`, list comprehensions and map projections (the trust ranking is one statement).
-- **Indexes:** range indexes on `Package.key` and `Person.name`; a `FULLTEXT` index on `Package.name`, searched with `SEARCH ... SCORE AS`.
-- **The console:** any statement goes to the same `RelateDb`; `renderResult` turns node and path results into a graph to draw, and `PROFILE` returns the executed plan (operators, rows, db hits, milliseconds). A 5 s watchdog terminates the worker and reloads the graph, and `isWasmTrap` replaces an instance that trapped.
-- **One engine, three ways in:** the WASM build in the browser, the native Node.js client for the committed `.rl` store, and `relate serve` for Bolt, the HTTP Query API and MCP on that same file (below).
+| Relate feature | What Keyholders uses it for | Where | Docs |
+| --- | --- | --- | --- |
+| WASM build in a Web Worker | The whole graph lives in the browser; the lockfile never leaves it | [`src/worker/db.worker.ts`](src/worker/db.worker.ts) | [docs](https://relatedb.ai/docs/guides/embed/browser/) |
+| Cypher 25 quantified paths, `ANY SHORTEST` / `ALL SHORTEST` | Blast radius, chains from an account to your app, the account focus view | [`src/core/graphdb.ts`](src/core/graphdb.ts) | [docs](https://relatedb.ai/docs/reference/cypher/patterns/) |
+| `CALL (x) { ... }` subqueries, `OPTIONAL CALL`, `EXISTS { ... }` | Ranking every account and every direct dependency in one statement each | [`src/core/graphdb.ts`](src/core/graphdb.ts) | [docs](https://relatedb.ai/docs/reference/cypher/composing-clauses/) |
+| Range indexes and a `FULLTEXT` index, `SEARCH ... SCORE AS` | Fast lookups by key and account; the package search box | [`src/core/graphdb.ts`](src/core/graphdb.ts) | [docs](https://relatedb.ai/docs/guides/cypher/full-text-and-hybrid-search/) |
+| `PROFILE` | The console shows the executed plan: operators, rows, db hits, time | [`src/App.tsx`](src/App.tsx) | [docs](https://relatedb.ai/docs/reference/cypher/explain-and-profile/) |
+| `renderResult`, `isWasmTrap` | Any console result with nodes or paths is drawn as a graph; a trapped instance is replaced | [`src/worker/db.worker.ts`](src/worker/db.worker.ts) | [docs](https://relatedb.ai/docs/reference/api/wasm/) |
+| Native Node.js client | The `keyholders` CLI builds the same graph and writes it to a file | [`src/cli/relate-node.ts`](src/cli/relate-node.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
+| Single-file `.rl` store | `stores/acme-webshop.rl` and every `<project>.rl` the CLI writes | [`stores/`](stores/) | [docs](https://relatedb.ai/docs/reference/storage/formats/) |
+| Read-only open | The committed store is opened read-only by tests and examples | [`test/store.test.ts`](test/store.test.ts) | [docs](https://relatedb.ai/docs/guides/storage/read-only-and-follow/) |
+| `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
+| HTTP Query API | The store from `curl` or any HTTP client | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
+| MCP server | A coding agent asks the graph before it adds a dependency | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
+| A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
+
+A 5 s watchdog terminates the worker on a runaway console query and reloads the graph, so the page never hangs.
 
 ### Why this mode
 
@@ -131,7 +222,9 @@ RETURN path
 
 - **Your lockfile:** only in your browser's memory, inside the worker. Closing the tab removes it.
 - **Maintainers for your lockfile:** looked up live from the public npm registry (package names only).
-- **The example:** `public/examples/acme-webshop/` holds the lockfile and a snapshot of npm's write-access lists (`snapshot.json` has the date). `stores/acme-webshop.rl` holds the same graph as a Relate store.
+- **A public repository:** its `package-lock.json` is fetched from raw.githubusercontent.com straight into the browser; the address bar keeps `?repo=owner/name` so the result can be shared.
+- **Publish facts:** who uploaded each installed version and whether it has provenance, from npm's record of that version. The browser keeps npm's answers in `localStorage` (a day for maintainers, a month for versions) so a second visit is fast.
+- **The example:** `public/examples/acme-webshop/` holds the lockfile, an earlier lockfile for the trust diff, a snapshot of npm's write-access lists and of the publish facts (`snapshot.json` has the dates). `stores/acme-webshop.rl` holds the same graph as a Relate store.
 - **Incidents:** `src/data/incidents.ts`, with the bad versions and sources.
 
 ## Setup and run
@@ -148,7 +241,9 @@ npm test           # parser and query tests, run Relate in Node
 
 Other scripts:
 
+- `npm run keyholders -- <lockfile | owner/name>` runs the command-line tool from the clone (see [From the command line](#from-the-command-line)).
 - `npm run report acme-webshop` prints the headline numbers for a bundled example.
+- `npm run store acme-webshop` rebuilds `stores/acme-webshop.rl` from the example and its snapshots.
 - `npm run snapshot <example>` refreshes `public/examples/<example>/maintainers.json` from the npm registry.
 
 ## The same graph in the Neo4j ecosystem
@@ -199,13 +294,16 @@ Disclosed as required by the hackathon rules:
 
 - **Relate** (`@relate/relate-wasm` 1.5.0, `@relate/relate` for the `.rl` store, the `relate` CLI for serving it), Cypher, WebAssembly, Web Workers.
 - **Frontend:** React, Vite, TypeScript, Cytoscape.js, `semver` (version ranges in the incident replay).
-- **Data:** the public npm registry (maintainers and licenses per version).
+- **Data:** the public npm registry (maintainers, licenses, and who published each installed version) and raw.githubusercontent.com (lockfiles of public repositories).
+- **Command line:** `tsx` runs the TypeScript CLI without a build step.
 - **AI:** Built with the help of AI coding assistants, directed and reviewed by the author. The submission description says how.
 
 ## Limitations
 
 - npm only (no yarn or pnpm lockfiles yet).
-- "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests. Neither is a measure of trust or of who wrote the code.
+- "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile or a repository the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests; the command-line tool runs in Node and uses that exact endpoint, so its account counts can differ slightly from the page. Neither is a measure of trust or of who wrote the code.
+- Who published a version (`_npmUser`) and whether it has provenance come from npm's record of that exact version. Older versions often have neither, so a low provenance count says more about the age of a lockfile than about its maintainers.
+- npm workspaces are supported: each workspace counts as part of your project, and what it asks for counts as a direct dependency. Lockfiles of other package managers are named and refused.
 - Peer dependencies count as dependencies (a Babel plugin runs inside `@babel/core`).
 - The blast radius is structural: it shows who *would* run a package's code, not whether a given version is vulnerable.
 - The incident replay assumes a fresh resolve without a lockfile in the attack window, where npm picks the newest version a range allows (the malicious releases were the newest). It does not know which installs actually happened.
