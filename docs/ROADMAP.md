@@ -4,7 +4,7 @@ Priority order. Done items move to the bottom with the date.
 
 ## Must have (judges see these)
 
-1. **Deploy** the app to GitHub Pages and put the URL in README. Check that the 7.3 MB `.wasm` loads (2.7 MB gzipped) and measure time to first result on a slow connection.
+1. **Slow-connection check** of the live demo: the 7.3 MB `.wasm` (2.7 MB gzipped). Time to first result on a fast connection is about 2.3 s.
 2. **Readable blast graph.** For big blasts (100+ nodes) the full subgraph is a hairball. Show the paths from the project to the target first (from `why`), collapse the rest into "and 120 more", let the user expand.
 3. **Incident replay, part 2.** The September 2025 replay works (text only). Next: draw it in the graph (all hit packages amber, the spread red), add left-pad (2016) and xz-style "maintainer takeover" on an example that contains them.
 4. **Project-level answer first.** After loading, lead with one sentence: "Your app trusts 364 npm accounts. 3 of them can each reach 15%+ of your packages." Then the tables.
@@ -27,6 +27,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Deployed to GitHub Pages (https://wenjadebug.github.io/blast-radius/), live URL in README; example and incident replay work there with no console errors.
 
 - 2026-12-02: Independent review (judge's view) fixed: publishers from npm's current write-access list instead of each version's frozen list; peer dependencies as edges (0 unreachable packages now); counts exclude the project and self-cycles; error handling on every action; realistic example `acme-webshop` (Next.js, 30 direct deps, 766 packages); neutral wording for the accounts ranking.
 

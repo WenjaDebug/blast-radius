@@ -10,7 +10,7 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 
 ## Try it in 30 seconds
 
-1. Open the live demo: **<!-- TODO(deploy): https://wenjadebug.github.io/blast-radius/ -->**
+1. Open the live demo: **https://wenjadebug.github.io/blast-radius/**
 2. Click **Try the example**. It loads the real lockfile of a Next.js web shop: 30 direct dependencies, 766 packages, 364 npm accounts that can publish them.
 3. Click **The phished maintainer (September 2025)** to replay a real attack on it, or click any package to see the red spread through everything that would run its code.
 
