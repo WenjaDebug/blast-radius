@@ -137,7 +137,7 @@ Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write
 | Project | Packages in production | npm accounts | Widest reach of one account | Dependency that alone brings the most accounts | Uploaded straight from an account / with provenance | Time |
 | --- | --: | --: | --- | --- | --- | --: |
 | [Uptime Kuma](https://wenjadebug.github.io/blast-radius/?repo=louislam/uptime-kuma) | 524 | 350 | isaacs, 79 (15%) | mssql, 21 | 413 / 111 | 17 s |
-| [Node-RED](https://wenjadebug.github.io/blast-radius/?repo=node-red/node-red) | 390 | 171 | isaacs, 70 (18%) | mqtt, 23 | 299 / 91 | 12 s |
+| [Node-RED](https://wenjadebug.github.io/blast-radius/?repo=node-red/node-red) | 390 | 171 | isaacs, 70 (18%) | mqtt, 23 | 239 / 25 (126 bundled) | 12 s |
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | sqlite3, 51 | 436 / 75 | 15 s |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 300 | 308 | anders.ekdahl, 44 (15%) | pdfjs-dist, 53 | 252 / 47 | 22 s |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |

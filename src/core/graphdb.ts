@@ -253,8 +253,9 @@ export const QUERIES = {
     OPTIONAL MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
     RETURN packages, dependencies, count(m) AS people, bundled`,
   // How the versions you run reached npm. The project's own workspaces are not on npm.
+  // Bundled copies are left out: they come from the bundler's tarball.
   publishing: `
-    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false)
+    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}' AND NOT coalesce(p.workspace, false) AND NOT coalesce(p.bundled, false)
     RETURN count(p) AS packages,
       count(p.provenance) AS checked,
       count(CASE WHEN p.provenance THEN 1 END) AS provenance,
@@ -263,7 +264,7 @@ export const QUERIES = {
   // The accounts that uploaded the versions you run, by how many packages run
   // those versions. bare: uploads without a public build record (provenance).
   rankUploaders: `
-    MATCH (m:Person)-[:PUBLISHED]->(k:Package)
+    MATCH (m:Person)-[:PUBLISHED]->(k:Package) WHERE NOT coalesce(k.bundled, false)
     WITH m, collect(k) AS ks, count(CASE WHEN NOT k.provenance THEN 1 END) AS bare
     CALL (ks) {
       UNWIND ks AS k

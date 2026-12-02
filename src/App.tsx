@@ -671,7 +671,7 @@ export default function App() {
             <section className="published">
               <h2>How the versions you run reached npm</h2>
               <p className="headline">
-                Of the {publishing.packages} packages{prod ? " in production" : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
+                Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
                 of the repository and workflow that built them{publishing.trusted > 0 ? <>, and {publishing.trusted} of those were published by the workflow itself, through trusted publishing</> : null}.
               </p>

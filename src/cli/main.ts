@@ -226,7 +226,7 @@ async function main() {
       for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} ${s.dependents === 1 ? "package depends" : "packages depend"} on it`);
     }
     if (publishing.checked) {
-      lines.push("", `How the versions you run reached npm: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
+      lines.push("", `How the versions you run reached npm${stats.bundled ? ` (not counting the ${n(stats.bundled)} bundled)` : ""}: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
       if (uploaders.length) lines.push(`Accounts that uploaded the versions you run, widest reach first: ${uploaders.map((u) => `${u.person} (${u.uploaded} ${u.uploaded === 1 ? "version" : "versions"}, reach ${u.reach})`).join(", ")}.`);
     }
     if (diff) lines.push("", ...formatDiff(diff));
