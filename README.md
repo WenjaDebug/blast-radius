@@ -36,8 +36,8 @@ No account, no API key, no server.
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx github:WenjaDebug/blast-radius#v0.1.0 package-lock.json   # your lockfile
-npx github:WenjaDebug/blast-radius#v0.1.0 louislam/uptime-kuma  # or a public GitHub project
+npx github:WenjaDebug/blast-radius#c2c539a package-lock.json   # your lockfile
+npx github:WenjaDebug/blast-radius#c2c539a louislam/uptime-kuma  # or a public GitHub project
 ```
 
 Pin a tag or a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 8 packages and 11 npm accounts (the Relate client, `tsx`, `semver` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -59,7 +59,7 @@ The CLI asks npm for the exact write-access list of each package (the browser ca
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx github:WenjaDebug/blast-radius#v0.1.0 public/examples/acme-webshop/package-lock.json \
+npx github:WenjaDebug/blast-radius#c2c539a public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -83,7 +83,7 @@ In GitHub Actions, on pull requests:
 - uses: actions/setup-node@v4
   with:
     node-version: 22
-- run: npx --yes github:WenjaDebug/blast-radius#v0.1.0 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes github:WenjaDebug/blast-radius#c2c539a package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Keyholders runs the same check on itself: the `keyholders` job in [`ci.yml`](.github/workflows/ci.yml) writes the answer to the job summary and fails a pull request that adds an account. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
