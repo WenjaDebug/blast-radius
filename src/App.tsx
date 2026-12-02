@@ -3,6 +3,7 @@ import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY,
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import { localPublisherCache, localReleaseCache } from "./browserCache";
+import type { TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
@@ -96,6 +97,10 @@ export default function App() {
   // Accounts for dev-only packages are still being looked up (production comes first).
   const [devPending, setDevPending] = useState(false);
   const [noAccounts, setNoAccounts] = useState(false);
+  const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
+  const [beforeRef, setBeforeRef] = useState("");
+  // Maintainers of the loaded lockfile, to reuse for an earlier one.
+  const loadedMaint = useRef<Maintainers>({});
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -120,6 +125,8 @@ export default function App() {
     const g = forPlatform(parsed, DEFAULT_PLATFORM);
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    loadedMaint.current = maintainers;
+    setDiff(null);
     await client.scope("prod");
     scopeRef.current = "prod";
     setScope("prod");
@@ -278,7 +285,9 @@ export default function App() {
           const second = await lookup(devPkgs, (p) => setReleaseStatus(`Asking npm about dev tools: ${count(p)}`));
           cache.flush();
           if (ctl.signal.aborted) return;
-          setAllStats(await client.load(mine, { ...first.maint, ...second.maint }));
+          loadedMaint.current = { ...first.maint, ...second.maint };
+          setAllStats(await client.load(mine, loadedMaint.current));
+          setDiff(null);
           await client.scope(scopeRef.current);
           await refreshLists();
           setDevPending(false);
@@ -328,6 +337,48 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Trust diff: an earlier lockfile of the same project against the loaded one.
+  const compare = (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => guard(async () => {
+    setStatus(`Reading ${label}…`);
+    const before = forPlatform(parseLockfile(await text), DEFAULT_PLATFORM);
+    let maint: Maintainers = { ...(exampleMaint ?? {}) };
+    if (!exampleMaint) {
+      const have = loadedMaint.current;
+      const missing = before.packages.filter((p) => !have[p.key]);
+      const cache = localPublisherCache();
+      setStatus(`Asking npm about ${missing.length.toLocaleString("en")} packages that only ${label} has…`);
+      try {
+        maint = { ...have, ...(await fetchMaintainers(missing, { source: "latest", cache })) };
+      } finally {
+        cache.flush();
+      }
+      // A name's publishers are the same for every version of it.
+      const byName = new Map(Object.entries(have).map(([k, v]) => [k.replace(/@[^@]+$/, ""), v]));
+      for (const p of before.packages) if (!maint[p.key] && byName.has(p.name)) maint[p.key] = byName.get(p.name)!;
+    }
+    setStatus("Comparing the two graphs…");
+    setDiff({ label, result: await client.loadBefore(before, maint) });
+  })();
+
+  const compareRef = (ref: string) => {
+    if (!source?.url || !ref.trim()) return;
+    const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
+    const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
+    void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`no package-lock.json at "${ref.trim()}" (HTTP ${r.status}). Use a branch, tag or commit of ${parts[0]}/${parts[1]}.`);
+      return r.text();
+    }));
+  };
+
+  const compareExample = () => {
+    const base = `${import.meta.env.BASE_URL}examples/${EXAMPLE.id}/`;
+    void compare(
+      "the shop before it added next-auth",
+      fetch(base + "package-lock.before.json").then((r) => r.text()),
+      loadedMaint.current,
+    );
+  };
+
   const showPackage = useCallback((key: string) => {
     if (key === ROOT_KEY) return;
     void guard(async () => {
@@ -343,6 +394,8 @@ export default function App() {
     await client.scope(next);
     scopeRef.current = next;
     await refreshLists();
+    const d = await client.diff();
+    setDiff((cur) => (cur && d ? { ...cur, result: d } : null));
     setFocus(null);
     setScope(next);
   })();
@@ -637,6 +690,59 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+          </section>
+          <section className="diff">
+            <h2>What did an update change?</h2>
+            <p className="hint">
+              Compare an earlier lockfile of this project with the one above: which accounts can now publish code you run that could not before.
+            </p>
+            <div className="diff-inputs">
+              {source?.kind === "example" && (
+                <button className="secondary" onClick={compareExample}>Compare with the shop before it added next-auth</button>
+              )}
+              {source?.kind === "repo" && (
+                <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
+                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit, e.g. v2.0.0" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
+                  <button className="secondary" type="submit">Compare</button>
+                </form>
+              )}
+              <label className="file link-like">
+                {source?.kind === "file" ? "Choose the earlier package-lock.json" : "or choose an earlier package-lock.json"}
+                <input type="file" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
+              </label>
+            </div>
+            {diff && (
+              <div className="diff-result">
+                <p className="headline">
+                  Compared with {diff.label}: {diff.result.added.length === 0 && diff.result.removed.length === 0
+                    ? <>no account was added or removed{prod ? " in production" : ""}.</>
+                    : <>
+                        <strong>{diff.result.added.length} {diff.result.added.length === 1 ? "account" : "accounts"} added</strong>
+                        {diff.result.removed.length > 0 && <>, {diff.result.removed.length} gone</>}
+                        {prod ? " in production" : ""}: {diff.result.before.people} to {diff.result.after.people} accounts, {diff.result.before.packages} to {diff.result.after.packages} packages.
+                      </>}
+                </p>
+                {diff.result.added.length > 0 && (
+                  <table>
+                    <tbody>
+                      {diff.result.added.slice(0, 12).map((a) => (
+                        <tr key={a.person} {...rowProps(() => void showPerson(a.person), `Show what the account ${a.person} could reach`)}>
+                          <td>+ {a.person}</td>
+                          <td className="num">can publish {a.packages.length > 3 ? `${a.packages.slice(0, 3).join(", ")} and ${a.packages.length - 3} more` : list(a.packages)}; reach {a.reach}</td>
+                          <td className="go" aria-hidden>›</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {diff.result.added.length > 12 && <p className="hint">And {diff.result.added.length - 12} more.</p>}
+                {diff.result.newSingle.length > 0 && (
+                  <p className="hint">New packages only one account can publish: {list(diff.result.newSingle.map((x) => `${x.name} (${x.account})`))}.</p>
+                )}
+                {diff.result.removed.length > 0 && <p className="hint">Gone: {list(diff.result.removed)}.</p>}
+                <p className="hint">The same check runs in CI with the command line tool: <code>keyholders package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+              </div>
+            )}
           </section>
           <section>
             <h2>Packages only one account can publish</h2>

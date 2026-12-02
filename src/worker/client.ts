@@ -2,6 +2,7 @@
 import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "../core/graphdb";
 import type { Releases } from "../core/npmMeta";
+import type { TrustDiff } from "../core/diff";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
@@ -116,6 +117,9 @@ export class RelateClient {
   publishing() { return this.call<Publishing>({ op: "publishing" }); }
   rankUploaders(limit = 8) { return this.call<Uploader[]>({ op: "rankUploaders", limit }); }
   uploadedBy(person: string) { return this.call<{ uploaded: number; bare: number }>({ op: "uploadedBy", person }); }
+  // The trust diff against an earlier lockfile, kept for scope switches.
+  loadBefore(graph: DependencyGraph, maintainers: Maintainers) { return this.call<TrustDiff>({ op: "loadBefore", graph, maintainers }); }
+  diff() { return this.call<TrustDiff | null>({ op: "diff" }); }
   find(text: string) { return this.call<Array<{ key: string; name: string; version: string }>>({ op: "find", text }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }

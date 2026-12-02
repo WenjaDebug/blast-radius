@@ -110,3 +110,10 @@ button.chip:hover { border-color: var(--amber); }
 .defence h3 { margin: 4px 0 6px; font-size: 1rem; }
 .defence pre { background: #05070c; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; overflow-x: auto; }
 .scope button:disabled { cursor: progress; opacity: 0.7; }
+.diff-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.diff-inputs form { display: flex; gap: 8px; flex-wrap: wrap; }
+.diff-inputs input[type="text"], .diff-inputs input:not([type]) { background: #0b1120; color: var(--text); border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; font-size: 0.95rem; min-width: 16em; }
+.diff-inputs .secondary, .published .secondary { background: transparent; border: 1px solid #475569; color: var(--text); }
+.link-like { color: var(--amber); text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+.link-like input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.link-like:focus-within { outline: 2px solid var(--amber); outline-offset: 2px; }

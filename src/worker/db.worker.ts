@@ -6,6 +6,7 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import type { Releases } from "../core/npmMeta";
+import { trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
@@ -36,7 +37,9 @@ export type Request =
   | { op: "releases"; releases: Releases }
   | { op: "publishing" }
   | { op: "rankUploaders"; limit?: number }
-  | { op: "uploadedBy"; person: string };
+  | { op: "uploadedBy"; person: string }
+  | { op: "loadBefore"; graph: DependencyGraph; maintainers: Maintainers }
+  | { op: "diff" };
 
 // "Ask the graph yourself": any statement, as Relate returns it, ready to draw.
 export interface PlanStep { op: string; details: string; rows: number; hits: number; ms: number; children: PlanStep[] }
@@ -125,10 +128,21 @@ let scope: Scope = "prod";
 // so it is usually ready by the time someone clicks "Try the example".
 start().catch(() => { /* reported on the first request */ });
 
+// An earlier lockfile of the same project, for the trust diff.
+let before: Record<Scope, GraphDb> | null = null;
+
 function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
   const g = dbs[scope];
   switch (req.op) {
+    case "loadBefore": {
+      before ??= { prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) };
+      before.all.load(req.graph, req.maintainers);
+      before.prod.load(productionOnly(req.graph), req.maintainers);
+      return trustDiff(before[scope], g);
+    }
+    case "diff": return before ? trustDiff(before[scope], g) : null;
     case "load": {
+      before = null; // a new project: an earlier lockfile of the old one no longer applies
       dbs.all.load(req.graph, req.maintainers);
       dbs.prod.load(productionOnly(req.graph), req.maintainers);
       return { prod: dbs.prod.stats(), all: dbs.all.stats() };
