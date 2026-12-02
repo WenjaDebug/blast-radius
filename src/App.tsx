@@ -5,6 +5,7 @@ import type { BlastResult, Maintainers, RankedPackage, RankedPerson, Replay } fr
 import { RelateClient, type Stats } from "./worker/client";
 import type { Scope } from "./worker/db.worker";
 import { BlastGraph, type Spread } from "./components/BlastGraph";
+import { QueryPanel } from "./components/QueryPanel";
 import { INCIDENTS, type Incident } from "./data/incidents";
 
 const EXAMPLES = [{ id: "acme-webshop", title: "a Next.js web shop (766 packages, 30 direct dependencies)" }];
@@ -137,6 +138,15 @@ export default function App() {
     return () => { window.removeEventListener("dragover", prevent); window.removeEventListener("drop", drop); };
   });
 
+  // Table rows are the main way in: make them look and act like buttons.
+  const rowProps = (open: () => void, label: string) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label": label,
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
+  });
+
   const name = (k: string) => (k === ROOT_KEY ? graph?.projectName ?? "your project" : k);
   const directCount = useMemo(
     () => graph?.edges.filter(([a, , , kind]) => a === ROOT_KEY && (scope === "all" || kind !== "dev")).length ?? 0,
@@ -197,11 +207,12 @@ export default function App() {
           <section className="columns">
             <div>
               <h2>Packages with the biggest blast radius</h2>
+              <p className="hint">Packages that the most other packages depend on, directly or through a chain. Tap one to see the chains.</p>
               <table>
                 <tbody>
                   {packages.map((p) => (
-                    <tr key={p.key} onClick={() => void showPackage(p.key)}>
-                      <td>{p.name}</td><td className="num">{p.dependents} packages depend on it</td>
+                    <tr key={p.key} {...rowProps(() => showPackage(p.key), `Show the blast radius of ${p.name}`)}>
+                      <td>{p.name}</td><td className="num">{p.dependents} packages depend on it</td><td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
                 </tbody>
@@ -209,19 +220,21 @@ export default function App() {
             </div>
             <div>
               <h2>Accounts your project trusts most</h2>
-              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. This says nothing about the people themselves.</p>
+              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. This says nothing about the people themselves. Tap one to see its reach.</p>
               <table>
                 <tbody>
                   {people.map((p) => (
-                    <tr key={p.person} onClick={() => void showPerson(p.person)}>
+                    <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)}>
                       <td>{p.person}</td>
                       <td className="num">publishes {p.packages}, reach {p.reach} ({Math.round(p.share * 100)}%), {p.direct} of your direct deps</td>
+                      <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </section>
+          <QueryPanel names={["rankPackages", "rankPeople"]} />
         </>
       )}
 
@@ -244,6 +257,7 @@ export default function App() {
             </>
           )}
           <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
+          <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
         </section>
       )}
 
@@ -255,6 +269,7 @@ export default function App() {
             would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
           </p>
           <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
+          <QueryPanel names={["maintained", "personBlast", "spreadPaths"]} />
         </section>
       )}
 
@@ -293,6 +308,10 @@ export default function App() {
             </>
           )}
           {graph && focus.replay.fresh.edges.length > 0 && <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />}
+          <QueryPanel
+            names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
+            note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
+          />
           <p className="sources">
             Sources: {focus.incident.sources.map((s, i) => (
               <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>

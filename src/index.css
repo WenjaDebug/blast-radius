@@ -48,3 +48,9 @@ button.link.inline { padding: 0; font-weight: bold; }
 .scope { display: inline-flex; border: 1px solid #374151; border-radius: 8px; overflow: hidden; margin: 8px 0 4px; }
 .scope button { background: transparent; color: var(--muted); border-radius: 0; padding: 8px 12px; }
 .scope button.on { background: #374151; color: var(--text); }
+td.go { width: 1.5em; text-align: right; color: var(--amber); font-size: 1.2rem; padding-left: 0; }
+tr:focus-visible td { background: #1f2937; outline: none; }
+tr:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+.cypher { margin-top: 12px; }
+.cypher summary { color: var(--amber); cursor: pointer; font-size: 0.9rem; }
+.cypher pre { background: #05070c; border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 0.8rem; line-height: 1.45; margin: 4px 0 10px; }

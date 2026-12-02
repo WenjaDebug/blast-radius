@@ -7,15 +7,12 @@ Priority order. Done items move to the bottom with the date.
 1. **Slow-connection check** of the live demo: the 7.3 MB `.wasm` (2.7 MB gzipped). Time to first result on a fast connection is about 2.3 s.
 2. **Left-pad and maintainer-takeover replays** on an example that contains them (the September 2025 replay is drawn in the graph now).
 3. **README polish**: screenshot/GIF, live link, final AI-use statement, setup tested from a clean clone.
-4. **Dev vs production toggle.** The example now has 12 dev dependencies (586 dev-only packages), so production-only numbers will differ a lot.
 
 ## Should have
 
 - "Who else could break X?" for a package: all its maintainers and their other reach.
-- Dev vs production toggle (`dev` flag on packages): production-only blast radius.
 - Licence view: transitive copyleft (GPL/AGPL) with the path that brings it in.
 - Cache maintainer lookups in `localStorage` between visits.
-- Show the Cypher behind each answer in a collapsible panel ("Show query"), so judges see Relate doing the work.
 
 ## Could have
 
@@ -24,6 +21,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Jury review round 1 fixed. `DEPENDS_ON {range, kind}`; incident replay counts only requests whose range accepts the bad version (fresh install in the attack window) and shows the name-only match as worst case. Production vs everything toggle (two Relate graphs in the worker), headline defaults to production. README follows the hackathon template and describes the example lockfile accurately. Rows act as buttons (keyboard too). "Show the Cypher behind this" under every answer.
 
 - 2026-12-02: Headline sentence after loading (most-trusted account, its reach and direct dependencies). Readable graphs: by default one shortest chain per affected direct dependency (`spreadPaths`), drawn left to right, full subgraph on demand (`spreadEdges`). The same graph now shows a single package, an incident replay and an account takeover. Tables wrap on tablets.
 
