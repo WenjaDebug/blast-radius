@@ -102,7 +102,9 @@ The comment for the example's `next-auth` update starts like this (the same tabl
 
 It runs on this repository: [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) adds `mongoose` to Keyholders' own dependencies (a demonstration, left open), and the action answers with 32 new accounts and a failed check:
 
-![The Keyholders comment on pull request #1](docs/img/pr-comment.png)
+[![The Keyholders comment on pull request #1](docs/img/pr-comment.png)](https://github.com/WenjaDebug/blast-radius/pull/1)
+
+*The comment's text as posted by the bot. The live comment, with the failed check, is on [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1).*
 
 Accounts that can publish the same packages share a row, and the comment shows at most 15 rows. If Keyholders cannot answer (the npm registry is down, say), the action warns and passes; `fail-on-error: true` blocks the pull request instead.
 
