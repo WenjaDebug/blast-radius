@@ -12,7 +12,7 @@ import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
 import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
-import { trustDiff, type TrustDiff } from "../core/diff";
+import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
 
 const HELP = `keyholders: who can ship code into your app?
@@ -140,8 +140,9 @@ async function main() {
     const bFull = forPlatform(parseLockfile(before.text), DEFAULT_PLATFORM);
     const bScoped = o.dev ? bFull : productionOnly(bFull);
     log(`Comparing with ${before.label}…`);
-    const bDb = memoryDb(bScoped, await maintainersFor(bFull));
-    diff = trustDiff(bDb, g);
+    const both = new GraphDb(openNativeStore(":memory:"));
+    loadDiff(both, bScoped, scoped, await maintainersFor(bFull), maintainers);
+    diff = trustDiff(both);
   }
 
   let storeFile: string | undefined;
@@ -173,7 +174,7 @@ async function main() {
     if (loner && loner.only.length) lines.push("", `${loner.name} alone brings in ${loner.only.length} accounts that none of your other dependencies does.`);
     if (single.length) {
       lines.push("", "Packages only one account can publish, by reach:");
-      for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} packages depend on it`);
+      for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} ${s.dependents === 1 ? "package depends" : "packages depend"} on it`);
     }
     if (publishing.checked) {
       lines.push("", `How the versions you run reached npm: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
@@ -205,7 +206,10 @@ export function formatDiff(d: TrustDiff): string[] {
   const out = [`Trust diff: ${d.before.people} -> ${d.after.people} accounts (${d.added.length} added, ${d.removed.length} gone), ${d.before.packages} -> ${d.after.packages} packages.`];
   if (d.added.length) {
     out.push("New accounts that can publish code you run:");
-    for (const a of d.added) out.push(`  + ${a.person.padEnd(22)} can publish ${a.packages.slice(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}; reach ${a.reach}`);
+    for (const a of d.added) {
+      out.push(`  + ${a.person.padEnd(22)} can publish ${a.packages.slice(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}; reach ${a.reach}`);
+      if (a.chain.length > 1) out.push(`    comes in through ${a.chain.join(" -> ")}`);
+    }
   }
   if (d.removed.length) out.push(`Gone: ${d.removed.join(", ")}.`);
   if (d.newSingle.length) out.push(`New packages only one account can publish: ${d.newSingle.map((s) => `${s.name} (${s.account})`).join(", ")}.`);

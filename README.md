@@ -36,9 +36,11 @@ No account, no API key, no server.
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx github:WenjaDebug/blast-radius package-lock.json   # your lockfile
-npx github:WenjaDebug/blast-radius louislam/uptime-kuma  # or a public GitHub project
+npx github:WenjaDebug/blast-radius#v0.1.0 package-lock.json   # your lockfile
+npx github:WenjaDebug/blast-radius#v0.1.0 louislam/uptime-kuma  # or a public GitHub project
 ```
+
+Pin a tag or a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 8 packages and 11 npm accounts (the Relate client, `tsx`, `semver` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
 
 ```text
 Keyholders: acme-webshop (package-lock.json)
@@ -54,24 +56,37 @@ Or let a coding agent ask it over MCP (read-only):
 
 The CLI asks npm for the exact write-access list of each package (the browser cannot, see [Limitations](#limitations)), writes the whole graph to a single-file Relate store, and prints the command that serves it to a coding agent over MCP, so the agent can ask "who could ship code into this app?" before it adds a dependency.
 
-**Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow:
+**Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx github:WenjaDebug/blast-radius package-lock.json --diff git:origin/main --max-new-accounts 0 --no-store
+npx github:WenjaDebug/blast-radius#v0.1.0 public/examples/acme-webshop/package-lock.json \
+  --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
 ```text
-Trust diff: 140 -> 160 accounts (20 added, 0 gone), 177 -> 194 packages.
+Trust diff: 117 -> 140 accounts (23 added, 0 gone), 163 -> 177 packages.
 New accounts that can publish code you run:
-  + domenic                can publish tr46, webidl-conversions, whatwg-url; reach 6
-  + google-wombot          can publish punycode; reach 6
+  + panva                  can publish @panva/hkdf, jose, oidc-token-hash and 1 more; reach 5
+    comes in through next-auth -> @panva/hkdf
+  + aaronabramov           can publish pretty-format; reach 4
+    comes in through next-auth -> preact-render-to-string -> pretty-format
   ...
-New packages only one account can publish: kareem (vkarpov15), memory-pager (mafintosh), mpath (vkarpov15), ...
-
-keyholders: 20 new accounts, more than the allowed 0.   (exit code 1)
+keyholders: 23 new accounts, more than the allowed 0.   (exit code 1)
 ```
 
-That was `npm install mongoose` on the example. In GitHub Actions, the same line after `actions/checkout` (with `fetch-depth: 0`) blocks a pull request that adds accounts. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+In GitHub Actions, on pull requests:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0   # the base branch, for --diff
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+- run: npx --yes github:WenjaDebug/blast-radius#v0.1.0 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+```
+
+Keyholders runs the same check on itself: the `keyholders` job in [`ci.yml`](.github/workflows/ci.yml) writes the answer to the job summary and fails a pull request that adds an account. `--json` prints everything as JSON, `--dev` counts dev tools, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
 
 ## What it found in the example
 
@@ -161,6 +176,7 @@ Relate's own cookbook has a recipe for the package half of this, [Trace how vuln
 | Native Node.js client | The `keyholders` CLI builds the same graph and writes it to a file | [`src/cli/relate-node.ts`](src/cli/relate-node.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
 | Single-file `.rl` store | `stores/acme-webshop.rl` and every `<project>.rl` the CLI writes | [`stores/`](stores/) | [docs](https://relatedb.ai/docs/reference/storage/formats/) |
 | Read-only open | The committed store is opened read-only by tests and examples | [`test/store.test.ts`](test/store.test.ts) | [docs](https://relatedb.ai/docs/guides/storage/read-only-and-follow/) |
+| One graph for two lockfiles: property patterns inside quantified paths (`-[:DEPENDS_ON {after: true}]->+`) | The trust diff: new accounts and the chain each one comes in through | [`src/core/diff.ts`](src/core/diff.ts) | [docs](https://relatedb.ai/docs/reference/cypher/patterns/) |
 | `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
 | HTTP Query API | The store from `curl` or any HTTP client | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
 | MCP server | A coding agent asks the graph before it adds a dependency | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |

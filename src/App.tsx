@@ -71,8 +71,9 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
   );
 }
 
-// The command-line tool, run straight from the repository.
-const CLI_PACKAGE = "github:WenjaDebug/blast-radius";
+// The command-line tool, run straight from the repository, pinned to a release
+// tag: a tool that runs next to a CI token should not change under you.
+const CLI_PACKAGE = "github:WenjaDebug/blast-radius#v0.1.0";
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // Keep the address shareable: ?repo=owner/name reopens the same project.
@@ -758,7 +759,10 @@ export default function App() {
                       {diff.result.added.slice(0, 12).map((a) => (
                         <tr key={a.person} {...rowProps(() => void showPerson(a.person), `Show what the account ${a.person} could reach`)}>
                           <td>+ {a.person}</td>
-                          <td className="num">can publish {a.packages.length > 3 ? `${a.packages.slice(0, 3).join(", ")} and ${a.packages.length - 3} more` : list(a.packages)}; reach {a.reach}</td>
+                          <td className="num">
+                            can publish {a.packages.length > 3 ? `${a.packages.slice(0, 3).join(", ")} and ${a.packages.length - 3} more` : list(a.packages)}; reach {a.reach}
+                            {a.chain.length > 1 && <span className="chain">comes in through {a.chain.join(" › ")}</span>}
+                          </td>
                           <td className="go" aria-hidden>›</td>
                         </tr>
                       ))}
@@ -770,7 +774,8 @@ export default function App() {
                   <p className="hint">New packages only one account can publish: {list(diff.result.newSingle.map((x) => `${x.name} (${x.account})`))}.</p>
                 )}
                 {diff.result.removed.length > 0 && <p className="hint">Gone: {list(diff.result.removed)}.</p>}
-                <p className="hint">The same check runs in CI with the command line tool: <code>keyholders package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+                <QueryPanel names={["added", "removed", "newSingle"]} note="Both lockfiles are loaded into one graph: packages, DEPENDS_ON and MAINTAINS edges carry before and after flags, and the accounts are shared Person nodes. A new account is one with an after MAINTAINS edge and no before one; its chain is the shortest after path from your project to a package it can publish." />
               </div>
             )}
           </section>

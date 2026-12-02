@@ -6,7 +6,7 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import type { Releases } from "../core/npmMeta";
-import { trustDiff } from "../core/diff";
+import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
@@ -128,21 +128,35 @@ let scope: Scope = "prod";
 // so it is usually ready by the time someone clicks "Try the example".
 start().catch(() => { /* reported on the first request */ });
 
-// An earlier lockfile of the same project, for the trust diff.
-let before: Record<Scope, GraphDb> | null = null;
+// The current project, an earlier lockfile of it, and one graph per scope
+// holding both, for the trust diff.
+type Lockfile = { graph: DependencyGraph; maintainers: Maintainers };
+let current: Lockfile | null = null;
+let earlier: Lockfile | null = null;
+let diffDbs: Record<Scope, GraphDb> | null = null;
+
+function buildDiff(): void {
+  if (!current || !earlier) return;
+  diffDbs ??= { prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) };
+  loadDiff(diffDbs.all, earlier.graph, current.graph, earlier.maintainers, current.maintainers);
+  loadDiff(diffDbs.prod, productionOnly(earlier.graph), productionOnly(current.graph), earlier.maintainers, current.maintainers);
+}
 
 function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
   const g = dbs[scope];
   switch (req.op) {
-    case "loadBefore": {
-      before ??= { prod: new GraphDb(new RelateDb()), all: new GraphDb(new RelateDb()) };
-      before.all.load(req.graph, req.maintainers);
-      before.prod.load(productionOnly(req.graph), req.maintainers);
-      return trustDiff(before[scope], g);
-    }
-    case "diff": return before ? trustDiff(before[scope], g) : null;
+    case "loadBefore":
+      earlier = { graph: req.graph, maintainers: req.maintainers };
+      buildDiff();
+      return diffDbs && current ? trustDiff(diffDbs[scope]) : null;
+    case "diff": return diffDbs && earlier ? trustDiff(diffDbs[scope]) : null;
     case "load": {
-      before = null; // a new project: an earlier lockfile of the old one no longer applies
+      // A reload of the same project (more accounts looked up) rebuilds the
+      // diff with the new answers; another project drops the earlier lockfile.
+      const same = current?.graph.projectName === req.graph.projectName;
+      current = { graph: req.graph, maintainers: req.maintainers };
+      if (same) buildDiff();
+      else earlier = null;
       dbs.all.load(req.graph, req.maintainers);
       dbs.prod.load(productionOnly(req.graph), req.maintainers);
       return { prod: dbs.prod.stats(), all: dbs.all.stats() };

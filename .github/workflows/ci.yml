@@ -15,3 +15,25 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  # Keyholders on its own lockfile: on a pull request it fails when the change
+  # adds an npm account that can publish code the CLI runs; on main it reports.
+  keyholders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Who can ship code into Keyholders itself
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            set -- --diff "git:origin/$GITHUB_BASE_REF" --max-new-accounts 0
+          else
+            set -- --diff git:HEAD~1
+          fi
+          # The answer goes to the job summary too; npm progress stays in the log.
+          { echo '```text'; status=0; node bin/keyholders.mjs package-lock.json --no-store "$@" || status=$?; echo '```'; exit "$status"; } | tee -a "$GITHUB_STEP_SUMMARY"

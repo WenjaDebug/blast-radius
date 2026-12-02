@@ -1,6 +1,8 @@
 // "Show the Cypher": the exact statements behind an answer, as sent to Relate.
-import { QUERIES } from "../core/graphdb";
+import { QUERIES as GRAPH } from "../core/graphdb";
+import { DIFF_QUERIES } from "../core/diff";
 
+const QUERIES = { ...GRAPH, ...DIFF_QUERIES };
 type QueryName = keyof typeof QUERIES;
 
 const tidy = (q: string) => {
