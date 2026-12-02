@@ -1,0 +1,35 @@
+# Roadmap
+
+Priority order. Done items move to the bottom with the date.
+
+## Must have (judges see these)
+
+1. **Deploy** the app to GitHub Pages and put the URL in README. Check that the 7.3 MB `.wasm` loads (2.7 MB gzipped) and measure time to first result on a slow connection.
+2. **Readable blast graph.** For big blasts (100+ nodes) the full subgraph is a hairball. Show the paths from the project to the target first (from `why`), collapse the rest into "and 120 more", let the user expand.
+3. **Incident replay ("time machine").** One button: "September 2025: the account `qix` is phished." Highlights the 17 packages it publishes and the 175 that run their code in the example. Add left-pad (2016) on an example that contains it. Use a curated list in `src/data/incidents.ts` with sources.
+4. **Project-level answer first.** After loading, lead with one sentence: "Your app trusts 754 people. 5 of them can each reach 15%+ of your code." Then the tables.
+5. **Error states**: wrong file type, lockfile v1, npm rate limit (429), offline. Each with a clear message.
+6. **README polish**: screenshot/GIF, live link, final AI-use statement, setup tested from a clean clone.
+7. **Second example** with a different shape (e.g. a Next.js app or a CLI tool), snapshot via `npm run snapshot`.
+
+## Should have
+
+- "Who else could break X?" for a package: all its maintainers and their other reach.
+- Dev vs production toggle (`dev` flag on packages): production-only blast radius.
+- Licence view: transitive copyleft (GPL/AGPL) with the path that brings it in.
+- Cache maintainer lookups in `localStorage` between visits.
+- Show the Cypher behind each answer in a collapsible panel ("Show query"), so judges see Relate doing the work.
+
+## Could have
+
+- MCP: a small Node script that serves the graph with `relate serve --mcp`, so a coding agent can ask "what is the blast radius if I add package X?" Requires the `relate` CLI.
+- Export the graph as a Relate single-file store for download.
+- pnpm and yarn lockfiles.
+
+## Done
+
+- 2026-12-02: Lockfile parser (v2/v3, nested node_modules resolution, workspaces links), tested.
+- 2026-12-02: Graph model and all core Cypher queries, tested on a 1,232-package lockfile.
+- 2026-12-02: Relate in a Web Worker, prototype UI with rankings, blast view and why-paths.
+- 2026-12-02: Bundled example `react-express` with maintainer snapshot (no network needed for the demo).
+- 2026-12-02: CI and GitHub Pages workflows.

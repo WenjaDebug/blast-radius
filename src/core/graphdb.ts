@@ -1,0 +1,171 @@
+// All questions the app asks are Cypher queries against one Relate database.
+// This module only needs something with Relate's `execute(query, paramsJson)`,
+// so the same code runs in the browser worker and in Node tests.
+//
+// Graph model:
+//   (:Package {key, name, version, license, dev})-[:DEPENDS_ON]->(:Package)
+//   (:Person {name})-[:MAINTAINS]->(:Package)
+//   The project itself is the Package with key '<root>'.
+//
+// Performance rule (measured on a 1,328-package lockfile): always anchor a
+// variable-length pattern on one node, or wrap it in CALL (x) { ... }.
+// An unanchored `(a)-[:DEPENDS_ON*]->(b)` over many targets enumerates every
+// path and does not finish. `ANY SHORTEST` keeps one path per pair.
+
+import { ROOT_KEY, type DependencyGraph } from "./lockfile";
+
+export interface RelateLike {
+  execute(query: string, paramsJson?: string | null): string;
+}
+
+export interface Maintainers {
+  // name@version -> npm usernames that can publish the package
+  [packageKey: string]: { maintainers: string[]; license?: string };
+}
+
+export class QueryError extends Error {
+  readonly query: string;
+  constructor(message: string, query: string) {
+    super(message);
+    this.query = query;
+  }
+}
+
+export interface BlastResult {
+  target: string;
+  affected: number; // packages that (transitively) depend on the target
+  affectedDirect: string[]; // the project's direct dependencies among them
+  projectAffected: boolean;
+}
+
+export interface RankedPackage { key: string; name: string; affected: number }
+export interface RankedPerson { person: string; packages: number; affected: number; share: number }
+
+export const QUERIES = {
+  blastCount: `
+    MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t:Package {key: $key})
+    RETURN count(DISTINCT x) AS affected`,
+  blastDirect: `
+    MATCH (root:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
+    MATCH (t:Package {key: $key})
+    WHERE d = t OR EXISTS { MATCH ANY SHORTEST (d)-[:DEPENDS_ON]->+(t) }
+    RETURN collect(d.key) AS direct`,
+  whyPaths: `
+    MATCH (root:Package {key: '${ROOT_KEY}'}), (t:Package {key: $key})
+    MATCH p = ALL SHORTEST (root)-[:DEPENDS_ON]->+(t)
+    RETURN [n IN nodes(p) | n.key] AS path
+    LIMIT $limit`,
+  rankPackages: `
+    MATCH (t:Package) WHERE t.key <> '${ROOT_KEY}'
+    CALL (t) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      RETURN count(DISTINCT x) AS affected
+    }
+    RETURN t.key AS key, t.name AS name, affected
+    ORDER BY affected DESC, key
+    LIMIT $limit`,
+  rankPeople: `
+    MATCH (pkg:Package) WITH count(pkg) AS total
+    MATCH (m:Person)
+    CALL (m) {
+      MATCH (m)-[:MAINTAINS]->(k:Package)
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+      RETURN count(DISTINCT k) AS packages, count(DISTINCT x) AS affected
+    }
+    RETURN m.name AS person, packages, affected, toFloat(affected) / total AS share
+    ORDER BY affected DESC, person
+    LIMIT $limit`,
+  personBlast: `
+    MATCH (m:Person {name: $person})-[:MAINTAINS]->(k:Package)
+    MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+    RETURN collect(DISTINCT x.key) AS affected`,
+  // The subgraph drawn for a blast: every edge on a path from a dependent to the target.
+  blastEdges: `
+    MATCH (t:Package {key: $key})
+    MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+    WITH t, collect(DISTINCT x) AS xs
+    WITH xs + [t] AS hit
+    UNWIND hit AS a
+    MATCH (a)-[:DEPENDS_ON]->(b) WHERE b IN hit
+    RETURN a.key AS from, b.key AS to`,
+  licenses: `
+    MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}'
+    RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
+    ORDER BY packages DESC`,
+  stats: `
+    MATCH (p:Package) WITH count(p) - 1 AS packages
+    OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, count(r) AS dependencies
+    OPTIONAL MATCH (m:Person) RETURN packages, dependencies, count(m) AS people`,
+} as const;
+
+export class GraphDb {
+  private readonly db: RelateLike;
+  constructor(db: RelateLike) {
+    this.db = db;
+  }
+
+  run<T = Record<string, unknown>>(query: string, params: Record<string, unknown> = {}): T[] {
+    const envelope = JSON.parse(this.db.execute(query, JSON.stringify(params)));
+    if (envelope.error) throw new QueryError(String(envelope.error), query);
+    return envelope.rows as T[];
+  }
+
+  load(graph: DependencyGraph, maintainers: Maintainers = {}): void {
+    this.run("MATCH (n) DETACH DELETE n");
+    this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
+    this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
+    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license }));
+    this.run(
+      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev})",
+      { rows: packages },
+    );
+    this.run(
+      "UNWIND $rows AS r MATCH (a:Package {key: r[0]}), (b:Package {key: r[1]}) CREATE (a)-[:DEPENDS_ON]->(b)",
+      { rows: graph.edges },
+    );
+    const owns: Array<[string, string]> = [];
+    for (const [key, info] of Object.entries(maintainers)) {
+      for (const person of info.maintainers) owns.push([person, key]);
+    }
+    if (owns.length) {
+      this.run(
+        "UNWIND $rows AS r MATCH (k:Package {key: r[1]}) MERGE (m:Person {name: r[0]}) CREATE (m)-[:MAINTAINS]->(k)",
+        { rows: owns },
+      );
+    }
+  }
+
+  stats() {
+    return this.run<{ packages: number; dependencies: number; people: number }>(QUERIES.stats)[0];
+  }
+
+  blast(key: string): BlastResult {
+    const affected = this.run<{ affected: number }>(QUERIES.blastCount, { key })[0]?.affected ?? 0;
+    const direct = this.run<{ direct: string[] }>(QUERIES.blastDirect, { key })[0]?.direct ?? [];
+    return { target: key, affected, affectedDirect: direct, projectAffected: affected > 0 };
+  }
+
+  blastEdges(key: string): Array<[string, string]> {
+    return this.run<{ from: string; to: string }>(QUERIES.blastEdges, { key }).map((r) => [r.from, r.to]);
+  }
+
+  why(key: string, limit = 5): string[][] {
+    return this.run<{ path: string[] }>(QUERIES.whyPaths, { key, limit }).map((r) => r.path);
+  }
+
+  rankPackages(limit = 10): RankedPackage[] {
+    return this.run<RankedPackage>(QUERIES.rankPackages, { limit });
+  }
+
+  rankPeople(limit = 10): RankedPerson[] {
+    return this.run<RankedPerson>(QUERIES.rankPeople, { limit });
+  }
+
+  personBlast(person: string): string[] {
+    return this.run<{ affected: string[] }>(QUERIES.personBlast, { person })[0]?.affected ?? [];
+  }
+
+  licenses(): Array<{ license: string; packages: number }> {
+    return this.run(QUERIES.licenses);
+  }
+}

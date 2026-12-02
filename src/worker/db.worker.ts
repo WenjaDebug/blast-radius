@@ -1,0 +1,52 @@
+// Runs Relate in a dedicated worker so big lockfiles never freeze the page.
+// The page talks to it through src/worker/client.ts.
+
+import init, { RelateDb } from "@relate/relate-wasm";
+import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
+import { isWasmTrap } from "@relate/relate-wasm/trap.js";
+import { GraphDb, type Maintainers } from "../core/graphdb";
+import type { DependencyGraph } from "../core/lockfile";
+
+export type Request =
+  | { op: "load"; graph: DependencyGraph; maintainers: Maintainers }
+  | { op: "stats" }
+  | { op: "blast"; key: string }
+  | { op: "blastEdges"; key: string }
+  | { op: "why"; key: string; limit?: number }
+  | { op: "rankPackages"; limit?: number }
+  | { op: "rankPeople"; limit?: number }
+  | { op: "personBlast"; person: string }
+  | { op: "licenses" }
+  | { op: "cypher"; query: string; params?: Record<string, unknown> };
+
+let ready: Promise<GraphDb> | null = null;
+const start = () =>
+  (ready ??= init({ module_or_path: wasmUrl }).then(() => new GraphDb(new RelateDb())));
+
+function handle(g: GraphDb, req: Request): unknown {
+  switch (req.op) {
+    case "load": g.load(req.graph, req.maintainers); return g.stats();
+    case "stats": return g.stats();
+    case "blast": return g.blast(req.key);
+    case "blastEdges": return g.blastEdges(req.key);
+    case "why": return g.why(req.key, req.limit);
+    case "rankPackages": return g.rankPackages(req.limit);
+    case "rankPeople": return g.rankPeople(req.limit);
+    case "personBlast": return g.personBlast(req.person);
+    case "licenses": return g.licenses();
+    case "cypher": return g.run(req.query, req.params);
+  }
+}
+
+self.onmessage = async (ev: MessageEvent<{ id: number; req: Request }>) => {
+  const { id, req } = ev.data;
+  try {
+    const g = await start();
+    const t = performance.now();
+    const result = handle(g, req);
+    self.postMessage({ id, ok: true, result, ms: performance.now() - t });
+  } catch (e) {
+    if (isWasmTrap(e)) ready = null; // the instance is dead; the next call starts a fresh one
+    self.postMessage({ id, ok: false, error: (e as Error).message ?? String(e), trapped: isWasmTrap(e) });
+  }
+};

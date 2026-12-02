@@ -1,0 +1,43 @@
+// Promise wrapper around the Relate worker.
+import type { Request } from "./db.worker";
+import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "../core/graphdb";
+import type { DependencyGraph } from "../core/lockfile";
+
+type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
+
+export class RelateClient {
+  private worker = new Worker(new URL("./db.worker.ts", import.meta.url), { type: "module" });
+  private seq = 0;
+  private pending = new Map<number, Pending>();
+  lastMs = 0;
+
+  constructor() {
+    this.worker.onmessage = (ev) => {
+      const { id, ok, result, error, ms } = ev.data;
+      const p = this.pending.get(id);
+      if (!p) return;
+      this.pending.delete(id);
+      if (ok) { this.lastMs = ms; p.resolve(result); } else p.reject(new Error(error));
+    };
+  }
+
+  private call<T>(req: Request): Promise<T> {
+    const id = ++this.seq;
+    return new Promise<T>((resolve, reject) => {
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
+      this.worker.postMessage({ id, req });
+    });
+  }
+
+  load(graph: DependencyGraph, maintainers: Maintainers) {
+    return this.call<{ packages: number; dependencies: number; people: number }>({ op: "load", graph, maintainers });
+  }
+  blast(key: string) { return this.call<BlastResult>({ op: "blast", key }); }
+  blastEdges(key: string) { return this.call<Array<[string, string]>>({ op: "blastEdges", key }); }
+  why(key: string, limit = 5) { return this.call<string[][]>({ op: "why", key, limit }); }
+  rankPackages(limit = 10) { return this.call<RankedPackage[]>({ op: "rankPackages", limit }); }
+  rankPeople(limit = 10) { return this.call<RankedPerson[]>({ op: "rankPeople", limit }); }
+  personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
+  licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }
+  cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
+}

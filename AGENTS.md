@@ -1,0 +1,69 @@
+# Working on Blast Radius (for coding agents)
+
+Read this before changing anything. Humans: see README.md.
+
+## Goal and deadline
+
+Hackathon entry for the Relate by Neo4j Hackathon. Submission closes
+**Friday 11 Dec 2026, 18:00 PST** (Sat 12 Dec 03:00 Zurich). Plan to be done
+Friday 11 Dec, 18:00 Zurich. The judges score (out of 100):
+
+1. Relate and connected context (30): graph relationships carry the use case; the project runs as described.
+2. Functionality and completeness (25)
+3. Usefulness (20)
+4. Documentation and reproducibility (15)
+5. Creativity (10)
+
+So: a judge must be able to open the demo link, click one button and see it work. Reliability beats features.
+
+## Rules that must hold
+
+- Public GitHub repo with the topic `relate` (and `relate-neo4j-hackathon`).
+- All work is new since 11 Nov 2026. No code copied from other projects without disclosure in README.
+- Significant AI use is disclosed in README ("Tools and AI use").
+- Never commit API keys. The app needs none.
+- Never store or display maintainer e-mail addresses. Usernames only.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/core/lockfile.ts` | package-lock.json (v2/v3) to graph. Pure, tested. |
+| `src/core/graphdb.ts` | Every Cypher query. Pure (takes anything with `execute`), tested in Node. |
+| `src/core/npmMeta.ts` | Maintainers and licenses from registry.npmjs.org. |
+| `src/worker/` | Relate runs in a Web Worker; `client.ts` is the promise API. |
+| `src/App.tsx`, `src/components/` | UI. |
+| `public/examples/<name>/` | Bundled demo: lockfile + maintainers snapshot (offline, no rate limits). |
+| `test/` | Vitest. `test/relate.ts` loads the WASM synchronously for Node. |
+| `scripts/` | `snapshot-example.ts`, `report.ts` (run with `npx tsx`). |
+| `docs/ROADMAP.md` | Open tasks, in priority order. Pick from the top. |
+
+## Commands
+
+```sh
+npm install
+npm test          # must pass before every commit
+npm run build     # tsc + vite; must pass before every commit
+npm run dev
+npm run report react-express
+```
+
+## Relate facts learned the hard way
+
+- API: `new RelateDb()`, `db.execute(cypher, JSON.stringify(params))` returns a JSON string envelope `{columns, rows, stats, error}`. Errors come back in `error`; they do not throw. `GraphDb.run` turns them into exceptions.
+- In Node: `initSync({ module: readFileSync(<relate_bg.wasm>) })`. In the browser with Vite: `init({ module_or_path: wasmUrl })` with `?url` import.
+- **Never** write an unanchored variable-length pattern over many targets, e.g.
+  `MATCH (t:Package) MATCH (x)-[:DEPENDS_ON*]->(t)`. It enumerates every path and hangs (measured: did not finish in 5 min on 1,328 packages).
+  Anchor on one node (`{key: $key}`, ~10-30 ms) or wrap per-node work in `CALL (t) { ... }` (all 1,232 packages ranked in ~150 ms).
+  Prefer `ANY SHORTEST (x)-[:DEPENDS_ON]->+(t)` over `-[:DEPENDS_ON*]->` for reachability.
+- `all` is a reserved word; do not use it as a variable.
+- Aggregations need every non-aggregated expression as a grouping key (`WITH t, collect(x) AS xs`).
+- A WASM trap (panic, stack overflow) kills the instance; the worker drops it and starts a new one on the next call.
+- Dependency graphs have cycles (3 in the example). Queries must tolerate them.
+- If relatedb.ai is not reachable from your environment, the `relate` CLI cannot be installed; the npm packages still work. Docs: https://relatedb.ai/docs/llms.txt (add `.md` to any docs URL).
+
+## Working agreement for multiple agents
+
+- One agent builds, another reviews. The reviewer follows README from a clean clone as a judge would, and files findings in `docs/REVIEW.md`.
+- Small commits on `main`, each with tests passing. No force-push.
+- Update `docs/ROADMAP.md` when you finish or add a task.
