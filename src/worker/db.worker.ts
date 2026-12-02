@@ -11,6 +11,8 @@ import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
 import { fixPlan } from "../core/fixes";
+import { installScripts } from "../core/install";
+import { simulateTakeover } from "../core/takeover";
 
 // Two graphs: everything in the lockfile, and only what runs in production.
 export type Scope = "prod" | "all";
@@ -27,6 +29,8 @@ export type Request =
   | { op: "rankPeople"; limit?: number }
   | { op: "trustByDirect"; limit?: number }
   | { op: "fixPlan"; steps?: number }
+  | { op: "takeover"; accounts: string[] }
+  | { op: "installScripts" }
   | { op: "singlePublisher"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
@@ -173,6 +177,21 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
     case "fixPlan": return fixPlan(g, req.steps);
+    case "installScripts": return installScripts(g);
+    case "takeover": {
+      // The WASM build has no explicit transactions, so the attack is written
+      // into a scratch copy of the graph, answered, and the copy is thrown away.
+      // (The CLI does the same in a transaction on its store and rolls back.)
+      if (!current) return null;
+      const raw = new RelateDb();
+      try {
+        const scratch = new GraphDb(raw);
+        scratch.load(current.graph, current.maintainers);
+        return simulateTakeover(scratch, { begin() {}, rollback() {} }, req.accounts, 5);
+      } finally {
+        raw.free();
+      }
+    }
     case "singlePublisher": return g.singlePublisher(req.limit);
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();

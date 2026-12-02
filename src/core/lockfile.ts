@@ -31,6 +31,11 @@ export interface PackageNode {
   // (pnpm's node@runtime:). No npm account can publish a new version of it,
   // so it is never looked up on npm by its name (which may belong to someone else).
   origin?: Origin;
+  // Runs a script when installed (preinstall, install or postinstall, or a
+  // native build): npm's hasInstallScript, pnpm 6 to 8's requiresBuild. Its
+  // publishers can run code on every machine that installs it, not only in
+  // the app. Undefined when the lockfile does not say (Yarn, pnpm 9).
+  installScript?: boolean;
 }
 
 export type Origin = "git" | "url" | "file" | "runtime";
@@ -88,6 +93,7 @@ interface LockEntry {
   libc?: string[] | string;
   link?: boolean;
   inBundle?: boolean;
+  hasInstallScript?: boolean;
   resolved?: string;
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
@@ -192,6 +198,7 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
         ...(isWorkspace ? { workspace: true } : {}),
         ...(bundler ? { bundled: true, bundledBy: bundler } : {}),
         ...(!isWorkspace && path !== "" && originOf(entry.resolved) ? { origin: originOf(entry.resolved) } : {}),
+        ...(path !== "" ? { installScript: !!entry.hasInstallScript } : {}),
       });
     } else {
       if (!entry.dev && !entry.devOptional) existing.dev = false; // needed in production by at least one path

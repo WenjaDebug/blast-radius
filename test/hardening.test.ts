@@ -253,3 +253,21 @@ describe("damaged or unexpected input", () => {
     expect(keys(g)).toEqual([ROOT_KEY, "x@1.0.0"]);
   });
 });
+
+describe("install scripts", () => {
+  it("npm: hasInstallScript", () => {
+    const g = parseLockfile(JSON.stringify({
+      name: "a", lockfileVersion: 3,
+      packages: { "": { name: "a", dependencies: { esbuild: "*", ms: "*" } }, "node_modules/esbuild": { version: "0.25.0", hasInstallScript: true }, "node_modules/ms": { version: "2.1.3" } },
+    }));
+    const by = Object.fromEntries(g.packages.map((p) => [p.key, p.installScript]));
+    expect(by).toEqual({ [ROOT_KEY]: undefined, "esbuild@0.25.0": true, "ms@2.1.3": false });
+  });
+
+  it("pnpm 6 to 8: requiresBuild; pnpm 9: unknown", () => {
+    const v6 = parsePnpmLock("lockfileVersion: '6.0'\nimporters:\n  .:\n    dependencies:\n      esbuild:\n        specifier: '*'\n        version: 0.25.0\n      ms:\n        specifier: '*'\n        version: 2.1.3\npackages:\n  /esbuild@0.25.0:\n    requiresBuild: true\n  /ms@2.1.3:\n    resolution: {integrity: x}\n");
+    expect(Object.fromEntries(v6.packages.filter((p) => p.key !== ROOT_KEY).map((p) => [p.key, p.installScript]))).toEqual({ "esbuild@0.25.0": true, "ms@2.1.3": false });
+    const v9 = parsePnpmLock("lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      ms:\n        specifier: '*'\n        version: 2.1.3\npackages:\n  ms@2.1.3:\n    resolution: {integrity: x}\nsnapshots:\n  ms@2.1.3: {}\n");
+    expect(v9.packages.find((p) => p.key === "ms@2.1.3")?.installScript).toBeUndefined();
+  });
+});

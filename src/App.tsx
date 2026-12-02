@@ -4,7 +4,10 @@ import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, par
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
 import type { Manifests } from "./core/yarn";
-import { FixPanel } from "./components/FixPanel";
+import { FixPanel, type Measured } from "./components/FixPanel";
+import { TakeoverPanel } from "./components/TakeoverPanel";
+import { InstallPanel } from "./components/InstallPanel";
+import type { InstallScripts } from "./core/install";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -115,6 +118,8 @@ export default function App() {
   const [noAccounts, setNoAccounts] = useState(false);
   const [accountNote, setAccountNote] = useState("");
   const [fix, setFix] = useState<FixPlan | null>(null);
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [scripts, setScripts] = useState<InstallScripts | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -167,6 +172,7 @@ export default function App() {
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
+    setScripts(await client.installScripts());
     setPublishing(null);
     setUploaders([]);
     setSource(from);
@@ -228,6 +234,7 @@ export default function App() {
     setDevPending(false);
     setNoAccounts(false);
     setAccountNote("");
+    setMeasured(null);
     setReleaseStatus("");
     setLoading(ctl);
     setWarning("");
@@ -247,6 +254,8 @@ export default function App() {
       const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
       loadedManifests.current = undefined;
       await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      // Replacements measured with the CLI (scripts/measure-alternatives.ts).
+      setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
       setUrlRepo(null);
     } finally {
@@ -264,6 +273,7 @@ export default function App() {
     setTrust(tr);
     setSingle(sp);
     setFix(await client.fixPlan(3));
+    setScripts(await client.installScripts());
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
@@ -661,7 +671,8 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
-              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} />}
+              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
+              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}
@@ -991,6 +1002,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}

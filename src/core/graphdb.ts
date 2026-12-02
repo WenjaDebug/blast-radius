@@ -302,9 +302,10 @@ export class GraphDb {
     this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
     this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
     this.run("CREATE FULLTEXT INDEX package_names IF NOT EXISTS FOR (p:Package) ON EACH [p.name]");
-    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace, bundled: !!p.bundled }));
+    // installScript: true or false where the lockfile says (npm, older pnpm), absent where it does not.
+    const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace, bundled: !!p.bundled, installScript: p.installScript ?? null }));
     this.run(
-      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev, workspace: r.workspace, bundled: r.bundled})",
+      "UNWIND $rows AS r CREATE (:Package {key: r.key, name: r.name, version: r.version, license: r.license, dev: r.dev, workspace: r.workspace, bundled: r.bundled, installScript: r.installScript})",
       { rows: packages },
     );
     const bundles = graph.packages.filter((p) => p.bundledBy).map((p) => [p.bundledBy!, p.key]);

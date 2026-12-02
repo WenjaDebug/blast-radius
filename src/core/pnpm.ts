@@ -18,7 +18,7 @@ import { LockfileError, originOf, ROOT_KEY, type DependencyGraph, type Edge, typ
 type Deps = Record<string, string | { specifier?: string; version: string }>;
 interface Importer { dependencies?: Deps; optionalDependencies?: Deps; devDependencies?: Deps }
 interface Meta {
-  os?: string[]; cpu?: string[]; libc?: string[]; dependencies?: Deps; optionalDependencies?: Deps; name?: string; version?: string;
+  os?: string[]; cpu?: string[]; libc?: string[]; requiresBuild?: boolean; dependencies?: Deps; optionalDependencies?: Deps; name?: string; version?: string;
   peerDependencies?: Record<string, string>; peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 }
 interface PnpmLock { lockfileVersion?: string | number; importers?: Record<string, Importer>; packages?: Record<string, Meta>; snapshots?: Record<string, Meta>; dependencies?: Deps; devDependencies?: Deps; optionalDependencies?: Deps }
@@ -115,6 +115,8 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
         key, name, version, license: "", dev: false,
         // file: and link: point at a folder or tarball in the project, not at npm.
         ...(/^(file|link):/.test(version) ? { workspace: true } : originOf(version) ? { origin: originOf(version) } : {}),
+        // pnpm 6 to 8 record requiresBuild; pnpm 9 dropped it, so there it stays unknown.
+        ...(v6 ? { installScript: m.requiresBuild === true } : {}),
         ...(m.os ? { os: [m.os].flat() } : {}),
         ...(m.cpu ? { cpu: [m.cpu].flat() } : {}),
         ...(m.libc ? { libc: [m.libc].flat() } : {}),
