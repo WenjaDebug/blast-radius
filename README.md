@@ -11,12 +11,18 @@ Blast Radius turns a `package-lock.json` into a graph of packages *and the peopl
 ## Try it in 30 seconds
 
 1. Open the live demo: **<!-- TODO(deploy): https://wenjadebug.github.io/blast-radius/ -->**
-2. Click **Try the example**. It loads a real React + Express app with 1,232 packages and 754 maintainers.
-3. Click any package or person. The red spreads through everything that would run their code.
+2. Click **Try the example**. It loads the real lockfile of a Next.js web shop: 30 direct dependencies, 766 packages, 364 npm accounts that can publish them.
+3. Click **The phished maintainer (September 2025)** to replay a real attack on it, or click any package to see the red spread through everything that would run its code.
 
 To check your own project, drop its `package-lock.json` (npm 7 or newer) onto the page. Your lockfile never leaves the browser. Only public package names and versions are sent to the npm registry to look up maintainers.
 
 No account, no API key, no server.
+
+## What it found in the example
+
+- **One phished account, 9 direct dependencies.** Replaying the September 2025 npm phishing on the example: 24 installed copies of the hijacked packages, 118 packages that would have run the malware, reaching the app through 9 of its 30 direct dependencies, including `express`, `jest` and `sharp`.
+- **2 packages, 106 dependents.** One npm account publishes only 2 packages in this project, yet 106 packages run its code.
+- **22% of the app from one person.** The account with the largest reach can publish code that 169 of 766 packages run.
 
 ## Why this matters
 
@@ -35,7 +41,7 @@ Supply-chain attacks rarely hit the package you chose. They hit something four l
 | If package X is compromised, what runs its code? | Reverse traversal over `DEPENDS_ON` from X |
 | Why is X even installed? | All shortest paths from your project to X |
 | Which packages have the biggest blast radius? | One traversal per package inside `CALL (t) { ... }` |
-| Which people could break the most? | `Person -[:MAINTAINS]-> Package <-[:DEPENDS_ON*0..]- Package` |
+| Which npm accounts does the project trust most? | `Person -[:MAINTAINS]-> Package <-[:DEPENDS_ON*0..]- Package` |
 | Which licenses come in transitively? | Aggregation over all packages |
 
 ### Graph model
@@ -83,19 +89,19 @@ npm test           # parser and query tests, run Relate in Node
 
 Other scripts:
 
-- `npm run report react-express` prints the headline numbers for a bundled example.
+- `npm run report acme-webshop` prints the headline numbers for a bundled example.
 - `npm run snapshot <example>` refreshes `public/examples/<example>/maintainers.json` from the npm registry.
 
 ## Inspect the graph yourself
 
-The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (1,232 packages, 2,724 dependency links, 754 people). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
+The example graph is committed as a single-file Relate store, [`stores/acme-webshop.rl`](stores/acme-webshop.rl) (766 packages, 1,713 dependency links, 364 people). Open it with the [relate CLI](https://relatedb.ai/docs/get-started/install):
 
 ```sh
 relate --database stores/acme-webshop.rl --read-only \
   "MATCH (m:Person {name: 'qix'})-[:MAINTAINS]->(p:Package) RETURN p.name ORDER BY p.name"
 ```
 
-Rebuild it with `npm run store react-express`.
+Rebuild it with `npm run store acme-webshop`.
 
 ## How Relate is used
 
@@ -116,7 +122,8 @@ Disclosed as required by the hackathon rules:
 ## Limitations
 
 - npm only (no yarn or pnpm lockfiles yet).
-- "Maintainer" means an npm account that can publish the package today, from the registry. It is not a measure of trust or of who wrote the code.
+- "Maintainer" means an npm account that can publish the package. The bundled example uses a snapshot of npm's write-access list (`public/examples/*/snapshot.json` has the date). For an uploaded lockfile the browser asks npm live and uses the maintainers listed on each package's latest release, because npm's exact write-access endpoint does not allow browser requests. Neither is a measure of trust or of who wrote the code.
+- Peer dependencies count as dependencies (a Babel plugin runs inside `@babel/core`).
 - The blast radius is structural: it shows who *would* run a package's code, not whether a given version is vulnerable.
 
 ## License

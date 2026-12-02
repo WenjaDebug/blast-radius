@@ -6,7 +6,7 @@ import { RelateClient } from "./worker/client";
 import { BlastGraph } from "./components/BlastGraph";
 import { INCIDENTS, type Incident } from "./data/incidents";
 
-const EXAMPLES = [{ id: "react-express", title: "React app + Express server (1,232 packages)" }];
+const EXAMPLES = [{ id: "acme-webshop", title: "a Next.js web shop (766 packages, 30 direct dependencies)" }];
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; edges: Array<[string, string]>; why: string[][] }
@@ -34,49 +34,61 @@ export default function App() {
     setStatus("");
   }, [client]);
 
-  const loadExample = async (id: string) => {
-    setError("");
-    setStatus("Loading example…");
-    const [lock, maint] = await Promise.all([
-      fetch(`${import.meta.env.BASE_URL}examples/${id}/package-lock.json`).then((r) => r.text()),
-      fetch(`${import.meta.env.BASE_URL}examples/${id}/maintainers.json`).then((r) => r.json()),
-    ]);
-    await ingest(parseLockfile(lock), maint);
-  };
-
-  const loadFile = async (file: File) => {
+  // Every user action goes through this, so a failed fetch or query shows a
+  // message instead of a stuck status line.
+  const guard = (action: () => Promise<void>) => async () => {
     setError("");
     try {
-      const g = parseLockfile(await file.text());
-      setStatus("Asking npm who maintains each package…");
-      const maint = await fetchMaintainers(g.packages, {
-        onProgress: (p: FetchProgress) => setStatus(`Asking npm who maintains each package… ${p.done}/${p.total}`),
-      });
-      await ingest(g, maint);
+      await action();
     } catch (e) {
+      setError(`Something went wrong: ${(e as Error).message}`);
+    } finally {
       setStatus("");
-      setError((e as Error).message);
     }
   };
 
-  const showPackage = useCallback(async (key: string) => {
+  const loadExample = (id: string) => guard(async () => {
+    setStatus("Loading example…");
+    const get = async (file: string) => {
+      const res = await fetch(`${import.meta.env.BASE_URL}examples/${id}/${file}`);
+      if (!res.ok) throw new Error(`could not load ${file} (HTTP ${res.status})`);
+      return res.text();
+    };
+    const [lock, maint] = await Promise.all([get("package-lock.json"), get("maintainers.json")]);
+    await ingest(parseLockfile(lock), JSON.parse(maint));
+  })();
+
+  const loadFile = (file: File) => guard(async () => {
+    const g = parseLockfile(await file.text());
+    setStatus("Asking npm who can publish each package…");
+    const maint = await fetchMaintainers(g.packages, {
+      source: "latest",
+      onProgress: (p: FetchProgress) => setStatus(`Asking npm who can publish each package… ${p.done}/${p.total}`),
+    });
+    await ingest(g, maint);
+  })();
+
+  const showPackage = useCallback((key: string) => {
     if (key === ROOT_KEY) return;
-    const [blast, edges, why] = await Promise.all([client.blast(key), client.blastEdges(key), client.why(key, 3)]);
-    setFocus({ kind: "package", key, blast, edges, why });
+    void guard(async () => {
+      const [blast, edges, why] = await Promise.all([client.blast(key), client.blastEdges(key), client.why(key, 3)]);
+      setFocus({ kind: "package", key, blast, edges, why });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
-  const replay = async (incident: Incident) => {
+  const replay = (incident: Incident) => guard(async () => {
     const r = await client.blastByNames(incident.packages.map((p) => p.name));
     const directRows = (await client.cypher(
       "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
-      { keys: r.affected },
+      { keys: [...r.affected, ...r.hits] },
     )) as Array<{ direct: string[] }>;
     setFocus({ kind: "incident", incident, ...r, direct: directRows[0]?.direct ?? [] });
-  };
+  })();
 
-  const showPerson = async (person: string) => {
+  const showPerson = (person: string) => guard(async () => {
     setFocus({ kind: "person", person, affected: await client.personBlast(person) });
-  };
+  })();
 
   useEffect(() => {
     const prevent = (e: DragEvent) => e.preventDefault();
@@ -129,20 +141,21 @@ export default function App() {
                 <tbody>
                   {packages.map((p) => (
                     <tr key={p.key} onClick={() => void showPackage(p.key)}>
-                      <td>{p.name}</td><td className="num">{p.affected} depend on it</td>
+                      <td>{p.name}</td><td className="num">{p.dependents} packages depend on it</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div>
-              <h2>People who could break the most</h2>
+              <h2>Accounts your project trusts most</h2>
+              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. This says nothing about the people themselves.</p>
               <table>
                 <tbody>
                   {people.map((p) => (
                     <tr key={p.person} onClick={() => void showPerson(p.person)}>
                       <td>{p.person}</td>
-                      <td className="num">maintains {p.packages}, reaches {p.affected} ({Math.round(p.share * 100)}%)</td>
+                      <td className="num">publishes {p.packages}, reach {p.reach} ({Math.round(p.share * 100)}%), {p.direct} of your direct deps</td>
                     </tr>
                   ))}
                 </tbody>
@@ -155,12 +168,20 @@ export default function App() {
       {focus?.kind === "package" && graph && (
         <section className="focus">
           <h2>If <code>{focus.key}</code> is compromised</h2>
-          <p>
-            {focus.blast.affected} packages run its code, including your project, through{" "}
-            {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ") || "none"}.
-          </p>
-          <h3>Why is it installed?</h3>
-          <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
+          {focus.blast.projectAffected ? (
+            <p>
+              Your project runs its code, and so do {focus.blast.dependents} other packages. It comes in through{" "}
+              {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ")}.
+            </p>
+          ) : (
+            <p>It is in the lockfile, but nothing your project depends on uses it, so a compromise would not reach your code.</p>
+          )}
+          {focus.why.length > 0 && (
+            <>
+              <h3>Why is it installed?</h3>
+              <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
+            </>
+          )}
           <BlastGraph edges={focus.edges} target={focus.key} projectName={graph.projectName} onSelect={showPackage} />
         </section>
       )}
@@ -168,7 +189,10 @@ export default function App() {
       {focus?.kind === "person" && (
         <section className="focus">
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
-          <p>{focus.affected.length} packages would run code they can publish{focus.affected.includes(ROOT_KEY) ? ", and your project is one of them" : ""}.</p>
+          <p>
+            {focus.affected.filter((k) => k !== ROOT_KEY).length} packages would run code this account can publish
+            {focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+          </p>
         </section>
       )}
 
@@ -181,8 +205,9 @@ export default function App() {
           ) : (
             <p>
               <strong>{focus.hits.length} installed copies</strong> of the affected packages are in this project.
-              Had all of them shipped the malicious release, <strong>{focus.affected.length} packages</strong> would have run it
-              {focus.affected.includes(ROOT_KEY) ? ", your project included," : ""} through {focus.direct.length} of your direct
+              Had all of them shipped the malicious release,{" "}
+              <strong>{focus.affected.filter((k) => k !== ROOT_KEY).length} other packages</strong> would have run it
+              {focus.affected.includes(ROOT_KEY) ? ", and so would your project," : ""} through {focus.direct.length} of your direct
               dependencies: {focus.direct.map(name).join(", ")}.
             </p>
           )}
@@ -195,7 +220,7 @@ export default function App() {
       )}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry.
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. The bundled example uses a snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );

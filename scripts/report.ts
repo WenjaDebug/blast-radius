@@ -1,5 +1,5 @@
 // Prints the headline numbers for an example, e.g. for the README and the demo story.
-//   npx tsx scripts/report.ts react-express
+//   npx tsx scripts/report.ts acme-webshop
 import { readFileSync } from "node:fs";
 import { parseLockfile } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";

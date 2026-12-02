@@ -1,7 +1,14 @@
-// Fetches who can publish each package version from the public npm registry.
-// The per-version document (registry.npmjs.org/<name>/<version>) is 1-4 KB
-// and carries `maintainers` and `license`. The registry sends
-// `Access-Control-Allow-Origin: *`, so this runs in the browser as well.
+// Looks up who can publish each package on the public npm registry.
+//
+// Two sources, one per package name (not per version):
+//  - "collaborators": registry.npmjs.org/-/package/<name>/collaborators lists
+//    the accounts with write access today. Exact, but the registry sends no
+//    CORS header for it, so only Node (the snapshot script) can use it.
+//  - "latest": the `maintainers` of registry.npmjs.org/<name>/latest, i.e.
+//    who could publish when the latest version came out. Works in the browser
+//    (`Access-Control-Allow-Origin: *`) and is close to today's list.
+// A version's own document is NOT used: its `maintainers` are frozen at the
+// time that version was published (debug@2.6.9 does not list today's owner).
 //
 // Only npm usernames are kept. The registry also returns e-mail addresses;
 // they are dropped here on purpose and never stored or shown.
@@ -11,55 +18,86 @@ import { ROOT_KEY, type PackageNode } from "./lockfile";
 
 const REGISTRY = "https://registry.npmjs.org";
 
+export type MaintainerSource = "collaborators" | "latest";
 export interface FetchProgress { done: number; total: number; failed: number }
+
+const encodeName = (name: string) => name.replace("/", "%2F");
+
+async function getJson(fetchImpl: typeof fetch, url: string, signal?: AbortSignal): Promise<unknown | null> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetchImpl(url, { signal });
+      if (res.status === 429 || res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+        continue;
+      }
+      if (!res.ok) return null; // private, unpublished or unknown package
+      return await res.json();
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+    }
+  }
+  return null;
+}
+
+export async function lookupPublishers(
+  name: string,
+  source: MaintainerSource,
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
+): Promise<{ maintainers: string[]; license?: string } | null> {
+  if (source === "collaborators") {
+    const doc = (await getJson(fetchImpl, `${REGISTRY}/-/package/${encodeName(name)}/collaborators`, signal)) as Record<string, string> | null;
+    if (!doc) return null;
+    return { maintainers: Object.entries(doc).filter(([, perm]) => perm === "write").map(([user]) => user).sort() };
+  }
+  const doc = (await getJson(fetchImpl, `${REGISTRY}/${encodeName(name)}/latest`, signal)) as
+    | { maintainers?: Array<{ name?: string }>; license?: string | { type?: string } }
+    | null;
+  if (!doc) return null;
+  const maintainers = (doc.maintainers ?? []).map((m) => m?.name).filter((n): n is string => !!n).sort();
+  const license = typeof doc.license === "string" ? doc.license : doc.license?.type;
+  return { maintainers, ...(license ? { license } : {}) };
+}
 
 export async function fetchMaintainers(
   packages: PackageNode[],
   options: {
+    source?: MaintainerSource;
     concurrency?: number;
     onProgress?: (p: FetchProgress) => void;
-    cache?: Maintainers; // already known entries are not fetched again
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
   } = {},
 ): Promise<Maintainers> {
-  const { concurrency = 8, onProgress, cache = {}, fetchImpl = fetch, signal } = options;
-  const todo = packages.filter((p) => p.key !== ROOT_KEY && !cache[p.key]);
-  const out: Maintainers = { ...cache };
-  const progress: FetchProgress = { done: 0, total: todo.length, failed: 0 };
-
-  const one = async (p: PackageNode) => {
-    const url = `${REGISTRY}/${p.name.replace("/", "%2F")}/${encodeURIComponent(p.version)}`;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const res = await fetchImpl(url, { signal });
-        if (res.status === 429 || res.status >= 500) {
-          await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
-          continue;
-        }
-        if (!res.ok) break; // private or unpublished package: leave it unknown
-        const doc = await res.json();
-        const maintainers = Array.isArray(doc.maintainers)
-          ? doc.maintainers.map((m: { name?: string }) => m?.name).filter(Boolean)
-          : [];
-        const license = typeof doc.license === "string" ? doc.license : doc.license?.type;
-        out[p.key] = { maintainers, ...(license ? { license } : {}) };
-        progress.done++;
-        onProgress?.({ ...progress });
-        return;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") throw e;
-      }
-    }
-    progress.failed++;
-    progress.done++;
-    onProgress?.({ ...progress });
-  };
+  const { source = "latest", concurrency = 8, onProgress, fetchImpl = fetch, signal } = options;
+  const byName = new Map<string, PackageNode[]>();
+  for (const p of packages) {
+    if (p.key === ROOT_KEY) continue;
+    byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
+  }
+  const names = [...byName.keys()];
+  const out: Maintainers = {};
+  const progress: FetchProgress = { done: 0, total: names.length, failed: 0 };
 
   let next = 0;
-  const workers = Array.from({ length: Math.min(concurrency, todo.length) }, async () => {
-    while (next < todo.length) await one(todo[next++]);
-  });
-  await Promise.all(workers);
+  const worker = async () => {
+    while (next < names.length) {
+      const name = names[next++];
+      const info = await lookupPublishers(name, source, fetchImpl, signal);
+      if (info) {
+        // One list for every installed version of the name. The licence stays
+        // the one the lockfile recorded for that version, when it has one.
+        for (const p of byName.get(name)!) {
+          out[p.key] = { maintainers: info.maintainers, ...(p.license || info.license ? { license: p.license || info.license } : {}) };
+        }
+      } else {
+        progress.failed++;
+      }
+      progress.done++;
+      onProgress?.({ ...progress });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, names.length) }, worker));
   return out;
 }

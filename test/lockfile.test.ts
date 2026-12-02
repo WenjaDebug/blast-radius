@@ -20,15 +20,28 @@ describe("parseLockfile", () => {
     expect(edges).toContain(`${ROOT_KEY} -> t@1.0.0`); // root dev dependency counts
   });
 
+  it("keeps peer dependencies as edges when they are installed", () => {
+    const g = parseLockfile(JSON.stringify({
+      name: "p", lockfileVersion: 3,
+      packages: {
+        "": { name: "p", dependencies: { "react-dom": "^19" } },
+        "node_modules/react-dom": { version: "19.0.0", peerDependencies: { react: "^19", missing: "^1" } },
+        "node_modules/react": { version: "19.0.0" },
+      },
+    }));
+    expect(g.edges).toContainEqual(["react-dom@19.0.0", "react@19.0.0"]);
+    expect(g.edges.some(([, b]) => b.startsWith("missing"))).toBe(false);
+  });
+
   it("rejects old and broken lockfiles with a readable message", () => {
     expect(() => parseLockfile("{")).toThrow(LockfileError);
     expect(() => parseLockfile('{"lockfileVersion":1,"dependencies":{}}')).toThrow(/lockfileVersion 1/);
   });
 
-  it("parses a real 1,300-package lockfile", () => {
-    const real = readFileSync(new URL("../public/examples/react-express/package-lock.json", import.meta.url), "utf8");
+  it("parses a real 800-package lockfile", () => {
+    const real = readFileSync(new URL("../public/examples/acme-webshop/package-lock.json", import.meta.url), "utf8");
     const g = parseLockfile(real);
-    expect(g.packages.length).toBeGreaterThan(1000);
-    expect(g.edges.length).toBeGreaterThan(2000);
+    expect(g.packages.length).toBeGreaterThan(700);
+    expect(g.edges.length).toBeGreaterThan(1500);
   });
 });

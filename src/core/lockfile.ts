@@ -97,9 +97,14 @@ export function parseLockfile(text: string): DependencyGraph {
       existing.dev = false; // needed in production by at least one path
     }
 
+    // Peer dependencies are real runtime edges too (a Babel plugin runs inside
+    // @babel/core, react-dom needs react). npm installs them next to the
+    // dependent, so the same lookup finds them; an optional peer that is not
+    // installed simply does not resolve.
     const deps: Record<string, string> = {
       ...(entry.dependencies ?? {}),
       ...(entry.optionalDependencies ?? {}),
+      ...(entry.peerDependencies ?? {}),
       ...(path === "" ? entry.devDependencies ?? {} : {}),
     };
     for (const dep of Object.keys(deps)) {

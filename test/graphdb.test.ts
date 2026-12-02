@@ -19,7 +19,8 @@ describe("GraphDb on the tiny fixture", () => {
 
   it("counts everything that breaks when left-pad breaks", () => {
     const r = g.blast("left-pad@1.3.0");
-    expect(r.affected).toBe(4); // a, c@2, b, root
+    expect(r.dependents).toBe(3); // a, c@2, b (the project is reported separately)
+    expect(r.projectAffected).toBe(true);
     expect(r.affectedDirect.sort()).toEqual(["a@1.0.0", "b@1.0.0"]);
   });
 
@@ -28,12 +29,14 @@ describe("GraphDb on the tiny fixture", () => {
   });
 
   it("ranks packages by blast radius", () => {
-    expect(g.rankPackages(2)).toMatchObject([{ key: "left-pad@1.3.0", affected: 4 }, { key: "a@1.0.0", affected: 3 }]);
+    expect(g.rankPackages(2)).toMatchObject([{ key: "left-pad@1.3.0", dependents: 3 }, { key: "a@1.0.0", dependents: 2 }]);
   });
 
   it("ranks people by how much they could break", () => {
     const top = g.rankPeople(3);
-    expect(top[0]).toMatchObject({ person: "stevemao", packages: 2 });
+    // stevemao publishes left-pad and c@2: reach = left-pad, c@2, a, b (not the project)
+    expect(top[0]).toMatchObject({ person: "stevemao", packages: 2, reach: 4, direct: 2 });
+    expect(top[0].share).toBeCloseTo(4 / 6);
     expect(g.personBlast("alice").sort()).toEqual(["<root>", "a@1.0.0", "c@2.0.0", "b@1.0.0"].sort());
   });
 
@@ -43,8 +46,8 @@ describe("GraphDb on the tiny fixture", () => {
 });
 
 describe("GraphDb on a real lockfile", () => {
-  it("ranks 1,300 packages fast enough for a browser", () => {
-    const real = parseLockfile(readFileSync(new URL("../public/examples/react-express/package-lock.json", import.meta.url), "utf8"));
+  it("ranks a real lockfile fast enough for a browser", () => {
+    const real = parseLockfile(readFileSync(new URL("../public/examples/acme-webshop/package-lock.json", import.meta.url), "utf8"));
     const g = new GraphDb(newRelate());
     g.load(real);
     const t = performance.now();
@@ -52,6 +55,29 @@ describe("GraphDb on a real lockfile", () => {
     const ms = performance.now() - t;
     expect(top).toHaveLength(5);
     expect(ms).toBeLessThan(3000);
+  });
+});
+
+describe("counting rules", () => {
+  it("does not count a package as its own dependent in a cycle", () => {
+    const g = new GraphDb(newRelate());
+    g.load({
+      projectName: "cyc",
+      packages: ["<root>", "a@1", "b@1"].map((key) => ({ key, name: key, version: "1", license: "", dev: false })),
+      edges: [["<root>", "a@1"], ["a@1", "b@1"], ["b@1", "a@1"]],
+    });
+    expect(g.blast("a@1")).toMatchObject({ dependents: 1, projectAffected: true });
+    expect(g.blast("<root>")).toMatchObject({ dependents: 0, projectAffected: false });
+  });
+
+  it("reports an unreachable package as not affecting the project", () => {
+    const g = new GraphDb(newRelate());
+    g.load({
+      projectName: "x",
+      packages: ["<root>", "a@1", "lonely@1"].map((key) => ({ key, name: key, version: "1", license: "", dev: false })),
+      edges: [["<root>", "a@1"]],
+    });
+    expect(g.blast("lonely@1")).toMatchObject({ dependents: 0, projectAffected: false, affectedDirect: [] });
   });
 });
 

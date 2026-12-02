@@ -35,3 +35,4 @@ footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
 a { color: var(--amber); }
 .incidents button.secondary { background: transparent; border: 1px solid var(--red); color: var(--text); margin-right: 8px; }
 .sources { color: var(--muted); font-size: 0.85rem; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 8px; }

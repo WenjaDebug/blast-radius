@@ -33,18 +33,31 @@ export class QueryError extends Error {
 
 export interface BlastResult {
   target: string;
-  affected: number; // packages that (transitively) depend on the target
-  affectedDirect: string[]; // the project's direct dependencies among them
-  projectAffected: boolean;
+  dependents: number; // other packages that run the target's code (not the project, not the target)
+  affectedDirect: string[]; // the project's direct dependencies that bring it in (may include the target)
+  projectAffected: boolean; // the project itself runs it
 }
 
-export interface RankedPackage { key: string; name: string; affected: number }
-export interface RankedPerson { person: string; packages: number; affected: number; share: number }
+export interface RankedPackage { key: string; name: string; dependents: number }
+// reach: packages (not the project) that run code this person can publish,
+// their own packages included. share: reach as a fraction of all packages.
+export interface RankedPerson { person: string; packages: number; reach: number; direct: number; share: number }
 
+// Counting rules used everywhere: the project ('<root>') is never counted as a
+// package, and a package never counts as its own dependent (cycles exist).
 export const QUERIES = {
   blastCount: `
-    MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t:Package {key: $key})
-    RETURN count(DISTINCT x) AS affected`,
+    MATCH (t:Package {key: $key})
+    OPTIONAL CALL (t) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      WHERE x <> t AND x.key <> '${ROOT_KEY}'
+      RETURN count(DISTINCT x) AS dependents
+    }
+    OPTIONAL CALL (t) {
+      MATCH ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->+(t)
+      RETURN true AS reached
+    }
+    RETURN coalesce(dependents, 0) AS dependents, coalesce(reached, false) AS projectAffected`,
   blastDirect: `
     MATCH (root:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
     MATCH (t:Package {key: $key})
@@ -59,21 +72,28 @@ export const QUERIES = {
     MATCH (t:Package) WHERE t.key <> '${ROOT_KEY}'
     CALL (t) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
-      RETURN count(DISTINCT x) AS affected
+      WHERE x <> t AND x.key <> '${ROOT_KEY}'
+      RETURN count(DISTINCT x) AS dependents
     }
-    RETURN t.key AS key, t.name AS name, affected
-    ORDER BY affected DESC, key
+    RETURN t.key AS key, t.name AS name, dependents
+    ORDER BY dependents DESC, key
     LIMIT $limit`,
   rankPeople: `
-    MATCH (pkg:Package) WITH count(pkg) AS total
+    MATCH (pkg:Package) WHERE pkg.key <> '${ROOT_KEY}'
+    WITH count(pkg) AS total
     MATCH (m:Person)
     CALL (m) {
       MATCH (m)-[:MAINTAINS]->(k:Package)
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
-      RETURN count(DISTINCT k) AS packages, count(DISTINCT x) AS affected
+      WHERE x.key <> '${ROOT_KEY}'
+      RETURN count(DISTINCT k) AS packages, count(DISTINCT x) AS reach, collect(DISTINCT x) AS xs
     }
-    RETURN m.name AS person, packages, affected, toFloat(affected) / total AS share
-    ORDER BY affected DESC, person
+    OPTIONAL CALL (xs) {
+      MATCH (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package) WHERE d IN xs
+      RETURN count(d) AS direct
+    }
+    RETURN m.name AS person, packages, reach, coalesce(direct, 0) AS direct, toFloat(reach) / total AS share
+    ORDER BY reach DESC, person
     LIMIT $limit`,
   personBlast: `
     MATCH (m:Person {name: $person})-[:MAINTAINS]->(k:Package)
@@ -151,9 +171,9 @@ export class GraphDb {
   }
 
   blast(key: string): BlastResult {
-    const affected = this.run<{ affected: number }>(QUERIES.blastCount, { key })[0]?.affected ?? 0;
+    const row = this.run<{ dependents: number; projectAffected: boolean }>(QUERIES.blastCount, { key })[0];
     const direct = this.run<{ direct: string[] }>(QUERIES.blastDirect, { key })[0]?.direct ?? [];
-    return { target: key, affected, affectedDirect: direct, projectAffected: affected > 0 };
+    return { target: key, dependents: row?.dependents ?? 0, affectedDirect: direct, projectAffected: !!row?.projectAffected };
   }
 
   blastEdges(key: string): Array<[string, string]> {

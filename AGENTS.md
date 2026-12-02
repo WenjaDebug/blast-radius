@@ -46,7 +46,7 @@ npm install
 npm test          # must pass before every commit
 npm run build     # tsc + vite; must pass before every commit
 npm run dev
-npm run report react-express
+npm run report acme-webshop
 ```
 
 ## Relate facts learned the hard way

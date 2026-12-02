@@ -27,7 +27,7 @@ function readOnlyStore(path: string): RelateLike {
 describe("stores/acme-webshop.rl", () => {
   it("matches the WebAssembly build on the same example", () => {
     const store = new GraphDb(readOnlyStore(new URL("../stores/acme-webshop.rl", import.meta.url).pathname));
-    const dir = new URL("../public/examples/react-express/", import.meta.url);
+    const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
     const wasm = new GraphDb(newRelate());
     wasm.load(
       parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")),

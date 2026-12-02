@@ -1,7 +1,7 @@
 // Writes a bundled example as a single-file Relate store that judges can open
 // with the relate CLI or any Relate client:
 //
-//   npx tsx scripts/build-store.ts react-express
+//   npx tsx scripts/build-store.ts acme-webshop
 //   relate --database stores/acme-webshop.rl --read-only "MATCH (p:Package) RETURN count(p)"
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { parseLockfile } from "../src/core/lockfile";
