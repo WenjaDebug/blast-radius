@@ -2,6 +2,7 @@
 import type { Request } from "./db.worker";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "../core/graphdb";
 import type { DependencyGraph } from "../core/lockfile";
+import type { Spread } from "../components/BlastGraph";
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
@@ -40,5 +41,7 @@ export class RelateClient {
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }
   blastByNames(names: string[]) { return this.call<{ hits: string[]; affected: string[] }>({ op: "blastByNames", names }); }
+  spread(keys: string[]) { return this.call<Spread>({ op: "spread", keys }); }
+  maintained(person: string) { return this.call<string[]>({ op: "maintained", person }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }

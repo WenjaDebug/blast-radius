@@ -108,6 +108,37 @@ export const QUERIES = {
     UNWIND hit AS a
     MATCH (a)-[:DEPENDS_ON]->(b) WHERE b IN hit
     RETURN a.key AS from, b.key AS to`,
+  // The same subgraph for several compromised packages at once (an incident,
+  // or everything one account can publish).
+  spreadEdges: `
+    MATCH (t:Package) WHERE t.key IN $keys
+    CALL (t) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      RETURN collect(x) AS xs
+    }
+    WITH collect(t) AS ts, collect(xs) AS lists
+    UNWIND ts + lists AS group
+    UNWIND (CASE WHEN group IS :: LIST<ANY> THEN group ELSE [group] END) AS n
+    WITH collect(DISTINCT n) AS hit
+    UNWIND hit AS a
+    MATCH (a)-[:DEPENDS_ON]->(b) WHERE b IN hit
+    RETURN a.key AS from, b.key AS to`,
+  // The readable version: for each direct dependency that brings the danger
+  // in, one shortest chain from it to a compromised package.
+  spreadPaths: `
+    MATCH (:Package {key: '${ROOT_KEY}'})-[:DEPENDS_ON]->(d:Package)
+    CALL (d) {
+      MATCH p = ANY SHORTEST (d)-[:DEPENDS_ON]->*(t:Package)
+      WHERE t.key IN $keys
+      RETURN [n IN nodes(p) | n.key] AS path
+      ORDER BY length(p), path
+      LIMIT 1
+    }
+    RETURN path
+    ORDER BY size(path), path`,
+  maintained: `
+    MATCH (:Person {name: $person})-[:MAINTAINS]->(k:Package)
+    RETURN collect(k.key) AS keys`,
   // Several packages compromised at once (an incident replay), matched by name.
   blastByNames: `
     MATCH (t:Package) WHERE t.name IN $names
@@ -178,6 +209,20 @@ export class GraphDb {
 
   blastEdges(key: string): Array<[string, string]> {
     return this.run<{ from: string; to: string }>(QUERIES.blastEdges, { key }).map((r) => [r.from, r.to]);
+  }
+
+  spreadEdges(keys: string[]): Array<[string, string]> {
+    return this.run<{ from: string; to: string }>(QUERIES.spreadEdges, { keys }).map((r) => [r.from, r.to]);
+  }
+
+  // Chains from the project to the compromised packages, one per affected
+  // direct dependency, each starting with the project itself.
+  spreadPaths(keys: string[]): string[][] {
+    return this.run<{ path: string[] }>(QUERIES.spreadPaths, { keys }).map((r) => [ROOT_KEY, ...r.path]);
+  }
+
+  maintained(person: string): string[] {
+    return this.run<{ keys: string[] }>(QUERIES.maintained, { person })[0]?.keys ?? [];
   }
 
   why(key: string, limit = 5): string[][] {

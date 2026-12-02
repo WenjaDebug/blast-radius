@@ -27,7 +27,7 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); border
 td { padding: 8px 10px; border-bottom: 1px solid #1f2937; font-size: 0.92rem; }
 tr { cursor: pointer; }
 tr:hover td { background: #1f2937; }
-.num { text-align: right; color: var(--muted); white-space: nowrap; }
+.num { text-align: right; color: var(--muted); }
 .focus { margin-top: 24px; background: var(--panel); border-radius: 12px; padding: 4px 16px 16px; }
 .graph { height: 520px; background: #05070c; border-radius: 8px; margin-top: 12px; }
 code { background: #1f2937; padding: 1px 5px; border-radius: 4px; }
@@ -36,3 +36,12 @@ a { color: var(--amber); }
 .incidents button.secondary { background: transparent; border: 1px solid var(--red); color: var(--text); margin-right: 8px; }
 .sources { color: var(--muted); font-size: 0.85rem; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 8px; }
+.headline { font-size: 1.15rem; line-height: 1.5; max-width: 70ch; margin: 16px 0; }
+button.link { background: none; border: 0; padding: 0 0 0 8px; color: var(--amber); text-decoration: underline; font-size: inherit; cursor: pointer; }
+button.link.inline { padding: 0; font-weight: bold; }
+.graph.compact { height: 420px; }
+.graph-caption { margin-top: 12px; }
+.legend { white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; vertical-align: -1px; }
+.dot.amber { background: var(--amber); }
+.dot.red { background: var(--red); }

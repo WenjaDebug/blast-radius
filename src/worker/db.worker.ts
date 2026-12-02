@@ -18,6 +18,8 @@ export type Request =
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
   | { op: "blastByNames"; names: string[] }
+  | { op: "spread"; keys: string[] }
+  | { op: "maintained"; person: string }
   | { op: "cypher"; query: string; params?: Record<string, unknown> };
 
 let ready: Promise<GraphDb> | null = null;
@@ -36,6 +38,8 @@ function handle(g: GraphDb, req: Request): unknown {
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();
     case "blastByNames": return g.blastByNames(req.names);
+    case "spread": return { targets: req.keys, paths: g.spreadPaths(req.keys), edges: g.spreadEdges(req.keys) };
+    case "maintained": return g.maintained(req.person);
     case "cypher": return g.run(req.query, req.params);
   }
 }

@@ -5,12 +5,9 @@ Priority order. Done items move to the bottom with the date.
 ## Must have (judges see these)
 
 1. **Slow-connection check** of the live demo: the 7.3 MB `.wasm` (2.7 MB gzipped). Time to first result on a fast connection is about 2.3 s.
-2. **Readable blast graph.** For big blasts (100+ nodes) the full subgraph is a hairball. Show the paths from the project to the target first (from `why`), collapse the rest into "and 120 more", let the user expand.
-3. **Incident replay, part 2.** The September 2025 replay works (text only). Next: draw it in the graph (all hit packages amber, the spread red), add left-pad (2016) and xz-style "maintainer takeover" on an example that contains them.
-4. **Project-level answer first.** After loading, lead with one sentence: "Your app trusts 364 npm accounts. 3 of them can each reach 15%+ of your packages." Then the tables.
-5. **Person view needs a graph** like the package view (README promises the red spread for people too).
-6. **README polish**: screenshot/GIF, live link, final AI-use statement, setup tested from a clean clone.
-7. **Dev vs production toggle.** The example now has 12 dev dependencies (586 dev-only packages), so production-only numbers will differ a lot.
+2. **Left-pad and maintainer-takeover replays** on an example that contains them (the September 2025 replay is drawn in the graph now).
+3. **README polish**: screenshot/GIF, live link, final AI-use statement, setup tested from a clean clone.
+4. **Dev vs production toggle.** The example now has 12 dev dependencies (586 dev-only packages), so production-only numbers will differ a lot.
 
 ## Should have
 
@@ -27,6 +24,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Headline sentence after loading (most-trusted account, its reach and direct dependencies). Readable graphs: by default one shortest chain per affected direct dependency (`spreadPaths`), drawn left to right, full subgraph on demand (`spreadEdges`). The same graph now shows a single package, an incident replay and an account takeover. Tables wrap on tablets.
 
 - 2026-12-02: Deployed to GitHub Pages (https://wenjadebug.github.io/blast-radius/), live URL in README; example and incident replay work there with no console errors.
 

@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseLockfile, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "./core/graphdb";
 import { RelateClient } from "./worker/client";
-import { BlastGraph } from "./components/BlastGraph";
+import { BlastGraph, type Spread } from "./components/BlastGraph";
 import { INCIDENTS, type Incident } from "./data/incidents";
 
 const EXAMPLES = [{ id: "acme-webshop", title: "a Next.js web shop (766 packages, 30 direct dependencies)" }];
 
 type Focus =
-  | { kind: "package"; key: string; blast: BlastResult; edges: Array<[string, string]>; why: string[][] }
-  | { kind: "person"; person: string; affected: string[] }
-  | { kind: "incident"; incident: Incident; hits: string[]; affected: string[]; direct: string[] };
+  | { kind: "package"; key: string; blast: BlastResult; spread: Spread; why: string[][] }
+  | { kind: "person"; person: string; affected: string[]; publishes: number; spread: Spread }
+  | { kind: "incident"; incident: Incident; hits: string[]; affected: string[]; direct: string[]; spread: Spread };
 
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
@@ -22,6 +22,9 @@ export default function App() {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const focusBox = useRef<HTMLDivElement>(null);
+  // On a phone or tablet the answer appears below the fold; bring it into view.
+  useEffect(() => { if (focus) focusBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [focus]);
 
   const ingest = useCallback(async (g: DependencyGraph, maintainers: Maintainers) => {
     setStatus("Building the graph in Relate…");
@@ -71,8 +74,8 @@ export default function App() {
   const showPackage = useCallback((key: string) => {
     if (key === ROOT_KEY) return;
     void guard(async () => {
-      const [blast, edges, why] = await Promise.all([client.blast(key), client.blastEdges(key), client.why(key, 3)]);
-      setFocus({ kind: "package", key, blast, edges, why });
+      const [blast, spread, why] = await Promise.all([client.blast(key), client.spread([key]), client.why(key, 3)]);
+      setFocus({ kind: "package", key, blast, spread, why });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
@@ -83,11 +86,14 @@ export default function App() {
       "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
       { keys: [...r.affected, ...r.hits] },
     )) as Array<{ direct: string[] }>;
-    setFocus({ kind: "incident", incident, ...r, direct: directRows[0]?.direct ?? [] });
+    const spread = await client.spread(r.hits);
+    setFocus({ kind: "incident", incident, ...r, direct: directRows[0]?.direct ?? [], spread });
   })();
 
   const showPerson = (person: string) => guard(async () => {
-    setFocus({ kind: "person", person, affected: await client.personBlast(person) });
+    const keys = await client.maintained(person);
+    const [affected, spread] = await Promise.all([client.personBlast(person), client.spread(keys)]);
+    setFocus({ kind: "person", person, affected, publishes: keys.length, spread });
   })();
 
   useEffect(() => {
@@ -103,6 +109,8 @@ export default function App() {
   });
 
   const name = (k: string) => (k === ROOT_KEY ? graph?.projectName ?? "your project" : k);
+  const directCount = useMemo(() => graph?.edges.filter(([a]) => a === ROOT_KEY).length ?? 0, [graph]);
+  const top = people[0];
 
   return (
     <main>
@@ -128,6 +136,14 @@ export default function App() {
             <strong>{graph.projectName}</strong>: {stats.packages} packages, {stats.dependencies} dependency links,{" "}
             {stats.people} npm accounts (people and bots) that can publish them. Everything below is a Cypher query on Relate, running in your browser.
           </p>
+          {top && (
+            <p className="headline">
+              Your project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
+              <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
+              <strong>{top.reach} of your {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code,
+              reaching your app through {top.direct} of your {directCount} direct dependencies.
+            </p>
+          )}
           <section className="incidents">
             <h2>Replay a real attack on this project</h2>
             {INCIDENTS.map((inc) => (
@@ -165,6 +181,7 @@ export default function App() {
         </>
       )}
 
+      <div ref={focusBox} />
       {focus?.kind === "package" && graph && (
         <section className="focus">
           <h2>If <code>{focus.key}</code> is compromised</h2>
@@ -182,17 +199,18 @@ export default function App() {
               <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
             </>
           )}
-          <BlastGraph edges={focus.edges} target={focus.key} projectName={graph.projectName} onSelect={showPackage} />
+          <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
         </section>
       )}
 
-      {focus?.kind === "person" && (
+      {focus?.kind === "person" && graph && (
         <section className="focus">
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
           <p>
-            {focus.affected.filter((k) => k !== ROOT_KEY).length} packages would run code this account can publish
-            {focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+            It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
+            would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
           </p>
+          <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />
         </section>
       )}
 
@@ -211,6 +229,7 @@ export default function App() {
               dependencies: {focus.direct.map(name).join(", ")}.
             </p>
           )}
+          {graph && focus.hits.length > 0 && <BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} />}
           <p className="sources">
             Sources: {focus.incident.sources.map((s, i) => (
               <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>

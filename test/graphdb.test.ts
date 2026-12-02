@@ -91,3 +91,33 @@ describe("incident replay", () => {
     expect(g.blastByNames(["not-installed"])).toEqual({ hits: [], affected: [] });
   });
 });
+
+describe("drawing the spread", () => {
+  it("gives one readable chain per affected direct dependency", () => {
+    const g = new GraphDb(newRelate());
+    g.load(tiny);
+    expect(g.spreadPaths(["left-pad@1.3.0"])).toEqual([
+      ["<root>", "a@1.0.0", "left-pad@1.3.0"],
+      ["<root>", "b@1.0.0", "c@2.0.0", "left-pad@1.3.0"],
+    ]);
+    // A direct dependency that is itself compromised is a chain of one.
+    expect(g.spreadPaths(["a@1.0.0"])[0]).toEqual(["<root>", "a@1.0.0"]);
+    expect(g.spreadPaths(["not-there@1"])).toEqual([]);
+  });
+
+  it("returns the full subgraph for several packages at once", () => {
+    const g = new GraphDb(newRelate());
+    g.load(tiny);
+    const one = g.blastEdges("left-pad@1.3.0").map((e) => e.join(">")).sort();
+    expect(g.spreadEdges(["left-pad@1.3.0"]).map((e) => e.join(">")).sort()).toEqual(one);
+    const both = g.spreadEdges(["left-pad@1.3.0", "c@1.0.0"]).map((e) => e.join(">"));
+    expect(both).toContain("t@1.0.0>c@1.0.0");
+    expect(both).toContain("<root>>t@1.0.0");
+  });
+
+  it("lists what one account can publish", () => {
+    const g = new GraphDb(newRelate());
+    g.load(tiny, { "left-pad@1.3.0": { maintainers: ["stevemao"] }, "c@2.0.0": { maintainers: ["stevemao"] } });
+    expect(g.maintained("stevemao").sort()).toEqual(["c@2.0.0", "left-pad@1.3.0"]);
+  });
+});
