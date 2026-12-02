@@ -8,7 +8,7 @@ import { GraphDb, type Maintainers } from "../core/graphdb";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 
-// Two graphs: everything in the lockfile, and only what ships to users.
+// Two graphs: everything in the lockfile, and only what runs in production.
 export type Scope = "prod" | "all";
 
 export type Request =
