@@ -88,6 +88,17 @@ export const QUERIES = {
     UNWIND hit AS a
     MATCH (a)-[:DEPENDS_ON]->(b) WHERE b IN hit
     RETURN a.key AS from, b.key AS to`,
+  // Several packages compromised at once (an incident replay), matched by name.
+  blastByNames: `
+    MATCH (t:Package) WHERE t.name IN $names
+    CALL (t) {
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      RETURN collect(x.key) AS xs
+    }
+    WITH collect(t.key) AS hits, collect(xs) AS lists
+    UNWIND (CASE WHEN size(lists) = 0 THEN [[]] ELSE lists END) AS l
+    UNWIND (CASE WHEN size(l) = 0 THEN [null] ELSE l END) AS k
+    RETURN hits, [x IN collect(DISTINCT k) WHERE x IS NOT NULL] AS affected`,
   licenses: `
     MATCH (p:Package) WHERE p.key <> '${ROOT_KEY}'
     RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
@@ -163,6 +174,10 @@ export class GraphDb {
 
   personBlast(person: string): string[] {
     return this.run<{ affected: string[] }>(QUERIES.personBlast, { person })[0]?.affected ?? [];
+  }
+
+  blastByNames(names: string[]): { hits: string[]; affected: string[] } {
+    return this.run<{ hits: string[]; affected: string[] }>(QUERIES.blastByNames, { names })[0] ?? { hits: [], affected: [] };
   }
 
   licenses(): Array<{ license: string; packages: number }> {

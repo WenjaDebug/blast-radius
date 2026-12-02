@@ -17,6 +17,7 @@ export type Request =
   | { op: "rankPeople"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
+  | { op: "blastByNames"; names: string[] }
   | { op: "cypher"; query: string; params?: Record<string, unknown> };
 
 let ready: Promise<GraphDb> | null = null;
@@ -34,6 +35,7 @@ function handle(g: GraphDb, req: Request): unknown {
     case "rankPeople": return g.rankPeople(req.limit);
     case "personBlast": return g.personBlast(req.person);
     case "licenses": return g.licenses();
+    case "blastByNames": return g.blastByNames(req.names);
     case "cypher": return g.run(req.query, req.params);
   }
 }

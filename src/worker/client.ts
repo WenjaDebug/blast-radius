@@ -39,5 +39,6 @@ export class RelateClient {
   rankPeople(limit = 10) { return this.call<RankedPerson[]>({ op: "rankPeople", limit }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }
+  blastByNames(names: string[]) { return this.call<{ hits: string[]; affected: string[] }>({ op: "blastByNames", names }); }
   cypher(query: string, params?: Record<string, unknown>) { return this.call<unknown[]>({ op: "cypher", query, params }); }
 }

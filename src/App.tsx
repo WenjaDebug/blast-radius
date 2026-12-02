@@ -4,12 +4,14 @@ import { fetchMaintainers, type FetchProgress } from "./core/npmMeta";
 import type { BlastResult, Maintainers, RankedPackage, RankedPerson } from "./core/graphdb";
 import { RelateClient } from "./worker/client";
 import { BlastGraph } from "./components/BlastGraph";
+import { INCIDENTS, type Incident } from "./data/incidents";
 
 const EXAMPLES = [{ id: "react-express", title: "React app + Express server (1,232 packages)" }];
 
 type Focus =
   | { kind: "package"; key: string; blast: BlastResult; edges: Array<[string, string]>; why: string[][] }
-  | { kind: "person"; person: string; affected: string[] };
+  | { kind: "person"; person: string; affected: string[] }
+  | { kind: "incident"; incident: Incident; hits: string[]; affected: string[]; direct: string[] };
 
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
@@ -63,6 +65,15 @@ export default function App() {
     setFocus({ kind: "package", key, blast, edges, why });
   }, [client]);
 
+  const replay = async (incident: Incident) => {
+    const r = await client.blastByNames(incident.packages.map((p) => p.name));
+    const directRows = (await client.cypher(
+      "MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) WHERE d.key IN $keys RETURN collect(d.key) AS direct",
+      { keys: r.affected },
+    )) as Array<{ direct: string[] }>;
+    setFocus({ kind: "incident", incident, ...r, direct: directRows[0]?.direct ?? [] });
+  };
+
   const showPerson = async (person: string) => {
     setFocus({ kind: "person", person, affected: await client.personBlast(person) });
   };
@@ -105,6 +116,12 @@ export default function App() {
             <strong>{graph.projectName}</strong>: {stats.packages} packages, {stats.dependencies} dependency links,{" "}
             {stats.people} people who can publish them. Everything below is a Cypher query on Relate, running in your browser.
           </p>
+          <section className="incidents">
+            <h2>Replay a real attack on this project</h2>
+            {INCIDENTS.map((inc) => (
+              <button key={inc.id} className="secondary" onClick={() => void replay(inc)}>{inc.title}</button>
+            ))}
+          </section>
           <section className="columns">
             <div>
               <h2>Packages with the biggest blast radius</h2>
@@ -152,6 +169,28 @@ export default function App() {
         <section className="focus">
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
           <p>{focus.affected.length} packages would run code they can publish{focus.affected.includes(ROOT_KEY) ? ", and your project is one of them" : ""}.</p>
+        </section>
+      )}
+
+      {focus?.kind === "incident" && (
+        <section className="focus">
+          <h2>{focus.incident.title}</h2>
+          <p>{focus.incident.summary}</p>
+          {focus.hits.length === 0 ? (
+            <p>None of the {focus.incident.packages.length} packages is in this project.</p>
+          ) : (
+            <p>
+              <strong>{focus.hits.length} installed copies</strong> of the affected packages are in this project.
+              Had all of them shipped the malicious release, <strong>{focus.affected.length} packages</strong> would have run it
+              {focus.affected.includes(ROOT_KEY) ? ", your project included," : ""} through {focus.direct.length} of your direct
+              dependencies: {focus.direct.map(name).join(", ")}.
+            </p>
+          )}
+          <p className="sources">
+            Sources: {focus.incident.sources.map((s, i) => (
+              <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
+            ))}
+          </p>
         </section>
       )}
 

@@ -54,3 +54,14 @@ describe("GraphDb on a real lockfile", () => {
     expect(ms).toBeLessThan(3000);
   });
 });
+
+describe("incident replay", () => {
+  it("unions the blast of several packages", async () => {
+    const g = new GraphDb(newRelate());
+    g.load(tiny);
+    const r = g.blastByNames(["left-pad", "c"]);
+    expect(r.hits.sort()).toEqual(["c@1.0.0", "c@2.0.0", "left-pad@1.3.0"]);
+    expect(r.affected.sort()).toEqual(["<root>", "a@1.0.0", "b@1.0.0", "c@2.0.0", "t@1.0.0"].sort());
+    expect(g.blastByNames(["not-installed"])).toEqual({ hits: [], affected: [] });
+  });
+});

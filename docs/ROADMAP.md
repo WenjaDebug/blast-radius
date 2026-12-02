@@ -6,11 +6,11 @@ Priority order. Done items move to the bottom with the date.
 
 1. **Deploy** the app to GitHub Pages and put the URL in README. Check that the 7.3 MB `.wasm` loads (2.7 MB gzipped) and measure time to first result on a slow connection.
 2. **Readable blast graph.** For big blasts (100+ nodes) the full subgraph is a hairball. Show the paths from the project to the target first (from `why`), collapse the rest into "and 120 more", let the user expand.
-3. **Incident replay ("time machine").** One button: "September 2025: the account `qix` is phished." Highlights the 17 packages it publishes and the 175 that run their code in the example. Add left-pad (2016) on an example that contains it. Use a curated list in `src/data/incidents.ts` with sources.
+3. **Incident replay, part 2.** The September 2025 replay works (text only). Next: draw it in the graph (all hit packages amber, the spread red), add left-pad (2016) and xz-style "maintainer takeover" on an example that contains them.
 4. **Project-level answer first.** After loading, lead with one sentence: "Your app trusts 754 people. 5 of them can each reach 15%+ of your code." Then the tables.
 5. **Error states**: wrong file type, lockfile v1, npm rate limit (429), offline. Each with a clear message.
 6. **README polish**: screenshot/GIF, live link, final AI-use statement, setup tested from a clean clone.
-7. **Second example** with a different shape (e.g. a Next.js app or a CLI tool), snapshot via `npm run snapshot`.
+7. **Better example.** The current one has only 2 direct dependencies, so "through N of your direct dependencies" is always 1 or 2. Add a realistic app with 15-30 direct dependencies (e.g. a Next.js SaaS starter), snapshot via `npm run snapshot`, store via `npm run store`.
 
 ## Should have
 
@@ -27,6 +27,8 @@ Priority order. Done items move to the bottom with the date.
 - pnpm and yarn lockfiles.
 
 ## Done
+
+- 2026-12-02: Incident replay of the September 2025 npm phishing (20 packages, sources in `src/data/incidents.ts`): 23 installed copies, 177 exposed packages in the example.
 
 - 2026-12-02: Lockfile parser (v2/v3, nested node_modules resolution, workspaces links), tested.
 - 2026-12-02: Graph model and all core Cypher queries, tested on a 1,232-package lockfile.

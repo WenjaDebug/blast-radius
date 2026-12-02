@@ -33,3 +33,5 @@ tr:hover td { background: #1f2937; }
 code { background: #1f2937; padding: 1px 5px; border-radius: 4px; }
 footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
 a { color: var(--amber); }
+.incidents button.secondary { background: transparent; border: 1px solid var(--red); color: var(--text); margin-right: 8px; }
+.sources { color: var(--muted); font-size: 0.85rem; }
