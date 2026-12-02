@@ -20,13 +20,32 @@ export function lockfileAfterAdding(lockfile: string, specs: string[]): string {
     copyFileSync(join(dir, "package.json"), join(tmp, "package.json"));
     copyFileSync(resolve(lockfile), join(tmp, "package-lock.json"));
     if (existsSync(join(dir, ".npmrc"))) copyFileSync(join(dir, ".npmrc"), join(tmp, ".npmrc"));
+    const npm = (extra: string[]) =>
+      execFileSync("npm", ["install", ...specs, "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", ...extra], { cwd: tmp, stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" });
     try {
-      execFileSync("npm", ["install", ...specs, "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: tmp, stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" });
-    } catch (e) {
-      throw new Error(`npm could not resolve ${specs.join(" ")}: ${String((e as { stderr?: string }).stderr ?? (e as Error).message).trim().split("\n").slice(-3).join(" ")}`);
+      npm([]);
+    } catch (first) {
+      // Many real projects only install with peer-dependency conflicts
+      // ignored (their own lockfile was made that way); try that once.
+      if (!/ERESOLVE/.test(stderrOf(first))) throw new Error(`npm could not resolve ${specs.join(" ")}: ${npmReason(first)}`);
+      process.stderr.write("npm reported a peer-dependency conflict (ERESOLVE); resolving again with --legacy-peer-deps.\n");
+      try {
+        npm(["--legacy-peer-deps"]);
+      } catch (second) {
+        throw new Error(`npm could not resolve ${specs.join(" ")}, even with --legacy-peer-deps: ${npmReason(second)}`);
+      }
     }
     return readFileSync(join(tmp, "package-lock.json"), "utf8");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+const stderrOf = (e: unknown) => String((e as { stderr?: string }).stderr ?? (e as Error).message ?? "");
+
+// npm's own explanation, without its log paths (they name the home folder).
+function npmReason(e: unknown): string {
+  const lines = stderrOf(e).split("\n").map((l) => l.replace(/^npm (error|ERR!)\s*/, "").trim()).filter(Boolean);
+  const useful = lines.filter((l) => !/(\/|\\)(\.npm|_logs|_cacache)|complete log|A complete log|^For a full report|^Fix the upstream|^this command with --force|^to accept an incorrect/i.test(l));
+  return useful.slice(0, 4).join("; ") || "unknown npm error";
 }

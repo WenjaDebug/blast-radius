@@ -2,6 +2,8 @@
 
 No. Measured on the last 30 commits that changed Uptime Kuma's `package-lock.json` (9 Sep to 1 Dec 2026, first-parent history of the default branch), with `npx tsx scripts/history-diff.ts <clone> 30`: the trust diff of each commit against its parent, production packages for Linux x64, npm's write-access lists as of 2 Dec 2026. Raw output: [history-uptime-kuma.jsonl](history-uptime-kuma.jsonl).
 
+One simplification: both sides of every diff use today's write-access lists, not the lists as they were on the commit's date (npm keeps no history of them). An account that lost access since then is missed on both sides; one that gained access counts on both. The diff therefore shows which accounts a change of packages brought in, judged by today's lists.
+
 | Gate | Commits it would have stopped |
 | --- | --- |
 | `--max-new-accounts 0` | 3 of 30 |
