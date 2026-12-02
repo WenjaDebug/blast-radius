@@ -177,7 +177,8 @@ export function parseYarnLock(text: string, projectName = "project", manifests: 
   const nodes = new Map<string, PackageNode>();
   const edges = new Map<string, Edge>();
   const name0 = root?.name ?? (berry ? [...wsByName].find(([, d]) => d === ".")?.[0] : undefined) ?? projectName;
-  nodes.set(ROOT_KEY, { key: ROOT_KEY, name: projectName !== "project" ? projectName : name0, version: "", license: "", dev: false });
+  // The project's own name when its package.json has one, as for npm.
+  nodes.set(ROOT_KEY, { key: ROOT_KEY, name: root?.name ?? (projectName !== "project" ? projectName : name0), version: "", license: "", dev: false });
   for (const dir of wsDirs) {
     if (dir === ".") continue;
     const key = wsKey(dir);
