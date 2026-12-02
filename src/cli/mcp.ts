@@ -1,0 +1,117 @@
+// keyholders --mcp: an MCP server over stdio for coding agents. It holds the
+// project's graph in Relate and answers two kinds of questions:
+//   - get_schema / read_cypher: read-only Cypher on the graph of the lockfile;
+//   - trust_diff_install: before `npm install <package>`, which npm accounts
+//     the install would add, how far each reaches, and the chain it comes in
+//     through (npm resolves the lockfile only; nothing is installed or run).
+// stdout carries the protocol; progress goes to stderr.
+import { createInterface } from "node:readline";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
+import { GraphDb, type Maintainers } from "../core/graphdb";
+import { loadDiff, trustDiff } from "../core/diff";
+import { writeClause } from "../core/readonly";
+import { openNativeStore } from "./relate-node";
+import { lockfileAfterAdding } from "./whatif";
+
+export interface McpContext {
+  lockfile: string;
+  graph: DependencyGraph; // the whole lockfile, for Linux x64
+  db: GraphDb; // the same graph in Relate; Package.dev marks dev packages
+  maintainersFor: (graph: DependencyGraph) => Promise<Maintainers>;
+  maintainers: Maintainers;
+}
+
+const TOOLS = [
+  {
+    name: "trust_diff_install",
+    description:
+      "Call this before running `npm install <package>` in this project. Returns the npm accounts the install would add (accounts that could then publish code this project runs), with what each can publish, how many packages would run its code, and the dependency chain it comes in through; also new packages only one account can publish. npm resolves the lockfile only: nothing is installed and no install script runs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        packages: { type: "array", items: { type: "string" }, description: "npm package names, optionally with a version or tag, e.g. [\"mongoose\", \"zod@3\"]" },
+        dev: { type: "boolean", description: "count dev tools too (default: production only)" },
+      },
+      required: ["packages"],
+    },
+  },
+  {
+    name: "get_schema",
+    description: "Node labels, relationship types and property keys of the project's dependency graph.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "read_cypher",
+    description:
+      "Run a read-only Cypher query on the project's dependency graph. (:Package {key, name, version, dev, license, workspace})-[:DEPENDS_ON {range, kind}]->(:Package); (:Person {name})-[:MAINTAINS]->(:Package) means the npm account can publish it. The project is the Package with key '<root>'.",
+    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+  },
+];
+
+async function call(ctx: McpContext, name: string, args: Record<string, unknown>): Promise<unknown> {
+  if (name === "get_schema") {
+    return {
+      labels: ctx.db.run("MATCH (n) UNWIND labels(n) AS label RETURN label, count(*) AS count"),
+      relationships: ctx.db.run("MATCH ()-[r]->() RETURN type(r) AS type, count(*) AS count"),
+      nodeProperties: ctx.db.run("MATCH (n) UNWIND labels(n) AS label UNWIND keys(n) AS key RETURN label, collect(DISTINCT key) AS keys"),
+      relationshipProperties: ctx.db.run("MATCH ()-[r]->() UNWIND keys(r) AS key RETURN type(r) AS type, collect(DISTINCT key) AS keys"),
+    };
+  }
+  if (name === "read_cypher") {
+    const query = String(args.query ?? "");
+    const write = writeClause(query);
+    if (write) throw new Error(`read-only: ${write} is refused`);
+    return ctx.db.run(query);
+  }
+  if (name === "trust_diff_install") {
+    const specs = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
+    if (!specs.length) throw new Error("name at least one package");
+    const after = forPlatform(parseLockfile(lockfileAfterAdding(ctx.lockfile, specs)), DEFAULT_PLATFORM);
+    const scope = (g: DependencyGraph) => (args.dev ? g : productionOnly(g));
+    const both = new GraphDb(openNativeStore(":memory:"));
+    loadDiff(both, scope(ctx.graph), scope(after), ctx.maintainers, await ctx.maintainersFor(after));
+    const d = trustDiff(both);
+    return {
+      install: specs,
+      scope: args.dev ? "all" : "production",
+      accounts: { before: d.before.people, after: d.after.people, added: d.added.length, gone: d.removed.length },
+      packages: { before: d.before.packages, after: d.after.packages },
+      added: d.added,
+      newSinglePublisher: d.newSingle,
+      note: "An added account can publish code this project would run. It is not a finding about that person.",
+    };
+  }
+  throw new Error(`unknown tool ${name}`);
+}
+
+export function serveMcp(ctx: McpContext): void {
+  const send = (m: unknown) => process.stdout.write(JSON.stringify(m) + "\n");
+  const rl = createInterface({ input: process.stdin });
+  rl.on("line", async (line) => {
+    if (!line.trim()) return;
+    let m: { id?: number | string; method?: string; params?: Record<string, unknown> };
+    try { m = JSON.parse(line); } catch { return; }
+    if (m.id === undefined) return; // a notification
+    try {
+      if (m.method === "initialize") {
+        send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: (m.params?.protocolVersion as string) ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "keyholders", version: "0.1.0" } } });
+      } else if (m.method === "tools/list") {
+        send({ jsonrpc: "2.0", id: m.id, result: { tools: TOOLS } });
+      } else if (m.method === "tools/call") {
+        const p = m.params as { name: string; arguments?: Record<string, unknown> };
+        try {
+          const out = await call(ctx, p.name, p.arguments ?? {});
+          send({ jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text: JSON.stringify(out) }] } });
+        } catch (e) {
+          send({ jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text: (e as Error).message }], isError: true } });
+        }
+      } else if (m.method === "ping") {
+        send({ jsonrpc: "2.0", id: m.id, result: {} });
+      } else {
+        send({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: `unknown method ${m.method}` } });
+      }
+    } catch (e) {
+      send({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: (e as Error).message } });
+    }
+  });
+}

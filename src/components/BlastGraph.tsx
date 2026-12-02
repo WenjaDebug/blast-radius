@@ -77,12 +77,15 @@ export function BlastGraph({ spread, projectName, onSelect }: {
         ...owned.map((k) => ({ data: { id: ACCOUNT + ">" + k, source: ACCOUNT, target: k }, classes: "maintains" })),
       ],
       style: [
-        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": full || narrow ? "bottom" : "center", "text-halign": full || narrow ? "center" : "right", "text-margin-y": full || narrow ? 3 : 0, "text-margin-x": full || narrow ? 0 : 6, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444" } },
+        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": full || narrow ? "bottom" : "center", "text-halign": full || narrow ? "center" : "right", "text-margin-y": full || narrow ? 3 : 0, "text-margin-x": full || narrow ? 0 : 6, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0b0f17", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
         { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fbbf24", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
         { selector: "edge", style: { width: full ? 1 : 1.5, "line-color": "#7f1d1d", "target-arrow-color": "#7f1d1d", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
         { selector: "node.account", style: { width: 26, height: 26, shape: "diamond", "background-color": "#a78bfa", "font-size": 12, "font-weight": "bold", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-margin-x": 0 } },
-        { selector: "edge.maintains", style: { width: 1.5, "line-color": "#a78bfa", "line-style": "dashed", "target-arrow-color": "#a78bfa", "curve-style": "straight" } },
+        // MAINTAINS edges run under the chains, faint enough that a crossed name stays readable.
+        { selector: "edge.maintains", style: { width: 1.5, "line-color": "#a78bfa", "line-style": "dashed", "line-opacity": 0.55, "target-arrow-color": "#a78bfa", "curve-style": "straight", "z-index": 0 } },
+        { selector: "node", style: { "z-index": 10 } },
+        { selector: "node.up", style: { "text-valign": "top", "text-margin-y": -3 } },
       ],
       // The chain view reads left to right, so long package names have room.
       layout: {
@@ -101,6 +104,19 @@ export function BlastGraph({ spread, projectName, onSelect }: {
       if (full || narrow) acct.position({ x: xs.reduce((a, b) => a + b, 0) / xs.length, y: bb.y2 + (narrow ? 90 : 70) });
       else acct.position({ x: bb.x2 + 140, y: ys.reduce((a, b) => a + b, 0) / ys.length });
       cy.fit(undefined, 24);
+    }
+    // In the full view a busy row would print names on top of each other:
+    // every second name in a row goes above its dot instead of below.
+    if (full) {
+      const rows = new Map<number, cytoscape.NodeSingular[]>();
+      cy.nodes().not(`[id = "${ACCOUNT}"]`).forEach((n) => {
+        const y = Math.round(n.position("y"));
+        rows.set(y, [...(rows.get(y) ?? []), n]);
+      });
+      for (const row of rows.values()) {
+        if (row.length < 8) continue;
+        row.sort((a, b) => a.position("x") - b.position("x")).forEach((n, i) => { if (i % 2) n.addClass("up"); });
+      }
     }
     // Red spreads outwards from the compromised packages, one hop at a time.
     const start = cy.nodes(".target");

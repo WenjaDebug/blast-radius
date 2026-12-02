@@ -25,3 +25,4 @@ dist-ssr
 
 # relate serve writes a generated credential next to the store
 *.auth-token
+eval/out/

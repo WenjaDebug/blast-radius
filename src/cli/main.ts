@@ -14,6 +14,8 @@ import { DEFAULT_PLATFORM, directDependencies, forPlatform, parseLockfile, produ
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
+import { lockfileAfterAdding } from "./whatif";
+import { serveMcp } from "./mcp";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -28,19 +30,25 @@ Options:
   --no-store       do not write a store
   --dev            count dev tools too (default: production only)
   --diff <before>  compare with an earlier lockfile (file or git:<rev>), e.g. --diff git:HEAD
-  --max-new-accounts <n>  with --diff: exit with code 1 if more than n accounts are added
+  --add <package>  before you install it: what \`npm install <package>\` would add,
+                   resolved with --package-lock-only --ignore-scripts (nothing runs, nothing
+                   changes in your folder); repeat for several packages
+  --max-new-accounts <n>  with --diff or --add: exit with code 1 if more than n accounts are added
   --json           print the answers as JSON
+  --mcp            serve the graph to a coding agent over MCP (stdio), with a
+                   trust_diff_install tool to call before \`npm install\`
   -h, --help       show this help
 
 Examples:
   keyholders package-lock.json
   keyholders louislam/uptime-kuma
-  keyholders package-lock.json --diff git:origin/main --max-new-accounts 0`;
+  keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
+  keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; maxNew?: number; json: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; diff?: string; add: string[]; maxNew?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, json: false };
+  const o: Options = { store: true, dev: false, add: [], json: false, mcp: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -53,14 +61,18 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--no-store") o.store = false;
     else if (a === "--dev") o.dev = true;
     else if (a === "--diff") o.diff = value();
+    else if (a === "--add") o.add.push(value());
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
     else if (a === "--json") o.json = true;
+    else if (a === "--mcp") o.mcp = true;
     else if (a.startsWith("-")) fail(`unknown option ${a}`);
     else if (!o.target) o.target = a;
     else fail(`unexpected argument ${a}`);
   }
   if (!o.target) { console.log(HELP); process.exit(2); }
   if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
+  if (o.add.length && o.diff) fail("use --add or --diff, not both");
+  if (o.add.length && !o.out) o.store = false; // a what-if: no store unless asked for
   return o;
 }
 
@@ -113,16 +125,30 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  const { text, label } = await readLockfile(o.target!);
+  let { text, label } = await readLockfile(o.target!);
+  if (o.add.length) {
+    if (!existsSync(o.target!)) fail("--add needs a package-lock.json file");
+    o.diff = o.target;
+    log(`Resolving npm install ${o.add.join(" ")} (lockfile only, no scripts)…`);
+    text = lockfileAfterAdding(o.target!, o.add);
+    label = `${label} after npm install ${o.add.join(" ")}`;
+  }
   const full = forPlatform(parseLockfile(text), DEFAULT_PLATFORM);
   const scoped = o.dev ? full : productionOnly(full);
   const where = o.dev ? "counting dev tools" : "in production";
 
   log(`Asking npm who can publish each of ${n(full.packages.length - 1)} packages…`);
   const maintainers = await maintainersFor(full);
+  if (o.mcp) {
+    if (!existsSync(o.target!)) fail("--mcp needs a package-lock.json file");
+    serveMcp({ lockfile: o.target!, graph: full, db: memoryDb(full, maintainers), maintainers, maintainersFor });
+    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install.");
+    return;
+  }
   const g = memoryDb(scoped, maintainers);
-  log("Asking npm how each installed version was published…");
-  const releases = await fetchReleases(full.packages);
+  // A what-if install only needs the accounts; publish facts are for the full report.
+  if (!o.add.length) log("Asking npm how each installed version was published…");
+  const releases = o.add.length ? {} : await fetchReleases(full.packages);
   g.addReleases(releases);
 
   const stats = g.stats();
@@ -156,7 +182,9 @@ async function main() {
     store.checkpoint();
   }
 
-  if (o.json) {
+  if (o.add.length && diff && !o.json) {
+    console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
+  } else if (o.json) {
     console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", stats, people, trust, single, publishing, uploaders, diff, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
