@@ -34,7 +34,7 @@ export function ResultGraph({ nodes, rels, projectName }: { nodes: GraphNode[]; 
       style: [
         { selector: "node", style: { label: "data(label)", "font-size": 10, color: "#e5e7eb", "text-valign": "bottom", "text-margin-y": 3, width: 12, height: 12 } },
         { selector: "node.package", style: { "background-color": "#94a3b8" } },
-        { selector: "node.person", style: { "background-color": "#a78bfa", shape: "diamond", width: 16, height: 16 } },
+        { selector: "node.person", style: { "background-color": "#e3b04b", shape: "diamond", width: 16, height: 16 } },
         { selector: "node.root", style: { "background-color": "#f43f5e", shape: "round-rectangle", width: 22, height: 22, "font-weight": "bold" } },
         { selector: "edge", style: { width: 1, "line-color": "#475569", "target-arrow-color": "#475569", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
       ],

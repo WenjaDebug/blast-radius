@@ -77,13 +77,13 @@ export function BlastGraph({ spread, projectName, onSelect }: {
         ...owned.map((k) => ({ data: { id: ACCOUNT + ">" + k, source: ACCOUNT, target: k }, classes: "maintains" })),
       ],
       style: [
-        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": full || narrow ? "bottom" : "center", "text-halign": full || narrow ? "center" : "right", "text-margin-y": full || narrow ? 3 : 0, "text-margin-x": full || narrow ? 0 : 6, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0b0f17", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
-        { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fbbf24", "font-weight": "bold" } },
+        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": full || narrow ? "bottom" : "center", "text-halign": full || narrow ? "center" : "right", "text-margin-y": full || narrow ? 3 : 0, "text-margin-x": full || narrow ? 0 : 6, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
+        { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fb8c3c", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
         { selector: "edge", style: { width: full ? 1 : 1.5, "line-color": "#7f1d1d", "target-arrow-color": "#7f1d1d", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
-        { selector: "node.account", style: { width: 26, height: 26, shape: "diamond", "background-color": "#a78bfa", "font-size": 12, "font-weight": "bold", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-margin-x": 0 } },
+        { selector: "node.account", style: { width: 26, height: 26, shape: "diamond", "background-color": "#e3b04b", "font-size": 12, "font-weight": "bold", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-margin-x": 0 } },
         // MAINTAINS edges run under the chains, faint enough that a crossed name stays readable.
-        { selector: "edge.maintains", style: { width: 1.5, "line-color": "#a78bfa", "line-style": "dashed", "line-opacity": 0.55, "target-arrow-color": "#a78bfa", "curve-style": "straight", "z-index": 0 } },
+        { selector: "edge.maintains", style: { width: 1.5, "line-color": "#e3b04b", "line-style": "dashed", "line-opacity": 0.55, "target-arrow-color": "#e3b04b", "curve-style": "straight", "z-index": 0 } },
         { selector: "node", style: { "z-index": 10 } },
         { selector: "node.up", style: { "text-valign": "top", "text-margin-y": -3 } },
       ],

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput } from "./core/github";
@@ -11,7 +12,7 @@ import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson,
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
-import { HeadlineGraph } from "./components/HeadlineGraph";
+import { KeyRing } from "./components/KeyRing";
 import { QueryPanel } from "./components/QueryPanel";
 import { AskGraph } from "./components/AskGraph";
 
@@ -81,6 +82,9 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
 // a tool that runs next to a CI token should not change under you.
 const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd";
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
+
+// A row's bar: its value as a share of the largest in the table.
+const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((100 * v) / max) : 0}%` }) as CSSProperties;
 
 // Keep the address shareable: ?repo=owner/name reopens the same project.
 function setUrlRepo(repo: string | null) {
@@ -159,7 +163,7 @@ export default function App() {
     setGraph(g);
     setAllStats(s);
     setPackages(await client.rankPackages(10));
-    setPeople(await client.rankPeople(10));
+    setPeople(await client.rankPeople(100000));
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
@@ -252,7 +256,7 @@ export default function App() {
 
   // The rankings for the graph the worker is on now.
   const refreshLists = async () => {
-    const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(10), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
+    const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(100000), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
     setPublishing((had) => (had ? pub : had));
     setUploaders((had) => (had.length ? up : had));
     setPackages(pk);
@@ -568,37 +572,63 @@ export default function App() {
   );
   const prod = scope === "prod";
   const top = people[0];
-  // The direct dependencies the top account's code comes in through, for the
-  // picture next to the headline.
-  const [topVia, setTopVia] = useState<{ person: string; via: string[] } | null>(null);
-  useEffect(() => {
-    if (!top || !graph) return;
-    let live = true;
-    void client.personBlast(top.person).then((affected) => {
-      if (!live) return;
-      const hit = new Set(affected);
-      const via = [...directDependencies(graph, scope === "all")].filter((k) => hit.has(k)).map((k) => k.replace(/@[^@]+$/, ""));
-      setTopVia({ person: top.person, via: [...new Set(via)].sort() });
-    }).catch(() => { /* the sentence alone still answers */ });
-    return () => { live = false; };
-  }, [client, top, graph, scope]);
   const [todoOpen, setTodoOpen] = useState(false);
   // The direct dependency that alone brings in the most accounts.
   const loner = trust.reduce<TrustRow | undefined>((best, r) => (r.only.length > (best?.only.length ?? 0) ? r : best), undefined);
 
   return (
     <main>
-      <header>
-        <h1>Keyholders</h1>
-        <p className="subtitle">Who can ship code into your app?</p>
-        <p className="lede">
-          Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
-          shows what would run an attacker's code if one of them were taken over, and through which chain.
-        </p>
-      </header>
+      <div className="brand">
+        <a className="mark" href="./" aria-label="Keyholders, start page">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
+          Keyholders
+        </a>
+        <nav aria-label="Project links">
+          <a href="#ask">Ask the graph</a>
+          <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+      <section className="hero" aria-live="polite">
+        <div className="hero-text">
+          <h1>Who can ship code into your app?</h1>
+          {stats && graph && top && !noAccounts ? (
+            <>
+              <p className="count">
+                <span className="big">{stats.people.toLocaleString("en")}</span>
+                <span className="count-text">
+                  npm accounts can publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : ", dev tools included"}.
+                  <span className="why"> Each of them can publish the next version of a package you install.</span>
+                </span>
+              </p>
+              <p className="headline">
+                If just one of them,{" "}
+                <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
+                <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
+                {prod ? " in production" : " in production, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
+                {prod ? "production" : "direct"} dependencies.
+                {loner && (
+                  <span className="second">
+                    {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
+                    brings in <strong>{loner.only.length} accounts</strong> that none of your other dependencies does.
+                  </span>
+                )}
+              </p>
+            </>
+          ) : (
+            <p className="lede">
+              Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
+              shows what would run an attacker's code if one of them were taken over, and through which chain.
+            </p>
+          )}
+        </div>
+        {!(stats && graph) && (status || !engine.ready) && <KeyRing people={[]} total={0} project="" onPick={() => {}} />}
+        {stats && graph && top && !noAccounts && (
+          <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={top.person} onPick={(p) => void showPerson(p)} />
+        )}
+      </section>
 
       {stats && graph && (
-        <section className="answer" aria-live="polite">
+        <section className="answer">
           {source && (
             <p className="source">
               {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
@@ -620,26 +650,6 @@ export default function App() {
             </p>
           )}
           {accountNote && !noAccounts && <p className="note account-note">{accountNote}</p>}
-          {top && !noAccounts && (
-            <div className="headline-row">
-            <p className="headline">
-              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
-              <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
-              <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-              {prod ? " in production" : " in production, on developer machines or in CI"}, through {top.direct} of your {directCount}{" "}
-              {prod ? "production" : "direct"} dependencies.
-              {loner && (
-                <span className="second">
-                  {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
-                  brings in <strong>{loner.only.length} accounts</strong> that none of your other dependencies does.
-                </span>
-              )}
-            </p>
-            {topVia && topVia.person === top.person && topVia.via.length > 0 && (
-              <HeadlineGraph account={top.person} via={topVia.via} project={graph?.projectName || "your project"} onOpen={() => void showPerson(top.person)} />
-            )}
-            </div>
-          )}
           <div className="scope" role="group" aria-label="Which packages to count">
             <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
               Production ({allStats!.prod.packages})
@@ -774,9 +784,9 @@ export default function App() {
                 <table>
                   <tbody>
                     {uploaders.map((u) => (
-                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)}>
+                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.uploaded, Math.max(...uploaders.map((x) => x.uploaded)))}>
                         <td>{u.person}{!u.canPublish && <span className="hint"> (not on a publish list today)</span>}</td>
-                        <td className="num">uploaded {u.uploaded} of the versions you run{u.bare === u.uploaded ? ", none with provenance" : u.bare > 0 ? `, ${u.bare} without provenance` : ", all with provenance"}; {u.reach} packages run them</td>
+                        <td className="num">uploaded <strong>{u.uploaded}</strong> {u.uploaded === 1 ? "version" : "versions"} you run<span className="sub">{u.bare === u.uploaded ? "none with provenance" : u.bare > 0 ? `${u.bare} without provenance` : "all with provenance"}, {u.reach} packages run them</span></td>
                         <td className="go" aria-hidden>›</td>
                       </tr>
                     ))}
@@ -794,8 +804,8 @@ export default function App() {
               <table>
                 <tbody>
                   {packages.map((p) => (
-                    <tr key={p.key} {...rowProps(() => showPackage(p.key), `Show the blast radius of ${p.name}`)}>
-                      <td>{p.name}</td><td className="num">{p.dependents} packages depend on it</td><td className="go" aria-hidden>›</td>
+                    <tr key={p.key} {...rowProps(() => showPackage(p.key), `Show the blast radius of ${p.name}`)} style={barStyle(p.dependents, packages[0]?.dependents)}>
+                      <td>{p.name}</td><td className="num"><strong>{p.dependents}</strong> packages depend on it</td><td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
                 </tbody>
@@ -806,10 +816,10 @@ export default function App() {
               <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. This says nothing about the people themselves. Tap one to see its reach.</p>
               <table>
                 <tbody>
-                  {people.map((p) => (
-                    <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)}>
+                  {people.slice(0, 10).map((p) => (
+                    <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num">publishes {p.packages}, reach {p.reach} ({Math.round(p.share * 100)}%), {p.direct} of your direct deps</td>
+                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">publishes {p.packages}, through {p.direct} of your direct deps</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
@@ -826,9 +836,9 @@ export default function App() {
             <table>
               <tbody>
                 {trust.map((r) => (
-                  <tr key={r.key} {...rowProps(() => setFocus({ kind: "trust", row: r }), `Show the accounts you trust through ${r.name}`)}>
+                  <tr key={r.key} {...rowProps(() => setFocus({ kind: "trust", row: r }), `Show the accounts you trust through ${r.name}`)} style={barStyle(r.accounts, Math.max(...trust.map((t) => t.accounts)))}>
                     <td>{r.name}</td>
-                    <td className="num">{r.packages} packages, {r.accounts} accounts, {r.only.length} only through it</td>
+                    <td className="num"><strong>{r.accounts}</strong> accounts, {r.only.length} only through it<span className="sub">{r.packages} packages</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
@@ -900,9 +910,9 @@ export default function App() {
             <table>
               <tbody>
                 {single.map((r) => (
-                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)}>
+                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
                     <td>{r.name}</td>
-                    <td className="num">only {r.account}, {r.dependents} packages depend on it</td>
+                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
