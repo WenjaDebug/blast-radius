@@ -126,7 +126,7 @@ export default function App() {
         <>
           <p className="stats">
             <strong>{graph.projectName}</strong>: {stats.packages} packages, {stats.dependencies} dependency links,{" "}
-            {stats.people} people who can publish them. Everything below is a Cypher query on Relate, running in your browser.
+            {stats.people} npm accounts (people and bots) that can publish them. Everything below is a Cypher query on Relate, running in your browser.
           </p>
           <section className="incidents">
             <h2>Replay a real attack on this project</h2>
