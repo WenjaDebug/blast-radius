@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
-import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
@@ -129,7 +129,7 @@ function filesUnder(root: string, dir = "", depth = 0): string[] {
 
 // A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub. A
 // yarn.lock comes with the package.json files it needs (see core/yarn.ts).
-async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests; graph?: DependencyGraph }> {
+async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests; graph?: DependencyGraph; workspace?: string }> {
   const git = target.match(/^git:([^:]+)(?::(.+))?$/);
   if (git) {
     // Default: the same lockfile as the one being checked (pnpm-lock.yaml, yarn.lock or package-lock.json).
@@ -167,7 +167,7 @@ async function readLockfile(target: string, sameAs?: string): Promise<{ text: st
     log(`Fetching the lockfile of ${target} from GitHub…`);
     try {
       const got = await fetchRepoLockfile(target);
-      return { text: got.text, label: got.label, manifests: got.manifests };
+      return { text: got.text, label: got.label, manifests: got.manifests, workspace: got.workspace };
     } catch (e) {
       // A library or a project without a lockfile: resolve its package.json.
       if (!(e instanceof Error) || !/commits no lockfile/.test(e.message)) throw e;
@@ -208,7 +208,7 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  let { text, label, manifests, graph: resolved } = await readLockfile(o.target!);
+  let { text, label, manifests, graph: resolved, workspace: linkedFolder } = await readLockfile(o.target!);
   if (o.add.length || o.replace.length) {
     if (!existsSync(o.target!)) fail("--add and --replace need a package-lock.json file");
     const own = readFileSync(o.target!, "utf8");
@@ -228,6 +228,9 @@ async function main() {
   if (parsed.note) log(`Note: ${parsed.note}`);
   // Monorepos: all workspaces count unless --workspace picks some.
   const wsAll = parsed.packages.filter((p) => p.workspace && parsed.edges.some(([a, b, , k]) => a === ROOT_KEY && b === p.key && k === "workspace"));
+  // A link to a folder of the monorepo counts that workspace, as --workspace would.
+  const linked = linkedFolder && !o.workspaces.length ? workspaceAt(parsed, linkedFolder) : undefined;
+  if (linked) o.workspaces.push(linked.name);
   const wsKeys = o.workspaces.map((w) => {
     const hit = wsAll.find((p) => p.name === w);
     if (!hit) fail(`no workspace named ${w}. This project has: ${wsAll.map((p) => p.name).sort().join(", ") || "none"}`);
