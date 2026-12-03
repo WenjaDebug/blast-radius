@@ -1,14 +1,14 @@
 // The graph setup of set C: a read-only MCP stdio server over a Relate .rl
 // store with the two tools `relate serve --mcp stdio --read-only` has
 // (get_schema, read_cypher). Queries run through the same guard as
-// `keyholders --mcp`: each one is stopped after 30 s or 2 GB.
+// `keyholders --mcp`: each one is stopped after 30 s or 1 GB.
 //   tsx eval/mcp-graph.ts <store.rl>
 import { createInterface } from "node:readline";
 import { GuardedQueries } from "../src/cli/guarded";
 import { writeClause } from "../src/core/readonly";
 import { PATH_TIPS } from "../src/core/routes";
 
-const queries = new GuardedQueries(process.argv[2]);
+const queries = new GuardedQueries(process.argv[2], 30_000, 1024);
 const tools = [
   { name: "get_schema", description: "Labels, relationship types and property keys of the graph.", inputSchema: { type: "object", properties: {} } },
   {

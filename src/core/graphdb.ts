@@ -313,8 +313,11 @@ export class GraphDb {
 
   load(graph: DependencyGraph, maintainers: Maintainers = {}): void {
     this.run("MATCH (n) DETACH DELETE n");
-    this.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
-    this.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
+    // Uniqueness constraints rather than plain indexes: Relate refuses a second
+    // package with the same key or a second account with the same name, and
+    // the lookups by key and name use the constraint's index.
+    this.run("CREATE CONSTRAINT package_key IF NOT EXISTS FOR (p:Package) REQUIRE p.key IS UNIQUE");
+    this.run("CREATE CONSTRAINT person_name IF NOT EXISTS FOR (m:Person) REQUIRE m.name IS UNIQUE");
     this.run("CREATE FULLTEXT INDEX package_names IF NOT EXISTS FOR (p:Package) ON EACH [p.name]");
     // installScript: true or false where the lockfile says (npm, older pnpm), absent where it does not.
     const packages = graph.packages.map((p) => ({ ...p, license: maintainers[p.key]?.license || p.license, workspace: !!p.workspace, bundled: !!p.bundled, installScript: p.installScript ?? null }));
