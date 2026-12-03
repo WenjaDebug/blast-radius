@@ -31,6 +31,11 @@ export function InstallPanel({ scripts, scopeLabel }: { scripts: InstallScripts;
         npm 12 blocks dependency install scripts until you approve them, so a new package's script would not run. Approve only these, pinned to the versions you have:{" "}
         <code className="long">npm approve-scripts {names.join(" ")}</code>
       </p>
+      <details>
+        <summary>With pnpm</summary>
+        <p>pnpm 11 also blocks them until they are listed. Allow these versions only, in <code>pnpm-workspace.yaml</code>:</p>
+        <pre className="long">{["allowBuilds:", ...[...new Map(scripts.packages.map((p) => [`${p.name}@${p.version}`, p])).keys()].map((k) => `  ${k.startsWith("@") ? `'${k}'` : k}: true`)].join("\n")}</pre>
+      </details>
     </div>
   );
 }

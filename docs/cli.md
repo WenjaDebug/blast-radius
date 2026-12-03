@@ -117,12 +117,13 @@ Two of the six well-known swaps would add accounts, and even the best one has a 
 
 ## Code that runs at npm install
 
-Packages with an install script run code on every machine that installs the project, before the app starts. The lockfile marks them (`hasInstallScript`), Keyholders stores that as `Package.installScript`, and every run lists them with the accounts that can publish them ([`src/core/install.ts`](../src/core/install.ts)). npm 12 blocks dependency install scripts until they are approved, so the run ends with the one command that approves only these, pinned to the installed versions:
+Packages with an install script run code on every machine that installs the project, before the app starts. The lockfile marks them (`hasInstallScript`), Keyholders stores that as `Package.installScript`, and every run lists them with the accounts that can publish them ([`src/core/install.ts`](../src/core/install.ts)). npm 12 blocks dependency install scripts until they are approved, so the run ends with the one command that approves only these, and the same list for pnpm 11's `allowBuilds` ([pnpm docs](https://pnpm.io/settings#allowbuilds)), pinned to the installed versions:
 
 ```text
 Code that runs at npm install: 1 package has an install script in production, and 1 account can publish it:
   sharp@0.33.5                   lovell
 npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts sharp
+pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { 'sharp@0.33.5': true }
 ```
 
 ## Before a coding agent installs a package

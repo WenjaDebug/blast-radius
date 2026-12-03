@@ -127,6 +127,7 @@ button.chip:hover { border-color: var(--amber); }
 .todo code.long { white-space: normal; overflow-wrap: anywhere; }
 .diff .chain { display: block; color: var(--muted, #94a3b8); font-size: 0.85rem; margin-top: 2px; }
 code.long { overflow-wrap: anywhere; }
+.install-scripts pre.long { overflow-x: auto; max-width: 100%; font-size: 0.85em; }
 
 /* The headline and its picture side by side; stacked on phones. */
 .headline-row { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; }

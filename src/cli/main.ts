@@ -334,6 +334,7 @@ async function main() {
       lines.push("", `Code that runs at npm install: ${names.length} ${names.length === 1 ? "package has an install script" : "packages have install scripts"} ${where}, and ${scripts.accounts.length} ${scripts.accounts.length === 1 ? "account" : "accounts"} can publish ${names.length === 1 ? "it" : "them"}:`);
       for (const p of scripts.packages) lines.push(`  ${`${p.name}@${p.version}`.padEnd(30)} ${p.accounts.join(", ") || "no account known"}${p.chain.length > 1 ? `  (through ${p.chain.slice(0, -1).join(" -> ")})` : ""}`);
       lines.push(`npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts ${names.join(" ")}`);
+      lines.push(`pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { ${[...new Set(scripts.packages.map((p) => `${p.name}@${p.version}`))].map((k) => `'${k}': true`).join(", ")} }`);
     }
     if (single.length) {
       lines.push("", "Packages only one account can publish, by reach:");
