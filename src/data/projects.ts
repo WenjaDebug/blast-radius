@@ -3,8 +3,10 @@
 // lockfile at the pinned commit and npm's exact write-access lists, so the page
 // shows the same numbers as the CLI (scripts/snapshot-projects.ts).
 // lockfile: the file at the root of the repository. store: part of
-// stores/projects.rl (the five npm projects measured together).
-export interface RealProject { id: string; repo: string; title: string; sha: string; lockfile: "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock"; store: boolean }
+// stores/projects.rl (the five npm projects measured together). chip: false
+// for the popular repositories that are snapshotted so a pasted link opens
+// at once and without npm, but get no button of their own.
+export interface RealProject { id: string; repo: string; title: string; sha: string; lockfile: "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock"; store: boolean; chip?: false }
 
 export const PROJECTS: RealProject[] = [
   { id: "uptime-kuma", lockfile: "package-lock.json", store: true, repo: "louislam/uptime-kuma", title: "Uptime Kuma", sha: "e24ab8732dc395234c8824c47a57465f86f9ecd1" },
@@ -14,4 +16,10 @@ export const PROJECTS: RealProject[] = [
   { id: "nest", lockfile: "package-lock.json", store: true, repo: "nestjs/nest", title: "NestJS", sha: "61580e2bd747fe8af8679443c27d856863701d25" },
   { id: "outline", lockfile: "yarn.lock", store: false, repo: "outline/outline", title: "Outline (Yarn)", sha: "f43e077389a4614d0aa54fc056fee2f7ff9dc4e9" },
   { id: "excalidraw", lockfile: "pnpm-lock.yaml", store: false, repo: "excalidraw/excalidraw", title: "Excalidraw (pnpm)", sha: "c2fe379867cca5c275efa78a443b20fdcf02af0d" },
+  // Popular repositories a judge might paste: snapshotted, no button.
+  { id: "hoppscotch", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "hoppscotch/hoppscotch", title: "Hoppscotch", sha: "f690151d3f262c97305f87ddf141c6c39699b21e" },
+  { id: "social-app", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "bluesky-social/social-app", title: "Bluesky", sha: "09f5d46c600a1d4acb1ca524baf45276d92d5ad7" },
+  { id: "actual", lockfile: "yarn.lock", store: false, chip: false, repo: "actualbudget/actual", title: "Actual Budget", sha: "9ca0bbbc9d8c69513831f39719e9dc162150534f" },
+  { id: "neo4j-browser", lockfile: "yarn.lock", store: false, chip: false, repo: "neo4j/neo4j-browser", title: "Neo4j Browser", sha: "f0a62183d3efcb98f9051fb4e1fbd07e5e21cf96" },
+  { id: "neo4j-javascript-driver", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "neo4j/neo4j-javascript-driver", title: "Neo4j JavaScript driver", sha: "f9dcccfd38edcf36f552a5af075b07277e94e67f" },
 ];

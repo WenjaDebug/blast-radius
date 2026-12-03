@@ -747,12 +747,13 @@ export default function App() {
         <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
           <label htmlFor="repo">Check your own project: paste a public GitHub repository</label>
           <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" placeholder="github.com/owner/name" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="github.com/owner/name" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
             <button type="submit">Check</button>
+            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
           </div>
           <div className="try">
             <span className="hint">Or open one:</span>
-            {REPOS.map((r) => (
+            {REPOS.filter((r) => r.chip !== false).map((r) => (
               <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
             ))}
             <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
