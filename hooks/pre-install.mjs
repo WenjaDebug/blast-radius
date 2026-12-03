@@ -15,33 +15,47 @@
 //   KEYHOLDERS_MAX_NEW_ACCOUNTS  block above this many new accounts (default: never block)
 //   KEYHOLDERS_CMD               how to run Keyholders (default: the pinned npx line below)
 //   KEYHOLDERS_LOCKFILE          the project's lockfile (default: package-lock.json)
-// Only registry names are passed on; a command with a path, URL or git spec
-// is left alone. Nothing is installed: Keyholders resolves a temporary copy.
+// Only registry names are passed on (an npm: alias is checked as its target).
+// A git, URL, tarball or path spec cannot be checked: with a limit set it is
+// blocked for the user to decide; without one the hook only says so. Without
+// KEYHOLDERS_MAX_NEW_ACCOUNTS the hook is advisory and never blocks.
+// Nothing is installed: Keyholders resolves a temporary copy.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
 const PINNED = "npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
 const NPM_NAME = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(@[\w.^~<>=| -]+)?$/i;
 
-// The packages a shell command would add, or [] when it adds none.
-export function packagesAdded(command) {
-  const out = [];
-  // Each simple command of a line such as `cd web && npm i -E zod`.
-  for (const part of command.split(/&&|\|\||;|\|/)) {
+// What a shell command would add: registry packages Keyholders can check,
+// and specs it cannot (git, URL, tarball, path), which a policy treats as unknown.
+export function specsAdded(command) {
+  const packages = [];
+  const unchecked = [];
+  // Quotes dropped so `bash -c "npm i x"` reads like `npm i x`; one simple command at a time.
+  for (const part of command.replace(/["'`]/g, " ").split(/&&|\|\||;|\||\n/)) {
     const words = part.trim().split(/\s+/).filter(Boolean);
-    while (words.length && /^[A-Z_]+=/.test(words[0])) words.shift(); // FOO=1 npm i x
-    const [tool, verb, ...rest] = words;
-    const adds =
-      (tool === "npm" && ["install", "i", "add", "in", "isntall"].includes(verb)) ||
-      (["pnpm", "yarn", "bun"].includes(tool) && verb === "add");
-    if (!adds) continue;
-    for (const w of rest) {
-      if (w.startsWith("-")) continue; // flags: -D, --save-exact, ...
-      if (NPM_NAME.test(w)) out.push(w);
+    for (let t = 0; t < words.length; t++) {
+      const tool = words[t];
+      if (!["npm", "pnpm", "yarn", "bun"].includes(tool)) continue;
+      let v = t + 1;
+      while (v < words.length && words[v].startsWith("-")) v++; // npm --save-dev i x
+      const verb = words[v];
+      const adds = (tool === "npm" && ["install", "i", "add", "in", "isntall"].includes(verb)) || (tool !== "npm" && verb === "add");
+      if (!adds) continue;
+      for (const w of words.slice(v + 1)) {
+        if (w.startsWith("-")) continue; // flags: -D, --save-exact, ...
+        const alias = /^(?:@[^/@]+\/)?[^@]+@npm:(.+)$/.exec(w); // lodash@npm:other-pkg@^1
+        const spec = alias ? alias[1] : w;
+        if (NPM_NAME.test(spec)) packages.push(spec);
+        else unchecked.push(w);
+      }
+      break;
     }
   }
-  return [...new Set(out)];
+  return { packages: [...new Set(packages)], unchecked: [...new Set(unchecked)] };
 }
+
+export const packagesAdded = (command) => specsAdded(command).packages;
 
 function commandFromInput() {
   if (process.argv.length > 2) return process.argv.slice(2).join(" ");
@@ -55,9 +69,15 @@ function commandFromInput() {
 
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop());
 if (isMain) {
-  const packages = packagesAdded(commandFromInput());
+  const { packages, unchecked } = specsAdded(commandFromInput());
   const lockfile = process.env.KEYHOLDERS_LOCKFILE || "package-lock.json";
-  if (!packages.length || !existsSync(lockfile)) process.exit(0);
+  if ((!packages.length && !unchecked.length) || !existsSync(lockfile)) process.exit(0);
+  if (unchecked.length) {
+    const msg = `Keyholders cannot check ${unchecked.join(", ")}: not a registry package (git, URL, tarball or path), so it cannot say who can publish it.`;
+    if (process.env.KEYHOLDERS_MAX_NEW_ACCOUNTS) { process.stderr.write(`${msg} Ask the user before installing it.\n`); process.exit(2); }
+    process.stdout.write(`${msg}\n`);
+    if (!packages.length) process.exit(0);
+  }
   const max = process.env.KEYHOLDERS_MAX_NEW_ACCOUNTS;
   const cmd = (process.env.KEYHOLDERS_CMD || PINNED).split(" ");
   const args = [...cmd.slice(1), lockfile, ...packages.flatMap((p) => ["--add", p]), "--no-store", ...(max ? ["--max-new-accounts", max] : [])];

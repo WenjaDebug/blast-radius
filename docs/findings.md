@@ -15,7 +15,7 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 
 Two incidents of 2026 replayed on the example and the seven real projects (buttons on the page; numbers from `GraphDb.replay`, verified against npm's record of the release times).
 
-**ChainDrop (4 Aug 2026).** 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings, published between 09:30 and 10:28 UTC and removed the same morning (npm still lists their times). All are packages one npm account can publish, and the first one was built by the project's own workflow with valid provenance.
+**ChainDrop (4 Aug 2026).** 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings, published between 09:30 and 10:28 UTC and removed the same morning (npm still lists their times). One npm account can publish all 30 (keyv and cacheable-request list other maintainers too), and the first one was built by the project's own workflow with valid provenance.
 
 | Project | The account reaches it | A fresh install that morning would have pulled a bad release |
 |---|---|---|

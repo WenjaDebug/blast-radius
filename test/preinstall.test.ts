@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript module without types
-import { packagesAdded } from "../hooks/pre-install.mjs";
+import { packagesAdded, specsAdded } from "../hooks/pre-install.mjs";
 
 describe("pre-install hook", () => {
   it("finds the registry packages a shell command would add", () => {
@@ -14,5 +14,14 @@ describe("pre-install hook", () => {
     expect(packagesAdded("npm ci && npm test")).toEqual([]);
     expect(packagesAdded("npm i ./local-pkg github:user/repo https://x.test/a.tgz")).toEqual([]);
     expect(packagesAdded("git add package.json")).toEqual([]);
+    expect(specsAdded("npm i ./local-pkg github:user/repo").unchecked).toEqual(["./local-pkg", "github:user/repo"]);
+  });
+  it("sees through sudo, flags before the verb, bash -c, newlines and npm: aliases", () => {
+    expect(packagesAdded("sudo npm i x")).toEqual(["x"]);
+    expect(packagesAdded("npm --save-dev i x")).toEqual(["x"]);
+    expect(packagesAdded('bash -c "npm i x"')).toEqual(["x"]);
+    expect(packagesAdded("npm i a\nnpm i b")).toEqual(["a", "b"]);
+    expect(packagesAdded("npm i lodash@npm:evil-pkg")).toEqual(["evil-pkg"]);
+    expect(packagesAdded("npm i lodash@npm:@evil/pkg@^1")).toEqual(["@evil/pkg@^1"]);
   });
 });

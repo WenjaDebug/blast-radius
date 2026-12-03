@@ -165,7 +165,7 @@ Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
 Ask the user before installing it.                                  (exit code 2)
 ```
 
-It never blocks when Keyholders cannot answer (offline, no lockfile), and leaves paths, URLs and git specs alone.
+It sees through `sudo`, `bash -c "..."`, flags before the verb and `npm:` aliases (checked as their target). It never blocks when Keyholders cannot answer (offline, no lockfile). A git, URL, tarball or path spec cannot be checked: with a limit set the hook blocks it for you to decide; without one it only says so. Without `KEYHOLDERS_MAX_NEW_ACCOUNTS` the hook is advisory.
 
 ## Play out a takeover, then roll it back
 
