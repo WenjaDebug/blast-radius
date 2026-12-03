@@ -56,6 +56,6 @@ for (const size of SIZES) {
     }
   }
 }
-lines.push("", "Tokens are input (including cached context) plus output, and cost is in US dollars, both as the agent reported them.");
+lines.push("", "Tokens are input plus output as the agent reported them. Input counts the whole context again on every turn, and most of it is read from the cache. Cost is the agent's own estimate in US dollars at the model's list prices, where cached input is billed at a fraction of fresh input and the small model at a fraction of the large one; that is why a run with several hundred thousand input tokens can show a few cents. Nobody was billed these amounts per token; read them as a comparison between setups. n/a: at least one run of the setup reported no cost (sets A to C did not record it).");
 writeFileSync(join(here, `results-${set}.md`), lines.join("\n") + "\n");
 console.log(JSON.stringify(totals));
