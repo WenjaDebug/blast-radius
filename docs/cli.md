@@ -154,6 +154,19 @@ For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
 
+**A pre-install hook.** Instructions can be skipped; a hook cannot. [`hooks/pre-install.mjs`](../hooks/pre-install.mjs) is a command hook for agents that run one before each shell command and pass it as JSON on stdin (`{"tool_input": {"command": "..."}}`, the common format). When the command adds a registry package (`npm install x`, `npm i`, `pnpm add`, `yarn add`, `bun add`), it runs `--add` on the project's lockfile and hands the answer to the agent; with `KEYHOLDERS_MAX_NEW_ACCOUNTS` set it blocks the command (exit code 2) when the package brings more accounts than that, and the agent is told to ask you first. On the example:
+
+```text
+$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node hooks/pre-install.mjs
+Keyholders blocked this install: left-pad would add more than 0 npm accounts that can publish code this project runs.
+Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
+  + stevemao               can publish left-pad; reach 1
+  + westlac                can publish left-pad; reach 1
+Ask the user before installing it.                                  (exit code 2)
+```
+
+It never blocks when Keyholders cannot answer (offline, no lockfile), and leaves paths, URLs and git specs alone.
+
 ## Play out a takeover, then roll it back
 
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
