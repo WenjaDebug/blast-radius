@@ -15,7 +15,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 | Relate and connected context | Relate as WebAssembly in a worker, the native Node.js client, committed `.rl` stores, explicit transactions for a rolled-back takeover, `relate serve` over Bolt, HTTP and MCP. Accounts and packages are one graph. [How it uses Relate](#how-it-uses-relate) |
 | Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
 | Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
-| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). |
+| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). |
 | Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. |
 
 ## Try it
@@ -35,6 +35,9 @@ On the example (from `npm run report acme-webshop`, production, Linux x64):
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under npm 12. On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
+- **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
+
+**Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (in 2018, 20 maintainers reached half of all npm). [The study, the method and the caveats](docs/small-world.md).
 
 More, including dev tools and the Shai-Hulud worm, in [docs/findings.md](docs/findings.md).
 

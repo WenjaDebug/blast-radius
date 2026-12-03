@@ -1,0 +1,177 @@
+{
+  "store": {
+    "packages": 21926,
+    "people": 12006,
+    "deps": 75633,
+    "maint": 72961
+  },
+  "highImpact": {
+    "listed": 17338,
+    "present": 17124
+  },
+  "perPackage": {
+    "packagesMean": 19.340049053959355,
+    "packagesMedian": 2,
+    "accountsMean": 22.973896285914506,
+    "accountsMedian": 5,
+    "noDependencies": 6215
+  },
+  "half": {
+    "accounts": 9,
+    "covered": 8676,
+    "recount": 8676,
+    "steps": [
+      {
+        "account": "sindresorhus",
+        "covered": 3352
+      },
+      {
+        "account": "types",
+        "covered": 5327
+      },
+      {
+        "account": "microsoft1es",
+        "covered": 6324
+      },
+      {
+        "account": "isaacs",
+        "covered": 7026
+      },
+      {
+        "account": "hzoo",
+        "covered": 7431
+      },
+      {
+        "account": "ljharb",
+        "covered": 7811
+      },
+      {
+        "account": "mathias",
+        "covered": 8158
+      },
+      {
+        "account": "jonschlinkert",
+        "covered": 8425
+      },
+      {
+        "account": "tootallnate",
+        "covered": 8676
+      }
+    ]
+  },
+  "over1000": 94,
+  "over10pct": 19,
+  "top": [
+    {
+      "account": "sindresorhus",
+      "reach": 3352
+    },
+    {
+      "account": "types",
+      "reach": 3205
+    },
+    {
+      "account": "isaacs",
+      "reach": 2505
+    },
+    {
+      "account": "tootallnate",
+      "reach": 2036
+    },
+    {
+      "account": "matteo.collina",
+      "reach": 1999
+    },
+    {
+      "account": "microsoft1es",
+      "reach": 1873
+    },
+    {
+      "account": "guybedford",
+      "reach": 1870
+    },
+    {
+      "account": "ljharb",
+      "reach": 1843
+    },
+    {
+      "account": "developit",
+      "reach": 1828
+    },
+    {
+      "account": "microsoft-oss-releases",
+      "reach": 1814
+    },
+    {
+      "account": "mathias",
+      "reach": 1807
+    },
+    {
+      "account": "rauchg",
+      "reach": 1771
+    },
+    {
+      "account": "matheuss",
+      "reach": 1768
+    },
+    {
+      "account": "zeit-bot",
+      "reach": 1760
+    },
+    {
+      "account": "qix",
+      "reach": 1735
+    },
+    {
+      "account": "jakebailey",
+      "reach": 1729
+    },
+    {
+      "account": "styfle",
+      "reach": 1726
+    },
+    {
+      "account": "timneutkens",
+      "reach": 1721
+    },
+    {
+      "account": "andrewbranch",
+      "reach": 1713
+    },
+    {
+      "account": "typescript-bot",
+      "reach": 1712
+    },
+    {
+      "account": "typescript-deploys",
+      "reach": 1712
+    },
+    {
+      "account": "weswigham",
+      "reach": 1712
+    },
+    {
+      "account": "quietshu",
+      "reach": 1709
+    },
+    {
+      "account": "kikobeats",
+      "reach": 1708
+    },
+    {
+      "account": "timer",
+      "reach": 1707
+    }
+  ],
+  "publishing": {
+    "total": 17124,
+    "trusted": 4782,
+    "provenance": 4937,
+    "scripts": 171
+  },
+  "theirs": {
+    "total": 2955,
+    "trusted": 183,
+    "provenance": 183
+  }
+}
