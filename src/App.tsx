@@ -724,7 +724,9 @@ export default function App() {
           Keyholders
         </a>
         <nav aria-label="Project links">
-          <a href="#ask">Ask the graph</a>
+          <a href="#attacks">Attacks</a>
+          <a href="#accounts">Accounts</a>
+          <a href="#ask">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
@@ -1062,6 +1064,7 @@ export default function App() {
             )}
             {search.trim() && found.length === 0 && <span className="hint"> Not in {prod ? "production" : "this lockfile"}.</span>}
           </div>
+          <div className="part" id="attacks"><span className="part-kicker">Replay attacks</span><span className="part-sub">Real npm takeovers, run on this project's graph</span></div>
           <section className="incidents">
             <h2>Replay a real attack on this project</h2>
             {INCIDENTS.map((inc) => (
@@ -1076,6 +1079,7 @@ export default function App() {
               <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
             </form>
           </section>
+          <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
               <h2>How the versions you run reached npm</h2>
@@ -1155,6 +1159,7 @@ export default function App() {
               </tbody>
             </table>
           </section>
+          <div className="part" id="compare"><span className="part-kicker">Compare two versions</span><span className="part-sub">What an update changed in who can publish</span></div>
           <section className="diff" id="diff">
             <h2>What did an update change?</h2>
             <p className="hint">
@@ -1233,6 +1238,7 @@ export default function App() {
         </>
       )}
 
+      {stats && graph && <div className="part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>

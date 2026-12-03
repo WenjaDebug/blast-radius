@@ -351,3 +351,10 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 @media (max-width: 760px) { .ring-band { grid-template-columns: 1fr; gap: 6px; } .ring-band .keyring svg { max-width: 260px; } }
 /* With a graph beside it the headline gets the narrower column. */
 @media (min-width: 761px) { .hero.has-graph { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); } }
+/* The lower page in named parts, so the rankings, the attack replays and the
+   Cypher console can be found at a glance (and from the top bar). */
+.part { display: flex; flex-direction: column; gap: 2px; margin: 44px 0 6px; padding-top: 14px; border-top: 2px solid var(--brass); scroll-margin-top: 16px; }
+.part-kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+.part-sub { font-size: 0.9rem; color: var(--muted); }
+.brand nav a { white-space: nowrap; }
+@media (max-width: 420px) { .brand nav { gap: 12px; font-size: 0.82rem; } .brand .nav-long { display: none; } }
