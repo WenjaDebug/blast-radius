@@ -39,6 +39,7 @@ export function HeadlineGraph({ account, via, project, onOpen }: { account: stri
         <rect x="350" y={mid - 12} width="24" height="24" rx="5" fill="#f43f5e" />
         <text x="398" y={mid + 30} textAnchor="end" className="hg-project">{cut(project, 16)}</text>
       </svg>
+      <span className="hg-legend" aria-hidden="true">Dashed: {cut(account, 14)} can publish a package somewhere inside each of these. Red arrow: that code runs in your project. Opens the full graph.</span>
     </button>
   );
 }

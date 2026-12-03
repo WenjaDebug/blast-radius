@@ -138,6 +138,7 @@ code.long { overflow-wrap: anywhere; }
 .headline-graph text { fill: var(--text); font-size: 12px; font-family: inherit; }
 .headline-graph .hg-account, .headline-graph .hg-project { font-weight: 700; font-size: 12.5px; }
 .headline-graph .hg-more { fill: var(--muted); }
+.headline-graph .hg-legend { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.35; text-align: left; padding: 2px 6px 4px; }
 .todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
 /* Folded until "Show how": the numbers stay, the name lists and commands wait,
    so the repo box and the replays are within a scroll of the headline. */
