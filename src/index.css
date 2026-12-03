@@ -339,3 +339,15 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 .graph-legend .legend { white-space: normal; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 .legend-direct { margin-left: 10px; }
 .legend-direct b { color: var(--text); }
+
+/* Graph first: the hero's right column is the graph the reader opened last. */
+.hero-graph { min-width: 0; }
+.hero-graph-title { font-size: 1.05rem; margin: 6px 0 2px; }
+.hero-graph .graph-caption { margin-top: 2px; }
+.ring-band { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: 28px; align-items: center; margin: 28px 0 8px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ring-band h2 { margin: 0 0 6px; }
+.ring-band .lede-world { margin-top: 14px; font-size: 0.9rem; line-height: 1.5; max-width: 60ch; }
+.ring-band .keyring svg { max-width: 320px; }
+@media (max-width: 760px) { .ring-band { grid-template-columns: 1fr; gap: 6px; } .ring-band .keyring svg { max-width: 260px; } }
+/* With a graph beside it the headline gets the narrower column. */
+@media (min-width: 761px) { .hero.has-graph { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); } }

@@ -27,10 +27,11 @@ function nodesOf(edges: Array<[string, string]>, targets: string[]): Set<string>
   return keys;
 }
 
-export function BlastGraph({ spread, projectName, onSelect }: {
+export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
   spread: Spread;
   projectName: string;
   onSelect?: (key: string) => void;
+  maxHeight?: number; // the hero keeps the chains short enough to fit beside the headline
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chainEdges = useMemo(() => {
@@ -53,11 +54,14 @@ export function BlastGraph({ spread, projectName, onSelect }: {
   // On a phone the chains run top to bottom; on a wide screen left to right.
   const narrow = typeof window !== "undefined" && window.innerWidth < 700;
   const depth = Math.max(0, ...spread.paths.map((p) => p.length)) + (spread.account ? 1 : 0);
-  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(300, Math.min(560, 90 + spread.paths.length * 56));
+  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(300, Math.min(maxHeight, 90 + spread.paths.length * 56));
 
   useEffect(() => {
     if (!box.current) return;
     const targets = new Set(spread.targets);
+    // A narrow box (the hero column) gets shorter horizontal hops, so the
+    // chains are drawn at a readable size instead of shrunk to fit.
+    const tight = box.current.clientWidth < 900;
     // In the chain view only the targets that the chains reach are drawn.
     const keys = full ? nodesOf(edges, spread.targets) : nodesOf(edges, []);
     // Names without versions, unless two versions of one package are on screen.
@@ -105,7 +109,7 @@ export function BlastGraph({ spread, projectName, onSelect }: {
       // The chain view reads left to right, so long package names have room.
       layout: {
         name: "breadthfirst", directed: true, roots: keys.has(ROOT_KEY) ? [ROOT_KEY] : undefined, spacingFactor: full ? 0.9 : 1,
-        transform: full || narrow ? undefined : (_node: unknown, pos: { x: number; y: number }) => ({ x: pos.y * 3.2, y: pos.x * 0.45 }),
+        transform: full || narrow ? undefined : (_node: unknown, pos: { x: number; y: number }) => ({ x: pos.y * (tight ? 2.3 : 3.2), y: pos.x * (tight ? 0.7 : 0.45) }),
       } as cytoscape.LayoutOptions,
     });
     // The layout puts the account next to the project; move it past the
@@ -117,20 +121,25 @@ export function BlastGraph({ spread, projectName, onSelect }: {
       const xs = owned.map((k) => cy.getElementById(k).position("x"));
       const acct = cy.getElementById(ACCOUNT);
       if (full || narrow) acct.position({ x: xs.reduce((a, b) => a + b, 0) / xs.length, y: bb.y2 + (narrow ? 90 : 70) });
-      else acct.position({ x: bb.x2 + 140, y: ys.reduce((a, b) => a + b, 0) / ys.length });
+      else acct.position({ x: bb.x2 + (tight ? 80 : 140), y: ys.reduce((a, b) => a + b, 0) / ys.length });
       cy.fit(undefined, 24);
     }
     // In the full view a busy row would print names on top of each other:
     // every second name in a row goes above its dot instead of below.
-    if (full) {
+    if (full || narrow) {
       const rows = new Map<number, cytoscape.NodeSingular[]>();
       cy.nodes().not(`[id = "${ACCOUNT}"]`).forEach((n) => {
         const y = Math.round(n.position("y"));
         rows.set(y, [...(rows.get(y) ?? []), n]);
       });
       for (const row of rows.values()) {
-        if (row.length < 8) continue;
-        row.sort((a, b) => a.position("x") - b.position("x")).forEach((n, i) => { if (i % 2) n.addClass("up"); });
+        if (row.length < (full ? 8 : 4)) continue;
+        row.sort((a, b) => a.position("x") - b.position("x")).forEach((n, i) => {
+          if (i % 2) n.addClass("up");
+          // On a phone a busy row has about 70px per name: long names are cut, a tap shows the package.
+          const l = String(n.data("label"));
+          if (narrow && !full && l.length > 13) n.data("label", l.slice(0, 12) + "\u2026");
+        });
       }
     }
     // Red spreads outwards from the compromised packages, one hop at a time.

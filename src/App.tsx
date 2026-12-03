@@ -164,7 +164,13 @@ export default function App() {
   useEffect(() => client.onEngine(setEngine), [client]);
   const focusBox = useRef<HTMLDivElement>(null);
   // On a phone or tablet the answer appears below the fold; bring it into view.
-  useEffect(() => { if (focus) focusBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [focus]);
+  // The graph opens by itself for the account the headline names; only a
+  // reader's own click scrolls to it.
+  const autoFocus = useRef(false);
+  useEffect(() => {
+    if (focus && !autoFocus.current) (document.querySelector(".hero-graph") ?? focusBox.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    autoFocus.current = false;
+  }, [focus]);
 
   const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source) => {
     setStatus("Building the graph in Relate…");
@@ -689,6 +695,24 @@ export default function App() {
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
+  const worldLine = (
+    <p className="lede-world">
+            Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
+            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>).
+          </p>
+  );
+  // The graph in the hero: whatever the reader opened last, or the account the headline names.
+  const heroGraph: { title: string; spread: Spread } | null =
+    focus?.kind === "person" && focus.publishes > 0 ? { title: `If ${focus.person} were taken over`, spread: focus.spread }
+    : focus?.kind === "package" ? { title: `If ${bare(focus.key)} were compromised`, spread: focus.spread }
+    : focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 ? { title: focus.incident.title, spread: focus.spread }
+    : null;
+  useEffect(() => {
+    if (!top || !graph || noAccounts || focus) return;
+    autoFocus.current = true;
+    void showPerson(top.person);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [top?.person, graph, scope, noAccounts]);
   // The direct dependency that alone brings in the most accounts.
   const loner = trust.reduce<TrustRow | undefined>((best, r) => (r.only.length > (best?.only.length ?? 0) ? r : best), undefined);
 
@@ -704,7 +728,7 @@ export default function App() {
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
-      <section className="hero" aria-live="polite">
+      <section className={heroGraph && graph ? "hero has-graph" : "hero"} aria-live="polite">
         <div className="hero-text">
           <h1>Who can ship code into your app?</h1>
           {stats && graph && top && !noAccounts ? (
@@ -737,16 +761,173 @@ export default function App() {
               shows what would run an attacker's code if one of them were taken over, and through which chain.
             </p>
           )}
-          <p className="lede-world">
-            Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
-            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>).
-          </p>
         </div>
-        {!(stats && graph) && (status || !engine.ready) && <KeyRing people={[]} total={0} project="" onPick={() => {}} />}
-        {stats && graph && top && !noAccounts && (
-          <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={top.person} onPick={(p) => void showPerson(p)} />
-        )}
+        {heroGraph && graph ? (
+          <div className="hero-graph">
+            <h2 className="hero-graph-title">{heroGraph.title}</h2>
+            <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={440} /></Suspense>
+          </div>
+        ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
       </section>
+      {stats && graph && top && !noAccounts && (
+        <section className="ring-band">
+          <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
+          <div className="ring-text">
+            <h2>All {stats.people.toLocaleString("en")} accounts, one dot each</h2>
+            <p className="hint">The closer and bigger a dot, the more of {graph.projectName} its account can reach. Pick one to draw its graph above.</p>
+            {worldLine}
+          </div>
+        </section>
+      )}
+
+      <div ref={focusBox} />
+      {focus?.kind === "package" && graph && (
+        <section className="focus">
+          <h2>If <code>{focus.key}</code> is compromised</h2>
+          {focus.blast.projectAffected ? (
+            <p>
+              Your project runs its code, and so do {focus.blast.dependents} other packages. It comes in through{" "}
+              {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ")}.
+            </p>
+          ) : (
+            <p>It is in the lockfile, but nothing your project depends on uses it, so a compromise would not reach your code.</p>
+          )}
+          {focus.why.length > 0 && (
+            <>
+              <h3>Why is it installed?</h3>
+              <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
+            </>
+          )}
+          {focus.blast.projectAffected && <WithoutPanel pkg={focus.key} load={loadWithout} stamp={scope} onPerson={(a) => void showPerson(a)} />}
+          <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
+        </section>
+      )}
+
+      {focus?.kind === "trust" && stats && (
+        <section className="focus">
+          <h2>What you trust through <code>{focus.row.name}</code></h2>
+          <p>
+            Installing {focus.row.name} brings {focus.row.packages === 1 ? "only itself" : `${focus.row.packages} packages, itself included`}.{" "}
+            {focus.row.accounts} npm accounts can publish {focus.row.packages === 1 ? "it" : "one of them"}.
+          </p>
+          {focus.row.only.length > 0 ? (
+            <>
+              <p className="headline">
+                <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}: none of your other dependencies brings
+                them in. They are {Math.round((100 * focus.row.only.length) / stats.people)}% of the {stats.people} accounts your project trusts.
+              </p>
+              <p className="accounts">
+                {focus.row.only.map((a) => (
+                  <button key={a} className="link" onClick={() => void showPerson(a)}>{a}</button>
+                ))}
+              </p>
+              <p className="hint">Tap an account to see everything it could reach. This says nothing about the people themselves.</p>
+            </>
+          ) : (
+            <p>Each of them also comes in through another of your dependencies.</p>
+          )}
+          <QueryPanel names={["trustByDirect"]} note="One query for all direct dependencies: collect each one's accounts, then keep the accounts that appear in only one list." />
+        </section>
+      )}
+
+      {focus?.kind === "person" && graph && (
+        <section className="focus">
+          <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
+          {focus.publishes > 0 ? (
+            <p>
+              It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
+              would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+            </p>
+          ) : (
+            <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
+          )}
+          {world && (() => {
+            const r = world.accounts[focus.person];
+            return (
+              <p className="world-line">
+                {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
+                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
+              </p>
+            );
+          })()}
+          {focus.uploaded.uploaded > 0 && (
+            <p>
+              It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
+              {focus.uploaded.bare === focus.uploaded.uploaded ? ", none of them with provenance" : focus.uploaded.bare > 0 ? `, ${focus.uploaded.bare} without provenance` : ", all with provenance"}.
+            </p>
+          )}
+          {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
+          <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
+        </section>
+      )}
+
+      {focus?.kind === "incident" && (
+        <section className="focus">
+          <h2>{focus.incident.title}</h2>
+          <p>{focus.incident.summary}</p>
+          {focus.replay.byName.hits.length === 0 ? (
+            <p>
+              {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
+              {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
+            </p>
+          ) : (
+            <>
+              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
+                <p>
+                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
+                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
+                  none of those includes a bad version. See the worst case below.
+                </p>
+              ) : focus.replay.fresh.edges.length === 0 ? (
+                <p>
+                  <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
+                  here asks for a version range that includes one of the bad versions.
+                </p>
+              ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
+                <p className="headline">
+                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
+                  {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
+                  {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
+                    ? <>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                    : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
+                </p>
+              ) : (
+                <p className="headline">
+                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have pulled the malware
+                  into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
+                </p>
+              )}
+              <p className="hint">
+                Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
+                version range that includes the malicious release.
+                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
+              </p>
+              {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
+              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
+              <details className="worst">
+                <summary>Worst case, matching by package name only</summary>
+                <p className="hint">
+                  {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
+                  one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
+                  it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
+                  behind a version range that could have received the bad release.
+                </p>
+              </details>
+              {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
+            </>
+          )}
+          <QueryPanel
+            names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
+            note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
+          />
+          {focus.incident.sources.length > 0 && <p className="sources">
+            Sources: {focus.incident.sources.map((s, i) => (
+              <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
+            ))}
+          </p>}
+        </section>
+      )}
 
       <section className="loader">
         <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
@@ -1050,158 +1231,6 @@ export default function App() {
           </section>
           <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
         </>
-      )}
-
-      <div ref={focusBox} />
-      {focus?.kind === "package" && graph && (
-        <section className="focus">
-          <h2>If <code>{focus.key}</code> is compromised</h2>
-          {focus.blast.projectAffected ? (
-            <p>
-              Your project runs its code, and so do {focus.blast.dependents} other packages. It comes in through{" "}
-              {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ")}.
-            </p>
-          ) : (
-            <p>It is in the lockfile, but nothing your project depends on uses it, so a compromise would not reach your code.</p>
-          )}
-          {focus.why.length > 0 && (
-            <>
-              <h3>Why is it installed?</h3>
-              <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
-            </>
-          )}
-          {focus.blast.projectAffected && <WithoutPanel pkg={focus.key} load={loadWithout} stamp={scope} onPerson={(a) => void showPerson(a)} />}
-          <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
-          <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
-        </section>
-      )}
-
-      {focus?.kind === "trust" && stats && (
-        <section className="focus">
-          <h2>What you trust through <code>{focus.row.name}</code></h2>
-          <p>
-            Installing {focus.row.name} brings {focus.row.packages === 1 ? "only itself" : `${focus.row.packages} packages, itself included`}.{" "}
-            {focus.row.accounts} npm accounts can publish {focus.row.packages === 1 ? "it" : "one of them"}.
-          </p>
-          {focus.row.only.length > 0 ? (
-            <>
-              <p className="headline">
-                <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}: none of your other dependencies brings
-                them in. They are {Math.round((100 * focus.row.only.length) / stats.people)}% of the {stats.people} accounts your project trusts.
-              </p>
-              <p className="accounts">
-                {focus.row.only.map((a) => (
-                  <button key={a} className="link" onClick={() => void showPerson(a)}>{a}</button>
-                ))}
-              </p>
-              <p className="hint">Tap an account to see everything it could reach. This says nothing about the people themselves.</p>
-            </>
-          ) : (
-            <p>Each of them also comes in through another of your dependencies.</p>
-          )}
-          <QueryPanel names={["trustByDirect"]} note="One query for all direct dependencies: collect each one's accounts, then keep the accounts that appear in only one list." />
-        </section>
-      )}
-
-      {focus?.kind === "person" && graph && (
-        <section className="focus">
-          <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
-          {focus.publishes > 0 ? (
-            <p>
-              It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
-              would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
-            </p>
-          ) : (
-            <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
-          )}
-          {world && (() => {
-            const r = world.accounts[focus.person];
-            return (
-              <p className="world-line">
-                {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
-                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
-              </p>
-            );
-          })()}
-          {focus.uploaded.uploaded > 0 && (
-            <p>
-              It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
-              {focus.uploaded.bare === focus.uploaded.uploaded ? ", none of them with provenance" : focus.uploaded.bare > 0 ? `, ${focus.uploaded.bare} without provenance` : ", all with provenance"}.
-            </p>
-          )}
-          {focus.publishes > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
-          {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
-          <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
-        </section>
-      )}
-
-      {focus?.kind === "incident" && (
-        <section className="focus">
-          <h2>{focus.incident.title}</h2>
-          <p>{focus.incident.summary}</p>
-          {focus.replay.byName.hits.length === 0 ? (
-            <p>
-              {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
-              {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
-            </p>
-          ) : (
-            <>
-              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
-                <p>
-                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
-                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
-                  none of those includes a bad version. See the worst case below.
-                </p>
-              ) : focus.replay.fresh.edges.length === 0 ? (
-                <p>
-                  <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
-                  here asks for a version range that includes one of the bad versions.
-                </p>
-              ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
-                <p className="headline">
-                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
-                  {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
-                  {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
-                    ? <>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
-                    : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
-                </p>
-              ) : (
-                <p className="headline">
-                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have pulled the malware
-                  into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
-                </p>
-              )}
-              <p className="hint">
-                Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
-                version range that includes the malicious release.
-                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
-              </p>
-              {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
-              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
-              <details className="worst">
-                <summary>Worst case, matching by package name only</summary>
-                <p className="hint">
-                  {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
-                  one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
-                  it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
-                  behind a version range that could have received the bad release.
-                </p>
-              </details>
-              {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
-            </>
-          )}
-          {graph && focus.replay.fresh.edges.length > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
-          <QueryPanel
-            names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
-            note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
-          />
-          {focus.incident.sources.length > 0 && <p className="sources">
-            Sources: {focus.incident.sources.map((s, i) => (
-              <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
-            ))}
-          </p>}
-        </section>
       )}
 
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
