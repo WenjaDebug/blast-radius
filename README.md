@@ -57,7 +57,7 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 ## In CI and before an install
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json            # or owner/name
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json            # or owner/name, or a package name such as express
 npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 

@@ -23,6 +23,10 @@ import { GuardedQueries } from "./guarded";
 import { simulateTakeover, type Takeover } from "../core/takeover";
 import { fixPlan, type FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
+import { resolveManifest } from "../core/resolve";
+
+// An npm package name, optionally with a version or range: express, @scope/pkg@^2.
+const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import { installScripts } from "../core/install";
 
 const HELP = `keyholders: who can ship code into your app?
@@ -125,7 +129,7 @@ function filesUnder(root: string, dir = "", depth = 0): string[] {
 
 // A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub. A
 // yarn.lock comes with the package.json files it needs (see core/yarn.ts).
-async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests }> {
+async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests; graph?: DependencyGraph }> {
   const git = target.match(/^git:([^:]+)(?::(.+))?$/);
   if (git) {
     // Default: the same lockfile as the one being checked (pnpm-lock.yaml, yarn.lock or package-lock.json).
@@ -158,12 +162,29 @@ async function readLockfile(target: string, sameAs?: string): Promise<{ text: st
     );
     return { text, label: target, manifests };
   }
-  if (parseRepoInput(target)) {
+  const t = parseRepoInput(target);
+  if (t) {
     log(`Fetching the lockfile of ${target} from GitHub…`);
-    const got = await fetchRepoLockfile(target);
-    return { text: got.text, label: got.label, manifests: got.manifests };
+    try {
+      const got = await fetchRepoLockfile(target);
+      return { text: got.text, label: got.label, manifests: got.manifests };
+    } catch (e) {
+      // A library or a project without a lockfile: resolve its package.json.
+      if (!(e instanceof Error) || !/commits no lockfile/.test(e.message)) throw e;
+      const url = `https://raw.githubusercontent.com/${t.owner}/${t.repo}/${t.ref}/${t.dir ? t.dir + "/" : ""}package.json`;
+      log(`No lockfile in ${target}: resolving its package.json from npm the way a fresh install would…`);
+      const graph = await resolveManifest(await (await fetch(url)).json());
+      return { text: "", label: `${target} (package.json, resolved)`, graph };
+    }
   }
-  fail(`${target}: no such file, and not a GitHub repository`);
+  if (NPM_NAME.test(target)) {
+    const at = target.lastIndexOf("@");
+    const [name, range] = at > 0 ? [target.slice(0, at), target.slice(at + 1)] : [target, "latest"];
+    log(`Resolving what npm install ${target} brings, the way a fresh install picks versions…`);
+    const graph = await resolveManifest({ name: `npm-install-${name.replace(/[@/]/g, "-").replace(/^-+/, "")}`, dependencies: { [name]: range } });
+    return { text: "", label: `npm install ${target}`, graph };
+  }
+  fail(`${target}: no such file, not a GitHub repository, and not an npm package name`);
 }
 
 // One npm answer per package name, shared by both lockfiles of a diff.
@@ -174,7 +195,7 @@ async function maintainersFor(graph: DependencyGraph): Promise<Maintainers> {
     source: "collaborators", // exact write access today; Node is not limited by CORS
     cache: { get: (k) => known.get(k), set: (k, v) => void known.set(k, v) },
     onProgress: (p: FetchProgress) => {
-      if (p.done - shown >= 200 || p.done === p.total) { shown = p.done; log(`  npm: ${n(p.done)} of ${n(p.total)} packages`); }
+      if (p.done !== shown && (p.done - shown >= 200 || p.done === p.total)) { shown = p.done; log(`  npm: ${n(p.done)} of ${n(p.total)} packages`); }
     },
   });
 }
@@ -187,7 +208,7 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  let { text, label, manifests } = await readLockfile(o.target!);
+  let { text, label, manifests, graph: resolved } = await readLockfile(o.target!);
   if (o.add.length || o.replace.length) {
     if (!existsSync(o.target!)) fail("--add and --replace need a package-lock.json file");
     const own = readFileSync(o.target!, "utf8");
@@ -203,7 +224,7 @@ async function main() {
   }
   const repo = existsSync(o.target!) ? null : parseRepoInput(o.target!);
   const nameHint = existsSync(o.target!) ? basename(resolve(o.target!, "..")) : repo ? (repo.dir.split("/").pop() || repo.repo) : o.target!.replace(/[#?].*$/, "").split("/").pop();
-  const parsed = forPlatform(parseLockfile(text, nameHint, manifests), DEFAULT_PLATFORM);
+  const parsed = forPlatform(resolved ?? parseLockfile(text, nameHint, manifests), DEFAULT_PLATFORM);
   if (parsed.note) log(`Note: ${parsed.note}`);
   // Monorepos: all workspaces count unless --workspace picks some.
   const wsAll = parsed.packages.filter((p) => p.workspace && parsed.edges.some(([a, b, , k]) => a === ROOT_KEY && b === p.key && k === "workspace"));
@@ -302,11 +323,12 @@ async function main() {
       "",
     ];
     if (top) {
-      lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${stats.packages} packages run (${Math.round(top.share * 100)}%), through ${top.direct} of your ${direct} direct dependencies.`);
+      lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${stats.packages} packages run (${Math.round(top.share * 100)}%)${direct > 1 ? `, through ${top.direct} of your ${direct} direct dependencies` : ""}.`);
       lines.push("", "Accounts with the widest reach:");
       for (const p of people) lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}`);
     }
-    lines.push("", ...formatFix(fix, where));
+    // One direct dependency (npm install <name>): "drop it" is not advice.
+    if (direct > 1) lines.push("", ...formatFix(fix, where));
     if (scripts.known && scripts.packages.length) {
       const names = [...new Set(scripts.packages.map((p) => p.name))];
       lines.push("", `Code that runs at npm install: ${names.length} ${names.length === 1 ? "package has an install script" : "packages have install scripts"} ${where}, and ${scripts.accounts.length} ${scripts.accounts.length === 1 ? "account" : "accounts"} can publish ${names.length === 1 ? "it" : "them"}:`);

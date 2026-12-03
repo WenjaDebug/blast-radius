@@ -5,6 +5,7 @@ The same answers without a browser, with the native Relate client. No clone need
 ```sh
 npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json   # your lockfile
 npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd louislam/uptime-kuma  # or a public GitHub project
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd express                # or a package name, before you add it
 ```
 
 The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -20,6 +21,8 @@ Wrote the graph to acme-webshop.rl (all 696 packages; Package.dev marks dev tool
 Or let a coding agent ask it over MCP (read-only):
   relate serve --mcp stdio --database acme-webshop.rl --read-only
 ```
+
+A package name (`express`, `express@4`) or a repository without a lockfile is resolved from npm the way a fresh `npm install` picks versions, production dependencies only ([`src/core/resolve.ts`](../src/core/resolve.ts)); `npm install express` today brings 65 packages and 34 accounts.
 
 The CLI asks npm for the exact write-access list of each package (the browser cannot, see [Limitations](limitations.md)), writes the whole graph to a single-file Relate store, and prints the command that serves it to a coding agent over MCP, so the agent can ask "who could ship code into this app?" before it adds a dependency.
 
