@@ -3,9 +3,9 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json   # your lockfile
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd louislam/uptime-kuma  # or a public GitHub project
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd express                # or a package name, before you add it
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json   # your lockfile
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 louislam/uptime-kuma  # or a public GitHub project
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 express                # or a package name, before you add it
 ```
 
 The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -29,7 +29,7 @@ The CLI asks npm for the exact write-access list of each package (the browser ca
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](../src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd public/examples/acme-webshop/package-lock.json \
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -80,7 +80,7 @@ Accounts that can publish the same packages share a row, and the comment shows a
 Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
 
 ```yaml
-- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
@@ -130,7 +130,7 @@ npm 12 blocks dependency install scripts until approved. Approve only these: npm
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --add mongoose --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --add mongoose --max-new-accounts 0
 ```
 
 ```text
@@ -148,7 +148,7 @@ npm resolves the new lockfile in a temporary copy of the project (`--package-loc
 For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with five tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
 
 ```json
-{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd", "package-lock.json", "--mcp"] } } }
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5", "package-lock.json", "--mcp"] } } }
 ```
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
@@ -158,7 +158,7 @@ One line in the project's agent instructions (`AGENTS.md` or similar) makes it p
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --takeover dougwilson
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --takeover dougwilson
 ```
 
 ```text

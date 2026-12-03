@@ -86,7 +86,7 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
 
 // The command-line tool, run straight from the repository, pinned to a commit:
 // a tool that runs next to a CI token should not change under you.
-const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd";
+const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // Keep the address shareable: ?repo=owner/name reopens the same project.

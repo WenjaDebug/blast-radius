@@ -57,8 +57,8 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 ## In CI and before an install
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json            # or owner/name, or a package name such as express
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff git:origin/main --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json            # or owner/name, or a package name such as express
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 
 The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
