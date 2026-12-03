@@ -20,6 +20,7 @@ export interface PackageNode {
   cpu?: string[];
   libc?: string[];
   workspace?: boolean; // the project's own package in an npm workspace (monorepo), not from the registry
+  dir?: string; // a workspace's folder, relative to the lockfile ("packages/kit")
   // Shipped inside another package's tarball ("inBundle" in the lockfile, from
   // its bundleDependencies), at every path it is installed. A new release of it
   // reaches the project only when the bundler publishes again, so the accounts
@@ -195,7 +196,7 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
         ...(entry.os ? { os: asList(entry.os) } : {}),
         ...(entry.cpu ? { cpu: asList(entry.cpu) } : {}),
         ...(entry.libc ? { libc: asList(entry.libc) } : {}),
-        ...(isWorkspace ? { workspace: true } : {}),
+        ...(isWorkspace ? { workspace: true, dir: path } : {}),
         ...(bundler ? { bundled: true, bundledBy: bundler } : {}),
         ...(!isWorkspace && path !== "" && originOf(entry.resolved) ? { origin: originOf(entry.resolved) } : {}),
         ...(path !== "" ? { installScript: !!entry.hasInstallScript } : {}),
@@ -341,4 +342,11 @@ export function focusWorkspaces(graph: DependencyGraph, keys: string[]): Depende
     packages: graph.packages.filter((p) => keep.has(p.key)).map((p) => ({ ...p, dev: !prod.has(p.key) })),
     edges: edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
   };
+}
+
+// The workspace in a folder of the monorepo, given relative to the lockfile
+// ("packages/kit"), or undefined when no workspace lives there.
+export function workspaceAt(graph: DependencyGraph, dir: string): PackageNode | undefined {
+  const d = dir.replace(/^\.?\/+|\/+$/g, "");
+  return graph.packages.find((p) => p.workspace && p.dir === d);
 }

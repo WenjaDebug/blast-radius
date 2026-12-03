@@ -91,7 +91,7 @@ export function parsePnpmLock(text: string, projectName = "project"): Dependency
   for (const path of Object.keys(importers)) {
     if (path === ".") continue;
     const key = wsKey(path);
-    nodes.set(key, { key, name: wsName.get(path) ?? path, version: "", license: "", dev: false, workspace: true });
+    nodes.set(key, { key, name: wsName.get(path) ?? path, version: "", license: "", dev: false, workspace: true, dir: path });
     edges.set(ROOT_KEY + "\u0000" + key, [ROOT_KEY, key, "", "workspace"]);
   }
 

@@ -65,7 +65,9 @@ const OTHERS: Array<[file: string, tool: string]> = [
 ];
 
 // `manifests`: for a yarn.lock, the package.json files it needs (see yarn.ts).
-export interface FetchedLockfile { text: string; url: string; label: string; home: string; manifests?: Manifests }
+// `workspace`: the input named a folder inside a monorepo whose lockfile sits
+// higher up; the folder, relative to that lockfile (pick it with workspaceAt).
+export interface FetchedLockfile { text: string; url: string; label: string; home: string; manifests?: Manifests; workspace?: string }
 
 async function get(fetchImpl: typeof fetch, url: string, signal?: AbortSignal): Promise<Response | null> {
   try {
@@ -87,23 +89,9 @@ export async function fetchRepoLockfile(
   const home = `https://github.com/${t.owner}/${t.repo}`;
   const where = t.dir ? `in ${t.dir}/ of ${t.owner}/${t.repo}` : `at the top of ${t.owner}/${t.repo}`;
 
-  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"];
-  let reached = false;
-  for (const file of files) {
-    const url = rawUrl(t, file);
-    const res = await get(fetchImpl, url, signal);
-    if (!res) continue;
-    reached = true;
-    if (res.ok) {
-      const tool = OTHERS.find(([f]) => f === file)?.[1];
-      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`);
-      const text = await res.text();
-      if (file === "yarn.lock") return { text, url, label, home, manifests: await yarnManifests(t, text, fetchImpl, signal) };
-      return { text, url, label, home };
-    }
-    if (res.status !== 404) throw new RepoError(`GitHub answered HTTP ${res.status} for ${file}. Try again in a minute.`);
-  }
-  if (!reached) throw new RepoError("Could not reach raw.githubusercontent.com. A network filter can block it; download the lockfile and drop it here instead.");
+  const here = await lockfileIn(t, fetchImpl, signal);
+  if (here === "unreachable") throw new RepoError("Could not reach raw.githubusercontent.com. A network filter can block it; download the lockfile and drop it here instead.");
+  if (here) return { ...here, label, home };
   if (t.file) throw new RepoError(`Found no ${t.file} ${where}${t.ref === "HEAD" ? "" : ` on ${t.ref}`}. Is the repository public and the link right?`);
 
   // No npm lockfile: find out why, so the message names what is there.
@@ -117,6 +105,15 @@ export async function fetchRepoLockfile(
       `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}). Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`,
     );
   }
+  // A folder of a monorepo: the lockfile sits in a folder above, usually at
+  // the top, and this folder is one of its workspaces.
+  if (t.dir && found.includes("package.json")) {
+    const parts = t.dir.split("/");
+    for (let up = parts.length - 1; up >= 0; up--) {
+      const above = await lockfileIn({ ...t, dir: parts.slice(0, up).join("/") }, fetchImpl, signal);
+      if (above && above !== "unreachable") return { ...above, label, home, workspace: parts.slice(up).join("/") };
+    }
+  }
   if (found.includes("package.json")) {
     throw new RepoError(
       `${t.owner}/${t.repo} has a package.json ${where} but commits no lockfile, so there is no exact list of what it installs. ` +
@@ -126,6 +123,28 @@ export async function fetchRepoLockfile(
   throw new RepoError(
     `Found nothing ${where}. Is the repository public and spelled right? For a monorepo, paste the link to the folder with the package-lock.json.`,
   );
+}
+
+// The first lockfile in one folder (or the named file): null when there is
+// none, "unreachable" when GitHub could not be reached at all.
+async function lockfileIn(t: RepoTarget, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<Omit<FetchedLockfile, "label" | "home"> | null | "unreachable"> {
+  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"];
+  let reached = false;
+  for (const file of files) {
+    const url = rawUrl(t, file);
+    const res = await get(fetchImpl, url, signal);
+    if (!res) continue;
+    reached = true;
+    if (res.ok) {
+      const tool = OTHERS.find(([f]) => f === file)?.[1];
+      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`);
+      const text = await res.text();
+      if (file === "yarn.lock") return { text, url, manifests: await yarnManifests(t, text, fetchImpl, signal) };
+      return { text, url };
+    }
+    if (res.status !== 404) throw new RepoError(`GitHub answered HTTP ${res.status} for ${file}. Try again in a minute.`);
+  }
+  return reached ? null : "unreachable";
 }
 
 // A yarn.lock does not say which dependencies are dev tools; the package.json

@@ -1,6 +1,6 @@
 // Shapes found in real lockfiles that the first parsers got wrong.
 import { describe, expect, it } from "vitest";
-import { forPlatform, onRegistry, originOf, parseLockfile, productionOnly, ROOT_KEY } from "../src/core/lockfile";
+import { forPlatform, onRegistry, originOf, parseLockfile, productionOnly, ROOT_KEY, workspaceAt } from "../src/core/lockfile";
 import { parsePnpmLock } from "../src/core/pnpm";
 import { parseYarnLock } from "../src/core/yarn";
 import { fetchRepoLockfile, listGlobFolders } from "../src/core/github";
@@ -269,5 +269,40 @@ describe("install scripts", () => {
     expect(Object.fromEntries(v6.packages.filter((p) => p.key !== ROOT_KEY).map((p) => [p.key, p.installScript]))).toEqual({ "esbuild@0.25.0": true, "ms@2.1.3": false });
     const v9 = parsePnpmLock("lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      ms:\n        specifier: '*'\n        version: 2.1.3\npackages:\n  ms@2.1.3:\n    resolution: {integrity: x}\nsnapshots:\n  ms@2.1.3: {}\n");
     expect(v9.packages.find((p) => p.key === "ms@2.1.3")?.installScript).toBeUndefined();
+  });
+});
+
+describe("a link to a folder inside a monorepo", () => {
+  const raw = (files: Record<string, string>) => (async (url: string) => {
+    const path = url.replace("https://raw.githubusercontent.com/", "");
+    return path in files ? new Response(files[path]) : new Response("", { status: 404 });
+  }) as unknown as typeof fetch;
+
+  it("finds the lockfile further up and names the folder as the workspace", async () => {
+    const got = await fetchRepoLockfile("https://github.com/sveltejs/kit/tree/main/packages/kit", raw({
+      "sveltejs/kit/main/pnpm-lock.yaml": "lockfileVersion: '9.0'",
+      "sveltejs/kit/main/packages/kit/package.json": '{"name":"@sveltejs/kit"}',
+    }));
+    expect(got.url).toBe("https://raw.githubusercontent.com/sveltejs/kit/main/pnpm-lock.yaml");
+    expect(got.workspace).toBe("packages/kit");
+    expect(got.label).toBe("sveltejs/kit/packages/kit (main)");
+  });
+
+  it("prefers a lockfile in the folder itself", async () => {
+    const got = await fetchRepoLockfile("https://github.com/o/r/tree/main/apps/web", raw({
+      "o/r/main/package-lock.json": "{}", "o/r/main/apps/web/package-lock.json": "{}", "o/r/main/apps/web/package.json": "{}",
+    }));
+    expect(got.url).toMatch(/apps\/web\/package-lock\.json$/);
+    expect(got.workspace).toBeUndefined();
+  });
+
+  it("each parser records where a workspace lives", () => {
+    const npm = parseLockfile(JSON.stringify({ name: "m", lockfileVersion: 3, packages: { "": { name: "m", workspaces: ["packages/*"] }, "node_modules/kit": { resolved: "packages/kit", link: true }, "packages/kit": { name: "kit", version: "1.0.0" } } }));
+    expect(workspaceAt(npm, "packages/kit")?.name).toBe("kit");
+    const pnpm = parsePnpmLock("lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      kit:\n        specifier: workspace:*\n        version: link:packages/kit\n  packages/kit: {}\n");
+    expect(workspaceAt(pnpm, "packages/kit/")?.name).toBe("kit");
+    const berry = parseYarnLock(`__metadata:\n  version: 8\n\n"m@workspace:.":\n  version: 0.0.0-use.local\n  resolution: "m@workspace:."\n\n"kit@workspace:packages/kit":\n  version: 0.0.0-use.local\n  resolution: "kit@workspace:packages/kit"\n`, "m");
+    expect(workspaceAt(berry, "packages/kit")?.name).toBe("kit");
+    expect(workspaceAt(berry, "packages/none")).toBeUndefined();
   });
 });
