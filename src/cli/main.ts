@@ -323,6 +323,10 @@ async function main() {
       ...(stats.bundled
         ? [`${n(stats.bundled)} of the packages ship inside another package (bundled); only that package's accounts can change them, so their own accounts are not counted.`]
         : []),
+      // A project with no runtime dependencies (Hono, say): say why the count is 0.
+      ...(!o.dev && stats.packages === 0 && full.packages.length > 1
+        ? [`Nothing from npm runs in production: every one of the ${n(full.packages.filter((p) => !p.workspace && p.key !== ROOT_KEY).length)} packages in the lockfile is a dev tool. --dev counts them.`]
+        : []),
       "",
     ];
     if (top) {
