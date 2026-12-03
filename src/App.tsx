@@ -12,7 +12,7 @@ import { UpdateDiffPanel } from "./components/UpdateDiffPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
-import { NarrowPoints, RoutesPanel } from "./components/RoutesPanel";
+import { NarrowPoints, RoutesPanel, WithoutPanel } from "./components/RoutesPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -105,6 +105,7 @@ function setUrlRepo(repo: string | null) {
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
   const loadNarrow = useCallback(() => client.chokepoints(12), [client]);
+  const loadWithout = useCallback(async (key: string) => { const without = await client.without([key]); return { without, ms: client.lastMs }; }, [client]);
   const loadRoutes = useCallback((account: string) => client.accountRoutes(account), [client]);
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
@@ -1011,6 +1012,7 @@ export default function App() {
               <ul>{focus.why.map((p, i) => <li key={i}>{p.map(name).join(" → ")}</li>)}</ul>
             </>
           )}
+          {focus.blast.projectAffected && <WithoutPanel pkg={focus.key} load={loadWithout} stamp={scope} onPerson={(a) => void showPerson(a)} />}
           <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>
           <QueryPanel names={["blastCount", "blastDirect", "whyPaths", "spreadPaths", "spreadEdges"]} />
         </section>

@@ -5,7 +5,7 @@
 //   way in for several accounts (under the fix plan).
 // Plain markup; the page's CSS styles it.
 import { useEffect, useState } from "react";
-import type { AccountRoutes, Chokepoint } from "../core/routes";
+import type { AccountRoutes, Chokepoint, Without } from "../core/routes";
 
 const ROOT = "<root>";
 const short = (key: string) => key.replace(/@[^@]*$/, "");
@@ -79,6 +79,44 @@ export function NarrowPoints({ load, stamp, onPackage }: { load: () => Promise<C
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// The project without one package (in the package's focus view): what goes
+// with it and which accounts lose their key. Relate takes the links into the
+// package out, walks from the project again and puts them back.
+export function WithoutPanel({ pkg, load, stamp, onPerson }: { pkg: string; load: (key: string) => Promise<{ without: Without; ms: number }>; stamp?: unknown; onPerson?: (account: string) => void }) {
+  const [got, setGot] = useState<{ pkg: string; stamp: unknown; without: Without; ms: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    load(pkg).then((r) => { if (live) setGot({ pkg, stamp, ...r }); }).catch(() => {});
+    return () => { live = false; };
+  }, [pkg, stamp, load]);
+  const w = got && got.pkg === pkg && got.stamp === stamp ? got.without : null;
+  if (!w || !w.removed.length) return null;
+  return (
+    <div className="routes">
+      <h3>Your project without it</h3>
+      {w.accounts.length > 0 ? (
+        <p>
+          <strong>{n(w.accounts.length)} {w.accounts.length === 1 ? "account loses its key" : "accounts lose their key"}</strong>
+          {w.packages.length > 0 ? <>, and {n(w.packages.length)} more {w.packages.length === 1 ? "package goes" : "packages go"} with it</> : null}: every chain to what they can publish runs through{" "}
+          <code>{short(pkg)}</code>. {n(w.left.accounts)} accounts and {n(w.left.packages)} packages are left.
+        </p>
+      ) : (
+        <p>
+          <strong>No account loses its key.</strong>{" "}
+          {w.packages.length > 0 ? `${n(w.packages.length)} more ${w.packages.length === 1 ? "package goes" : "packages go"} with it, but everyone` : "Everyone"} who can publish it also comes in another way.
+        </p>
+      )}
+      {w.accounts.length > 0 && (
+        <p className="accounts">
+          {w.accounts.slice(0, 24).map((a) => (onPerson ? <button key={a} className="link" onClick={() => onPerson(a)}>{a}</button> : <span key={a}>{a} </span>))}
+          {w.accounts.length > 24 && <span> and {n(w.accounts.length - 24)} more</span>}
+        </p>
+      )}
+      <p className="hint">Relate took the links into this package out of the graph, walked from your project again and put them back: {Math.max(1, Math.round(got!.ms))} ms.</p>
     </div>
   );
 }
