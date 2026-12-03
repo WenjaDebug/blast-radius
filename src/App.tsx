@@ -12,6 +12,7 @@ import { UpdateDiffPanel } from "./components/UpdateDiffPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
+import { NarrowPoints, RoutesPanel } from "./components/RoutesPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -103,6 +104,8 @@ function setUrlRepo(repo: string | null) {
 
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
+  const loadNarrow = useCallback(() => client.chokepoints(12), [client]);
+  const loadRoutes = useCallback((account: string) => client.accountRoutes(account), [client]);
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
@@ -724,6 +727,7 @@ export default function App() {
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
               {fix && directCount > 1 && <FixPanel onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
+              {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <h3>Defences that work against any account</h3>
               <ul>
@@ -1066,6 +1070,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={focus.spread} projectName={graph.projectName} onSelect={showPackage} /></Suspense>}
+          {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
           {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>

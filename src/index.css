@@ -149,3 +149,10 @@ code.long { overflow-wrap: anywhere; }
 }
 .fix-try { margin-left: 0.4em; font-size: 0.9em; }
 .fix-applied { border-left: 3px solid currentColor; padding-left: 0.6em; }
+
+/* Path answers (src/components/RoutesPanel.tsx) */
+.narrow-points, .routes { margin: 14px 0 6px; }
+.narrow-points h3, .routes h3 { font-size: 0.95rem; margin: 0 0 6px; }
+.narrow-points p, .routes p { margin: 0 0 6px; line-height: 1.45; }
+.narrow-points ul, .routes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
+.routes li { overflow-wrap: anywhere; }
