@@ -38,19 +38,32 @@ export const FIX_QUERIES = {
     RETURN count(DISTINCT p) AS accounts`,
 };
 
+// The same two queries for a graph that is already scoped (the page loads
+// production and everything as separate graphs, so $prod is false there):
+// without the filters, which are always true then. A WHERE inside the
+// quantified path keeps Relate off its fast path for reachability: on
+// Cal.com's 2,571 production packages, reach took 25 s with it and 0.2 s without.
+const unfiltered = (q: string) =>
+  q.replace("WHERE NOT ($prod AND r.kind = 'dev') AND ", "WHERE ")
+    .replace("\n    AND NOT ($prod AND coalesce(d.dev, false))", "")
+    .replace("[x:DEPENDS_ON WHERE NOT ($prod AND x.kind = 'dev')]", "[:DEPENDS_ON]")
+    .replace(" WHERE NOT ($prod AND coalesce(k.dev, false))", "");
+export const FIX_QUERIES_SCOPED = { reach: unfiltered(FIX_QUERIES.reach), remaining: unfiltered(FIX_QUERIES.remaining) };
+
 export interface FixStep { key: string; name: string; removes: string[]; accountsAfter: number }
 export interface Stubborn { account: string; through: number; of: number }
 export interface FixPlan { accountsBefore: number; steps: FixStep[]; stubborn: Stubborn[] }
 
 // prod: leave dev tools out, for a graph that holds them (the CLI's store).
 export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2, prod = false): FixPlan {
-  const rows = db.run<{ key: string; name: string; accounts: string[] }>(FIX_QUERIES.reach, { prod });
+  const q = prod ? FIX_QUERIES : FIX_QUERIES_SCOPED;
+  const rows = db.run<{ key: string; name: string; accounts: string[] }>(q.reach, { prod });
   const reachers = new Map<string, Set<string>>(); // account -> direct deps that bring it
   for (const r of rows) for (const a of r.accounts) {
     if (!reachers.has(a)) reachers.set(a, new Set());
     reachers.get(a)!.add(r.key);
   }
-  const count = (removed: string[]) => db.run<{ accounts: number }>(FIX_QUERIES.remaining, { removed, prod })[0]?.accounts ?? 0;
+  const count = (removed: string[]) => db.run<{ accounts: number }>(q.remaining, { removed, prod })[0]?.accounts ?? 0;
   const accountsBefore = count([]);
   const removed = new Set<string>();
   const gone = new Set<string>();

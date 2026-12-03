@@ -105,16 +105,22 @@ export const QUERIES = {
     MATCH p = ALL SHORTEST (root)-[:DEPENDS_ON]->+(t)
     RETURN [n IN nodes(p) | n.key] AS path
     LIMIT $limit`,
+  // Filters go after the path match (WITH DISTINCT x WHERE ...): a WHERE on
+  // the pattern itself made Relate run 2 to 3 times slower on big graphs.
   rankPackages: `
     MATCH (t:Package) WHERE t.key <> '${ROOT_KEY}' AND NOT coalesce(t.workspace, false)
     CALL (t) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t)
+      WITH DISTINCT x
       WHERE x <> t AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
-      RETURN count(DISTINCT x) AS dependents
+      RETURN count(x) AS dependents
     }
     RETURN t.key AS key, t.name AS name, dependents
     ORDER BY dependents DESC, key
     LIMIT $limit`,
+  // Per account: the packages that run code it can publish. Which of them are
+  // direct dependencies is checked per package through its incoming edges
+  // (scanning all direct edges for every account took 26 s on Kibana).
   rankPeople: `
     MATCH (pkg:Package) WHERE pkg.key <> '${ROOT_KEY}' AND NOT coalesce(pkg.workspace, false)
     WITH count(pkg) AS total
@@ -122,14 +128,13 @@ export const QUERIES = {
     CALL (m) {
       MATCH (m)-[:MAINTAINS]->(k:Package)
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+      WITH k, x
       WHERE x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
-      RETURN count(DISTINCT k) AS packages, count(DISTINCT x) AS reach, collect(DISTINCT x) AS xs
+      WITH count(DISTINCT k) AS packages, collect(DISTINCT x) AS xs
+      RETURN packages, size(xs) AS reach,
+        size([x IN xs WHERE EXISTS { MATCH (e:Package)-[:DEPENDS_ON]->(x) WHERE e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false) }]) AS direct
     }
-    OPTIONAL CALL (xs) {
-      MATCH (e:Package)-[:DEPENDS_ON]->(d:Package) WHERE (e.key = '${ROOT_KEY}' OR coalesce(e.workspace, false)) AND NOT coalesce(d.workspace, false) AND d IN xs
-      RETURN count(DISTINCT d) AS direct
-    }
-    RETURN m.name AS person, packages, reach, coalesce(direct, 0) AS direct, toFloat(reach) / total AS share
+    RETURN m.name AS person, packages, reach, direct, toFloat(reach) / total AS share
     ORDER BY reach DESC, person
     LIMIT $limit`,
   personBlast: `
@@ -214,13 +219,17 @@ export const QUERIES = {
       RETURN count(DISTINCT k) AS packages, collect(DISTINCT p.name) AS accounts
     }
     WITH collect({key: d.key, name: d.name, packages: packages, accounts: accounts}) AS rows
-    UNWIND rows AS r
-    CALL (r, rows) {
+    // Accounts only one direct dependency brings, grouped once (comparing
+    // every row with every other row took a minute on n8n).
+    CALL (rows) {
+      UNWIND rows AS r
       UNWIND r.accounts AS a
-      WITH a WHERE size([o IN rows WHERE a IN o.accounts]) = 1
-      RETURN collect(a) AS only
+      WITH a, collect(r.key) AS ds
+      WHERE size(ds) = 1
+      RETURN collect([ds[0], a]) AS solo
     }
-    RETURN r.key AS key, r.name AS name, r.packages AS packages, size(r.accounts) AS accounts, only
+    UNWIND rows AS r
+    RETURN r.key AS key, r.name AS name, r.packages AS packages, size(r.accounts) AS accounts, [s IN solo WHERE s[0] = r.key | s[1]] AS only
     ORDER BY accounts DESC, size(only) DESC, key
     LIMIT $limit`,
   // Packages only one account can publish: no second pair of eyes, ranked by
@@ -231,8 +240,9 @@ export const QUERIES = {
     WHERE size(accounts) = 1
     CALL (k) {
       MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(k)
+      WITH DISTINCT x
       WHERE x <> k AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
-      RETURN count(DISTINCT x) AS dependents
+      RETURN count(x) AS dependents
     }
     RETURN k.key AS key, k.name AS name, accounts[0] AS account, dependents
     ORDER BY dependents DESC, key
