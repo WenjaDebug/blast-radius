@@ -332,3 +332,10 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 .hero + .loader { margin-top: 18px; }
 @media (max-width: 760px) { .keyring svg { max-width: 280px; } .keyring figcaption { min-height: 0; } }
 @media (min-width: 761px) and (max-width: 1000px) { .hero { gap: 20px; } .hero .big { font-size: 4.2rem; } .hero .count-text { font-size: 1.05rem; } }
+.legend-direct { color: var(--text); }
+.graph-tip { color: var(--muted); }
+@media (hover: none) { .graph-tip { display: none; } }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 0; }
+.graph-legend .legend { white-space: normal; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.legend-direct { margin-left: 10px; }
+.legend-direct b { color: var(--text); }

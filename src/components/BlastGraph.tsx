@@ -44,14 +44,16 @@ export function BlastGraph({ spread, projectName, onSelect }: {
   const chainCount = useMemo(() => [...nodesOf(chainEdges, [])].filter((k) => k !== ROOT_KEY).length, [chainEdges]);
   // Small blasts start in full; a user's choice holds until the next blast.
   const [choice, setChoice] = useState<{ spread: Spread; full: boolean } | null>(null);
-  const full = choice?.spread === spread ? choice.full : allCount <= fullByDefault() || spread.paths.length === 0;
+  // An account's reach starts with its chains: drawn in full, its publish
+  // links fan out into a hairball even for a few dozen packages.
+  const full = choice?.spread === spread ? choice.full : spread.paths.length === 0 || (!spread.account && allCount <= fullByDefault());
   const setFull = (v: boolean) => setChoice({ spread, full: v });
 
   const edges = full ? spread.edges : chainEdges;
   // On a phone the chains run top to bottom; on a wide screen left to right.
   const narrow = typeof window !== "undefined" && window.innerWidth < 700;
   const depth = Math.max(0, ...spread.paths.map((p) => p.length)) + (spread.account ? 1 : 0);
-  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(220, Math.min(520, 60 + spread.paths.length * 34));
+  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(300, Math.min(560, 90 + spread.paths.length * 56));
 
   useEffect(() => {
     if (!box.current) return;
@@ -64,28 +66,41 @@ export function BlastGraph({ spread, projectName, onSelect }: {
     for (const k of keys) counts.set(bare(k), (counts.get(bare(k)) ?? 0) + 1);
     const label = (k: string) => (k === ROOT_KEY ? projectName : (counts.get(bare(k)) ?? 0) > 1 ? k : bare(k));
     // The account, when there is one, publishes every target on screen.
-    const owned = spread.account ? [...keys].filter((k) => targets.has(k)) : [];
+    // In the full view only the packages the chains end at get a publish
+    // link; the other packages it can publish are marked by their colour.
+    const ends = new Set(spread.paths.map((p) => p[p.length - 1]));
+    const owned = spread.account ? [...keys].filter((k) => targets.has(k) && (!full || ends.has(k) || ends.size === 0)) : [];
+    // The project's own direct dependencies: what the reader can change.
+    const direct = new Set(edges.filter(([a]) => a === ROOT_KEY).map(([, b]) => b));
     const cy = cytoscape({
       container: box.current,
       elements: [
         ...[...keys].map((k) => ({
           data: { id: k, label: label(k) },
-          classes: targets.has(k) ? "target" : k === ROOT_KEY ? "root" : "hit",
+          classes: (targets.has(k) ? "target" : k === ROOT_KEY ? "root" : "hit") + (direct.has(k) ? " direct" : ""),
         })),
         ...edges.map(([a, b]) => ({ data: { id: a + ">" + b, source: a, target: b } })),
         ...(owned.length ? [{ data: { id: ACCOUNT, label: spread.account! }, classes: "account" }] : []),
         ...owned.map((k) => ({ data: { id: ACCOUNT + ">" + k, source: ACCOUNT, target: k }, classes: "maintains" })),
       ],
+      minZoom: 0.2,
+      maxZoom: 1.7,
       style: [
-        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": full || narrow ? "bottom" : "center", "text-halign": full || narrow ? "center" : "right", "text-margin-y": full || narrow ? 3 : 0, "text-margin-x": full || narrow ? 0 : 6, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
+        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
         { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fb8c3c", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
-        { selector: "edge", style: { width: full ? 1 : 1.5, "line-color": "#7f1d1d", "target-arrow-color": "#7f1d1d", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
+        { selector: "node.direct", style: { width: full ? 14 : 18, height: full ? 14 : 18, "font-size": full || narrow ? 10.5 : 12.5, "font-weight": "bold" } },
+        { selector: "node.target.direct", style: { width: 22, height: 22 } },
+        { selector: "edge", style: { width: full ? 1 : 1.8, "line-color": "#b4433f", "line-opacity": full ? 0.55 : 0.85, "target-arrow-color": "#b4433f", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
         { selector: "node.account", style: { width: 26, height: 26, shape: "diamond", "background-color": "#e3b04b", "font-size": 12, "font-weight": "bold", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-margin-x": 0 } },
         // MAINTAINS edges run under the chains, faint enough that a crossed name stays readable.
         { selector: "edge.maintains", style: { width: 1.5, "line-color": "#e3b04b", "line-style": "dashed", "line-opacity": 0.55, "target-arrow-color": "#e3b04b", "curve-style": "straight", "z-index": 0 } },
         { selector: "node", style: { "z-index": 10 } },
         { selector: "node.up", style: { "text-valign": "top", "text-margin-y": -3 } },
+        // Hovering a package lights up how it reaches the project.
+        { selector: ".dim", style: { opacity: 0.12 } },
+        { selector: "edge.lit", style: { "line-color": "#f2665e", "target-arrow-color": "#f2665e", "line-opacity": 1, width: 2.4, "z-index": 5 } },
+        { selector: "edge.maintains.lit", style: { "line-color": "#e3b04b", "target-arrow-color": "#e3b04b" } },
       ],
       // The chain view reads left to right, so long package names have room.
       layout: {
@@ -126,9 +141,19 @@ export function BlastGraph({ spread, projectName, onSelect }: {
       byDistance.path.nodes().forEach((n) => {
         if (targets.has(n.id()) || n.id() === ACCOUNT) return;
         n.style("opacity", 0.15);
-        setTimeout(() => n.animate({ style: { opacity: 1 } }, { duration: 250 }), (delay += full ? 15 : 60));
+        setTimeout(() => n.animate({ style: { opacity: 1 } }, { duration: 250, complete: () => { n.removeStyle("opacity"); } }), (delay += full ? 15 : 60));
       });
     }
+    // Hover (or a first touch on a phone shows the same through tap): the
+    // package, every chain from the project down to it, and the account's link.
+    cy.on("mouseover", "node", (e) => {
+      const n = e.target as cytoscape.NodeSingular;
+      const up = n.predecessors().union(n);
+      const lit = n.id() === ACCOUNT ? cy.elements() : up.union(n.connectedEdges(".maintains")).union(n.connectedEdges(".maintains").connectedNodes());
+      cy.elements().not(lit).addClass("dim");
+      lit.edges().addClass("lit");
+    });
+    cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit"); });
     cy.on("tap", "node", (e) => { if (e.target.id() !== ACCOUNT) onSelect?.(e.target.id()); });
     return () => cy.destroy();
   }, [edges, full, narrow, spread, projectName, onSelect]);
@@ -140,13 +165,17 @@ export function BlastGraph({ spread, projectName, onSelect }: {
         {full
           ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>
           : <>The shortest chain through each of your direct dependencies{hidden > 0 ? <>, {hidden} more affected packages hidden</> : null}. </>}
-        <span className="legend">
-          {spread.account && <><i className="dot violet" /> the account </>}
-          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code
-        </span>
         {allCount > chainCount && (
           <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the chains" : `Show all ${allCount}`}</button>
         )}
+      </p>
+      <p className="hint graph-legend">
+        <span className="legend">
+          {spread.account && <><i className="dot violet" /> the account </>}
+          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code
+          <span className="legend-direct"><b>bold</b> your direct dependencies</span>
+        </span>
+        <span className="graph-tip">Point at a package to light up its chains to {projectName}.</span>
       </p>
       <div ref={box} className={full ? "graph" : "graph compact"} style={full ? undefined : { height: chainHeight }} />
     </div>
