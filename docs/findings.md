@@ -13,9 +13,9 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 
 ## The 2026 attacks, and what each kind of check sees
 
-Two incidents of 2026 replayed on the example and the seven real projects (buttons on the page; numbers from `GraphDb.replay`, verified against npm's record of the release times).
+Two incidents of 2026 replayed on the example and the seven real projects (buttons on the page; numbers from `GraphDb.replay`, verified against npm's record of the release times). Sources: axios, [GitHub advisory GHSA-fw8c-xr5c-95f9](https://github.com/advisories/GHSA-fw8c-xr5c-95f9) and [Datadog Security Labs](https://securitylabs.datadoghq.com/articles/axios-npm-supply-chain-compromise/); ChainDrop, [Microsoft Security](https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/) and [Datadog Security Labs](https://securitylabs.datadoghq.com/articles/npm-worm-compromises-popular-npm-packages/); npm 12 blocking install scripts, [GitHub changelog](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/).
 
-**ChainDrop (4 Aug 2026).** 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings, published between 09:30 and 10:28 UTC and removed the same morning (npm still lists their times). One npm account can publish all 30 (keyv and cacheable-request list other maintainers too), and the first one was built by the project's own workflow with valid provenance.
+**ChainDrop (4 Aug 2026).** 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings, published between 09:30 and 10:28 UTC and removed the same morning (npm still lists their times). One npm account, jaredwray, can publish all 30 (keyv and cacheable-request list other maintainers too), and the first one was built by the project's own workflow with valid provenance.
 
 | Project | The account reaches it | A fresh install that morning would have pulled a bad release |
 |---|---|---|

@@ -26,7 +26,7 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
     <div className="policy">
       <h3>First: commit a policy</h3>
       <p>
-        Updates of <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> wait {days.slow} days instead of {days.all}: the ones that bring in code from
+        Updates of <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> wait {days.slow} days after each release before your update bot (Renovate) offers them, every other dependency {days.all} days: the ones that bring in code from
         {" "}{wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or that one account alone can publish ({n(lone)})</> : null}.
         {" "}The three attacks replayed below had their malicious releases online for about one to three hours, well inside that wait. A pull request that adds an account fails CI{scripts.length ? <>, and only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script</> : null}.
       </p>

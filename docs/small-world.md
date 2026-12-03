@@ -1,6 +1,6 @@
 # Small world, 2026: nine accounts reach half of npm's high-impact packages
 
-In 2019, Zimmermann et al. measured how few npm accounts could put code into most of npm ("Small World with High Risks", USENIX Security 2019, [paper](https://www.usenix.org/conference/usenixsecurity19/presentation/zimmerman)). Their data ends in April 2018. Since then npm added provenance (2023), trusted publishing (2025), revoked classic tokens (December 2025) and blocked dependency install scripts by default (npm 12, July 2026). Did the small world get bigger?
+In 2019, Zimmermann et al. measured how few npm accounts could put code into most of npm ("Small World with High Risks", USENIX Security 2019, [paper](https://www.usenix.org/conference/usenixsecurity19/presentation/zimmerman)). Their data ends in April 2018. Since then npm added provenance (2023), trusted publishing (2025), revoked classic tokens ([December 2025](https://github.blog/changelog/2025-12-09-npm-classic-tokens-revoked-session-based-auth-and-cli-token-management-now-available/)) and blocked dependency install scripts by default ([npm 12](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/), July 2026). Did the small world get bigger?
 
 We rebuilt their measurement with the same definitions on the packages that matter most today, in one Relate store, on 3 December 2026.
 
@@ -37,7 +37,7 @@ We rebuilt their measurement with the same definitions on the packages that matt
 
 ## Did trusted publishing change it?
 
-Partly. The latest release of 4,782 of the 17,124 high-impact packages (28%) came through trusted publishing, 4,937 with provenance. Of the 2,955 packages the nine accounts can publish, 183 (6%) were last released through trusted publishing; the rest were uploaded straight from an account. A package released through trusted publishing can still be published from an account unless its maintainers also turn off token publishing, and ChainDrop (August 2026, [replay](findings.md#the-2026-attacks-and-what-each-kind-of-check-sees)) showed that a release built by the project's own workflow, with valid provenance, can still be malicious. 171 high-impact packages run an install script, which npm 12 now blocks by default.
+Partly. The latest release of 4,782 of the 17,124 high-impact packages (28%) came through trusted publishing, 4,937 with provenance. Of the 2,955 packages the nine accounts can publish, 183 (6%) were last released through trusted publishing; the rest were uploaded straight from an account. A package released through trusted publishing can still be published from an account unless its maintainers also turn off token publishing, and ChainDrop (August 2026, [Microsoft's analysis](https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/), [replay](findings.md#the-2026-attacks-and-what-each-kind-of-check-sees)) showed that a release built by the project's own workflow, with valid provenance, can still be malicious. 171 high-impact packages run an install script, which npm 12 now blocks by default.
 
 ## Reproduce it
 
