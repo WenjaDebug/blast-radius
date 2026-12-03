@@ -12,6 +12,7 @@ import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
 import { fixPlan, remainingAccounts } from "../core/fixes";
 import { installScripts } from "../core/install";
+import { policy } from "../core/policy";
 import { simulateTakeover } from "../core/takeover";
 import { incidentUpdate } from "../core/incidentDiff";
 
@@ -34,6 +35,7 @@ export type Request =
   | { op: "incidentDiff"; update: NonNullable<Incident["update"]> }
   | { op: "takeover"; accounts: string[] }
   | { op: "installScripts" }
+  | { op: "policy"; cli: string }
   | { op: "singlePublisher"; limit?: number }
   | { op: "personBlast"; person: string }
   | { op: "licenses" }
@@ -182,6 +184,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "fixPlan": return fixPlan(g, req.steps);
     case "recount": return remainingAccounts(g, req.removed);
     case "installScripts": return installScripts(g);
+    case "policy": return policy(g, { cli: req.cli });
     case "incidentDiff": {
       // The bad release as an update, diffed in a scratch graph and thrown away.
       if (!current) return null;

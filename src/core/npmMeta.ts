@@ -19,7 +19,13 @@ import { onRegistry, type PackageNode } from "./lockfile";
 const REGISTRY = "https://registry.npmjs.org";
 
 export type MaintainerSource = "collaborators" | "latest";
-export interface FetchProgress { done: number; total: number; failed: number; cached?: number; fromSnapshot?: number }
+export interface FetchProgress {
+  done: number; total: number; failed: number; cached?: number; fromSnapshot?: number;
+  // The slow second pass over names npm skipped, and how long npm asked to
+  // wait, so the page can say why the count stands still.
+  retry?: { done: number; total: number };
+  waitMs?: number;
+}
 export type Publishers = { maintainers: string[]; license?: string };
 // Answers kept between visits (the browser passes one backed by localStorage),
 // so a second look at the same project does not ask npm again.
@@ -39,6 +45,8 @@ export class RateGate {
   // npm asked to wait longer than is worth waiting, or kept asking: the rest
   // of this run does not ask again (the caller falls back to its snapshot).
   closed = false;
+  // Told each time npm asks to wait, with how long.
+  onWait?: (ms: number) => void;
   private readonly maxWaitMs: number;
   private readonly sleep: (ms: number) => Promise<void>;
   constructor(maxWaitMs = 20_000, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))) {
@@ -58,6 +66,7 @@ export class RateGate {
     }
     if (ms > 3 * this.maxWaitMs || ++this.holds > 20) this.closed = true;
     this.until = Math.max(this.until, Date.now() + Math.min(ms, this.maxWaitMs));
+    this.onWait?.(this.closed ? 0 : this.until - Date.now());
   }
 }
 
@@ -119,9 +128,11 @@ export async function fetchMaintainers(
     // older record (the page passes its bundled snapshot), counted apart.
     fallback?: (names: string[]) => Promise<Record<string, Publishers>>;
     gate?: RateGate;
+    // The slow second pass stops after this long; the rest go to the fallback.
+    slowPassMs?: number;
   } = {},
 ): Promise<Maintainers> {
-  const { source = "latest", concurrency = 8, onProgress, fetchImpl = fetch, signal, cache, fallback, gate = new RateGate() } = options;
+  const { source = "latest", concurrency = 12, onProgress, fetchImpl = fetch, signal, cache, fallback, gate = new RateGate(), slowPassMs = 15_000 } = options;
   const byName = new Map<string, PackageNode[]>();
   for (const p of packages) {
     if (!onRegistry(p)) continue; // the project's own code, or not from npm (git, URL, file)
@@ -140,11 +151,16 @@ export async function fetchMaintainers(
   };
   const missed: string[] = [];
   let answered = 0;
-  const run = async (list: string[], width: number, onMiss: (name: string) => void, first: boolean) => {
+  gate.onWait = (ms) => onProgress?.({ ...progress, waitMs: ms });
+  const run = async (list: string[], width: number, onMiss: (name: string) => void, first: boolean, deadline = Infinity) => {
     let next = 0;
     let misses = 0;
     const worker = async () => {
       while (next < list.length) {
+        if (Date.now() >= deadline) {
+          while (next < list.length) onMiss(list[next++]);
+          break;
+        }
         // A registry that has not answered once in the first dozen tries is
         // blocked from here: stop asking instead of waiting on every package.
         if (!answered && misses >= 12) {
@@ -169,6 +185,7 @@ export async function fetchMaintainers(
           onMiss(name);
         }
         if (first) progress.done++;
+        else progress.retry!.done++;
         onProgress?.({ ...progress });
       }
     };
@@ -178,7 +195,10 @@ export async function fetchMaintainers(
   // Names that failed in the crowd get one more chance, two at a time.
   const still: string[] = [];
   if (missed.length && missed.length < names.length && !gate.closed) {
-    await run(missed, 2, (n) => still.push(n), false);
+    progress.retry = { done: 0, total: missed.length };
+    onProgress?.({ ...progress });
+    await run(missed, 2, (n) => still.push(n), false, Date.now() + slowPassMs);
+    progress.retry = undefined;
   } else still.push(...missed);
   progress.failed = still.length;
   if (still.length && fallback) {

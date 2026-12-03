@@ -6,12 +6,12 @@
 //
 //   keyholders <lockfile | owner/name | GitHub URL> [options]
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
-import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
@@ -28,13 +28,14 @@ import { resolveManifest } from "../core/resolve";
 // An npm package name, optionally with a version or range: express, @scope/pkg@^2.
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import { installScripts } from "../core/install";
+import { policy as makePolicy } from "../core/policy";
 
 const HELP = `keyholders: who can ship code into your app?
 
 Usage:
   keyholders <lockfile | owner/name | GitHub URL> [options]
 
-  <lockfile>       a package-lock.json, pnpm-lock.yaml or yarn.lock (the package.json files
+  <lockfile>       a package-lock.json, pnpm-lock.yaml, bun.lock or yarn.lock (the package.json files
                    next to a yarn.lock are read too), or git:<rev> for the one in a git revision
   owner/name       a public GitHub repository with one of those lockfiles committed
 
@@ -58,6 +59,8 @@ Options:
   --max-new-reach <n>     with --diff or --add: exit with code 1 if a new account could put
                           its code into more than n packages
   --json           print the answers as JSON
+  --policy <dir>   write renovate.json, npmrc and ci-steps.yml: slower updates for the
+                   dependencies that bring wide-reaching or lone accounts, the CI rule
   --mcp            serve the graph to a coding agent over MCP (stdio), with a
                    trust_diff_install tool to call before \`npm install\`
   -h, --help       show this help
@@ -68,7 +71,7 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean; policy?: string }
 
 function parseArgs(argv: string[]): Options {
   const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], replace: [], json: false, mcp: false };
@@ -96,6 +99,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--max-new-reach") o.maxReach = Number(value());
     else if (a === "--json") o.json = true;
     else if (a === "--mcp") o.mcp = true;
+    else if (a === "--policy") o.policy = value();
     else if (a.startsWith("-")) fail(`unknown option ${a}`);
     else if (!o.target) o.target = a;
     else fail(`unexpected argument ${a}`);
@@ -129,7 +133,7 @@ function filesUnder(root: string, dir = "", depth = 0): string[] {
 
 // A lockfile from a path, a git revision (git:<rev>[:<path>]) or GitHub. A
 // yarn.lock comes with the package.json files it needs (see core/yarn.ts).
-async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests; graph?: DependencyGraph }> {
+async function readLockfile(target: string, sameAs?: string): Promise<{ text: string; label: string; manifests?: Manifests; graph?: DependencyGraph; workspace?: string }> {
   const git = target.match(/^git:([^:]+)(?::(.+))?$/);
   if (git) {
     // Default: the same lockfile as the one being checked (pnpm-lock.yaml, yarn.lock or package-lock.json).
@@ -167,7 +171,7 @@ async function readLockfile(target: string, sameAs?: string): Promise<{ text: st
     log(`Fetching the lockfile of ${target} from GitHub…`);
     try {
       const got = await fetchRepoLockfile(target);
-      return { text: got.text, label: got.label, manifests: got.manifests };
+      return { text: got.text, label: got.label, manifests: got.manifests, workspace: got.workspace };
     } catch (e) {
       // A library or a project without a lockfile: resolve its package.json.
       if (!(e instanceof Error) || !/commits no lockfile/.test(e.message)) throw e;
@@ -208,7 +212,7 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  let { text, label, manifests, graph: resolved } = await readLockfile(o.target!);
+  let { text, label, manifests, graph: resolved, workspace: linkedFolder } = await readLockfile(o.target!);
   if (o.add.length || o.replace.length) {
     if (!existsSync(o.target!)) fail("--add and --replace need a package-lock.json file");
     const own = readFileSync(o.target!, "utf8");
@@ -228,6 +232,9 @@ async function main() {
   if (parsed.note) log(`Note: ${parsed.note}`);
   // Monorepos: all workspaces count unless --workspace picks some.
   const wsAll = parsed.packages.filter((p) => p.workspace && parsed.edges.some(([a, b, , k]) => a === ROOT_KEY && b === p.key && k === "workspace"));
+  // A link to a folder of the monorepo counts that workspace, as --workspace would.
+  const linked = linkedFolder && !o.workspaces.length ? workspaceAt(parsed, linkedFolder) : undefined;
+  if (linked) o.workspaces.push(linked.name);
   const wsKeys = o.workspaces.map((w) => {
     const hit = wsAll.find((p) => p.name === w);
     if (!hit) fail(`no workspace named ${w}. This project has: ${wsAll.map((p) => p.name).sort().join(", ") || "none"}`);
@@ -273,6 +280,14 @@ async function main() {
   const trust = g.trustByDirect(50);
   const fix = fixPlan(g);
   const scripts = installScripts(g);
+  // In CI the command is the pinned npx URL from docs/cli.md, set once as KEYHOLDERS.
+  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"' });
+  if (o.policy) {
+    mkdirSync(o.policy, { recursive: true });
+    writeFileSync(join(o.policy, "renovate.json"), pol.files.renovate + "\n");
+    writeFileSync(join(o.policy, "npmrc"), pol.files.npmrc + "\n");
+    writeFileSync(join(o.policy, "ci-steps.yml"), "# env: KEYHOLDERS: the pinned npx URL from docs/cli.md\n" + pol.files.ci + "\n");
+  }
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
@@ -310,7 +325,7 @@ async function main() {
   } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, policy: pol, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -319,6 +334,10 @@ async function main() {
       `${n(stats.packages)} packages ${where}, ${n(stats.people)} npm accounts can publish one of them.`,
       ...(stats.bundled
         ? [`${n(stats.bundled)} of the packages ship inside another package (bundled); only that package's accounts can change them, so their own accounts are not counted.`]
+        : []),
+      // A project with no runtime dependencies (Hono, say): say why the count is 0.
+      ...(!o.dev && stats.packages === 0 && full.packages.length > 1
+        ? [`Nothing from npm runs in production: every one of the ${n(full.packages.filter((p) => !p.workspace && p.key !== ROOT_KEY).length)} packages in the lockfile is a dev tool. --dev counts them.`]
         : []),
       "",
     ];
@@ -332,6 +351,12 @@ async function main() {
       }
     }
     // One direct dependency (npm install <name>): "drop it" is not advice.
+    if (direct > 1 && pol.slow.length) {
+      lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct dependencies wait ${pol.days.slow} days instead of ${pol.days.all}`,
+        `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
+        `  ${pol.slow.map((x) => x.name).join(", ")}`,
+        o.policy ? `  Wrote renovate.json, npmrc and ci-steps.yml to ${o.policy}/.` : "  --policy <folder> writes the renovate.json, .npmrc and CI steps for it.");
+    }
     if (direct > 1) lines.push("", ...formatFix(fix, where));
     if (scripts.known && scripts.packages.length) {
       const names = [...new Set(scripts.packages.map((p) => p.name))];

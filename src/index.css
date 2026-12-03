@@ -146,7 +146,12 @@ code.long { overflow-wrap: anywhere; }
 .headline-graph text { fill: var(--text); font-size: 12px; font-family: inherit; }
 .headline-graph .hg-account, .headline-graph .hg-project { font-weight: 700; font-size: 12.5px; }
 .headline-graph .hg-more { fill: var(--muted); }
+.headline-graph .hg-legend { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.35; text-align: left; padding: 2px 6px 4px; }
 .todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
+/* Folded until "Show how": the numbers stay, the name lists and commands wait,
+   so the repo box and the replays are within a scroll of the headline. */
+.todo:not(.open) :is(.policy-files, .more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
+.todo:not(.open) .more-toggle { display: inline-block; }
 @media (max-width: 700px) {
   .headline-row { grid-template-columns: 1fr; gap: 4px; }
   .headline-graph { max-width: 400px; order: -1; }
@@ -280,7 +285,7 @@ section > h2, .columns h2 { margin-top: 40px; }
 .takeover-chains { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
 .takeover-chains code { white-space: normal; overflow-wrap: anywhere; font-size: 0.82rem; }
 @media (max-width: 480px) { .install-scripts { padding: 12px 14px 2px; } }
-button.link.fix-try { margin: 2px 0 0; padding: 0; font-size: 0.85rem; display: inline-block; }
+button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; display: inline-block; }
 .fix-try[aria-pressed="true"] { color: var(--muted); }
 .fix-applied { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--green); background: rgba(92, 201, 143, 0.08); border-radius: 6px; line-height: 1.5; }
 .fix-applied strong { color: var(--green); }
@@ -299,3 +304,21 @@ button.link.fix-try { margin: 2px 0 0; padding: 0; font-size: 0.85rem; display: 
 .install-scripts summary { color: var(--amber); cursor: pointer; font-size: 0.9rem; }
 .install-scripts pre.long { background: #080d18; border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fix-plan li .fix-alt strong { color: var(--text); }
+
+/* The policy to commit, first in "What you can do". */
+.policy-file { margin: 8px 0; }
+.policy-file-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; }
+.policy-file pre { margin: 4px 0 0; overflow-x: auto; max-width: 100%; font-size: 0.82em; }
+.policy-slow { font-size: 0.9rem; }
+
+.lede-world { margin: 6px 0 0; max-width: 46rem; color: var(--muted); }
+.lede-world strong { color: var(--text); }
+.headline .recounted { color: var(--green); font-weight: 600; }
+
+/* Policy panel: same card as the fix plan, files as dark blocks. */
+.policy { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 12px; margin: 4px 0 14px; line-height: 1.5; }
+.policy h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.policy-file pre { background: #080d18; border-radius: 8px; padding: 10px 12px; }
+.policy-file-head code { color: var(--brass); }
+.policy-slow code { margin: 2px 0; display: inline-block; }
+.hero .lede-world { font-size: 0.88rem; line-height: 1.5; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); max-width: 52ch; }

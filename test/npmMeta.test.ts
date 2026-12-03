@@ -71,3 +71,29 @@ describe("npm asking to wait for minutes", () => {
     expect(Object.keys(got)).toHaveLength(3);
   });
 });
+
+describe("saying why the count stands still", () => {
+  it("reports npm's wait and the slow second pass, and caps that pass", async () => {
+    const seen = new Map<string, number>();
+    const fetchImpl = (async (url: string) => {
+      const name = String(url).split("/")[3];
+      seen.set(name, (seen.get(name) ?? 0) + 1);
+      if (name.startsWith("slow")) return json({}, 404);
+      return json(latest(name));
+    }) as typeof fetch;
+    const reports: Array<{ retry?: { done: number; total: number }; waitMs?: number }> = [];
+    const gate = new RateGate(20_000, async () => {});
+    const got = await fetchMaintainers(["a", "b", "slow1", "slow2"].map(pkg), {
+      fetchImpl,
+      gate,
+      slowPassMs: 0,
+      fallback: async (names) => Object.fromEntries(names.map((n) => [n, { maintainers: ["old"] }])),
+      onProgress: (p) => reports.push({ retry: p.retry, waitMs: p.waitMs }),
+    });
+    expect(reports.some((r) => r.retry?.total === 2)).toBe(true);
+    expect(seen.get("slow1")).toBe(1); // the capped pass asked no more
+    expect(got["slow2@1.0.0"].maintainers).toEqual(["old"]);
+    gate.hold("8", 0);
+    expect(reports.at(-1)!.waitMs).toBeGreaterThan(7000);
+  });
+});

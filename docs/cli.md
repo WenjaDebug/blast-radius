@@ -3,9 +3,10 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json   # your lockfile
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 louislam/uptime-kuma  # or a public GitHub project
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 express                # or a package name, before you add it
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5   # one pinned commit of this repository
+npx -y $K package-lock.json     # your lockfile
+npx -y $K louislam/uptime-kuma  # or a public GitHub project
+npx -y $K express               # or a package name, before you add it
 ```
 
 The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -86,6 +87,16 @@ Without the action, the same check is one line after `actions/checkout` (with `f
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
 
 Keyholders runs the action on itself ([`trust-diff.yml`](../.github/workflows/trust-diff.yml)): a pull request that adds an account gets the comment and a failed check. `--json` prints everything as JSON, `--dev` counts dev tools, `--workspace <name>` counts one package of a monorepo instead of all of them, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
+
+## A policy to commit
+
+Dropping a dependency is rarely the first thing a team can do. `--policy <folder>` writes three files from the graph instead ([`src/core/policy.ts`](../src/core/policy.ts)):
+
+- `renovate.json`: every update waits 3 days, and updates of the direct dependencies that bring in code from the five accounts with the widest reach, or that one account alone can publish, wait 7. The malicious releases of September 2025, March 2026 and August 2026 were each online for about one to three hours.
+- `npmrc`: `min-release-age=3` for installs outside Renovate (npm 11.10 or newer).
+- `ci-steps.yml`: the trust diff with `--max-new-accounts 0`, and `npm approve-scripts` for exactly the packages that run install scripts today.
+
+On the example, 13 of the 18 production dependencies go in the slow lane: axios, express, cors and next-auth bring in dougwilson and the other wide-reaching accounts, and nine (axios and sharp among them) can be published by one account alone. The page shows the same policy first under "What you can do about it", with a copy button for each file.
 
 ## The changes that cut the most accounts
 

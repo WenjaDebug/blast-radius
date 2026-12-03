@@ -1,0 +1,5952 @@
+{
+ "@angular/compiler@22.3.2": {
+  "maintainers": [
+   "angular",
+   "google-wombot"
+  ]
+ },
+ "@babel/code-frame@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/code-frame@8.0.6": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/compat-data@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/core@7.29.16": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/generator@7.29.16": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/generator@8.1.4": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-compilation-targets@7.29.13": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-globals@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-module-imports@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-module-transforms@7.29.16": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-plugin-utils@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-string-parser@7.29.15": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-string-parser@8.1.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-validator-identifier@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-validator-identifier@8.0.6": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helper-validator-option@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/helpers@7.29.16": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/parser@7.29.15": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/parser@8.1.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-async-generators@7.8.4": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-bigint@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-class-properties@7.12.13": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-class-static-block@7.14.5": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-import-attributes@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-import-meta@7.10.4": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-json-strings@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-jsx@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-logical-assignment-operators@7.10.4": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-nullish-coalescing-operator@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-numeric-separator@7.10.4": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-object-rest-spread@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-optional-catch-binding@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-optional-chaining@7.8.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-private-property-in-object@7.14.5": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-top-level-await@7.14.5": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/plugin-syntax-typescript@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/template@7.29.7": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/traverse@7.29.16": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/types@7.29.15": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@babel/types@8.1.3": {
+  "maintainers": [
+   "existentialism",
+   "hzoo",
+   "jlhwung",
+   "nicolo-ribaudo"
+  ]
+ },
+ "@bcoe/v8-coverage@0.2.3": {
+  "maintainers": [
+   "bcoe"
+  ]
+ },
+ "@bcoe/v8-coverage@1.0.2": {
+  "maintainers": [
+   "bcoe"
+  ]
+ },
+ "@braindb/mdast-util-wiki-link@0.2.0": {
+  "maintainers": [
+   "stereobooster"
+  ]
+ },
+ "@braindb/micromark-extension-wiki-link@0.1.0": {
+  "maintainers": [
+   "stereobooster"
+  ]
+ },
+ "@bybrave/json5@3.1.0": {
+  "maintainers": [
+   "bybrave"
+  ]
+ },
+ "@cacheable/memory@2.2.0": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "@cacheable/utils@2.5.0": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "@clack/core@1.6.0": {
+  "maintainers": [
+   "43081j",
+   "amirsa12",
+   "aslemammad",
+   "cowboyd",
+   "dreyfus92",
+   "jbolda",
+   "natemoo-re"
+  ]
+ },
+ "@clack/prompts@1.9.0": {
+  "maintainers": [
+   "43081j",
+   "amirsa12",
+   "aslemammad",
+   "cowboyd",
+   "dreyfus92",
+   "jbolda",
+   "natemoo-re"
+  ]
+ },
+ "@cspell/cspell-bundled-dicts@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-json-reporter@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-performance-monitor@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-pipe@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-resolver@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-service-bus@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-types@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/cspell-worker@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-ada@4.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-al@1.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-aws@4.0.17": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-bash@4.2.3": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-companies@3.2.14": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-cpp@7.2.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-cryptocurrencies@5.0.5": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-csharp@4.0.8": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-css@4.1.2": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-dart@2.3.2": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-data-science@2.0.17": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-django@4.1.7": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-docker@1.1.17": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-dotnet@5.0.15": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-elixir@4.0.8": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-en_us@4.4.43": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-en-common-misspellings@2.2.7": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-en-gb-mit@3.1.32": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-filetypes@3.0.18": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-flutter@1.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-fonts@4.0.6": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-fsharp@1.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-fullstack@3.2.9": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-gaming-terms@1.1.3": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-git@3.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-golang@6.0.30": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-google@1.0.9": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-haskell@4.0.6": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-html-symbol-entities@4.0.5": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-html@4.0.16": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-java@5.0.12": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-julia@1.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-k8s@1.0.13": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-kotlin@1.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-latex@5.1.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-lorem-ipsum@4.0.5": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-lua@4.0.8": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-makefile@1.0.5": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-markdown@2.0.18": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-monkeyc@1.1.2": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-node@5.0.9": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-npm@5.2.59": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-php@4.1.3": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-powershell@5.0.17": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-public-licenses@2.0.17": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-python@4.5.4": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-r@2.1.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-ruby@5.1.4": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-rust@4.1.2": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-scala@5.0.11": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-shell@1.2.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-software-terms@5.4.11": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-sql@2.2.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-svelte@1.0.7": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-swift@2.0.6": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-terraform@1.1.4": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-typescript@3.2.3": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-vue@3.0.5": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dict-zig@1.0.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/dynamic-import@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/filetypes@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/rpc@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@cspell/url@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@emnapi/core@1.11.2": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@emnapi/core@2.0.0-alpha.6": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@emnapi/runtime@1.11.2": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@emnapi/runtime@2.0.0-alpha.6": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@emnapi/wasi-threads@1.2.2": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@emnapi/wasi-threads@2.2.0": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@epic-web/invariant@1.0.0": {
+  "maintainers": [
+   "epic-web-bot",
+   "kentcdodds",
+   "kettanaito"
+  ]
+ },
+ "@esbuild/aix-ppc64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/android-arm@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/android-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/android-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/darwin-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/darwin-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/freebsd-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/freebsd-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-arm@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-ia32@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-loong64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-mips64el@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-ppc64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-riscv64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-s390x@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/linux-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/netbsd-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/netbsd-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/openbsd-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/openbsd-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/openharmony-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/sunos-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/win32-arm64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/win32-ia32@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@esbuild/win32-x64@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "@eslint-community/eslint-utils@4.10.1": {
+  "maintainers": [
+   "eslint-community-bot",
+   "michaeldeboey"
+  ]
+ },
+ "@eslint-community/regexpp@4.12.4": {
+  "maintainers": [
+   "eslint-community-bot",
+   "michaeldeboey"
+  ]
+ },
+ "@eslint/config-array@0.23.7": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/config-helpers@0.7.0": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/core@1.2.1": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/css-tree@4.1.5": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/js@10.0.1": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/object-schema@3.0.5": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@eslint/plugin-kit@0.7.3": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "@glimmer/syntax@0.97.0": {
+  "maintainers": [
+   "ef4",
+   "katiegengler",
+   "nullvoxpopuli"
+  ]
+ },
+ "@humanfs/core@0.19.2": {
+  "maintainers": [
+   "nzakas"
+  ]
+ },
+ "@humanfs/node@0.16.8": {
+  "maintainers": [
+   "nzakas"
+  ]
+ },
+ "@humanfs/types@0.15.0": {
+  "maintainers": [
+   "nzakas"
+  ]
+ },
+ "@humanwhocodes/module-importer@1.0.1": {
+  "maintainers": [
+   "nzakas"
+  ]
+ },
+ "@humanwhocodes/retry@0.4.3": {
+  "maintainers": [
+   "nzakas"
+  ]
+ },
+ "@isaacs/cliui@8.0.2": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "@isaacs/fs-minipass@4.0.1": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "@isaacs/nonrecursive-glob-match@1.1.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "@istanbuljs/load-nyc-config@1.1.0": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz",
+   "oss-bot"
+  ]
+ },
+ "@istanbuljs/schema@0.1.6": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz",
+   "oss-bot"
+  ]
+ },
+ "@jest/console@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/core@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/diff-sequences@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/environment@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/expect-utils@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/expect@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/fake-timers@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/get-type@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/globals@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/pattern@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/reporters@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/schemas@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/snapshot-utils@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/source-map@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/test-result@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/test-sequencer@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/transform@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jest/types@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "@jridgewell/gen-mapping@0.3.13": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@jridgewell/gen-mapping@0.4.0-beta.0": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@jridgewell/remapping@2.3.5": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@jridgewell/resolve-uri@3.1.3": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@jridgewell/sourcemap-codec@1.6.0": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@jridgewell/trace-mapping@0.3.31": {
+  "maintainers": [
+   "jridgewell"
+  ]
+ },
+ "@keyv/bigmap@1.3.1": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "@keyv/serialize@1.1.1": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "@mdn/browser-compat-data@5.7.6": {
+  "maintainers": [
+   "caugner",
+   "leomca",
+   "mdn-bot"
+  ]
+ },
+ "@mdn/browser-compat-data@6.1.5": {
+  "maintainers": [
+   "caugner",
+   "leomca",
+   "mdn-bot"
+  ]
+ },
+ "@napi-rs/wasm-runtime@1.2.7": {
+  "maintainers": [
+   "broooooklyn",
+   "forehalo"
+  ]
+ },
+ "@nodelib/fs.scandir@2.1.5": {
+  "maintainers": [
+   "mrmlnc"
+  ]
+ },
+ "@nodelib/fs.stat@2.0.5": {
+  "maintainers": [
+   "mrmlnc"
+  ]
+ },
+ "@nodelib/fs.walk@1.2.8": {
+  "maintainers": [
+   "mrmlnc"
+  ]
+ },
+ "@oxc-parser/binding-android-arm-eabi@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-android-arm-eabi@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-android-arm64@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-android-arm64@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-darwin-arm64@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-darwin-arm64@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-darwin-x64@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-darwin-x64@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-freebsd-x64@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-freebsd-x64@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm-gnueabihf@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm-gnueabihf@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm-musleabihf@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm-musleabihf@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm64-gnu@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm64-gnu@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm64-musl@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-arm64-musl@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-ppc64-gnu@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-ppc64-gnu@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-riscv64-gnu@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-riscv64-gnu@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-riscv64-musl@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-riscv64-musl@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-s390x-gnu@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-s390x-gnu@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-x64-gnu@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-x64-gnu@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-x64-musl@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-linux-x64-musl@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-openharmony-arm64@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-openharmony-arm64@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-wasm32-wasip1@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-arm64-msvc@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-arm64-msvc@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-ia32-msvc@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-ia32-msvc@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-x64-msvc@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-parser/binding-win32-x64-msvc@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-project/types@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-project/types@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-android-arm-eabi@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-android-arm64@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-darwin-arm64@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-darwin-x64@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-freebsd-x64@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-arm-gnueabihf@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-arm-musleabihf@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-arm64-gnu@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-arm64-musl@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-ppc64-gnu@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-riscv64-gnu@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-riscv64-musl@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-s390x-gnu@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-x64-gnu@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-linux-x64-musl@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-openharmony-arm64@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-wasm32-wasi@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-win32-arm64-msvc@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@oxc-resolver/binding-win32-x64-msvc@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "@parcel/watcher-android-arm64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-darwin-arm64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-darwin-x64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-freebsd-x64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-arm-glibc@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-arm-musl@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-arm64-glibc@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-arm64-musl@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-x64-glibc@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-linux-x64-musl@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-win32-arm64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher-win32-x64@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@parcel/watcher@2.6.0": {
+  "maintainers": [
+   "devongovett"
+  ]
+ },
+ "@pkgjs/parseargs@0.11.0": {
+  "maintainers": [
+   "oss-bot"
+  ]
+ },
+ "@pkgr/core@0.3.6": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@prettier/cli@0.12.5": {
+  "maintainers": [
+   "azz",
+   "czosel",
+   "evilebottnawi",
+   "fisker",
+   "j-f",
+   "kddeisz",
+   "lydell",
+   "mgrip",
+   "patrick91",
+   "shinigami92",
+   "sosukesuzuki",
+   "suchipi",
+   "vjeux",
+   "zimme"
+  ]
+ },
+ "@prettier/html-attributes@0.1.0": {
+  "maintainers": [
+   "azz",
+   "czosel",
+   "evilebottnawi",
+   "fisker",
+   "j-f",
+   "kddeisz",
+   "lydell",
+   "mgrip",
+   "patrick91",
+   "shinigami92",
+   "sosukesuzuki",
+   "suchipi",
+   "vjeux",
+   "zimme"
+  ]
+ },
+ "@prettier/html-event-attributes@0.0.2": {
+  "maintainers": [
+   "azz",
+   "czosel",
+   "evilebottnawi",
+   "fisker",
+   "j-f",
+   "kddeisz",
+   "lydell",
+   "mgrip",
+   "patrick91",
+   "shinigami92",
+   "sosukesuzuki",
+   "suchipi",
+   "vjeux",
+   "zimme"
+  ]
+ },
+ "@prettier/html-tags@2.2.0": {
+  "maintainers": [
+   "azz",
+   "czosel",
+   "evilebottnawi",
+   "fisker",
+   "j-f",
+   "kddeisz",
+   "lydell",
+   "mgrip",
+   "patrick91",
+   "shinigami92",
+   "sosukesuzuki",
+   "suchipi",
+   "vjeux",
+   "zimme"
+  ]
+ },
+ "@prettier/parse-srcset@3.1.0": {
+  "maintainers": [
+   "azz",
+   "czosel",
+   "evilebottnawi",
+   "fisker",
+   "j-f",
+   "kddeisz",
+   "lydell",
+   "mgrip",
+   "patrick91",
+   "shinigami92",
+   "sosukesuzuki",
+   "suchipi",
+   "vjeux",
+   "zimme"
+  ]
+ },
+ "@puppeteer/browsers@3.3.1": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "@sec-ant/readable-stream@0.4.1": {
+  "maintainers": [
+   "sec-ant"
+  ]
+ },
+ "@sinclair/typebox@0.34.52": {
+  "maintainers": [
+   "sinclair"
+  ]
+ },
+ "@sindresorhus/merge-streams@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "@sinonjs/commons@3.0.1": {
+  "maintainers": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ]
+ },
+ "@sinonjs/fake-timers@15.5.0": {
+  "maintainers": [
+   "benjamin.gruenbaum",
+   "cjohansen",
+   "fatso83",
+   "mantoni",
+   "mrgnrdrck",
+   "simenb"
+  ]
+ },
+ "@standard-schema/spec@1.1.0": {
+  "maintainers": [
+   "colinhacks",
+   "fabian-hiller"
+  ]
+ },
+ "@streetsidesoftware/auto-resolve-map@1.0.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@streetsidesoftware/unindent@1.0.1": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "@stylistic/eslint-plugin@6.0.1": {
+  "maintainers": [
+   "eslint-stylistic-bot"
+  ]
+ },
+ "@tybys/wasm-util@0.10.5": {
+  "maintainers": [
+   "toyobayashi"
+  ]
+ },
+ "@types/babel__core@7.20.5": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/babel__generator@7.27.0": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/babel__template@7.4.4": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/babel__traverse@7.28.0": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/debug@4.1.13": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/esrecurse@4.3.1": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/estree@1.0.11": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/hast@3.0.5": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/istanbul-lib-coverage@2.0.6": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/istanbul-lib-report@3.0.3": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/istanbul-reports@3.0.4": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/jsesc@2.5.1": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/jsesc@3.0.3": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/json-schema@7.0.15": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/katex@0.16.8": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/mdast@4.0.4": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/ms@2.1.0": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/node@26.6.11": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/stack-utils@2.0.3": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/unist@2.0.11": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/unist@3.0.3": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/yargs-parser@21.0.3": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@types/yargs@17.0.35": {
+  "maintainers": [
+   "types"
+  ]
+ },
+ "@typescript-eslint/eslint-plugin@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/parser@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/project-service@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/scope-manager@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/tsconfig-utils@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/type-utils@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/types@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/typescript-estree@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/utils@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@typescript-eslint/visitor-keys@8.74.0": {
+  "maintainers": [
+   "bradzacher",
+   "jameshenry"
+  ]
+ },
+ "@ungap/structured-clone@1.4.0": {
+  "maintainers": [
+   "webreflection"
+  ]
+ },
+ "@unrs/resolver-binding-android-arm-eabi@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-android-arm64@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-darwin-arm64@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-darwin-x64@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-freebsd-x64@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-arm-gnueabihf@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-arm-musleabihf@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-arm64-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-arm64-musl@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-loong64-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-loong64-musl@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-ppc64-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-riscv64-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-riscv64-musl@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-s390x-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-x64-gnu@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-linux-x64-musl@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-openharmony-arm64@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-win32-arm64-msvc@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-win32-ia32-msvc@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@unrs/resolver-binding-win32-x64-msvc@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "@yuku-toolchain/darwin-arm64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "@yuku-toolchain/darwin-x64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "@yuku-toolchain/linux-arm64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "@yuku-toolchain/linux-x64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "@yuku-toolchain/win32-arm64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "@yuku-toolchain/win32-x64@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "abbrev@5.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "acorn-jsx@5.3.2": {
+  "maintainers": [
+   "adrianheine",
+   "marijn",
+   "rreverser"
+  ]
+ },
+ "acorn@8.19.0": {
+  "maintainers": [
+   "adrianheine",
+   "marijn",
+   "rreverser"
+  ]
+ },
+ "ajv@6.15.0": {
+  "maintainers": [
+   "blakeembrey",
+   "esp"
+  ]
+ },
+ "angular-estree-parser@15.5.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang",
+   "thorn0"
+  ]
+ },
+ "angular-html-parser@10.13.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang",
+   "sosukesuzuki",
+   "thorn0"
+  ]
+ },
+ "ansi-escapes@4.3.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-escapes@7.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-purge@1.1.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "ansi-regex@5.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-regex@6.6.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-styles@4.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-styles@5.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-styles@6.2.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ansi-truncate@1.4.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "anymatch@3.1.3": {
+  "maintainers": [
+   "doowb",
+   "es128",
+   "jonschlinkert",
+   "phated"
+  ]
+ },
+ "argparse@1.0.10": {
+  "maintainers": [
+   "vitaly"
+  ]
+ },
+ "argparse@3.0.4": {
+  "maintainers": [
+   "vitaly"
+  ]
+ },
+ "argsclopts@1.1.1": {
+  "maintainers": [
+   "bret"
+  ]
+ },
+ "array-find-index@1.0.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "array-timsort@1.0.3": {
+  "maintainers": [
+   "kael"
+  ]
+ },
+ "ast-metadata-inferer@0.8.1": {
+  "maintainers": [
+   "amilajack"
+  ]
+ },
+ "atomically@2.1.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "babel-jest@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "babel-plugin-istanbul@8.0.2": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ]
+ },
+ "babel-plugin-jest-hoist@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "babel-preset-current-node-syntax@1.2.0": {
+  "maintainers": [
+   "nicolo-ribaudo"
+  ]
+ },
+ "babel-preset-jest@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "bail@1.0.5": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "balanced-match@1.0.2": {
+  "maintainers": [
+   "juliangruber"
+  ]
+ },
+ "balanced-match@4.0.4": {
+  "maintainers": [
+   "juliangruber"
+  ]
+ },
+ "base64-js@1.5.1": {
+  "maintainers": [
+   "beatgammit",
+   "feross"
+  ]
+ },
+ "baseline-browser-mapping@2.11.41": {
+  "maintainers": [
+   "tonypconway"
+  ]
+ },
+ "binary-extensions@3.2.0": {
+  "maintainers": [
+   "paulmillr",
+   "sindresorhus"
+  ]
+ },
+ "brace-expansion@2.1.8": {
+  "maintainers": [
+   "isaacs",
+   "juliangruber"
+  ]
+ },
+ "brace-expansion@5.1.2": {
+  "maintainers": [
+   "isaacs",
+   "juliangruber"
+  ]
+ },
+ "braces@3.0.3": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "browserslist-to-esbuild@2.1.1": {
+  "maintainers": [
+   "marcofugaro"
+  ]
+ },
+ "browserslist@4.29.6": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "bser@2.1.2": {
+  "maintainers": [
+   "fb-watchman",
+   "kassens",
+   "wez"
+  ]
+ },
+ "buffer@6.0.3": {
+  "maintainers": [
+   "feross"
+  ]
+ },
+ "builtin-modules@5.5.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "bundle-name@4.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "c8@12.0.0": {
+  "maintainers": [
+   "bcoe",
+   "oss-bot"
+  ]
+ },
+ "cacheable@2.5.0": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "callsites@3.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "camelcase@5.3.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "camelcase@6.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "camelcase@9.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "caniuse-lite@1.0.30001829": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "ccount@1.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "ccount@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "chalk-template@1.1.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "chalk@4.1.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "chalk@5.6.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "chalk@6.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "change-case@5.4.4": {
+  "maintainers": [
+   "blakeembrey"
+  ]
+ },
+ "char-regex@1.0.2": {
+  "maintainers": [
+   "richienb"
+  ]
+ },
+ "character-entities-legacy@1.1.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "character-entities@1.2.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "character-entities@2.0.2": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "character-reference-invalid@1.1.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "chownr@3.0.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "chromium-bidi@157.0.8090-0": {
+  "maintainers": [
+   "chrome-devtools-npm",
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "ci-info@4.5.0": {
+  "maintainers": [
+   "sibiraj-s",
+   "watson"
+  ]
+ },
+ "cjk-regex@3.5.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "cjs-module-lexer@2.3.0": {
+  "maintainers": [
+   "guybedford",
+   "mhdawson1",
+   "nodejs-foundation"
+  ]
+ },
+ "cliui@8.0.1": {
+  "maintainers": [
+   "bcoe",
+   "oss-bot",
+   "shadowspawn"
+  ]
+ },
+ "cliui@9.0.1": {
+  "maintainers": [
+   "bcoe",
+   "oss-bot",
+   "shadowspawn"
+  ]
+ },
+ "co@4.6.0": {
+  "maintainers": [
+   "jonathanong",
+   "jongleberry",
+   "tjholowaychuk"
+  ]
+ },
+ "collapse-white-space@1.0.6": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "collect-v8-coverage@1.0.3": {
+  "maintainers": [
+   "simenb"
+  ]
+ },
+ "color-convert@2.0.1": {
+  "maintainers": [
+   "qix"
+  ]
+ },
+ "color-name@1.1.4": {
+  "maintainers": [
+   "dfcreative",
+   "dy",
+   "moox"
+  ]
+ },
+ "commander@15.1.0": {
+  "maintainers": [
+   "abetomo",
+   "shadowspawn"
+  ]
+ },
+ "commander@8.3.0": {
+  "maintainers": [
+   "abetomo",
+   "shadowspawn"
+  ]
+ },
+ "comment-json@5.0.0": {
+  "maintainers": [
+   "kael"
+  ]
+ },
+ "comment-parser@1.4.11": {
+  "maintainers": [
+   "yavorskiys"
+  ]
+ },
+ "commenting@1.1.0": {
+  "maintainers": [
+   "3rdeden"
+  ]
+ },
+ "common-path-prefix@3.0.0": {
+  "maintainers": [
+   "novemberborn"
+  ]
+ },
+ "commonmark-test-suite@0.1.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "convert-source-map@2.0.0": {
+  "maintainers": [
+   "phated",
+   "thlorenz"
+  ]
+ },
+ "core-js-compat@3.51.0": {
+  "maintainers": [
+   "zloirock"
+  ]
+ },
+ "cross-env@10.1.0": {
+  "maintainers": [
+   "kentcdodds"
+  ]
+ },
+ "cross-spawn@7.1.2": {
+  "maintainers": [
+   "satazor"
+  ]
+ },
+ "crypto-random-string@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "cspell-config-lib@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-dictionary@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-gitignore@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-glob@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-grammar@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-io@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-lib@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell-trie-lib@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "cspell@10.7.0": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "css-units-list@2.2.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "dashify@2.0.0": {
+  "maintainers": [
+   "jonschlinkert"
+  ]
+ },
+ "debug@4.4.3": {
+  "maintainers": [
+   "qix",
+   "tootallnate"
+  ]
+ },
+ "decode-named-character-reference@1.3.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "dedent@1.7.2": {
+  "maintainers": [
+   "dmnd",
+   "joshuakgoldberg"
+  ]
+ },
+ "deep-is@0.1.4": {
+  "maintainers": [
+   "thlorenz"
+  ]
+ },
+ "deepmerge@4.3.1": {
+  "maintainers": [
+   "tehshrike"
+  ]
+ },
+ "default-browser-id@5.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "default-browser@5.5.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "define-lazy-prop@2.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "define-lazy-prop@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "deno-path-from-file-url@0.0.7": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "dequal@2.0.3": {
+  "maintainers": [
+   "lukeed"
+  ]
+ },
+ "detect-indent@7.0.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "detect-libc@2.1.2": {
+  "maintainers": [
+   "lovell"
+  ]
+ },
+ "detect-newline@3.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "dettle@1.0.5": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "devlop@1.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "devtools-protocol@0.0.1724436": {
+  "maintainers": [
+   "google-wombot",
+   "mathias",
+   "paulirish"
+  ]
+ },
+ "diff@9.0.0": {
+  "maintainers": [
+   "explodingcabbage",
+   "kpdecker"
+  ]
+ },
+ "eastasianwidth@0.2.0": {
+  "maintainers": [
+   "komagata"
+  ]
+ },
+ "editorconfig-without-wasm@0.2.1": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "electron-to-chromium@1.5.497": {
+  "maintainers": [
+   "kilianvalkhof"
+  ]
+ },
+ "emittery@0.13.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "emoji-regex@10.6.0": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "emoji-regex@11.0.0": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "emoji-regex@8.0.0": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "emoji-regex@9.2.2": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "enhanced-resolve@5.27.1": {
+  "maintainers": [
+   "15000621931",
+   "__hai",
+   "avivkeller",
+   "ev1stensberg",
+   "evilebottnawi",
+   "jhnns",
+   "sokra",
+   "thelarkinn"
+  ]
+ },
+ "entities@8.1.0": {
+  "maintainers": [
+   "fb55"
+  ]
+ },
+ "entities@9.0.0": {
+  "maintainers": [
+   "fb55"
+  ]
+ },
+ "env-editor@1.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "env-paths@2.2.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "env-paths@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "environment@1.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "error-ex@1.3.4": {
+  "maintainers": [
+   "qix",
+   "sindresorhus"
+  ]
+ },
+ "es-module-lexer@2.3.2": {
+  "maintainers": [
+   "guybedford"
+  ]
+ },
+ "esbuild-visualizer@0.7.0": {
+  "maintainers": [
+   "btd"
+  ]
+ },
+ "esbuild@0.28.2": {
+  "maintainers": [
+   "esbuild"
+  ]
+ },
+ "escalade@3.2.0": {
+  "maintainers": [
+   "lukeed"
+  ]
+ },
+ "escape-string-regexp@2.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "escape-string-regexp@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "escape-string-regexp@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "eslint-compat-utils@0.5.1": {
+  "maintainers": [
+   "ota-meshi"
+  ]
+ },
+ "eslint-config-prettier@10.1.9": {
+  "maintainers": [
+   "jounqin",
+   "lydell",
+   "thorn0"
+  ]
+ },
+ "eslint-plugin-compat@7.0.2": {
+  "maintainers": [
+   "amilajack"
+  ]
+ },
+ "eslint-plugin-es-x@7.8.0": {
+  "maintainers": [
+   "eslint-community-bot",
+   "michaeldeboey"
+  ]
+ },
+ "eslint-plugin-jest@29.17.2": {
+  "maintainers": [
+   "aaronabramov",
+   "jeysal",
+   "jsonp",
+   "mattphillips",
+   "orta",
+   "rickhanlonii",
+   "rogeliog",
+   "simenb",
+   "thymikee"
+  ]
+ },
+ "eslint-plugin-n@18.6.0": {
+  "maintainers": [
+   "eslint-community-bot",
+   "weiran.zsd"
+  ]
+ },
+ "eslint-plugin-regexp@3.3.3": {
+  "maintainers": [
+   "ota-meshi",
+   "rundevelopment"
+  ]
+ },
+ "eslint-plugin-simple-import-sort@14.0.0": {
+  "maintainers": [
+   "lydell"
+  ]
+ },
+ "eslint-plugin-unicorn@80.0.0": {
+  "maintainers": [
+   "fisker",
+   "sindresorhus"
+  ]
+ },
+ "eslint-scope@9.1.2": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "eslint-visitor-keys@3.4.3": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "eslint-visitor-keys@5.0.1": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "eslint@10.16.0": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "esm-utils@4.4.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "espree@11.2.0": {
+  "maintainers": [
+   "eslintbot",
+   "openjsfoundation"
+  ]
+ },
+ "esprima@4.0.1": {
+  "maintainers": [
+   "ariya"
+  ]
+ },
+ "esquery@1.7.0": {
+  "maintainers": [
+   "jrfeenst",
+   "michaelficarra"
+  ]
+ },
+ "esrecurse@4.3.0": {
+  "maintainers": [
+   "constellation",
+   "michaelficarra",
+   "nzakas"
+  ]
+ },
+ "estraverse@5.3.0": {
+  "maintainers": [
+   "constellation",
+   "michaelficarra",
+   "nzakas"
+  ]
+ },
+ "esutils@2.0.3": {
+  "maintainers": [
+   "constellation",
+   "michaelficarra"
+  ]
+ },
+ "execa@5.1.1": {
+  "maintainers": [
+   "ehmicky",
+   "sindresorhus"
+  ]
+ },
+ "execa@9.6.1": {
+  "maintainers": [
+   "ehmicky",
+   "sindresorhus"
+  ]
+ },
+ "exit-x@0.2.2": {
+  "maintainers": [
+   "krinkle",
+   "vladikoff",
+   "xhmikosr"
+  ]
+ },
+ "expect@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "exponential-backoff@3.1.3": {
+  "maintainers": [
+   "oa-npmcoveo"
+  ]
+ },
+ "extend@3.0.2": {
+  "maintainers": [
+   "justmoon",
+   "ljharb"
+  ]
+ },
+ "fast-deep-equal@3.1.3": {
+  "maintainers": [
+   "esp"
+  ]
+ },
+ "fast-equals@6.4.3": {
+  "maintainers": [
+   "planttheidea"
+  ]
+ },
+ "fast-glob@3.3.3": {
+  "maintainers": [
+   "mrmlnc"
+  ]
+ },
+ "fast-ignore@2.0.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "fast-json-stable-stringify@2.1.0": {
+  "maintainers": [
+   "esp"
+  ]
+ },
+ "fast-levenshtein@2.0.6": {
+  "maintainers": [
+   "hiddentao"
+  ]
+ },
+ "fast-string-truncated-width@3.0.3": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "fast-string-width@3.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "fast-wrap-ansi@0.2.2": {
+  "maintainers": [
+   "43081j"
+  ]
+ },
+ "fastq@1.20.3": {
+  "maintainers": [
+   "matteo.collina"
+  ]
+ },
+ "fb-watchman@2.0.4": {
+  "maintainers": [
+   "fb",
+   "fb-watchman"
+  ]
+ },
+ "fd-package-json@2.0.0": {
+  "maintainers": [
+   "43081j"
+  ]
+ },
+ "fdir@6.5.0": {
+  "maintainers": [
+   "thecodrr"
+  ]
+ },
+ "figures@6.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "file-entry-cache@11.1.5": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "fill-range@7.1.1": {
+  "maintainers": [
+   "doowb",
+   "es128",
+   "jonschlinkert"
+  ]
+ },
+ "find-cache-directory@6.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "find-in-directory@5.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "find-up-json@2.0.5": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "find-up-path@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "find-up-simple@1.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "find-up@4.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "find-up@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "flat-cache@6.1.23": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "flatted@3.5.1": {
+  "maintainers": [
+   "webreflection"
+  ]
+ },
+ "flatten@1.0.3": {
+  "maintainers": [
+   "jesusabdullah",
+   "mk-pmb-2fa"
+  ]
+ },
+ "flow-estree@0.343.0": {
+  "maintainers": [
+   "flowtype"
+  ]
+ },
+ "flow-parser@0.343.0": {
+  "maintainers": [
+   "avikchaudhuri",
+   "flowtype",
+   "gabelevi",
+   "marcoww",
+   "mroch",
+   "nmote",
+   "samwgoldman"
+  ]
+ },
+ "foreground-child@3.3.1": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "isaacs"
+  ]
+ },
+ "formatly@0.12.3": {
+  "maintainers": [
+   "joshuakgoldberg"
+  ]
+ },
+ "function-once@3.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "gensequence@8.0.8": {
+  "maintainers": [
+   "jason-dent"
+  ]
+ },
+ "gensync@1.0.0-beta.2": {
+  "maintainers": [
+   "loganfsmyth"
+  ]
+ },
+ "get-caller-file@2.0.5": {
+  "maintainers": [
+   "stefanpenner"
+  ]
+ },
+ "get-current-package@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "get-east-asian-width@1.7.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "get-package-type@0.1.0": {
+  "maintainers": [
+   "coreyfarrell"
+  ]
+ },
+ "get-port@7.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "get-stdin@9.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "get-stream@6.0.1": {
+  "maintainers": [
+   "ehmicky",
+   "sindresorhus"
+  ]
+ },
+ "get-stream@9.0.1": {
+  "maintainers": [
+   "ehmicky",
+   "sindresorhus"
+  ]
+ },
+ "get-tsconfig@4.14.3": {
+  "maintainers": [
+   "hirokiosame"
+  ]
+ },
+ "gfm-test-suite@0.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "glob-parent@5.1.2": {
+  "maintainers": [
+   "phated",
+   "yocontra"
+  ]
+ },
+ "glob-parent@6.0.2": {
+  "maintainers": [
+   "phated",
+   "yocontra"
+  ]
+ },
+ "glob@10.5.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "glob@13.0.7": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "global-directory@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "globals@15.15.0": {
+  "maintainers": [
+   "byk",
+   "lo1tuma",
+   "nzakas",
+   "sindresorhus"
+  ]
+ },
+ "globals@17.15.0": {
+  "maintainers": [
+   "byk",
+   "lo1tuma",
+   "nzakas",
+   "sindresorhus"
+  ]
+ },
+ "globrex@0.1.2": {
+  "maintainers": [
+   "terkelg"
+  ]
+ },
+ "globster@1.0.0": {
+  "maintainers": [
+   "webpro"
+  ]
+ },
+ "graceful-fs@4.2.12": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "grammex@3.1.13": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "graphmatch@1.1.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "graphql-test-suite@0.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "graphql@17.1.0": {
+  "maintainers": [
+   "benjie",
+   "enisdenjo",
+   "i1g",
+   "leebyron",
+   "mjmahone",
+   "yaacovcr"
+  ]
+ },
+ "has-ansi@6.0.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "has-flag@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "hashery@1.5.1": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "hookified@1.15.1": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "hookified@2.2.0": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "html-escaper@2.0.2": {
+  "maintainers": [
+   "webreflection"
+  ]
+ },
+ "html-ua-styles@0.5.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "human-signals@2.1.0": {
+  "maintainers": [
+   "ehmicky"
+  ]
+ },
+ "human-signals@8.0.1": {
+  "maintainers": [
+   "ehmicky"
+  ]
+ },
+ "identifier-regex@1.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "ieee754@1.2.1": {
+  "maintainers": [
+   "feross"
+  ]
+ },
+ "ignore@5.3.2": {
+  "maintainers": [
+   "kael"
+  ]
+ },
+ "ignore@7.0.17": {
+  "maintainers": [
+   "kael"
+  ]
+ },
+ "immediato@1.1.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "import-fresh@4.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "import-local@3.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "import-meta-resolve@4.2.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "imurmurhash-esm@0.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "imurmurhash@0.1.4": {
+  "maintainers": [
+   "jensyt"
+  ]
+ },
+ "indent-string@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "index-to-position@1.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "indexes-of@1.0.1": {
+  "maintainers": [
+   "nopersonsmodules"
+  ]
+ },
+ "inherits@2.0.4": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "ini-simple-parser@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "ini@6.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "ionstore@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "is-alphabetical@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-alphanumerical@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-arrayish@0.2.1": {
+  "maintainers": [
+   "qix"
+  ]
+ },
+ "is-binary-path@3.0.0": {
+  "maintainers": [
+   "paulmillr",
+   "sindresorhus"
+  ]
+ },
+ "is-buffer@2.0.5": {
+  "maintainers": [
+   "feross"
+  ]
+ },
+ "is-builtin-module@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-decimal@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-docker@2.2.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-docker@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-es5-identifier-name@1.1.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "is-extglob@2.1.1": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "is-fullwidth-code-point@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-generator-fn@2.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-glob@4.0.3": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert",
+   "phated"
+  ]
+ },
+ "is-hexadecimal@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-in-ssh@1.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-inside-container@1.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-number@7.0.0": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert",
+   "realityking"
+  ]
+ },
+ "is-plain-obj@2.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-plain-obj@4.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-safe-filename@0.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-stream@2.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-stream@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-stream@4.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-unicode-supported@2.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-whitespace-character@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-word-character@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "is-wsl@2.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "is-wsl@3.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "isexe@2.0.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "isexe@4.0.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "isoconcurrency@1.0.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "isotimer@1.0.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "istanbul-lib-coverage@3.2.2": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ]
+ },
+ "istanbul-lib-instrument@6.0.3": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ]
+ },
+ "istanbul-lib-report@3.0.1": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ]
+ },
+ "istanbul-lib-source-maps@5.0.6": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "oss-bot"
+  ]
+ },
+ "istanbul-reports@3.2.0": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "gotwarlost",
+   "jakxz",
+   "oss-bot"
+  ]
+ },
+ "iterate-directory-up@1.5.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "jackspeak@3.4.3": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "jest-changed-files@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-circus@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-cli@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-config@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-diff@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-docblock@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-each@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "mattphillips",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-environment-node@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-haste-map@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-leak-detector@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-light-runner@0.8.2": {
+  "maintainers": [
+   "fisker",
+   "nicolo-ribaudo"
+  ]
+ },
+ "jest-matcher-utils@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-message-util@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-mock@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-regex-util@30.5.0": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-resolve-dependencies@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-resolve@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-runner@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-runtime@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-snapshot-serializer-ansi@2.2.1": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "jest-snapshot-serializer-raw@2.0.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "jest-snapshot@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-util@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-validate@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-watch-typeahead@3.0.1": {
+  "maintainers": [
+   "jeysal",
+   "jsonp",
+   "mattphillips",
+   "orta",
+   "rickhanlonii",
+   "rogeliog",
+   "simenb",
+   "thymikee"
+  ]
+ },
+ "jest-watcher@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest-worker@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jest@30.5.2": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "jiti@2.7.0": {
+  "maintainers": [
+   "pi0"
+  ]
+ },
+ "js-tokens@10.0.2": {
+  "maintainers": [
+   "lydell"
+  ]
+ },
+ "js-tokens@4.0.0": {
+  "maintainers": [
+   "lydell"
+  ]
+ },
+ "js-yaml@3.15.2": {
+  "maintainers": [
+   "vitaly"
+  ]
+ },
+ "js-yaml@5.5.0": {
+  "maintainers": [
+   "vitaly"
+  ]
+ },
+ "jsdoc-type-pratt-parser@9.5.0": {
+  "maintainers": [
+   "brettz9",
+   "simonseyock",
+   "simonseyock2"
+  ]
+ },
+ "jsesc@3.1.0": {
+  "maintainers": [
+   "mathias"
+  ]
+ },
+ "json-parse-even-better-errors@2.3.1": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "json-parse-even-better-errors@6.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "json-schema-traverse@0.4.1": {
+  "maintainers": [
+   "esp"
+  ]
+ },
+ "json-sorted-stringify@1.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "json-stable-stringify-without-jsonify@1.0.1": {
+  "maintainers": [
+   "samn"
+  ]
+ },
+ "json-stringify-stable-replacer@0.0.1": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "json-test-suite@1.0.0": {
+  "maintainers": [
+   "fisker",
+   "utkarshkukreti"
+  ]
+ },
+ "json5@2.2.3": {
+  "maintainers": [
+   "aseemk",
+   "jordanbtucker"
+  ]
+ },
+ "jsx-test-suite@0.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "kasi@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "katex@0.16.47": {
+  "maintainers": [
+   "edemaine",
+   "gagern",
+   "kevinbarabash",
+   "khanacademy",
+   "sophiebits",
+   "xymostech",
+   "ylemkimon"
+  ]
+ },
+ "keyv@5.6.0": {
+  "maintainers": [
+   "jaredwray",
+   "lukechilds"
+  ]
+ },
+ "knip@6.50.0": {
+  "maintainers": [
+   "webpro"
+  ]
+ },
+ "less-test-suite@0.0.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "leven@3.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "leven@4.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "levn@0.4.1": {
+  "maintainers": [
+   "gkz"
+  ]
+ },
+ "lilconfig@3.1.5": {
+  "maintainers": [
+   "antonk52"
+  ]
+ },
+ "line-column-path@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "lines-and-columns@1.2.4": {
+  "maintainers": [
+   "eventualbuddha"
+  ]
+ },
+ "linguist-languages@9.5.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "locate-path@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "locate-path@6.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "lodash.memoize@4.1.2": {
+  "maintainers": [
+   "jdalton",
+   "mathias"
+  ]
+ },
+ "lodash@4.18.1": {
+  "maintainers": [
+   "jdalton"
+  ]
+ },
+ "lomemo@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "longest-streak@3.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "lru-cache@10.4.3": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "lru-cache@11.5.4": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "lru-cache@5.1.1": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "magic-string@0.30.21": {
+  "maintainers": [
+   "alangpierce",
+   "antfu",
+   "mourner",
+   "rich_harris"
+  ]
+ },
+ "magic-string@1.4.5": {
+  "maintainers": [
+   "alangpierce",
+   "antfu",
+   "mourner",
+   "rich_harris"
+  ]
+ },
+ "make-dir@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "make-synchronized@0.8.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "markdown-escapes@1.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "markdown-table@3.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "mdast-util-find-and-replace@3.0.5": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-from-markdown@2.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm-autolink-literal@2.1.2": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm-footnote@2.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm-strikethrough@2.0.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm-table@2.0.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm-task-list-item@2.0.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-gfm@3.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-math@3.0.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-phrasing@4.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-to-markdown@2.2.5": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdast-util-to-string@4.0.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "mdn-data@2.38.1": {
+  "maintainers": [
+   "caugner",
+   "leomca",
+   "mdn-bot"
+  ]
+ },
+ "meow@13.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "merge-stream@2.0.0": {
+  "maintainers": [
+   "grncdr",
+   "shinnn",
+   "stevemao"
+  ]
+ },
+ "merge2@1.4.1": {
+  "maintainers": [
+   "zensh"
+  ]
+ },
+ "meriyah@7.4.4": {
+  "maintainers": [
+   "fisker",
+   "huochunpeng",
+   "meriyah",
+   "weiran.zsd"
+  ]
+ },
+ "micromark-core-commonmark@2.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-autolink-literal@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-footnote@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-strikethrough@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-table@2.1.2": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-tagfilter@2.0.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm-task-list-item@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-gfm@3.0.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-extension-math@3.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-factory-destination@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-factory-label@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-factory-space@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-factory-title@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-factory-whitespace@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-character@2.1.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-chunked@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-classify-character@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-combine-extensions@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-decode-numeric-character-reference@2.0.2": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-decode-string@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-edit-map@1.0.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-encode@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-html-tag-name@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-normalize-identifier@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-resolve-all@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-sanitize-uri@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-subtokenize@2.1.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-symbol@2.0.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark-util-types@2.0.3": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromark@4.0.3": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "micromatch@4.0.8": {
+  "maintainers": [
+   "danez",
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "mimic-fn@2.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "minimatch@10.2.6": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "minimatch@11.0.10": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "minimatch@9.0.9": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "minimist@1.2.8": {
+  "maintainers": [
+   "emilbayes",
+   "ljharb",
+   "shadowspawn"
+  ]
+ },
+ "minipass@7.1.3": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "minizlib@3.1.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "mitt@3.0.1": {
+  "maintainers": [
+   "developit"
+  ]
+ },
+ "modern-tar@0.8.7": {
+  "maintainers": [
+   "lotusdevshack"
+  ]
+ },
+ "moment@2.31.0": {
+  "maintainers": [
+   "gilmoreorless",
+   "ichernev",
+   "maggiepint",
+   "marwahaha",
+   "mattjohnsonpint",
+   "timrwood"
+  ]
+ },
+ "ms@2.1.3": {
+  "maintainers": [
+   "matheuss",
+   "matt.straka",
+   "nick.tracey",
+   "rauchg",
+   "vercel-release-bot",
+   "zeit-bot"
+  ]
+ },
+ "n-readlines@3.4.1": {
+  "maintainers": [
+   "nacholibre"
+  ]
+ },
+ "nano-spawn@3.0.0": {
+  "maintainers": [
+   "ehmicky",
+   "sindresorhus"
+  ]
+ },
+ "nanoid@3.3.20": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "napi-postinstall@0.3.8": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "narrow-emojis@0.0.3": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "natural-compare@1.4.0": {
+  "maintainers": [
+   "megawac"
+  ]
+ },
+ "node-addon-api@7.1.1": {
+  "maintainers": [
+   "gabrielschulhof",
+   "jasongin",
+   "kevineady",
+   "legendecas",
+   "mhdawson1",
+   "nicknaso",
+   "nodejs-foundation"
+  ]
+ },
+ "node-gyp@13.1.0": {
+  "maintainers": [
+   "lukekarrys",
+   "nodejs-foundation",
+   "rvagg"
+  ]
+ },
+ "node-int64@0.4.0": {
+  "maintainers": [
+   "broofa",
+   "jeking3"
+  ]
+ },
+ "node-releases@2.0.67": {
+  "maintainers": [
+   "chicoxyzzy"
+  ]
+ },
+ "node-style-text@2.1.2": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "nopt@10.0.1": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "normalize-path@3.0.0": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert",
+   "phated"
+  ]
+ },
+ "npm-normalize-package-bin@6.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "npm-run-all2@9.1.0": {
+  "maintainers": [
+   "bret",
+   "voxpelli"
+  ]
+ },
+ "npm-run-path@4.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "npm-run-path@6.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "onetime@5.1.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "open-editor@6.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "open@11.0.4": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "open@8.4.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "optionator@0.9.4": {
+  "maintainers": [
+   "gkz"
+  ]
+ },
+ "outdent@0.8.0": {
+  "maintainers": [
+   "cspotcode"
+  ]
+ },
+ "oxc-parser@0.160.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "oxc-parser@0.161.0": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "oxc-resolver@11.24.2": {
+  "maintainers": [
+   "boshen"
+  ]
+ },
+ "p-limit@2.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "p-limit@3.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "p-limit@7.3.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "p-locate@4.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "p-locate@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "p-try@2.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "package-json-from-dist@1.0.1": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "package-manager-detector@1.10.0": {
+  "maintainers": [
+   "antfu",
+   "benmccann",
+   "userquin"
+  ]
+ },
+ "package-name-regex@2.0.6": {
+  "maintainers": [
+   "dword-design"
+  ]
+ },
+ "parse-entities@2.0.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "parse-json@5.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "parse-json@8.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "parse-ms@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "parse-standard-args@0.3.0": {
+  "maintainers": [
+   "joshuakgoldberg"
+  ]
+ },
+ "parse5@8.1.1": {
+  "maintainers": [
+   "43081j",
+   "fb55",
+   "inikulin",
+   "rreverser",
+   "wooorm"
+  ]
+ },
+ "path-exists@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "path-key@3.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "path-key@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "path-scurry@1.11.1": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "path-scurry@2.0.2": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "picocolors@1.1.1": {
+  "maintainers": [
+   "alexeyraspopov"
+  ]
+ },
+ "picomatch@2.3.2": {
+  "maintainers": [
+   "danez",
+   "doowb",
+   "jonschlinkert",
+   "mrmlnc"
+  ]
+ },
+ "picomatch@4.0.7": {
+  "maintainers": [
+   "danez",
+   "doowb",
+   "jonschlinkert",
+   "mrmlnc"
+  ]
+ },
+ "pidtree@1.0.0": {
+  "maintainers": [
+   "simonepri"
+  ]
+ },
+ "pioppo@1.2.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "pirates@4.0.7": {
+  "maintainers": [
+   "ariporad",
+   "danez",
+   "hzoo"
+  ]
+ },
+ "pkg-dir@4.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "pkg-dir@8.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "pluralize@8.0.0": {
+  "maintainers": [
+   "blakeembrey"
+  ]
+ },
+ "postcss-less@8.1.0": {
+  "maintainers": [
+   "fisker",
+   "shellscape"
+  ]
+ },
+ "postcss-media-query-parser@0.2.3": {
+  "maintainers": [
+   "dryoma"
+  ]
+ },
+ "postcss-scss@4.0.9": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "postcss-selector-parser@7.2.1": {
+  "maintainers": [
+   "ai",
+   "chriseppstein",
+   "evilebottnawi",
+   "jonathantneal",
+   "moox"
+  ]
+ },
+ "postcss-values-parser@2.0.1": {
+  "maintainers": [
+   "shellscape"
+  ]
+ },
+ "postcss@8.5.34": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "powershell-utils@0.2.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "prelude-ls@1.2.1": {
+  "maintainers": [
+   "gkz"
+  ]
+ },
+ "prettier@3.10.1": {
+  "maintainers": [
+   "azz",
+   "duailibe",
+   "fisker",
+   "ikatyang",
+   "jlongster",
+   "lydell",
+   "prettier-bot",
+   "sosukesuzuki",
+   "suchipi",
+   "thorn0",
+   "vjeux"
+  ]
+ },
+ "pretty-bytes@7.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "pretty-format@30.5.1": {
+  "maintainers": [
+   "aaronabramov",
+   "cpojer",
+   "openjs-operations",
+   "rickhanlonii",
+   "simenb"
+  ]
+ },
+ "pretty-ms@10.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "pretty-ms@9.3.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "proc-log@7.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "promise-make-counter@1.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "promise-make-naked@3.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "promise-resolve-timeout@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "punycode@2.3.1": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "puppeteer-core@26.0.0": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "puppeteer@26.0.0": {
+  "maintainers": [
+   "google-wombot",
+   "mathias"
+  ]
+ },
+ "pure-rand@7.0.1": {
+  "maintainers": [
+   "ndubien"
+  ]
+ },
+ "qified@0.10.1": {
+  "maintainers": [
+   "jaredwray"
+  ]
+ },
+ "queue-microtask@1.2.3": {
+  "maintainers": [
+   "feross"
+  ]
+ },
+ "quote-js-string@0.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "react-is@18.3.1": {
+  "maintainers": [
+   "fb",
+   "react-bot"
+  ]
+ },
+ "react-is@19.3.1": {
+  "maintainers": [
+   "fb",
+   "react-bot"
+  ]
+ },
+ "read-package-json-fast@6.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "refa@0.12.1": {
+  "maintainers": [
+   "rundevelopment"
+  ]
+ },
+ "regexp-ast-analysis@0.7.1": {
+  "maintainers": [
+   "rundevelopment"
+  ]
+ },
+ "regexp-util@2.1.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "regjsparser@0.13.4": {
+  "maintainers": [
+   "jviereck"
+  ]
+ },
+ "remark-footnotes@2.0.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "remark-math@3.0.1": {
+  "maintainers": [
+   "johno",
+   "remcohaszing",
+   "wooorm"
+  ]
+ },
+ "remark-parse@8.0.3": {
+  "maintainers": [
+   "johno",
+   "remcohaszing",
+   "wooorm"
+  ]
+ },
+ "repeat-string@1.6.1": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "require-directory@2.1.1": {
+  "maintainers": [
+   "troygoode"
+  ]
+ },
+ "reserved-identifiers@1.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "resolve-cwd@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "resolve-from@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "resolve-pkg-maps@1.0.0": {
+  "maintainers": [
+   "hirokiosame"
+  ]
+ },
+ "reusify@1.1.0": {
+  "maintainers": [
+   "matteo.collina"
+  ]
+ },
+ "rollup-plugin-license@3.7.2": {
+  "maintainers": [
+   "mickael.jeanroy"
+  ]
+ },
+ "run-applescript@7.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "run-parallel@1.2.0": {
+  "maintainers": [
+   "feross"
+  ]
+ },
+ "scslre@0.3.0": {
+  "maintainers": [
+   "rundevelopment"
+  ]
+ },
+ "search-closest@3.1.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "semver@6.3.2": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "semver@7.8.6": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "serialize-javascript@7.1.4": {
+  "maintainers": [
+   "ericf",
+   "okuryu",
+   "redonkulus"
+  ]
+ },
+ "shebang-command@2.0.0": {
+  "maintainers": [
+   "kevva"
+  ]
+ },
+ "shebang-regex@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "shell-quote@1.12.0": {
+  "maintainers": [
+   "goto-bus-stop",
+   "jiwaddell",
+   "karissa",
+   "ljharb"
+  ]
+ },
+ "signal-exit@3.0.7": {
+  "maintainers": [
+   "bcoe",
+   "isaacs"
+  ]
+ },
+ "signal-exit@4.1.0": {
+  "maintainers": [
+   "bcoe",
+   "isaacs"
+  ]
+ },
+ "simple-html-tokenizer@1.0.0": {
+  "maintainers": [
+   "nullvoxpopuli",
+   "real_ate",
+   "wycats"
+  ]
+ },
+ "sisteransi@2.0.1": {
+  "maintainers": [
+   "terkelg"
+  ]
+ },
+ "slash@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "slash@5.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "smol-toml@1.9.1": {
+  "maintainers": [
+   "cyyynthia"
+  ]
+ },
+ "source-map-js@1.3.0": {
+  "maintainers": [
+   "7rulnik"
+  ]
+ },
+ "spdx-compare@1.0.0": {
+  "maintainers": [
+   "kemitchell"
+  ]
+ },
+ "spdx-exceptions@2.5.0": {
+  "maintainers": [
+   "kemitchell"
+  ]
+ },
+ "spdx-expression-parse@3.0.1": {
+  "maintainers": [
+   "kemitchell",
+   "motet-a"
+  ]
+ },
+ "spdx-expression-validate@2.0.0": {
+  "maintainers": [
+   "kemitchell"
+  ]
+ },
+ "spdx-license-ids@3.0.24": {
+  "maintainers": [
+   "kemitchell",
+   "shinnn"
+  ]
+ },
+ "spdx-ranges@2.1.1": {
+  "maintainers": [
+   "kemitchell"
+  ]
+ },
+ "spdx-satisfies@5.0.1": {
+  "maintainers": [
+   "kemitchell"
+  ]
+ },
+ "specialist@2.0.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "sprintf-js@1.0.3": {
+  "maintainers": [
+   "alexei"
+  ]
+ },
+ "stack-utils@2.0.6": {
+  "maintainers": [
+   "isaacs",
+   "jamestalmage"
+  ]
+ },
+ "state-toggle@1.0.3": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "stdin-blocker@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "string-escape-regex@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "string-length@4.0.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "string-length@6.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "string-width@4.2.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "string-width@5.1.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "string-width@7.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "string-width@8.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-ansi@6.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-ansi@7.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-bom@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-final-newline@2.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-final-newline@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-indent@4.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-json-comments@3.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "strip-json-comments@5.0.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "stubborn-fs@2.0.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "stubborn-utils@1.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "supports-color@11.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "supports-color@7.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "supports-color@8.1.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "synckit@0.11.13": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "tapable@2.3.4": {
+  "maintainers": [
+   "15000621931",
+   "__hai",
+   "avivkeller",
+   "ev1stensberg",
+   "evilebottnawi",
+   "sokra"
+  ]
+ },
+ "tar@7.5.24": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "temp-dir@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "tempy@3.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "test-exclude@7.0.2": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "jakxz"
+  ]
+ },
+ "test-exclude@8.0.0": {
+  "maintainers": [
+   "bcoe",
+   "coreyfarrell",
+   "jakxz"
+  ]
+ },
+ "tiny-bin@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-colors@2.2.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-cursor@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-editorconfig@1.0.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-levenshtein@1.1.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-parse-argv@2.8.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-readdir-glob@2.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-readdir@3.1.2": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-spinner@2.0.5": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-truncate@1.0.5": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tiny-updater@3.7.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "tinybench@6.2.5": {
+  "maintainers": [
+   "aslemammad",
+   "fraggle",
+   "uzlopak"
+  ]
+ },
+ "tinyexec@1.4.0": {
+  "maintainers": [
+   "43081j"
+  ]
+ },
+ "tinyglobby@0.2.17": {
+  "maintainers": [
+   "superchupu"
+  ]
+ },
+ "tinypool@2.2.0": {
+  "maintainers": [
+   "antfu",
+   "ariperkkio",
+   "aslemammad"
+  ]
+ },
+ "to-fast-properties@4.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "to-regex-range@5.0.1": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "trim-newlines@5.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "trim-trailing-lines@1.1.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "trough@1.0.5": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "ts-api-utils@2.5.0": {
+  "maintainers": [
+   "joshuakgoldberg"
+  ]
+ },
+ "ts-expect@1.3.0": {
+  "maintainers": [
+   "blakeembrey"
+  ]
+ },
+ "tslib@2.9.1": {
+  "maintainers": [
+   "andrewbranch",
+   "jakebailey",
+   "microsoft-oss-releases",
+   "microsoft1es",
+   "typescript-bot",
+   "typescript-deploys",
+   "weswigham"
+  ]
+ },
+ "type-check@0.4.0": {
+  "maintainers": [
+   "gkz"
+  ]
+ },
+ "type-detect@4.0.8": {
+  "maintainers": [
+   "chaijs"
+  ]
+ },
+ "type-fest@0.21.3": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "type-fest@1.4.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "type-fest@2.19.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "type-fest@4.41.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "typed-query-selector@2.12.4": {
+  "maintainers": [
+   "gplane"
+  ]
+ },
+ "typescript@6.0.3": {
+  "maintainers": [
+   "andrewbranch",
+   "jakebailey",
+   "microsoft-oss-releases",
+   "microsoft1es",
+   "typescript-bot",
+   "typescript-deploys",
+   "weswigham"
+  ]
+ },
+ "unbash@6.0.5": {
+  "maintainers": [
+   "webpro"
+  ]
+ },
+ "undici-types@8.9.0": {
+  "maintainers": [
+   "ethan_arrowood",
+   "matteo.collina"
+  ]
+ },
+ "undici@8.14.0": {
+  "maintainers": [
+   "ethan_arrowood",
+   "matteo.collina",
+   "ronag"
+  ]
+ },
+ "unherit@1.1.3": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "unicode-regex@4.3.0": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "unicorn-magic@0.3.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "unicorn-magic@0.4.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "unified@9.2.2": {
+  "maintainers": [
+   "remcohaszing",
+   "wooorm"
+  ]
+ },
+ "uniq@1.0.1": {
+  "maintainers": [
+   "mikolalysenko"
+  ]
+ },
+ "unique-string@3.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "unist-util-is@4.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-is@6.0.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-remove-position@2.0.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-remove-position@5.0.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-stringify-position@2.0.3": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-stringify-position@4.0.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-visit-parents@3.1.1": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-visit-parents@6.1.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-visit@2.0.3": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unist-util-visit@5.2.0": {
+  "maintainers": [
+   "kmck",
+   "wooorm"
+  ]
+ },
+ "unrs-resolver@1.13.0": {
+  "maintainers": [
+   "jounqin"
+  ]
+ },
+ "update-browserslist-db@1.4.0": {
+  "maintainers": [
+   "ai"
+  ]
+ },
+ "uri-js@4.4.1": {
+  "maintainers": [
+   "garycourt"
+  ]
+ },
+ "url-or-path@2.7.1": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "util-deprecate@1.0.2": {
+  "maintainers": [
+   "tootallnate"
+  ]
+ },
+ "v8-to-istanbul@9.3.0": {
+  "maintainers": [
+   "bcoe",
+   "oss-bot"
+  ]
+ },
+ "verkit@0.5.0": {
+  "maintainers": [
+   "sxzz"
+  ]
+ },
+ "vfile-location@3.2.0": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "vfile-message@2.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "vfile@4.2.1": {
+  "maintainers": [
+   "wooorm"
+  ]
+ },
+ "vnopts@2.0.5": {
+  "maintainers": [
+   "fisker",
+   "ikatyang"
+  ]
+ },
+ "vscode-languageserver-textdocument@1.0.16": {
+  "maintainers": [
+   "alexandrudima",
+   "kaimaetzel",
+   "lszomoru",
+   "microsoft-oss-releases",
+   "microsoft1es",
+   "sbatten",
+   "vscode-bot"
+  ]
+ },
+ "vscode-uri@3.2.0": {
+  "maintainers": [
+   "alexandrudima",
+   "kaimaetzel",
+   "lszomoru",
+   "microsoft-oss-releases",
+   "microsoft1es",
+   "sbatten",
+   "vscode-bot"
+  ]
+ },
+ "walk-up-path@4.0.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "wcwidth.js@2.0.0": {
+  "maintainers": [
+   "mycoboco"
+  ]
+ },
+ "webdriver-bidi-protocol@1.0.2": {
+  "maintainers": [
+   "google-wombot",
+   "orkon"
+  ]
+ },
+ "webworker-shim@1.1.4": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "when-exit@2.1.5": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "which@2.0.2": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "which@7.0.0": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "word-wrap@1.2.5": {
+  "maintainers": [
+   "doowb",
+   "jonschlinkert"
+  ]
+ },
+ "worktank@3.0.3": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "wrap-ansi@7.0.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "wrap-ansi@8.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "wrap-ansi@9.0.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "write-file-atomic@5.0.1": {
+  "maintainers": [
+   "martinrrm",
+   "npm-cli-ops",
+   "reggi",
+   "saquibkhan"
+  ]
+ },
+ "ws@8.23.1": {
+  "maintainers": [
+   "lpinca"
+  ]
+ },
+ "wsl-utils@1.0.1": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "xdg-basedir@5.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "xtend@4.0.2": {
+  "maintainers": [
+   "raynos"
+  ]
+ },
+ "y18n@5.0.8": {
+  "maintainers": [
+   "bcoe",
+   "nexdrew",
+   "shadowspawn"
+  ]
+ },
+ "yallist@3.1.1": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "yallist@5.0.0": {
+  "maintainers": [
+   "isaacs"
+  ]
+ },
+ "yaml-test-suite@0.1.0": {
+  "maintainers": [
+   "fisker"
+  ]
+ },
+ "yaml-unist-parser@3.2.1": {
+  "maintainers": [
+   "fisker",
+   "ikatyang",
+   "thorn0"
+  ]
+ },
+ "yaml@2.9.1": {
+  "maintainers": [
+   "eemeli"
+  ]
+ },
+ "yargs-parser@21.1.1": {
+  "maintainers": [
+   "bcoe",
+   "nexdrew",
+   "shadowspawn"
+  ]
+ },
+ "yargs-parser@22.0.0": {
+  "maintainers": [
+   "bcoe",
+   "nexdrew",
+   "shadowspawn"
+  ]
+ },
+ "yargs@17.7.3": {
+  "maintainers": [
+   "bcoe",
+   "shadowspawn"
+  ]
+ },
+ "yargs@18.2.0": {
+  "maintainers": [
+   "bcoe",
+   "shadowspawn"
+  ]
+ },
+ "yocto-queue@0.1.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "yocto-queue@1.2.2": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "yoctocolors@2.2.0": {
+  "maintainers": [
+   "sindresorhus"
+  ]
+ },
+ "yuku@0.30.0": {
+  "maintainers": [
+   "arshadyaseen"
+  ]
+ },
+ "zeptomatch-escape@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "zeptomatch-is-static@1.0.1": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "zeptomatch@2.1.0": {
+  "maintainers": [
+   "fabiospampinato"
+  ]
+ },
+ "zod@4.6.7": {
+  "maintainers": [
+   "colinhacks"
+  ]
+ },
+ "zwitch@2.0.4": {
+  "maintainers": [
+   "wooorm"
+  ]
+ }
+}

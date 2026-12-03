@@ -4,6 +4,7 @@
 // in node_modules is one package for the questions this app asks.
 
 import { looksLikePnpm, parsePnpmLock } from "./pnpm";
+import { parseBunLock, readBunLock } from "./bun";
 import { looksLikeYarn, parseYarnLock, type Manifests } from "./yarn";
 
 export const ROOT_KEY = "<root>";
@@ -20,6 +21,7 @@ export interface PackageNode {
   cpu?: string[];
   libc?: string[];
   workspace?: boolean; // the project's own package in an npm workspace (monorepo), not from the registry
+  dir?: string; // a workspace's folder, relative to the lockfile ("packages/kit")
   // Shipped inside another package's tarball ("inBundle" in the lockfile, from
   // its bundleDependencies), at every path it is installed. A new release of it
   // reaches the project only when the bundler publishes again, so the accounts
@@ -112,11 +114,13 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
   // pnpm-lock.yaml and yarn.lock go to their own parsers (pnpm.ts, yarn.ts).
   if (looksLikePnpm(text)) return parsePnpmLock(text, nameHint);
   if (looksLikeYarn(text)) return parseYarnLock(text, nameHint, manifests);
+  const bun = readBunLock(text);
+  if (bun) return parseBunLock(bun, nameHint);
   let lock: { name?: string; lockfileVersion?: number; packages?: Record<string, LockEntry> };
   try {
     lock = JSON.parse(text);
   } catch {
-    throw new LockfileError("This file is not a lockfile Keyholders can read. Drop a package-lock.json, pnpm-lock.yaml or yarn.lock.");
+    throw new LockfileError("This file is not a lockfile Keyholders can read. Drop a package-lock.json, pnpm-lock.yaml, yarn.lock or bun.lock.");
   }
   if (!lock || typeof lock !== "object" || !lock.packages) {
     if (lock?.lockfileVersion === 1) {
@@ -195,7 +199,7 @@ export function parseLockfile(text: string, nameHint?: string, manifests?: Manif
         ...(entry.os ? { os: asList(entry.os) } : {}),
         ...(entry.cpu ? { cpu: asList(entry.cpu) } : {}),
         ...(entry.libc ? { libc: asList(entry.libc) } : {}),
-        ...(isWorkspace ? { workspace: true } : {}),
+        ...(isWorkspace ? { workspace: true, dir: path } : {}),
         ...(bundler ? { bundled: true, bundledBy: bundler } : {}),
         ...(!isWorkspace && path !== "" && originOf(entry.resolved) ? { origin: originOf(entry.resolved) } : {}),
         ...(path !== "" ? { installScript: !!entry.hasInstallScript } : {}),
@@ -313,8 +317,10 @@ export function forPlatform(graph: DependencyGraph, platform: Platform = DEFAULT
 // not counted). Dev dependencies only when `dev` is set.
 export function directDependencies(graph: DependencyGraph, dev: boolean): Set<string> {
   const own = new Set(graph.packages.filter((p) => p.workspace).map((p) => p.key));
+  // Without dev tools, a package marked dev (an optional peer, say) is not one either.
+  const devOnly = new Set(dev ? [] : graph.packages.filter((p) => p.dev).map((p) => p.key));
   return new Set(
-    graph.edges.filter(([a, b, , kind]) => (a === ROOT_KEY || own.has(a)) && !own.has(b) && (dev || kind !== "dev")).map(([, b]) => b),
+    graph.edges.filter(([a, b, , kind]) => (a === ROOT_KEY || own.has(a)) && !own.has(b) && !devOnly.has(b) && (dev || kind !== "dev")).map(([, b]) => b),
   );
 }
 
@@ -341,4 +347,11 @@ export function focusWorkspaces(graph: DependencyGraph, keys: string[]): Depende
     packages: graph.packages.filter((p) => keep.has(p.key)).map((p) => ({ ...p, dev: !prod.has(p.key) })),
     edges: edges.filter(([a, b]) => keep.has(a) && keep.has(b)),
   };
+}
+
+// The workspace in a folder of the monorepo, given relative to the lockfile
+// ("packages/kit"), or undefined when no workspace lives there.
+export function workspaceAt(graph: DependencyGraph, dir: string): PackageNode | undefined {
+  const d = dir.replace(/^\.?\/+|\/+$/g, "");
+  return graph.packages.find((p) => p.workspace && p.dir === d);
 }

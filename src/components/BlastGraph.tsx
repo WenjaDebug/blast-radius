@@ -138,7 +138,7 @@ export function BlastGraph({ spread, projectName, onSelect }: {
     <div>
       <p className="hint graph-caption">
         {full
-          ? <>All {allCount} packages involved: the compromised ones and every package that runs their code. </>
+          ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>
           : <>The shortest chain through each of your direct dependencies{hidden > 0 ? <>, {hidden} more affected packages hidden</> : null}. </>}
         <span className="legend">
           {spread.account && <><i className="dot violet" /> the account </>}

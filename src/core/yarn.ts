@@ -182,7 +182,7 @@ export function parseYarnLock(text: string, projectName = "project", manifests: 
   for (const dir of wsDirs) {
     if (dir === ".") continue;
     const key = wsKey(dir);
-    nodes.set(key, { key, name: nameOfDir.get(dir) ?? dir, version: "", license: "", dev: false, workspace: true });
+    nodes.set(key, { key, name: nameOfDir.get(dir) ?? dir, version: "", license: "", dev: false, workspace: true, dir });
     edges.set(ROOT_KEY + "\u0000" + key, [ROOT_KEY, key, "", "workspace"]);
   }
 

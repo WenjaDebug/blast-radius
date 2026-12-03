@@ -40,3 +40,38 @@ describe("resolving a package.json without a lockfile", () => {
     expect(g.note).toMatch(/1 request could not be resolved \(nope@\^1\.0\.0\)/);
   });
 });
+
+describe("resolving: what the registry and package.json files really contain", () => {
+  const reg: Record<string, object> = {
+    ...REG,
+    lib: { name: "lib", "dist-tags": { latest: "1.0.0", next: "2.0.0-rc.1" }, versions: { "1.0.0": v("1.0.0", { dependencies: { util: "^1.0.0" }, peerDependencies: { util: "^1.0.0" } }), "2.0.0-rc.1": v("2.0.0-rc.1") } },
+    broken: "not json",
+  };
+  const serve = (flaky: Set<string> = new Set()) => (async (url: string) => {
+    const name = decodeURIComponent(String(url).replace("https://registry.npmjs.org/", ""));
+    if (flaky.delete(name)) throw new TypeError("Failed to fetch");
+    const doc = reg[name];
+    return doc === undefined ? new Response("{}", { status: 404 }) : new Response(typeof doc === "string" ? doc : JSON.stringify(doc));
+  }) as typeof fetch;
+
+  it("follows dist-tags such as next", async () => {
+    const g = await resolveManifest({ dependencies: { lib: "next" } }, { fetchImpl: serve() });
+    expect(g.packages.map((p) => p.key)).toContain("lib@2.0.0-rc.1");
+  });
+
+  it("keeps one edge when a package lists the same name as dependency and peer", async () => {
+    const g = await resolveManifest({ dependencies: { lib: "^1.0.0" } }, { fetchImpl: serve() });
+    expect(g.edges.filter(([a, b]) => a === "lib@1.0.0" && b === "util@1.2.0")).toHaveLength(1);
+  });
+
+  it("retries a failed connection once and treats a document that is not JSON as missing", async () => {
+    const g = await resolveManifest({ dependencies: { lib: "^1.0.0", broken: "^1.0.0" } }, { fetchImpl: serve(new Set(["lib"])) });
+    expect(g.packages.map((p) => p.key)).toContain("lib@1.0.0");
+    expect(g.note).toMatch(/broken@\^1\.0\.0/);
+  });
+
+  it("skips git, file and workspace requests instead of asking npm", async () => {
+    const g = await resolveManifest({ dependencies: { a: "github:o/a", b: "file:../b", c: "workspace:*", util: "^1.0.0" } }, { fetchImpl: serve() });
+    expect(g.packages.map((p) => p.key).sort()).toEqual(["<root>", "util@1.2.0"]);
+  });
+});

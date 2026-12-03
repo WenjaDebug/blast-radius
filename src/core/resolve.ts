@@ -41,12 +41,15 @@ export class ResolveError extends Error {
   override name = "ResolveError";
 }
 
+// A dist-tag such as "latest", "next" or "beta" instead of a range.
+const TAG = /^[a-z][\w.-]*$/i;
+
 // A request's real target: "npm:other@^2" is an alias for another package.
 function target(name: string, range: string): { name: string; range: string } | null {
   const alias = /^npm:((?:@[^/]+\/)?[^@]+)(?:@(.*))?$/.exec(range);
   if (alias) return { name: alias[1], range: alias[2] || "*" };
-  if (semver.validRange(range) === null && range !== "latest") return null; // git, URL, file, workspace: not from the registry
-  return { name, range };
+  if (semver.validRange(range) !== null || TAG.test(range)) return { name, range };
+  return null; // git, URL, file, workspace: not from the registry
 }
 
 function pick(doc: Packument, range: string, chosen: string[]): string | null {
@@ -54,7 +57,10 @@ function pick(doc: Packument, range: string, chosen: string[]): string | null {
   const reuse = semver.maxSatisfying(chosen, range);
   if (reuse) return reuse;
   const latest = doc["dist-tags"]?.latest;
-  if (range === "latest" && latest) return latest;
+  if (semver.validRange(range) === null) {
+    const tagged = doc["dist-tags"]?.[range];
+    return tagged && doc.versions[tagged] ? tagged : null;
+  }
   if (latest && doc.versions[latest] && semver.satisfies(latest, range)) return latest;
   return semver.maxSatisfying(Object.keys(doc.versions), range);
 }
@@ -72,9 +78,25 @@ export async function resolveManifest(
         for (let attempt = 0; attempt < 4; attempt++) {
           if (gate.closed) return null;
           await gate.ready();
-          const res = await fetchImpl(`${REGISTRY}/${name.replace("/", "%2F")}`, { headers: { Accept: ACCEPT }, signal });
+          let res: Response;
+          try {
+            res = await fetchImpl(`${REGISTRY}/${name.replace("/", "%2F")}`, { headers: { Accept: ACCEPT }, signal });
+          } catch (e) {
+            // Offline or blocked: one more try after a pause, then this name counts as missing.
+            if ((e as Error).name === "AbortError") throw e;
+            if (attempt >= 1) return null;
+            gate.hold(null, attempt);
+            continue;
+          }
           if (res.status === 429 || res.status >= 500) { gate.hold(res.headers.get("retry-after"), attempt); continue; }
-          return res.ok ? ((await res.json()) as Packument) : null;
+          if (!res.ok) return null;
+          try {
+            const d = (await res.json()) as Packument;
+            return d && typeof d === "object" && d.versions && typeof d.versions === "object" ? d : null;
+          } catch (e) {
+            if ((e as Error).name === "AbortError") throw e;
+            return null; // cut off or not JSON
+          }
         }
         return null;
       })());
@@ -86,6 +108,7 @@ export async function resolveManifest(
   const nodes = new Map<string, PackageNode>([[ROOT_KEY, root]]);
   const chosen = new Map<string, string[]>(); // name -> versions picked
   const edges: DependencyGraph["edges"] = [];
+  const pairs = new Set<string>();
   const missing: string[] = [];
 
   type Req = { from: string; name: string; range: string; kind: "prod" | "optional" | "peer" };
@@ -117,7 +140,9 @@ export async function resolveManifest(
         continue;
       }
       const key = `${t.name}@${version}`;
-      edges.push([q.from, key, q.range, q.kind]);
+      // One edge per pair, as in the lockfile parsers (a peer that is also a dependency).
+      const pair = q.from + "\u0000" + key;
+      if (!pairs.has(pair)) { pairs.add(pair); edges.push([q.from, key, q.range, q.kind]); }
       if (nodes.has(key)) continue;
       if (nodes.size >= maxPackages) throw new ResolveError(`More than ${maxPackages.toLocaleString("en")} packages: too big to resolve in the browser. Use the CLI on a lockfile instead.`);
       const v = d.versions[version];

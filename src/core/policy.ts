@@ -1,0 +1,71 @@
+// A policy the team can commit, generated from the graph: which direct
+// dependencies get updated more slowly, which install scripts may run, and
+// the CI rule for new accounts. Dropping a dependency is rarely the first
+// thing a team can do; waiting longer for releases that a wide-reaching or a
+// lone account can publish, and refusing new accounts without a review, is.
+//
+// "Slow lane": the direct dependencies that bring in code from one of the
+// accounts with the widest reach in this project, or whose own package one
+// account alone can publish. Their updates wait 7 days instead of 3, which
+// covers every 2025-2026 npm takeover replayed on the page (each malicious
+// release was pulled within hours to two days).
+import { FIX_QUERIES, FIX_QUERIES_SCOPED } from "./fixes";
+import type { GraphDb } from "./graphdb";
+import { installScripts } from "./install";
+
+export interface SlowLane { name: string; wide: string[]; lone?: string }
+export interface Policy {
+  wide: string[];
+  slow: SlowLane[];
+  direct: number;
+  scripts: string[];
+  days: { all: number; slow: number };
+  files: { renovate: string; npmrc: string; ci: string };
+}
+
+const OWNERS = `
+  MATCH (d:Package) WHERE d.key IN $keys
+  OPTIONAL MATCH (o:Person)-[:MAINTAINS]->(d)
+  RETURN d.key AS key, collect(o.name) AS owners`;
+
+export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCount = 5, days = { all: 3, slow: 7 } }: { prod?: boolean; cli?: string; wideCount?: number; days?: { all: number; slow: number } } = {}): Policy {
+  const q = prod ? FIX_QUERIES : FIX_QUERIES_SCOPED;
+  const rows = db.run<{ key: string; name: string; accounts: string[] }>(q.reach, { prod });
+  const wide = db.rankPeople(wideCount).filter((p) => p.reach > 1).map((p) => p.person);
+  const owners = new Map(db.run<{ key: string; owners: string[] }>(OWNERS, { keys: rows.map((r) => r.key) }).map((r) => [r.key, r.owners]));
+  const byName = new Map<string, SlowLane>();
+  for (const r of rows) {
+    const hit = wide.filter((w) => r.accounts.includes(w));
+    const own = owners.get(r.key) ?? [];
+    const lone = own.length === 1 ? own[0] : undefined;
+    if (!hit.length && !lone) continue;
+    const cur = byName.get(r.name) ?? { name: r.name, wide: [] };
+    cur.wide = [...new Set([...cur.wide, ...hit])];
+    if (lone) cur.lone = lone;
+    byName.set(r.name, cur);
+  }
+  const slow = [...byName.values()].sort((a, b) => b.wide.length - a.wide.length || a.name.localeCompare(b.name));
+  const scripts = [...new Set(installScripts(db).packages.map((p) => p.name))].sort();
+  const renovate = {
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    minimumReleaseAge: `${days.all} days`,
+    internalChecksFilter: "strict",
+    packageRules: slow.length
+      ? [{
+          description: `Keyholders: these bring in code from the accounts with the widest reach here (${wide.join(", ")}), or one account alone can publish them`,
+          matchPackageNames: slow.map((s) => s.name),
+          minimumReleaseAge: `${days.slow} days`,
+        }]
+      : [],
+  };
+  const npmrc = [
+    `# Keyholders: skip versions younger than ${days.all} days (npm 11.10 or newer)`,
+    `min-release-age=${days.all}`,
+  ].join("\n");
+  const ci = [
+    "# Keyholders: fail a pull request that adds an account that can publish code you run",
+    `- run: npx --yes ${cli} package-lock.json --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --no-store`,
+    ...(scripts.length ? ["# npm 12: allow only these install scripts", `- run: npm approve-scripts ${scripts.join(" ")}`] : []),
+  ].join("\n");
+  return { wide, slow, direct: rows.length, scripts, days, files: { renovate: JSON.stringify(renovate, null, 2), npmrc, ci } };
+}
