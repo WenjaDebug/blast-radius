@@ -101,6 +101,7 @@ export default function App() {
   const client = useMemo(() => new RelateClient(), []);
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
+  const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
   const [scope, setScope] = useState<Scope>("prod");
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
@@ -160,6 +161,7 @@ export default function App() {
     }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    setLoadMs(client.lastMs);
     loadedMaint.current = maintainers;
     setDiff(null);
     await client.scope("prod");
@@ -1107,7 +1109,8 @@ export default function App() {
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the five real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+        {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );
