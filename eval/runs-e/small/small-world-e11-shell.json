@@ -1,0 +1,42 @@
+{
+ "id": "small-world-e11-shell",
+ "repo": "small-world",
+ "question": "e11",
+ "setup": "shell",
+ "seconds": 12,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 37563,
+  "output": 1807
+ },
+ "cost": 0.00405681,
+ "answer": {
+  "dependents": 1065,
+  "only_through": 247
+ },
+ "final": "There are 1,065 high-impact packages that depend on `es-errors`, directly or through a chain. Of those, 247 would no longer depend on it if `resolve` did not exist, and that count includes `resolve` itself, which is high-impact.\n\nI computed this by walking the dependency links backwards from `es-errors`. The second count repeats the walk with `resolve` removed, and the difference is the 247. The input has 21,926 packages, 75,633 unique links, and no links pointing at unknown packages. The 34 self-links don't change the result.\n\nANSWER: {\"dependents\": 1065, \"only_through\": 247}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && head -3 packages.csv dependencies.csv maintainers.csv && wc -l *.csv",
+    "description": "List input files and preview CSV heads"
+   },
+   "output": "total 5308\ndrwxr-xr-x  2 root root    4096 Dec  3 06:13 .\ndrwxr-xr-x 38 root root    4096 Dec  3 06:13 ..\n-rw-r--r--  1 root root 2667643 Dec  3 06:13 dependencies.csv\n-rw-r--r--  1 root root 2224565 Dec  3 06:13 maintainers.csv\n-rw-r--r--  1 root root  524852 Dec  3 06:13 packages.csv\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n\n==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> 2>/dev/null; S=<path> mkdir -p \"$S\"; cat > \"$S/q.py\" <<'EOF'\nimport csv, collections, sys\nD='<workdir>/'\npk={}\nwith open(D+'packages.csv',newline='') as f:\n    for r in csv.DictReader(f): pk[r['name']]=r['high_impact'].strip().lower()=='true'\nrev=collections.defaultdict(set); edges=set(); bad=0\nwith open(D+'dependencies.csv',newline='') as f:\n    for r in csv.DictReader(f):\n        a,b=r['from'],r['to']; edges.add((a,b))\n        rev[b].add(a)\nprint('packages',len(pk),'hi',sum(pk.values()),'unique edges',len(edges),'selfloops',sum(a==b for a,b in edges))\nprint('edge endpoints not in packages', sum((a not in pk) or (b not in pk) for a,b in edges))\nprint('es-errors in pk:', 'es-errors' in pk, 'resolve in pk:', 'resolve' in pk, 'resolve hi:', pk.get('resolve'))\ndef reach(start, banned=None):\n    seen=set(); st=[start]\n    while st:\n        x=st.pop()\n        for p in rev[x]:\n            if p==banned or p in seen or p==start: continue\n            seen.add(p); st.append(p)\n    return seen\nallD=reach('es-errors')\nhiD={p for p in allD if pk.get(p)}\nnoRes=reach('es-errors', banned='resolve')\nhiNoRes={p for p in noRes if pk.get(p)}\nprint('all dependents',len(allD),'high-impact dependents',len(hiD))\nprint('high-impact reaching avoiding resolve',len(hiNoRes))\nonly=hiD-hiNoRes\nprint('only_through', len(only), 'resolve in only:', 'resolve' in only)\nprint(sorted(only)[:20])\nEOF\npython3 -I \"$S/q.py\"",
+    "description": "Compute dependents and resolve-only-through counts"
+   },
+   "output": "packages 21926 hi 17124 unique edges 75633 selfloops 34\nedge endpoints not in packages 0\nes-errors in pk: True resolve in pk: True resolve hi: True\nall dependents 1687 high-impact dependents 1065\nhigh-impact reaching avoiding resolve 818\nonly_through 247 resolve in only: True\n['@atlaskit/primitives', '@beisen/build', '@embroider/test-setup', '@emotion/babel-plugin', '@emotion/babel-preset-css-prop', '@emotion/css', '@emotion/react', '@emotion/styled', '@esbuild-plugins/node-resolve', '@hookform/devtools', '@jscpd/finder', '@jscpd/html-reporter', '@leafygreen-ui/typography', '@mastra/deployer', '@microsoft/api-documenter', '@microsoft/api-extractor', '@microsoft/api-extractor-model', '@microsoft/tsdoc-config', '@netlify/build', '@netlify/functions-utils']"
+  },
+  {
+   "text": "There are 1,065 high-impact packages that depend on `es-errors`, directly or through a chain. Of those, 247 would no longer depend on it if `resolve` did not exist, and that count includes `resolve` itself, which is high-impact.\n\nI computed this by walking the dependency links backwards from `es-errors`. The second count repeats the walk with `resolve` removed, and the difference is the 247. The input has 21,926 packages, 75,633 unique links, and no links pointing at unknown packages. The 34 self-links don't change the result.\n\nANSWER: {\"dependents\": 1065, \"only_through\": 247}"
+  }
+ ]
+}

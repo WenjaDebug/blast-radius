@@ -1,0 +1,124 @@
+{
+ "small-world": {
+  "e1": {
+   "params": {
+    "account": "microsoft-oss-releases"
+   },
+   "answer": {
+    "packages": 1814
+   }
+  },
+  "e2": {
+   "params": {
+    "account": "isaacs"
+   },
+   "answer": {
+    "account": "types",
+    "packages": 2175
+   },
+   "accept": [
+    {
+     "account": "types",
+     "packages": 2175
+    }
+   ]
+  },
+  "e3": {
+   "params": {
+    "package": "availnode"
+   },
+   "answer": {
+    "packages": 1978,
+    "accounts": 973
+   }
+  },
+  "e4": {
+   "params": {
+    "from": "availnode",
+    "to": "async-function"
+   },
+   "answer": {
+    "links": 15,
+    "chains": 36
+   }
+  },
+  "e5": {
+   "params": {
+    "package": "ms",
+    "through": "debug"
+   },
+   "answer": {
+    "dependents": 1664,
+    "only_through": 1341
+   }
+  },
+  "e6": {
+   "params": {
+    "threshold": "500"
+   },
+   "answer": {
+    "accounts": 168
+   }
+  },
+  "e7": {
+   "params": {
+    "account": "typescript-bot"
+   },
+   "answer": {
+    "packages": 1712
+   }
+  },
+  "e8": {
+   "params": {
+    "account": "tootallnate"
+   },
+   "answer": {
+    "account": "types",
+    "packages": 2267
+   },
+   "accept": [
+    {
+     "account": "types",
+     "packages": 2267
+    }
+   ]
+  },
+  "e9": {
+   "params": {
+    "package": "poi"
+   },
+   "answer": {
+    "packages": 558,
+    "accounts": 330
+   }
+  },
+  "e10": {
+   "params": {
+    "from": "add-local-binaries-path",
+    "to": "async-function"
+   },
+   "answer": {
+    "links": 11,
+    "chains": 36
+   }
+  },
+  "e11": {
+   "params": {
+    "package": "es-errors",
+    "through": "resolve"
+   },
+   "answer": {
+    "dependents": 1065,
+    "only_through": 247
+   }
+  },
+  "e12": {
+   "params": {
+    "threshold": "2000"
+   },
+   "answer": {
+    "accounts": 4
+   }
+  }
+ }
+}

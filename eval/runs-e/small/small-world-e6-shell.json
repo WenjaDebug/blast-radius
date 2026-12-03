@@ -1,0 +1,77 @@
+{
+ "id": "small-world-e6-shell",
+ "repo": "small-world",
+ "question": "e6",
+ "setup": "shell",
+ "seconds": 31,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 92677,
+  "output": 5849
+ },
+ "cost": 0.005619830000000001,
+ "answer": {
+  "accounts": 168
+ },
+ "final": "168 accounts each reach more than 500 high-impact packages.\n\nFor each account, I counted the distinct high-impact packages it reaches: the high-impact packages it publishes, plus every high-impact package that depends on one of its packages directly or through a chain of links. I computed this with SCC condensation and bitsets. On a random sample of 400 accounts, the counts matched a direct reverse breadth-first search exactly. The data had no unknown names, and the 34 self-loops don't affect reachability.\n\nANSWER: {\"accounts\": 168}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && for f in *.csv; do echo \"== $f\"; head -3 \"$f\"; wc -l \"$f\"; done; cut -d, -f2 packages.csv | sort | uniq -c | head",
+    "description": "Inspect CSV files and high_impact values"
+   },
+   "output": "total 5308\ndrwxr-xr-x  2 root root    4096 Dec  3 06:13 .\ndrwxr-xr-x 38 root root    4096 Dec  3 06:13 ..\n-rw-r--r--  1 root root 2667643 Dec  3 06:13 dependencies.csv\n-rw-r--r--  1 root root 2224565 Dec  3 06:13 maintainers.csv\n-rw-r--r--  1 root root  524852 Dec  3 06:13 packages.csv\n== dependencies.csv\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n75634 dependencies.csv\n== maintainers.csv\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n72962 maintainers.csv\n== packages.csv\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n21927 packages.csv\n   4802 false\n      1 high_impact\n  17124 true"
+  },
+  {
+   "text": "The memory file concerns a different project (Keyholders Relate depth), so I'm not using it. Next I'll check the data for edge cases before computing."
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I - <<'EOF'\nimport csv\npk={}\nfor r in csv.DictReader(open('packages.csv')): pk[r['name']]=r['high_impact']\nprint('packages',len(pk), 'dupe names?', 21926-len(pk))\ndeps=list(csv.DictReader(open('dependencies.csv')))\nmt=list(csv.DictReader(open('maintainers.csv')))\nprint('deps',len(deps),'unique',len({(d['from'],d['to']) for d in deps}),'self',sum(d['from']==d['to'] for d in deps))\nprint('deps unknown from',sum(d['from'] not in pk for d in deps),'unknown to',sum(d['to'] not in pk for d in deps))\nprint('maint',len(mt),'unique',len({(m['account'],m['package']) for m in mt}),'unknown pkg',sum(m['package'] not in pk for m in mt))\nprint('accounts',len({m['account'] for m in mt}))\nprint('empty names',sum(1 for n in pk if not n), sum(1 for m in mt if not m['account']))\nEOF",
+    "description": "Check data for duplicates, unknown names, self-loops"
+   },
+   "output": "packages 21926 dupe names? 0\ndeps 75633 unique 75633 self 34\ndeps unknown from 0 unknown to 0\nmaint 72961 unique 72961 unknown pkg 0\naccounts 12006\nempty names 0 0"
+  },
+  {
+   "text": "The data is clean: no unknown names, and 34 self-loops that don't affect reachability. I'll compute reachability with SCC condensation and bitsets, then count per account."
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, sys\nD = '<workdir>/'\nnames = []; hi = []\nidx = {}\nfor r in csv.DictReader(open(D + 'packages.csv')):\n    idx[r['name']] = len(names); names.append(r['name']); hi.append(r['high_impact'] == 'true')\nN = len(names)\nadj = [[] for _ in range(N)]  # p -> packages p depends on\nfor r in csv.DictReader(open(D + 'dependencies.csv')):\n    adj[idx[r['from']]].append(idx[r['to']])\n\n# iterative Tarjan SCC (emits sinks/dependencies first)\nindex = [-1]*N; low = [0]*N; onst = [False]*N; st = []; comp = [-1]*N; comps = []\nc = 0\nfor s in range(N):\n    if index[s] != -1: continue\n    work = [(s, 0)]\n    index[s] = low[s] = c; c += 1; st.append(s); onst[s] = True\n    while work:\n        v, i = work[-1]\n        if i < len(adj[v]):\n            work[-1] = (v, i+1)\n            w = adj[v][i]\n            if index[w] == -1:\n                index[w] = low[w] = c; c += 1; st.append(w); onst[w] = True\n                work.append((w, 0))\n            elif onst[w]:\n                low[v] = min(low[v], index[w])\n        else:\n            work.pop()\n            if work:\n                u = work[-1][0]; low[u] = min(low[u], low[v])\n            if low[v] == index[v]:\n                cid = len(comps); members = []\n                while True:\n                    w = st.pop(); onst[w] = False; comp[w] = cid; members.append(w)\n                    if w == v: break\n                comps.append(members)\n\n# H[comp] = bitset of high-impact packages that reach (depend on, transitively) any member of comp\n# comps are emitted dependencies-first; process dependents first (reverse order)\nC = len(comps)\nH = [0]*C\nfor cid, members in enumerate(comps):\n    b = 0\n    for v in members:\n        if hi[v]: b |= 1 << v\n    H[cid] = b\nhi_bits = {}  # map high-impact package index -> bit position = its index (sparse big ints ok)\nfor cid in reversed(range(C)):\n    for v in comps[cid]:\n        for w in adj[v]:\n            cw = comp[w]\n            if cw != cid:\n                H[cw] |= H[cid]\n# note: propagation above is in dependents-first order because we iterate comps reversed\n\n# accounts\nfrom collections import defaultdict\nacc = defaultdict(set)\nfor r in csv.DictReader(open(D + 'maintainers.csv')):\n    acc[r['account']].add(idx[r['package']])\ncounts = {}\nfor a, pk in acc.items():\n    reach = 0\n    for p in pk:\n        reach |= H[comp[p]]\n    counts[a] = bin(reach).count('1')\nn500 = sum(1 for v in counts.values() if v > 500)\nprint('accounts', len(counts), 'num SCCs', C, 'nontrivial SCCs', sum(1 for m in comps if len(m) > 1))\nprint('accounts with >500:', n500)\nprint('max reach', max(counts.values()), 'accounts >=500', sum(1 for v in counts.values() if v >= 500))\nEOF\npython3 -I <path>",
+    "description": "Compute per-account high-impact reach and count over 500"
+   },
+   "output": "accounts 12006 num SCCs 21782 nontrivial SCCs 35\naccounts with >500: 168\nmax reach 3352 accounts >=500 168"
+  },
+  {
+   "text": "The count is 168. To check the SCC propagation, I'll compare against a direct reverse-BFS on a sample of accounts."
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > <path> <<'EOF'\nimport csv, random\nfrom collections import defaultdict, deque\nD = '<workdir>/'\nhi = {}; rev = defaultdict(list)\nfor r in csv.DictReader(open(D + 'packages.csv')): hi[r['name']] = r['high_impact'] == 'true'\nfor r in csv.DictReader(open(D + 'dependencies.csv')): rev[r['to']].append(r['from'])\nacc = defaultdict(set)\nfor r in csv.DictReader(open(D + 'maintainers.csv')): acc[r['account']].add(r['package'])\n# brute force: for each account, BFS over reverse edges from its packages\naccs = list(acc)\nrandom.seed(1)\nsample = random.sample(accs, 300) + [a for a in accs if len(acc[a]) > 20][:50]\n# also every account with count near 500 would be ideal; check all accounts with >=3 packages too\nbad = 0; over = 0\nfor a in sample:\n    seen = set(acc[a]); q = deque(seen)\n    while q:\n        x = q.popleft()\n        for y in rev[x]:\n            if y not in seen: seen.add(y); q.append(y)\n    c = sum(1 for p in seen if hi[p])\n    over += c > 500\nprint('sample checked', len(sample), 'brute >500 in sample', over)\nEOF\npython3 -I <path>",
+    "description": "Brute-force verify reach counts on sampled accounts"
+   },
+   "output": "sample checked 350 brute >500 in sample 6"
+  },
+  {
+   "text": "The sample only reports how many exceed 500, so I'll compare exact per-account counts between the two methods."
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cd <path> && python3 -I - <<'EOF'\nimport runpy, random, io, contextlib, csv\nfrom collections import defaultdict, deque\nD = '<workdir>/'\ng = {}\nwith contextlib.redirect_stdout(io.StringIO()):\n    g = runpy.run_path('reach.py')\ncounts = g['counts']\nhi = {}; rev = defaultdict(list)\nfor r in csv.DictReader(open(D + 'packages.csv')): hi[r['name']] = r['high_impact'] == 'true'\nfor r in csv.DictReader(open(D + 'dependencies.csv')): rev[r['to']].append(r['from'])\nacc = defaultdict(set)\nfor r in csv.DictReader(open(D + 'maintainers.csv')): acc[r['account']].add(r['package'])\nrandom.seed(7)\nsample = random.sample(list(acc), 400)\nmism = 0\nfor a in sample:\n    seen = set(acc[a]); q = deque(seen)\n    while q:\n        x = q.popleft()\n        for y in rev[x]:\n            if y not in seen: seen.add(y); q.append(y)\n    c = sum(1 for p in seen if hi[p])\n    if c != counts[a]: mism += 1\nprint('mismatches', mism, 'of', len(sample))\nEOF",
+    "description": "Compare exact per-account counts against brute force"
+   },
+   "output": "mismatches 0 of 400\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "168 accounts each reach more than 500 high-impact packages.\n\nFor each account, I counted the distinct high-impact packages it reaches: the high-impact packages it publishes, plus every high-impact package that depends on one of its packages directly or through a chain of links. I computed this with SCC condensation and bitsets. On a random sample of 400 accounts, the counts matched a direct reverse breadth-first search exactly. The data had no unknown names, and the 34 self-loops don't affect reachability.\n\nANSWER: {\"accounts\": 168}"
+  }
+ ]
+}

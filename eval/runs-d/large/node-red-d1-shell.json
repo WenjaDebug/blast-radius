@@ -1,0 +1,33 @@
+{
+ "id": "node-red-d1-shell",
+ "repo": "node-red",
+ "question": "d1",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24420,
+  "output": 665
+ },
+ "cost": 0.07317979999999999,
+ "answer": {
+  "package": "mermaid@11.17.2",
+  "accounts": 80
+ },
+ "final": "Removing `mermaid@11.17.2` cuts off the most accounts: 80 of the 490 accounts that can publish at least one installed package.\n\nI simulated removing each of the 893 packages in turn, dropped everything left without a chain from the project, and counted accounts with no remaining package. Removing mermaid takes 109 packages out in total (itself included). The runner-up is far behind: `d3@7.9.2` and `d3-delaunay@6.0.6` each cut off 29 accounts.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && wc -l *.csv && python3 -I - <<'E'\nimport csv,collections\npk=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nm=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): m[r['account']].add(r['package'])\ndef reach(rem):\n    s={'<root>'};st=['<root>']\n    while st:\n        x=st.pop()\n        for y in adj[x]:\n            if y!=rem and y not in s: s.add(y);st.append(y)\n    return s\nbase=reach(None)\nprint(len(base),len(pk),set(pk)-base)\nacc0={a for a,p in m.items() if p&base}\nprint(len(m),len(acc0))\nres=[]\nfor p in pk:\n    s=reach(p)\n    res.append((sum(1 for a in acc0 if not(m[a]&s)),p,len(base)-len(s)))\nres.sort(reverse=True);print(res[:6])\nE"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1\n\n==> packages.csv <==\nkey,name,version\n@antfu/install-pkg@2.1.0,@antfu/install-pkg,2.1.0\n@babel/code-frame@7.29.7,@babel/code-frame,7.29.7\n  1575 dependencies.csv\n  1623 maintainers.csv\n   894 packages.csv\n  4092 total\n894 893 set()\n490 490\n[(80, 'mermaid@11.17.2', 109), (29, 'd3@7.9.2', 29), (29, 'd3-delaunay@6.0.6', 3), (28, 'delaunator@5.1.0', 2), (24, 'source-map@0.6.1', 1), (19, 'component-emitter@1.3.1', 1)]"
+  },
+  {
+   "text": "Removing `mermaid@11.17.2` cuts off the most accounts: 80 of the 490 accounts that can publish at least one installed package.\n\nI simulated removing each of the 893 packages in turn, dropped everything left without a chain from the project, and counted accounts with no remaining package. Removing mermaid takes 109 packages out in total (itself included). The runner-up is far behind: `d3@7.9.2` and `d3-delaunay@6.0.6` each cut off 29 accounts.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}"
+  }
+ ]
+}

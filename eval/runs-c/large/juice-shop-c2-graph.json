@@ -1,0 +1,32 @@
+{
+ "id": "juice-shop-c2-graph",
+ "repo": "juice-shop",
+ "question": "c2",
+ "setup": "graph",
+ "seconds": 37,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 18071,
+  "output": 949
+ },
+ "answer": {
+  "package": "source-map@0.6.1",
+  "accounts": 24
+ },
+ "final": "Removing `source-map@0.6.1` cuts off the most accounts: 24. It takes no other package with it (510 of the 511 remain), so these are 24 accounts whose only publishable package in the project is `source-map@0.6.1`.\n\nThe next closest non-direct packages are `node-gyp@8.4.1` (15 accounts) and `prebuild-install@7.1.3` (13).\n\nANSWER: {\"package\": \"source-map@0.6.1\", \"accounts\": 24}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) MATCH (x:Package) WHERE x.key <> '<root>' AND NOT (root)-[:DEPENDS_ON]->(x)\nCALL (x) { MATCH (r:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k) RETURN collect(DISTINCT k) AS keep }\nCALL (x, keep) { MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(q:Package) WHERE q IN keep } RETURN count(p) AS cut }\nRETURN x.key, size(keep) AS kept, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "[{\"x.key\":\"source-map@0.6.1\",\"kept\":510,\"cut\":24},{\"x.key\":\"node-gyp@8.4.1\",\"kept\":464,\"cut\":15},{\"x.key\":\"prebuild-install@7.1.3\",\"kept\":487,\"cut\":13},{\"x.key\":\"make-fetch-happen@9.1.0\",\"kept\":480,\"cut\":12},{\"x.key\":\"handlebars@4.7.9\",\"kept\":507,\"cut\":9},{\"x.key\":\"jws@0.2.6\",\"kept\":508,\"cut\":7},{\"x.key\":\"pac-proxy-agent@9.1.0\",\"kept\":499,\"cut\":7},{\"x.key\":\"pug-filters@4.0.0\",\"kept\":502,\"cut\":7}]"
+  },
+  {
+   "text": "Removing `source-map@0.6.1` cuts off the most accounts: 24. It takes no other package with it (510 of the 511 remain), so these are 24 accounts whose only publishable package in the project is `source-map@0.6.1`.\n\nThe next closest non-direct packages are `node-gyp@8.4.1` (15 accounts) and `prebuild-install@7.1.3` (13).\n\nANSWER: {\"package\": \"source-map@0.6.1\", \"accounts\": 24}"
+  }
+ ]
+}

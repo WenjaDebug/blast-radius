@@ -1,0 +1,56 @@
+{
+ "id": "node-red-d2-tools",
+ "repo": "node-red",
+ "question": "d2",
+ "setup": "tools",
+ "seconds": 20,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 38874,
+  "output": 2301
+ },
+ "cost": 0.00355692,
+ "answer": {
+  "package": "d3@7.9.2",
+  "accounts": 29
+ },
+ "final": "The best non-direct removal is **d3@7.9.2**, which cuts off **29 accounts**. It ties with **d3-delaunay@6.0.6**, which also cuts off the same 29 accounts. I chose d3 because removing it takes out 29 packages, versus 2 for d3-delaunay. Removing d3 leaves 864 packages and 461 accounts.\n\nNo other non-direct package reaches 29. The next ones are delaunator@5.1.0 with 28 and source-map@0.6.1 with 24. The ranking comes from the chokepoints tool, and both top candidates were confirmed with without_packages.\n\nANSWER: {\"package\": \"d3@7.9.2\", \"accounts\": 29}",
+ "steps": [
+  {
+   "tool": "chokepoints",
+   "input": {
+    "limit": 30
+   },
+   "output": "[{\"key\":\"mermaid@11.17.2\",\"name\":\"mermaid\",\"direct\":true,\"packages\":109,\"accounts\":[\"abetomo\",\"aloisklink\",\"andarist\",\"antfu\",\"ashishjain0512\",\"balcihasan\",\"bd82\",\"benmccann\",\"braintree\",\"chrtannus\",\"ctavan\",\"cyberalien\",\"cytoscapenpm\",\"dylanfong\",\"edemaine\",\"fabiospampinato\",\"gagern\",\"iamkun\",\"ivisatbilkent\",\"kevinbarabash\",\"khanacademy\",\"knsv\",\"leonarddrv\",\"livogindo\",\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"maxkfranz\",\"mbostock\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"metincansiper\",\"mikekucera\",\"mj3cheun\",\"mourner\",\"mrsfy\",\"ndexbio-org\",\"p_brolin47\",\"raon0211\",\"recifs\",\"sgratzl\",\"shihn\",\"sidv\",\"sophiebits\",\"sreuland\",\"tamino-martinius\",\"teebo47\",\"thysultan\",\"toss-build-bot\",\"toss-public\",\"ugnikalnis\",\"ugurdogrusoz\",\"userquin\",\"wilsonpage\",\"xaranke\",\"xymostech\",\"ylemkimon\"]},{\"key\":\"d3@7.9.2\",\"name\":\"d3\",\"direct\":false,\"packages\":29,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"]},{\"key\":\"d3-delaunay@6.0.6\",\"name\":\"d3-delaunay\",\"direct\":false,\"packages\":3,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"]},{\"key\":\"delaunator@5.1.0\",\"name\":\"delaunator\",\"direct\":false,\"packages\":2,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\"]},{\"key\":\"source-map@0.6.1\",\"name\":\"source-map\",\"direct\":false,\"packages\":1,\"accounts\":[\"ahanot\",\"aplacitelli\",\"brizental\",\"eemeli\",\"ejpbruel\",\"factorui.npm\",\"gijs\",\"hmanilla\",\"jdarcangelo-mozilla\",\"jdescottes-mozilla-npm\",\"jkratzer\",\"knowtheory\",\"llisi-moz\",\"mlifshin\",\"mozilla-devtools\",\"mozilla-npm\",\"mozrhelmer\",\"mythmon\",\"nbaumgardner\",\"nchevobbe\",\"nickfitzgerald\",\"project-nimbus-publishing\",\"tigleym\",\"tromey\"]},{\"key\":\"component-emitter@1.3.1\",\"name\":\"component-emitter\",\"direct\":false,\"packages\":1,\"accounts\":[\"amasad\",\"anthonyshort\",\"calvinfo\",\"clintwood\",\"cristiandouce\",\"dominicbarnes\",\"ianstormtaylor\",\"kelonye\",\"nami-doc\",\"quec… (4275 more characters)"
+  },
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":894},{\"label\":\"Person\",\"count\":490}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":1574},{\"type\":\"BUNDLES\",\"count\":126},{\"type\":\"MAINTAINS\",\"count\":1622}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\",\"installScript\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "without_packages",
+   "input": {
+    "packages": [
+     "d3@7.9.2"
+    ]
+   },
+   "output": "{\"removed\":[\"d3@7.9.2\"],\"packages\":[\"commander@7.2.0\",\"d3-array@3.2.5\",\"d3-axis@3.0.1\",\"d3-brush@3.0.1\",\"d3-chord@3.0.2\",\"d3-contour@4.0.3\",\"d3-delaunay@6.0.6\",\"d3-drag@3.0.1\",\"d3-dsv@3.0.2\",\"d3-fetch@3.0.2\",\"d3-force@3.0.1\",\"d3-format@3.1.3\",\"d3-geo@3.1.2\",\"d3-hierarchy@3.1.3\",\"d3-path@3.1.1\",\"d3-polygon@3.0.2\",\"d3-quadtree@3.0.2\",\"d3-random@3.0.2\",\"d3-scale-chromatic@3.1.1\",\"d3-scale@4.0.3\",\"d3-shape@3.2.1\",\"d3-time-format@4.1.1\",\"d3-time@3.1.1\",\"d3-zoom@3.0.1\",\"delaunator@5.1.0\",\"internmap@2.0.3\",\"robust-predicates@3.0.3\",\"rw@1.3.3\"],\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"],\"left\":{\"packages\":864,\"accounts\":461}}"
+  },
+  {
+   "tool": "without_packages",
+   "input": {
+    "packages": [
+     "d3-delaunay@6.0.6"
+    ]
+   },
+   "output": "{\"removed\":[\"d3-delaunay@6.0.6\"],\"packages\":[\"delaunator@5.1.0\",\"robust-predicates@3.0.3\"],\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"],\"left\":{\"packages\":890,\"accounts\":461}}"
+  },
+  {
+   "text": "The best non-direct removal is **d3@7.9.2**, which cuts off **29 accounts**. It ties with **d3-delaunay@6.0.6**, which also cuts off the same 29 accounts. I chose d3 because removing it takes out 29 packages, versus 2 for d3-delaunay. Removing d3 leaves 864 packages and 461 accounts.\n\nNo other non-direct package reaches 29. The next ones are delaunator@5.1.0 with 28 and source-map@0.6.1 with 24. The ranking comes from the chokepoints tool, and both top candidates were confirmed with without_packages.\n\nANSWER: {\"package\": \"d3@7.9.2\", \"accounts\": 29}"
+  }
+ ]
+}

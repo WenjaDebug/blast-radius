@@ -1,0 +1,142 @@
+{
+ "id": "node-red-d1-graph",
+ "repo": "node-red",
+ "question": "d1",
+ "setup": "graph",
+ "seconds": 319,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 17,
+ "toolCalls": 16,
+ "tokens": {
+  "input": 117149,
+  "output": 7172
+ },
+ "cost": 0.5423232,
+ "answer": {
+  "package": "mermaid@11.17.2",
+  "accounts": 80
+ },
+ "final": "Removing `mermaid@11.17.2` cuts off the most accounts: 80 of the 490 that can publish something in the project. It takes 108 other packages with it (784 of 893 remain).\n\nThe next best are far behind: `d3@7.9.2` and `d3-delaunay@6.0.6` at 29 each, `delaunator@5.1.0` at 28, `eslint@9.39.5` at 17 and `nyc@18.0.0` at 16.\n\nI ran the full removal only for the 246 packages that are the sole dependent of at least one other package. Any other package takes nothing else with it unless a dependency cycle is involved, so it cuts off only accounts that publish nothing but it, which is at most 28. A cycle case reaching 80 is very unlikely, but I did not rule it out by running all 893.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nCALL (x) {\n  MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (p:Person) WHERE EXISTS { (p)-[:MAINTAINS]->(:Package) } AND NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN keep }\n  RETURN count(p) AS cut\n}\nRETURN x.key, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nWITH x ORDER BY x.key LIMIT 20\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN count(DISTINCT k) AS keep\n}\nRETURN x.key, keep"
+   },
+   "output": "[{\"x.key\":\"@antfu/install-pkg@2.1.0\",\"keep\":890},{\"x.key\":\"@babel/code-frame@7.29.7\",\"keep\":891},{\"x.key\":\"@babel/compat-data@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/core@7.29.13\",\"keep\":862},{\"x.key\":\"@babel/generator@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/helper-compilation-targets@7.29.13\",\"keep\":881},{\"x.key\":\"@babel/helper-globals@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/helper-module-imports@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/helper-module-transforms@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/helper-string-parser@7.29.14\",\"keep\":892},{\"x.key\":\"@babel/helper-validator-identifier@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/helper-validator-option@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/helpers@7.29.14\",\"keep\":892},{\"x.key\":\"@babel/parser@7.29.14\",\"keep\":892},{\"x.key\":\"@babel/runtime@7.29.14\",\"keep\":892},{\"x.key\":\"@babel/template@7.29.7\",\"keep\":892},{\"x.key\":\"@babel/traverse@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/types@7.29.14\",\"keep\":891},{\"x.key\":\"@braintree/sanitize-url@7.1.2\",\"keep\":892},{\"x.key\":\"@chevrotain/types@11.1.2\",\"keep\":892}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person)-[:MAINTAINS]->(m:Package) WITH p, count(m) AS c RETURN count(p) AS persons, sum(c) AS links, max(c) AS mx"
+   },
+   "output": "[{\"persons\":490,\"links\":1622,\"mx\":86}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN count(DISTINCT k) AS keep\n}\nWITH x, keep WHERE keep < 885\nRETURN x.key, keep ORDER BY keep"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 0 LIMIT 150\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN count(DISTINCT k) AS keep\n}\nWITH x, keep WHERE keep < 889\nRETURN x.key, keep ORDER BY keep"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH prs[0] AS x, count(c) AS kids WHERE x.key <> '<root>'\nRETURN count(x) AS n, sum(kids) AS s, max(kids) AS mx"
+   },
+   "output": "[{\"n\":246,\"s\":539,\"mx\":23}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (q:Person)-[:MAINTAINS]->(m:Package)\nWITH q, collect(m) AS ms WHERE size(ms)=1\nRETURN ms[0].key AS k, count(q) AS sole ORDER BY sole DESC LIMIT 10"
+   },
+   "output": "[{\"k\":\"delaunator@5.1.0\",\"sole\":28},{\"k\":\"source-map@0.6.1\",\"sole\":24},{\"k\":\"component-emitter@1.3.1\",\"sole\":19},{\"k\":\"katex@0.16.47\",\"sole\":7},{\"k\":\"tslib@2.9.1\",\"sole\":7},{\"k\":\"dezalgo@1.0.4\",\"sole\":5},{\"k\":\"handlebars@4.7.10\",\"sole\":5},{\"k\":\"cytoscape@3.35.0\",\"sole\":4},{\"k\":\"fast-uri@3.1.9\",\"sole\":4},{\"k\":\"async@3.2.6\",\"sole\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 0 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN count(DISTINCT k) AS keep\n}\nRETURN x.key, keep ORDER BY keep"
+   },
+   "output": "[{\"x.key\":\"@types/d3@7.4.3\",\"keep\":861},{\"x.key\":\"@babel/core@7.29.13\",\"keep\":862},{\"x.key\":\"@npmcli/arborist@9.9.3\",\"keep\":880},{\"x.key\":\"@babel/helper-compilation-targets@7.29.13\",\"keep\":881},{\"x.key\":\"@isaacs/cliui@8.0.2\",\"keep\":885},{\"x.key\":\"@npmcli/agent@4.0.2\",\"keep\":886},{\"x.key\":\"@eslint/eslintrc@3.3.7\",\"keep\":887},{\"x.key\":\"@iconify/utils@3.1.7\",\"keep\":887},{\"x.key\":\"@nodelib/fs.walk@1.2.8\",\"keep\":887},{\"x.key\":\"@istanbuljs/load-nyc-config@1.1.0\",\"keep\":888},{\"x.key\":\"ajv@6.15.0\",\"keep\":888},{\"x.key\":\"@sigstore/tuf@4.0.2\",\"keep\":889},{\"x.key\":\"ajv@8.20.0\",\"keep\":889},{\"x.key\":\"@antfu/install-pkg@2.1.0\",\"keep\":890},{\"x.key\":\"@humanfs/node@0.16.8\",\"keep\":890},{\"x.key\":\"@nodelib/fs.scandir@2.1.5\",\"keep\":890},{\"x.key\":\"@npmcli/query@5.0.0\",\"keep\":890},{\"x.key\":\"@types/markdown-it@14.2.0\",\"keep\":890},{\"x.key\":\"aggregate-error@3.1.0\",\"keep\":890},{\"x.key\":\"ansi-styles@3.2.1\",\"keep\":890},{\"x.key\":\"ansi-styles@4.3.0\",\"keep\":890},{\"x.key\":\"append-transform@2.0.0\",\"keep\":890},{\"x.key\":\"@babel/code-frame@7.29.7\",\"keep\":891},{\"x.key\":\"@babel/generator@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/helper-module-transforms@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/traverse@7.29.14\",\"keep\":891},{\"x.key\":\"@babel/types@7.29.14\",\"keep\":891},{\"x.key\":\"@eslint-community/eslint-utils@4.10.1\",\"keep\":891},{\"x.key\":\"@eslint/config-array@0.21.2\",\"keep\":891},{\"x.key\":\"@eslint/core@0.17.0\",\"keep\":891},{\"x.key\":\"@jridgewell/trace-mapping@0.3.31\",\"keep\":891},{\"x.key\":\"@mermaid-js/parser@1.2.1\",\"keep\":891},{\"x.key\":\"@node-rs/bcrypt@1.10.7\",\"keep\":891},{\"x.key\":\"@npmcli/installed-package-contents@4.0.0\",\"keep\":891},{\"x.key\":\"@paralleldrive/cuid2@2.3.1\",\"keep\":891},{\"x.key\":\"@sinonjs/samsam@6.1.3\",\"keep\":891},{\"x.key\":\"@tufjs/models@4.1.0\",\"keep\":891},{\"x.key\":\"@types/node@26.6.6\",\"keep\":891},{\"x.key\":\"abort-controller@3.0.0\",\"keep\":891},{\"x.key\":\"accepts@1.3.8\",\"keep\":891}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 40 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN count(DISTINCT k) AS keep\n}\nRETURN x.key, keep ORDER BY keep"
+   },
+   "output": "[{\"x.key\":\"archiver@7.0.1\",\"keep\":853},{\"x.key\":\"archiver-utils@5.0.2\",\"keep\":875},{\"x.key\":\"cheerio@1.0.0-rc.10\",\"keep\":879},{\"x.key\":\"caching-transform@4.0.0\",\"keep\":883},{\"x.key\":\"args@5.0.1\",\"keep\":884},{\"x.key\":\"browserslist@4.29.5\",\"keep\":886},{\"x.key\":\"bare-fs@4.8.4\",\"keep\":887},{\"x.key\":\"cacheable-request@13.0.19\",\"keep\":887},{\"x.key\":\"chalk@2.4.2\",\"keep\":888},{\"x.key\":\"cheerio-select@1.6.0\",\"keep\":888},{\"x.key\":\"chokidar@3.6.0\",\"keep\":888},{\"x.key\":\"bin-links@6.0.3\",\"keep\":889},{\"x.key\":\"braces@3.0.3\",\"keep\":889},{\"x.key\":\"command-line-usage@7.0.4\",\"keep\":889},{\"x.key\":\"concat-stream@2.0.0\",\"keep\":889},{\"x.key\":\"cross-spawn@7.0.6\",\"keep\":889},{\"x.key\":\"axios@1.21.1\",\"keep\":890},{\"x.key\":\"body-parser@1.20.9\",\"keep\":890},{\"x.key\":\"buffer@6.0.3\",\"keep\":890},{\"x.key\":\"compress-commons@6.0.2\",\"keep\":890},{\"x.key\":\"css-select@4.3.0\",\"keep\":890},{\"x.key\":\"cytoscape-cose-bilkent@4.1.0\",\"keep\":890},{\"x.key\":\"cytoscape-fcose@2.2.0\",\"keep\":890},{\"x.key\":\"argparse@1.0.10\",\"keep\":891},{\"x.key\":\"bare-stream@2.13.4\",\"keep\":891},{\"x.key\":\"brace-expansion@1.1.22\",\"keep\":891},{\"x.key\":\"busboy@1.6.0\",\"keep\":891},{\"x.key\":\"cacache@20.0.4\",\"keep\":891},{\"x.key\":\"chokidar@4.0.3\",\"keep\":891},{\"x.key\":\"chokidar@5.0.0\",\"keep\":891},{\"x.key\":\"cli-table@0.3.11\",\"keep\":891},{\"x.key\":\"cliui@6.0.0\",\"keep\":891},{\"x.key\":\"color-convert@1.9.3\",\"keep\":891},{\"x.key\":\"color-convert@2.0.1\",\"keep\":891},{\"x.key\":\"combined-stream@1.0.8\",\"keep\":891},{\"x.key\":\"command-line-args@6.0.2\",\"keep\":891},{\"x.key\":\"config-master@3.1.0\",\"keep\":891},{\"x.key\":\"cors@2.8.6\",\"keep\":891},{\"x.key\":\"cose-base@1.0.3\",\"keep\":891},{\"x.key\":\"cose-base@2.2.0\",\"keep\":891}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 0 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"@babel/core@7.29.13\",\"cut\":8,\"kept\":862},{\"x.key\":\"ajv@8.20.0\",\"cut\":5,\"kept\":889},{\"x.key\":\"@babel/helper-compilation-targets@7.29.13\",\"cut\":4,\"kept\":881},{\"x.key\":\"@iconify/utils@3.1.7\",\"cut\":4,\"kept\":887},{\"x.key\":\"@antfu/install-pkg@2.1.0\",\"cut\":3,\"kept\":890},{\"x.key\":\"@eslint/eslintrc@3.3.7\",\"cut\":2,\"kept\":887}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 40 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"archiver@7.0.1\",\"cut\":11,\"kept\":853},{\"x.key\":\"axios@1.21.1\",\"cut\":4,\"kept\":890},{\"x.key\":\"browserslist@4.29.5\",\"cut\":4,\"kept\":886},{\"x.key\":\"cheerio@1.0.0-rc.10\",\"cut\":3,\"kept\":879},{\"x.key\":\"cli-table@0.3.11\",\"cut\":3,\"kept\":891},{\"x.key\":\"cytoscape-cose-bilkent@4.1.0\",\"cut\":3,\"kept\":890}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 80 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"d3-delaunay@6.0.6\",\"cut\":29,\"kept\":890},{\"x.key\":\"d3@7.9.2\",\"cut\":29,\"kept\":864},{\"x.key\":\"delaunator@5.1.0\",\"cut\":28,\"kept\":891},{\"x.key\":\"eslint@9.39.5\",\"cut\":17,\"kept\":831},{\"x.key\":\"dezalgo@1.0.4\",\"cut\":6,\"kept\":891},{\"x.key\":\"dmd@7.1.1\",\"cut\":6,\"kept\":888}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 120 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"mermaid@11.17.2\",\"cut\":80,\"kept\":784},{\"x.key\":\"jsdoc-to-markdown@9.1.3\",\"cut\":7,\"kept\":868},{\"x.key\":\"jsdoc@4.0.5\",\"cut\":7,\"kept\":872},{\"x.key\":\"katex@0.16.47\",\"cut\":7,\"kept\":891},{\"x.key\":\"mocha@12.0.3\",\"cut\":7,\"kept\":879},{\"x.key\":\"js-yaml@3.15.2\",\"cut\":2,\"kept\":889}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 160 LIMIT 40\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"nyc@18.0.0\",\"cut\":16,\"kept\":791},{\"x.key\":\"mqtt@5.15.2\",\"cut\":9,\"kept\":867},{\"x.key\":\"node-red-admin@4.1.9\",\"cut\":8,\"kept\":883},{\"x.key\":\"npm-run-all2@7.0.2\",\"cut\":6,\"kept\":884},{\"x.key\":\"multer@2.5.0\",\"cut\":3,\"kept\":889},{\"x.key\":\"number-allocator@1.0.14\",\"cut\":3,\"kept\":891}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nMATCH (pr)-[:DEPENDS_ON]->(c)\nWITH c, collect(DISTINCT pr) AS prs WHERE size(prs)=1\nWITH DISTINCT prs[0] AS x WHERE x.key <> '<root>'\nWITH x ORDER BY x.key SKIP 200 LIMIT 60\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (q:Person)-[:MAINTAINS]->(m:Package)\n  WITH q, sum(CASE WHEN m IN keep THEN 1 ELSE 0 END) AS left, size(keep) AS kept\n  WITH kept, sum(CASE WHEN left = 0 THEN 1 ELSE 0 END) AS cut\n  RETURN cut, kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 6"
+   },
+   "output": "[{\"x.key\":\"sinon@11.1.2\",\"cut\":8,\"kept\":880},{\"x.key\":\"sass@1.62.1\",\"cut\":5,\"kept\":890},{\"x.key\":\"tough-cookie@5.1.2\",\"cut\":3,\"kept\":890},{\"x.key\":\"xml2js@0.6.2\",\"cut\":2,\"kept\":890},{\"x.key\":\"roughjs@4.6.6\",\"cut\":1,\"kept\":888},{\"x.key\":\"shebang-command@2.0.0\",\"cut\":1,\"kept\":891}]"
+  },
+  {
+   "text": "Removing `mermaid@11.17.2` cuts off the most accounts: 80 of the 490 that can publish something in the project. It takes 108 other packages with it (784 of 893 remain).\n\nThe next best are far behind: `d3@7.9.2` and `d3-delaunay@6.0.6` at 29 each, `delaunator@5.1.0` at 28, `eslint@9.39.5` at 17 and `nyc@18.0.0` at 16.\n\nI ran the full removal only for the 246 packages that are the sole dependent of at least one other package. Any other package takes nothing else with it unless a dependency cycle is involved, so it cuts off only accounts that publish nothing but it, which is at most 28. A cycle case reaching 80 is very unlikely, but I did not rule it out by running all 893.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}"
+  }
+ ]
+}

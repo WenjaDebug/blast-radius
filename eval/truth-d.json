@@ -1,0 +1,220 @@
+{
+ "uptime-kuma": {
+  "d1": {
+   "params": {},
+   "answer": {
+    "package": "stylelint@15.11.0",
+    "accounts": 29
+   },
+   "accept": [
+    {
+     "package": "stylelint@15.11.0",
+     "accounts": 29
+    }
+   ]
+  },
+  "d2": {
+   "params": {},
+   "answer": {
+    "package": "telnet-client@2.2.13",
+    "accounts": 13
+   },
+   "accept": [
+    {
+     "package": "telnet-client@2.2.13",
+     "accounts": 13
+    }
+   ]
+  },
+  "d3": {
+   "params": {
+    "account": "azure-sdk",
+    "count": "4"
+   },
+   "answer": {
+    "packages": [
+     "@azure/core-auth@1.10.1",
+     "mssql@12.0.0",
+     "tedious@19.2.2"
+    ]
+   }
+  },
+  "d4": {
+   "params": {
+    "account": "protobufjs"
+   },
+   "answer": {
+    "links": 4,
+    "chains": 18
+   }
+  },
+  "d5": {
+   "params": {
+    "package": "stylelint@15.11.0",
+    "account": "alexeyraspopov"
+   },
+   "answer": {
+    "links": 3
+   }
+  },
+  "d6": {
+   "params": {
+    "a": "stylelint@15.11.0",
+    "b": "gamedig@5.3.3",
+    "c": "testcontainers@12.2.2"
+   },
+   "answer": {
+    "packages": 910,
+    "accounts": 647
+   }
+  }
+ },
+ "juice-shop": {
+  "d1": {
+   "params": {},
+   "answer": {
+    "package": "cypress@16.4.0",
+    "accounts": 47
+   },
+   "accept": [
+    {
+     "package": "cypress@16.4.0",
+     "accounts": 47
+    }
+   ]
+  },
+  "d2": {
+   "params": {},
+   "answer": {
+    "package": "superagent@10.3.0",
+    "accounts": 27
+   },
+   "accept": [
+    {
+     "package": "superagent@10.3.0",
+     "accounts": 27
+    }
+   ]
+  },
+  "d3": {
+   "params": {
+    "account": "ai",
+    "count": "3"
+   },
+   "answer": {
+    "packages": [
+     "@babel/core@7.29.7",
+     "@babel/helper-compilation-targets@7.29.7",
+     "browserslist@4.28.7",
+     "istanbul-lib-instrument@4.0.3",
+     "nyc@15.1.0"
+    ]
+   }
+  },
+  "d4": {
+   "params": {
+    "account": "eduardorfs"
+   },
+   "answer": {
+    "links": 9,
+    "chains": 16
+   }
+  },
+  "d5": {
+   "params": {
+    "package": "cypress@16.4.0",
+    "account": "raynos"
+   },
+   "answer": {
+    "links": 4
+   }
+  },
+  "d6": {
+   "params": {
+    "a": "cypress@16.4.0",
+    "b": "@cyclonedx/cyclonedx-npm@4.2.1",
+    "c": "express-jwt@0.1.3"
+   },
+   "answer": {
+    "packages": 902,
+    "accounts": 558
+   }
+  }
+ },
+ "node-red": {
+  "d1": {
+   "params": {},
+   "answer": {
+    "package": "mermaid@11.17.2",
+    "accounts": 80
+   },
+   "accept": [
+    {
+     "package": "mermaid@11.17.2",
+     "accounts": 80
+    }
+   ]
+  },
+  "d2": {
+   "params": {},
+   "answer": {
+    "package": "d3-delaunay@6.0.6",
+    "accounts": 29
+   },
+   "accept": [
+    {
+     "package": "d3-delaunay@6.0.6",
+     "accounts": 29
+    },
+    {
+     "package": "d3@7.9.2",
+     "accounts": 29
+    }
+   ]
+  },
+  "d3": {
+   "params": {
+    "account": "ai",
+    "count": "3"
+   },
+   "answer": {
+    "packages": [
+     "@babel/core@7.29.13",
+     "@babel/helper-compilation-targets@7.29.13",
+     "browserslist@4.29.5",
+     "istanbul-lib-instrument@6.0.3",
+     "nyc@18.0.0"
+    ]
+   }
+  },
+  "d4": {
+   "params": {
+    "account": "nexdrew"
+   },
+   "answer": {
+    "links": 3,
+    "chains": 3
+   }
+  },
+  "d5": {
+   "params": {
+    "package": "eslint@9.39.5",
+    "account": "jensyt"
+   },
+   "answer": {
+    "links": 4
+   }
+  },
+  "d6": {
+   "params": {
+    "a": "mermaid@11.17.2",
+    "b": "source-map@0.6.1",
+    "c": "component-emitter@1.3.1"
+   },
+   "answer": {
+    "packages": 782,
+    "accounts": 367
+   }
+  }
+ }
+}

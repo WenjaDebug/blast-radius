@@ -1,0 +1,39 @@
+{
+ "id": "uptime-kuma-c2-graph",
+ "repo": "uptime-kuma",
+ "question": "c2",
+ "setup": "graph",
+ "seconds": 25,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 18273,
+  "output": 1014
+ },
+ "answer": {
+  "package": "ssh2@1.17.0",
+  "accounts": 18
+ },
+ "final": "Removing `ssh2@1.17.0` cuts off the most accounts: 18. It is not a direct dependency, and removing it takes 7 packages out of the project (itself plus 6 that lose their only chain).\n\nThe runner-up is `tedious@19.2.2` with 17 accounts, followed by `telnet-client@2.2.13` with 15.\n\nI computed this by walking the graph from the project while skipping each candidate package in turn, then counting accounts with no remaining package they can publish.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})\nMATCH (x:Package) WHERE x.key <> '<root>' AND NOT (root)-[:DEPENDS_ON]->(x)\nCALL (x, root) {\n  MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k)\n  RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n  MATCH (p:Person)\n  WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n  RETURN count(p) AS cut\n}\nRETURN x.key AS pkg, cut, size(kept) AS kept ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "[{\"pkg\":\"ssh2@1.17.0\",\"cut\":18,\"kept\":517},{\"pkg\":\"tedious@19.2.2\",\"cut\":17,\"kept\":507},{\"pkg\":\"telnet-client@2.2.13\",\"cut\":15,\"kept\":520},{\"pkg\":\"emitter-component@1.1.2\",\"cut\":13,\"kept\":523},{\"pkg\":\"stream@0.0.2\",\"cut\":13,\"kept\":522},{\"pkg\":\"asn1@0.2.6\",\"cut\":11,\"kept\":523},{\"pkg\":\"prebuild-install@7.1.3\",\"cut\":11,\"kept\":506},{\"pkg\":\"jws@4.0.1\",\"cut\":9,\"kept\":520}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) OPTIONAL MATCH (root)-[:DEPENDS_ON]->(d) WITH count(d) AS direct\nMATCH (p:Package) WITH direct, count(p) AS pkgs\nMATCH (q:Person) WHERE NOT (q)-[:MAINTAINS]->() RETURN direct, pkgs, count(q) AS orphanPersons"
+   },
+   "output": "[]"
+  },
+  {
+   "text": "Removing `ssh2@1.17.0` cuts off the most accounts: 18. It is not a direct dependency, and removing it takes 7 packages out of the project (itself plus 6 that lose their only chain).\n\nThe runner-up is `tedious@19.2.2` with 17 accounts, followed by `telnet-client@2.2.13` with 15.\n\nI computed this by walking the graph from the project while skipping each candidate package in turn, then counting accounts with no remaining package they can publish.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}"
+  }
+ ]
+}

@@ -7,6 +7,7 @@ import type { InstallScripts } from "../core/install";
 import type { Policy } from "../core/policy";
 import type { Takeover } from "../core/takeover";
 import type { TrustDiff } from "../core/diff";
+import type { AccountRoutes, Chokepoint, Without } from "../core/routes";
 import type { Incident } from "../data/incidents";
 import type { DependencyGraph } from "../core/lockfile";
 import type { Spread } from "../components/BlastGraph";
@@ -98,6 +99,10 @@ export class RelateClient {
   // Accounts left without these direct dependencies, and how long Relate took.
   async recount(removed: string[]) { const accounts = await this.call<number>({ op: "recount", removed }); return { accounts, ms: this.lastMs }; }
   installScripts() { return this.call<InstallScripts>({ op: "installScripts" }); }
+  // Path questions (src/core/routes.ts).
+  chokepoints(limit = 10) { return this.call<Chokepoint[]>({ op: "chokepoints", limit }); }
+  accountRoutes(person: string) { return this.call<AccountRoutes | null>({ op: "accountRoutes", person }); }
+  without(keys: string[]) { return this.call<Without>({ op: "without", keys }); }
   policy(cli: string) { return this.call<Policy>({ op: "policy", cli }); }
   takeover(accounts: string[]) { return this.call<Takeover | null>({ op: "takeover", accounts }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }

@@ -1,0 +1,33 @@
+{
+ "id": "juice-shop-d1-tools",
+ "repo": "juice-shop",
+ "question": "d1",
+ "setup": "tools",
+ "seconds": 8,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 19963,
+  "output": 163
+ },
+ "cost": 0.1893288,
+ "answer": {
+  "package": "cypress@16.4.0",
+  "accounts": 47
+ },
+ "final": "Removing `cypress@16.4.0` cuts off the most accounts: 47, taking 94 packages with it. The next best is `@cyclonedx/cyclonedx-npm@4.2.1` with 41 accounts.\n\nANSWER: {\"package\": \"cypress@16.4.0\", \"accounts\": 47}",
+ "steps": [
+  {
+   "tool": "chokepoints",
+   "input": {
+    "limit": 5
+   },
+   "output": "[{\"key\":\"cypress@16.4.0\",\"name\":\"cypress\",\"direct\":true,\"packages\":94,\"accounts\":[\"aduh95\",\"andyperlitch\",\"arekinath\",\"awaterma\",\"bahamat\",\"brian-mann\",\"ccasey\",\"cenk1cenk2\",\"chudley\",\"cypress-npm-publisher\",\"cyrus-and\",\"dap\",\"dbuell\",\"dchest\",\"declandewet\",\"ehmicky\",\"fatfisz\",\"grncdr\",\"hichaelmart\",\"hij1nx\",\"iamkun\",\"jclulow\",\"jorgebucaran\",\"kellymclaughlin\",\"kusor\",\"marak\",\"mcavage\",\"melloc\",\"meryn\",\"michael.hicks\",\"moll\",\"nolanlawson\",\"pfmooney\",\"plusinnovations\",\"quartzjer\",\"rangermauve\",\"raszi\",\"remusao\",\"rynomad\",\"sibiraj-s\",\"speedytwenty\",\"stevemao\",\"tchameroy\",\"thejoshwolfe\",\"todd.whiteman\",\"turbo87\",\"wyatt\"]},{\"key\":\"@cyclonedx/cyclonedx-npm@4.2.1\",\"name\":\"@cyclonedx/cyclonedx-npm\",\"direct\":true,\"packages\":74,\"accounts\":[\"aboissinot\",\"additiveamateur\",\"climba03003\",\"coderpatros\",\"coveo-organization\",\"coveoit\",\"cyclonedx-automation\",\"delvedor\",\"digilicious\",\"dtudury\",\"dundalek\",\"eoftedal\",\"fent\",\"floatdrop\",\"hardmath123\",\"jason-green\",\"jkowalleck\",\"jsumners\",\"kkoopa\",\"komagata\",\"majurg\",\"marudor\",\"mmitiche\",\"msrioux\",\"munter\",\"ndlr\",\"nfd\",\"nlegros\",\"npmcoveo\",\"oa-npmcoveo\",\"olamothe\",\"oozcitak\",\"pixhel\",\"sallain\",\"sspringett\",\"sssayegh\",\"talao-coveo\",\"tjvr\",\"universalhandle\",\"ylakhdar\",\"zekth\"]},{\"key\":\"express-jwt@0.1.3\",\"name\":\"express-jwt\",\"direct\":true,\"packages\":3,\"accounts\":[\"aaguiarz\",\"amandamdacruz0\",\"auth0-oss\",\"auth0brokkr\",\"auth0npm\",\"codepete\",\"davidpatrick0\",\"dougmiller-okta\",\"dschenkelman\",\"ece-okta\",\"edgarchirivella-okta\",\"enriquepina\",\"heyitsry\",\"hzalaz\",\"iaco\",\"jamescgarrett-okta\",\"jessele\",\"jfromaniello\",\"jpadilla\",\"lzychowski\",\"madhuri.rm23\",\"ncluer\",\"npirani_okta\",\"oktajeffoktajeff\",\"pose\",\"pubalokta\",\"rhamzeh_auth0\",\"rithuc23\",\"sambego\",\"sandrinodimattia\",\"sanjay.manikandhan\",\"sergii.biienko\",\"soumya.bodavula\",\"stheller\",\"tomauth0\",\"vic-dev\",\"woloski\",\"zak.nour\",\"ziluvatar\"]},{\"key\":\"supertest@7.2.2\",\"name\":\"supertest\",\"direct\":true,\"packages\":10,\"accounts\":[\"amasad\",\"andyburke\",\"anthonyshort\",\"bradleymeck\",\"brunomoutinho\",\"calvinfo\",\"clintwood\",\"coreh\",\"ericelliott\",\"grossacasacs\",\"ianstormtaylor\",\"kelonye\",\"kof\",\"mattmueller\",\"mikelax\",\"nami-doc\",\"quantumsheep\",\"queckezz\",\"retrofox\",\"ruyadorno\",\"stagas\",\"stephenmathieson\",\"swatinem\",\"thehydroimpulse\",\"timaschew\",\"timoxley\",\"travisjeffery\",\"trevorgerhardt\",\"yields\"]},{\"key\":\"neostandard@0.13.0\",\"name\":\"neostandard\",\"direct\":true,\"packages\":76,\"accounts\":[\"15000621931\",\"__hai\",\"acdlite\",\"alexandergugel\",\"avivkeller\",\"bret\",\"brianvaughn\",\"eduardorfs\",\"eslint\",\"eslint-stylistic-bot\",\"ev1stensberg\",\"evcohen\",\"evilebottnawi\",\"fb\",\"ivolodin\",\"jessebeach\",\"jhnns\",\"khaledelansari\",\"ota-meshi\",\"react-bot\",\"rebeccastevens\",\"sokra\",\"sophiebits\",\"terkelg\",\"thelarkinn\",\"voxpelli\",\"weiran.zsd\",\"yannickcr\"]}]"
+  },
+  {
+   "text": "Removing `cypress@16.4.0` cuts off the most accounts: 47, taking 94 packages with it. The next best is `@cyclonedx/cyclonedx-npm@4.2.1` with 41 accounts.\n\nANSWER: {\"package\": \"cypress@16.4.0\", \"accounts\": 47}"
+  }
+ ]
+}

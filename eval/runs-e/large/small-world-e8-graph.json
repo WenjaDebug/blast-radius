@@ -1,0 +1,74 @@
+{
+ "id": "small-world-e8-graph",
+ "repo": "small-world",
+ "question": "e8",
+ "setup": "graph",
+ "seconds": 42,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 8,
+ "toolCalls": 7,
+ "tokens": {
+  "input": 62607,
+  "output": 2229
+ },
+ "cost": 0.28986619999999996,
+ "answer": {
+  "account": "types",
+  "packages": 2267
+ },
+ "final": "Setting aside the 2,036 high-impact packages that `tootallnate` reaches, the account `types` reaches the most of the remaining ones: 2,267.\n\nThe runner-up is `sindresorhus` with 2,033, followed by `microsoft1es` (1,356), `isaacs` (1,309) and `microsoft-oss-releases` (1,305). I confirmed the `types` figure a second way, walking up from its own packages: it reaches 3,205 high-impact packages in total, of which 2,267 are outside `tootallnate`'s reach.\n\nANSWER: {\"account\": \"types\", \"packages\": 2267}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":21926},{\"label\":\"Person\",\"count\":12006}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":75633},{\"type\":\"MAINTAINS\",\"count\":72961}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"highImpact\",\"name\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'tootallnate'})-[:MAINTAINS]->(m:Package) RETURN count(m) AS n, collect(m.name)[..20] AS s"
+   },
+   "output": "[{\"n\":52,\"s\":[\"util-deprecate\",\"ttys\",\"tlds\",\"superagent-proxy\",\"stream-parser\",\"stat-mode\",\"socks-proxy-agent\",\"quickjs-wasi\",\"proxy-agent-negotiate\",\"proxy-agent\",\"proxy\",\"plist\",\"path-array\",\"pac-resolver\",\"pac-proxy-agent\",\"mutation-observer\",\"ms\",\"keypress\",\"jsonp\",\"https-proxy-agent\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN count(p) AS n, count(DISTINCT p.name) AS names, sum(CASE WHEN p.highImpact THEN 1 ELSE 0 END) AS hi"
+   },
+   "output": "[{\"n\":21926,\"names\":21926,\"hi\":17124}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'tootallnate'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH (m)<-[:DEPENDS_ON]-*(h:Package) RETURN DISTINCT h }\nWITH DISTINCT h WHERE h.highImpact\nRETURN count(h) AS n"
+   },
+   "output": "[{\"n\":2036}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'tootallnate'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH (m)<-[:DEPENDS_ON]-*(h:Package) RETURN DISTINCT h }\nWITH collect(DISTINCT h) AS T\nMATCH (h:Package) WHERE h.highImpact AND NOT h IN T\nCALL (h) { MATCH (h)-[:DEPENDS_ON]->*(d:Package)<-[:MAINTAINS]-(a:Person) RETURN DISTINCT a }\nRETURN a.name AS account, count(*) AS n ORDER BY n DESC LIMIT 5"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'tootallnate'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) RETURN h UNION RETURN m AS h }\nWITH collect(DISTINCT h) AS T\nMATCH (h:Package) WHERE h.highImpact AND NOT h IN T\nCALL (h) { \n  CALL (h) { MATCH ANY SHORTEST (h)-[:DEPENDS_ON]->+(d:Package) RETURN d UNION RETURN h AS d }\n  MATCH (d)<-[:MAINTAINS]-(a:Person) RETURN DISTINCT a }\nRETURN a.name AS account, count(*) AS n, size(T) AS t ORDER BY n DESC LIMIT 5"
+   },
+   "output": "[{\"account\":\"types\",\"n\":2267,\"t\":2723},{\"account\":\"sindresorhus\",\"n\":2033,\"t\":2723},{\"account\":\"microsoft1es\",\"n\":1356,\"t\":2723},{\"account\":\"isaacs\",\"n\":1309,\"t\":2723},{\"account\":\"microsoft-oss-releases\",\"n\":1305,\"t\":2723}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'tootallnate'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) RETURN h UNION RETURN m AS h }\nWITH collect(DISTINCT h) AS T\nMATCH (:Person {name:'types'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) RETURN h UNION RETURN m AS h }\nWITH DISTINCT h, T WHERE h.highImpact\nRETURN count(h) AS total, sum(CASE WHEN h IN T THEN 0 ELSE 1 END) AS remaining, size([x IN T WHERE x.highImpact]) AS tHi"
+   },
+   "output": "[{\"total\":3205,\"remaining\":2267,\"tHi\":2036}]"
+  },
+  {
+   "text": "Setting aside the 2,036 high-impact packages that `tootallnate` reaches, the account `types` reaches the most of the remaining ones: 2,267.\n\nThe runner-up is `sindresorhus` with 2,033, followed by `microsoft1es` (1,356), `isaacs` (1,309) and `microsoft-oss-releases` (1,305). I confirmed the `types` figure a second way, walking up from its own packages: it reaches 3,205 high-impact packages in total, of which 2,267 are outside `tootallnate`'s reach.\n\nANSWER: {\"account\": \"types\", \"packages\": 2267}"
+  }
+ ]
+}

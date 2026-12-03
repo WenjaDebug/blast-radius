@@ -1,0 +1,33 @@
+{
+ "id": "small-world-e7-shell",
+ "repo": "small-world",
+ "question": "e7",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 23999,
+  "output": 533
+ },
+ "cost": 0.0624278,
+ "answer": {
+  "packages": 1712
+ },
+ "final": "`typescript-bot` can publish 33 packages; following dependency links backwards from those reaches 2,172 packages in total (the 33 included), of which 1,712 are marked high-impact.\n\nANSWER: {\"packages\": 1712}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nhi={r['name']:r['high_impact'] for r in csv.DictReader(open('packages.csv'))}\nprint(collections.Counter(hi.values()))\nrev=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): rev[r['to']].add(r['from'])\nown={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='typescript-bot'}\nprint(len(own), len(own-set(hi)))\nseen=set(own);st=list(own)\nwhile st:\n    x=st.pop()\n    for y in rev[x]:\n        if y not in seen: seen.add(y);st.append(y)\nprint(len(seen),sum(1 for p in seen if hi.get(p) in('true','1','True','yes')))\n\"",
+    "description": "Inspect CSVs and compute reach of typescript-bot"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\nCounter({'true': 17124, 'false': 4802})\n33 0\n2172 1712"
+  },
+  {
+   "text": "`typescript-bot` can publish 33 packages; following dependency links backwards from those reaches 2,172 packages in total (the 33 included), of which 1,712 are marked high-impact.\n\nANSWER: {\"packages\": 1712}"
+  }
+ ]
+}

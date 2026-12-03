@@ -305,6 +305,12 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 .install-scripts pre.long { background: #080d18; border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fix-plan li .fix-alt strong { color: var(--text); }
 
+/* Path answers (src/components/RoutesPanel.tsx) */
+.narrow-points, .routes { margin: 14px 0 6px; }
+.narrow-points h3, .routes h3 { font-size: 0.95rem; margin: 0 0 6px; }
+.narrow-points p, .routes p { margin: 0 0 6px; line-height: 1.45; }
+.narrow-points ul, .routes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
+.routes li { overflow-wrap: anywhere; }
 /* The policy to commit, first in "What you can do". */
 .policy-file { margin: 8px 0; }
 .policy-file-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; }

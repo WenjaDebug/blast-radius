@@ -1,0 +1,33 @@
+{
+ "id": "uptime-kuma-d6-shell",
+ "repo": "uptime-kuma",
+ "question": "d6",
+ "setup": "shell",
+ "seconds": 7,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25440,
+  "output": 536
+ },
+ "cost": 0.0833366,
+ "answer": {
+  "packages": 910,
+  "accounts": 647
+ },
+ "final": "After removing the three packages and everything that no longer has a chain from the project, 910 of the 1098 packages remain (188 are removed). Of the 724 accounts, 647 can still publish at least one remaining package (77 are cut off).\n\nANSWER: {\"packages\": 910, \"accounts\": 647}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\npk=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nrm={'stylelint@15.11.0','gamedig@5.3.3','testcontainers@12.2.2'}\nprint(len(pk),len(set(pk)),[x in pk for x in rm])\ndef reach(rm):\n    seen=set();st=['<root>']\n    while st:\n        n=st.pop()\n        for m in adj[n]:\n            if m not in seen and m not in rm: seen.add(m);st.append(m)\n    return seen\na=reach(set());b=reach(rm)\nma=list(csv.DictReader(open('maintainers.csv')))\nprint(len(a),len(b),len({r['account'] for r in ma}),len({r['account'] for r in ma if r['package'] in a}),len({r['account'] for r in ma if r['package'] in b}))\n\""
+   },
+   "output": "1098 1098 [True, True, True]\n1098 910 724 724 647"
+  },
+  {
+   "text": "After removing the three packages and everything that no longer has a chain from the project, 910 of the 1098 packages remain (188 are removed). Of the 724 accounts, 647 can still publish at least one remaining package (77 are cut off).\n\nANSWER: {\"packages\": 910, \"accounts\": 647}"
+  }
+ ]
+}

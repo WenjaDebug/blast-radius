@@ -1,0 +1,40 @@
+{
+ "id": "node-red-c5-shell",
+ "repo": "node-red",
+ "question": "c5",
+ "setup": "shell",
+ "seconds": 12,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 37602,
+  "output": 1971
+ },
+ "answer": {
+  "links": 6
+ },
+ "final": "Removing `mqtt@5.15.2` leaves `joshglazebrook` with one reachable package, `smart-buffer@4.2.0`. The shortest chain from the project to it is 6 links.\n\n`joshglazebrook` publishes two packages, `socks@2.8.10` and `smart-buffer@4.2.0`. `socks` is only reachable through `mqtt`, so it goes with the removal. `smart-buffer` stays reachable through another route. I ran a breadth-first search from `<root>` over the graph with `mqtt@5.15.2` and its incoming link removed. Of the 385 packages, 348 remain. The input data was clean: no dangling edges, duplicate rows, or maintainer rows pointing at unknown packages.\n\nANSWER: {\"links\": 6}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv && grep -n \"mqtt\" packages.csv dependencies.csv maintainers.csv | head -50",
+    "description": "List data files and find mqtt rows"
+   },
+   "output": "total 68\ndrwxr-xr-x  2 root root  4096 Dec  3 00:11 .\ndrwxr-xr-x 35 root root  4096 Dec  3 00:11 ..\n-rw-r--r--  1 root root 27221 Dec  3 00:11 dependencies.csv\n-rw-r--r--  1 root root 16259 Dec  3 00:11 maintainers.csv\n-rw-r--r--  1 root root 14369 Dec  3 00:11 packages.csv\n  754 dependencies.csv\n  621 maintainers.csv\n  386 packages.csv\n 1761 total\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\n\n==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1\npackages.csv:241:mqtt-packet@9.0.2,mqtt-packet,9.0.2\npackages.csv:242:mqtt@5.15.2,mqtt,5.15.2\ndependencies.csv:38:<root>,mqtt@5.15.2\ndependencies.csv:285:mqtt@5.15.2,@types/readable-stream@4.0.25\ndependencies.csv:286:mqtt@5.15.2,@types/ws@8.18.2\ndependencies.csv:287:mqtt@5.15.2,commist@3.2.0\ndependencies.csv:288:mqtt@5.15.2,concat-stream@2.0.0\ndependencies.csv:289:mqtt@5.15.2,debug@4.4.3\ndependencies.csv:290:mqtt@5.15.2,help-me@5.0.0\ndependencies.csv:291:mqtt@5.15.2,lru-cache@10.4.3\ndependencies.csv:292:mqtt@5.15.2,minimist@1.2.8\ndependencies.csv:293:mqtt@5.15.2,mqtt-packet@9.0.2\ndependencies.csv:294:mqtt@5.15.2,number-allocator@1.0.14\ndependencies.csv:295:mqtt@5.15.2,readable-stream@4.8.0\ndependencies.csv:296:mqtt@5.15.2,rfdc@1.4.1\ndependencies.csv:297:mqtt@5.15.2,socks@2.8.10\ndependencies.csv:298:mqtt@5.15.2,split2@4.2.0\ndependencies.csv:299:mqtt@5.15.2,worker-timers@8.0.34\ndependencies.csv:300:mqtt@5.15.2,ws@8.23.0\ndependencies.csv:301:mqtt-packet@9.0.2,bl@6.1.6\ndependencies.csv:302:mqtt-packet@9.0.2,debug@4.4.3\ndependencies.csv:303:mqtt-packet@9.0.2,process-nextick-args@2.0.1\nmaintainers.csv:4:adamvr,mqtt@5.15.2\nmaintainers.csv:26:avishekpant-msft,mqtt@5.15.2\nmaintainers.csv:377:matteo.collina,mqtt-packet@9.0.2\nmaintainers.csv:378:matteo.collina,mqtt@5.15.2\nmaintainers.csv:469:roberts_lando,mqtt@5.15.2"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> 2>/dev/null; cat > <path> <<'EOF'\nimport csv, sys\nfrom collections import deque, defaultdict\nD='<workdir>/'\npk=[r for r in csv.DictReader(open(D+'packages.csv'))]\nkeys={r['key'] for r in pk}\ndeps=[(r['from'],r['to']) for r in csv.DictReader(open(D+'dependencies.csv'))]\nmts=[(r['account'],r['package']) for r in csv.DictReader(open(D+'maintainers.csv'))]\n# sanity\nbad=[e for e in deps if (e[0]!='<root>' and e[0] not in keys) or (e[1] not in keys)]\nprint('pkgs',len(keys),'deps',len(deps),'maint',len(mts),'bad edges',bad[:5],len(bad))\nprint('dup deps',len(deps)-len(set(deps)),'dup keys',len(pk)-len(keys))\nprint('maint pkgs not in keys',[m for m in mts if m[1] not in keys][:5])\ndef solve(removed):\n    edges=[e for e in deps if e[1]!=removed and e[0]!=removed]\n    adj=defaultdict(list)\n    for a,b in edges: adj[a].append(b)\n    dist={'<root>':0}; q=deque(['<root>'])\n    while q:\n        u=q.popleft()\n        for v in adj[u]:\n            if v not in dist: dist[v]=dist[u]+1; q.append(v)\n    alive={k for k in dist if k!='<root>'}\n    acc=[p for a,p in mts if a=='joshglazebrook' and p in alive]\n    print('before-removal reachable', len(keys))\n    print('alive count',len(alive),'joshglazebrook alive pkgs',acc)\n    if not acc: return 0\n    return min(dist[p] for p in acc)\nprint('baseline josh min dist', solve(None) if False else '')\nprint('ANSWER', solve('mqtt@5.15.2'))\nEOF\npython3 -I <path> grep -n joshglazebrook <workdir>/maintainers.csv",
+    "description": "Compute reachability after removing mqtt and joshglazebrook distance"
+   },
+   "output": "pkgs 385 deps 753 maint 620 bad edges [] 0\ndup deps 0 dup keys 0\nmaint pkgs not in keys []\nbaseline josh min dist \nbefore-removal reachable 385\nalive count 348 joshglazebrook alive pkgs ['smart-buffer@4.2.0']\nANSWER 6\n298:joshglazebrook,smart-buffer@4.2.0\n299:joshglazebrook,socks@2.8.10"
+  },
+  {
+   "text": "Removing `mqtt@5.15.2` leaves `joshglazebrook` with one reachable package, `smart-buffer@4.2.0`. The shortest chain from the project to it is 6 links.\n\n`joshglazebrook` publishes two packages, `socks@2.8.10` and `smart-buffer@4.2.0`. `socks` is only reachable through `mqtt`, so it goes with the removal. `smart-buffer` stays reachable through another route. I ran a breadth-first search from `<root>` over the graph with `mqtt@5.15.2` and its incoming link removed. Of the 385 packages, 348 remain. The input data was clean: no dangling edges, duplicate rows, or maintainer rows pointing at unknown packages.\n\nANSWER: {\"links\": 6}"
+  }
+ ]
+}

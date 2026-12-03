@@ -1,0 +1,44 @@
+{
+ "id": "uptime-kuma-c3-shell",
+ "repo": "uptime-kuma",
+ "question": "c3",
+ "setup": "shell",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 37069,
+  "output": 2405
+ },
+ "answer": {
+  "packages": [
+   "@azure/core-auth@1.10.1",
+   "mssql@12.0.0",
+   "tedious@19.2.2"
+  ]
+ },
+ "final": "Three single packages cut `azure-sdk` off if removed alone: `@azure/core-auth@1.10.1`, `mssql@12.0.0` and `tedious@19.2.2`.\n\nI checked this by removing each of the 524 packages in turn, then recomputing which packages still have a chain from `<root>`. A package is cut off when none of its four packages (`@azure/abort-controller@2.1.2`, `@azure/core-auth@1.10.1`, `@azure/core-util@1.13.1`, `@typespec/ts-http-runtime@0.3.6`) remain reachable. The data was clean: no duplicate keys, no unknown endpoints, and no stray whitespace. Note that the candidates are not limited to the four `azure-sdk` packages. `mssql` and `tedious` are outside the set, but removing either one strands all four through its own chain.\n\nScript: <path>\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -5 packages.csv dependencies.csv maintainers.csv && grep -n \"azure-sdk\" maintainers.csv",
+    "description": "Inspect CSV files and azure-sdk rows"
+   },
+   "output": "total 96\ndrwxr-xr-x  2 root root  4096 Dec  3 00:13 .\ndrwxr-xr-x 47 root root  4096 Dec  3 00:13 ..\n-rw-r--r--  1 root root 31111 Dec  3 00:13 dependencies.csv\n-rw-r--r--  1 root root 33701 Dec  3 00:13 maintainers.csv\n-rw-r--r--  1 root root 20005 Dec  3 00:13 packages.csv\n  863 dependencies.csv\n 1197 maintainers.csv\n  525 packages.csv\n 2585 total\n==> packages.csv <==\nkey,name,version\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\n@azure/core-util@1.13.1,@azure/core-util,1.13.1\n@better-auth/api-key@1.7.28,@better-auth/api-key,1.7.28\n\n==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n<root>,@inquirer/core@11.2.1\n<root>,@inquirer/prompts@8.5.2\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n3rdeden,requires-port@1.0.0\n3rdeden,url-parse@1.5.10\n71:azure-sdk,@azure/abort-controller@2.1.2\n72:azure-sdk,@azure/core-auth@1.10.1\n73:azure-sdk,@azure/core-util@1.13.1\n74:azure-sdk,@typespec/ts-http-runtime@0.3.6"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> 2>/dev/null; S=<path> cat > $S/cut.py <<'EOF'\nimport csv, sys\nD = sys.argv[1]\ndef rows(f):\n    with open(f\"{D}/{f}\", newline=\"\") as fh:\n        return list(csv.DictReader(fh))\npk = rows(\"packages.csv\"); de = rows(\"dependencies.csv\"); ma = rows(\"maintainers.csv\")\nkeys = {r[\"key\"] for r in pk}\nprint(\"packages\", len(pk), \"unique keys\", len(keys))\nprint(\"edges\", len(de), \"unique\", len({(r[\"from\"], r[\"to\"]) for r in de}))\nprint(\"edge endpoints unknown:\", sorted({x for r in de for x in (r[\"from\"], r[\"to\"]) if x != \"<root>\" and x not in keys})[:10])\nprint(\"maint pkgs unknown:\", sorted({r[\"package\"] for r in ma if r[\"package\"] not in keys})[:10])\nprint(\"whitespace issues:\", sum(1 for r in pk+de+ma for v in r.values() if v != v.strip()))\nchildren = {}\nfor r in de:\n    children.setdefault(r[\"from\"], []).append(r[\"to\"])\ndef reach(removed):\n    seen = set(); st = [\"<root>\"]\n    while st:\n        n = st.pop()\n        for c in children.get(n, []):\n            if c in removed or c in seen: continue\n            seen.add(c); st.append(c)\n    return seen\naz = {r[\"package\"] for r in ma if r[\"account\"] == \"azure-sdk\"}\nprint(\"azure-sdk packages:\", sorted(az))\nbase = reach(set())\nprint(\"azure-sdk reachable at baseline:\", sorted(az & base))\nres = []\nfor p in sorted(keys):\n    left = reach({p})\n    if not (az & left):\n        res.append(p)\nprint(\"cutting:\", res)\n# also list per-candidate how many azure packages remain\nfor p in sorted(keys):\n    left = reach({p})\n    n = len(az & left)\n    if n < len(az & base) and n == 0: pass\nEOF\npython3 -I $S/cut.py <workdir>",
+    "description": "Compute which single removals cut off azure-sdk"
+   },
+   "output": "packages 524 unique keys 524\nedges 862 unique 862\nedge endpoints unknown: []\nmaint pkgs unknown: []\nwhitespace issues: 0\nazure-sdk packages: ['@azure/abort-controller@2.1.2', '@azure/core-auth@1.10.1', '@azure/core-util@1.13.1', '@typespec/ts-http-runtime@0.3.6']\nazure-sdk reachable at baseline: ['@azure/abort-controller@2.1.2', '@azure/core-auth@1.10.1', '@azure/core-util@1.13.1', '@typespec/ts-http-runtime@0.3.6']\ncutting: ['@azure/core-auth@1.10.1', 'mssql@12.0.0', 'tedious@19.2.2']"
+  },
+  {
+   "text": "Three single packages cut `azure-sdk` off if removed alone: `@azure/core-auth@1.10.1`, `mssql@12.0.0` and `tedious@19.2.2`.\n\nI checked this by removing each of the 524 packages in turn, then recomputing which packages still have a chain from `<root>`. A package is cut off when none of its four packages (`@azure/abort-controller@2.1.2`, `@azure/core-auth@1.10.1`, `@azure/core-util@1.13.1`, `@typespec/ts-http-runtime@0.3.6`) remain reachable. The data was clean: no duplicate keys, no unknown endpoints, and no stray whitespace. Note that the candidates are not limited to the four `azure-sdk` packages. `mssql` and `tedious` are outside the set, but removing either one strands all four through its own chain.\n\nScript: <path>\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "id": "uptime-kuma-d3-shell",
+ "repo": "uptime-kuma",
+ "question": "d3",
+ "setup": "shell",
+ "seconds": 14,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 40859,
+  "output": 2438
+ },
+ "cost": 0.00307451,
+ "answer": {
+  "packages": [
+   "@azure/core-auth@1.10.1",
+   "mssql@12.0.0",
+   "tedious@19.2.2"
+  ]
+ },
+ "final": "Three packages would each cut `azure-sdk` off on their own: `@azure/core-auth@1.10.1`, `mssql@12.0.0` and `tedious@19.2.2`.\n\nI built the dependency graph from the three CSVs (1098 packages, 2052 links, no dangling references). For each package I removed it, dropped everything no longer reachable from `<root>`, and checked whether any of the four `azure-sdk` packages (`@azure/abort-controller@2.1.2`, `@azure/core-auth@1.10.1`, `@azure/core-util@1.13.1`, `@typespec/ts-http-runtime@0.3.6`) was still present. All four are reachable at baseline.\n\nRemoving `@azure/core-auth` itself leaves none of the four. The other three packages cut the account off indirectly, by removing the only chain to its packages. Removing any other package leaves at least one `azure-sdk` package reachable.\n\nThe script is at `<path>`.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -5 packages.csv dependencies.csv maintainers.csv && grep -c . maintainers.csv && grep -i azure maintainers.csv",
+    "description": "Inspect the CSV data files"
+   },
+   "output": "total 208\ndrwxr-xr-x  2 root root  4096 Dec  3 01:45 .\ndrwxr-xr-x 61 root root 12288 Dec  3 01:45 ..\n-rw-r--r--  1 root root 79702 Dec  3 01:45 dependencies.csv\n-rw-r--r--  1 root root 67518 Dec  3 01:45 maintainers.csv\n-rw-r--r--  1 root root 44445 Dec  3 01:45 packages.csv\n  2053 dependencies.csv\n  2268 maintainers.csv\n  1099 packages.csv\n  5420 total\n==> packages.csv <==\nkey,name,version\n@actions/github@9.1.1,@actions/github,9.1.1\n@actions/http-client@3.0.2,@actions/http-client,3.0.2\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\n\n==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n<root>,@inquirer/core@11.2.1\n<root>,@inquirer/prompts@8.5.2\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n3rdeden,requires-port@1.0.0\n3rdeden,url-parse@1.5.10\n2268\nazure-sdk,@azure/abort-controller@2.1.2\nazure-sdk,@azure/core-auth@1.10.1\nazure-sdk,@azure/core-util@1.13.1\nazure-sdk,@typespec/ts-http-runtime@0.3.6\nmicrosoft-oss-releases,@azure/abort-controller@2.1.2\nmicrosoft-oss-releases,@azure/core-auth@1.10.1\nmicrosoft-oss-releases,@azure/core-util@1.13.1\nmicrosoft1es,@azure/abort-controller@2.1.2\nmicrosoft1es,@azure/core-auth@1.10.1\nmicrosoft1es,@azure/core-util@1.13.1"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nconst fs = require('fs');\nconst dir = process.argv[2];\nconst rd = f => fs.readFileSync(dir + '/' + f, 'utf8').split(/\\r?\\n/).filter(l => l.length).slice(1).map(l => l.split(','));\nconst pk = new Set(rd('packages.csv').map(r => r[0].trim()));\nconst deps = rd('dependencies.csv').map(r => r.map(s => s.trim()));\nconst maint = rd('maintainers.csv').map(r => r.map(s => s.trim()));\nconst ROOT = '<root>';\n// integrity checks\nlet bad = [];\nfor (const [f, t] of deps) { if (f !== ROOT && !pk.has(f)) bad.push('from:' + f); if (!pk.has(t)) bad.push('to:' + t); }\nfor (const [a, p] of maint) if (!pk.has(p)) bad.push('maint:' + p);\nconsole.log('packages', pk.size, 'deps', deps.length, 'maint', maint.length, 'bad refs', bad.slice(0, 10), bad.length);\nconst adj = new Map([[ROOT, []]]);\nfor (const p of pk) adj.set(p, []);\nfor (const [f, t] of deps) adj.get(f).push(t);\nconst reach = (removed) => {\n  const seen = new Set([ROOT]); const st = [ROOT];\n  while (st.length) { const u = st.pop(); for (const v of adj.get(u)) if (v !== removed && !seen.has(v)) { seen.add(v); st.push(v); } }\n  return seen;\n};\nconst acct = 'azure-sdk';\nconst owned = maint.filter(r => r[0] === acct).map(r => r[1]);\nconsole.log('azure-sdk owns', owned);\nconst base = reach(null);\nconsole.log('baseline reachable owned:', owned.filter(p => base.has(p)).length);\nconst hits = [];\nfor (const p of pk) {\n  const r = reach(p);\n  const alive = owned.filter(o => o !== p && r.has(o));\n  if (alive.length === 0) hits.push(p);\n}\nconsole.log(JSON.stringify(hits));\nEOF\ncd <workdir> && node <path> .",
+    "description": "Build dependency graph and test each package removal"
+   },
+   "output": "packages 1098 deps 2052 maint 2267 bad refs [] 0\nazure-sdk owns [\n  '@azure/abort-controller@2.1.2',\n  '@azure/core-auth@1.10.1',\n  '@azure/core-util@1.13.1',\n  '@typespec/ts-http-runtime@0.3.6'\n]\nbaseline reachable owned: 4\n[\"@azure/core-auth@1.10.1\",\"mssql@12.0.0\",\"tedious@19.2.2\"]"
+  },
+  {
+   "text": "Three packages would each cut `azure-sdk` off on their own: `@azure/core-auth@1.10.1`, `mssql@12.0.0` and `tedious@19.2.2`.\n\nI built the dependency graph from the three CSVs (1098 packages, 2052 links, no dangling references). For each package I removed it, dropped everything no longer reachable from `<root>`, and checked whether any of the four `azure-sdk` packages (`@azure/abort-controller@2.1.2`, `@azure/core-auth@1.10.1`, `@azure/core-util@1.13.1`, `@typespec/ts-http-runtime@0.3.6`) was still present. All four are reachable at baseline.\n\nRemoving `@azure/core-auth` itself leaves none of the four. The other three packages cut the account off indirectly, by removing the only chain to its packages. Removing any other package leaves at least one `azure-sdk` package reachable.\n\nThe script is at `<path>`.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}"
+  }
+ ]
+}

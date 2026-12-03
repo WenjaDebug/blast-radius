@@ -1,0 +1,201 @@
+{
+ "id": "juice-shop-d1-graph",
+ "repo": "juice-shop",
+ "question": "d1",
+ "setup": "graph",
+ "seconds": 217,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 25,
+ "toolCalls": 24,
+ "tokens": {
+  "input": 216661,
+  "output": 11574
+ },
+ "cost": 0.8000668000000001,
+ "answer": {
+  "package": "cypress@16.4.0",
+  "accounts": 47
+ },
+ "final": "Removing `cypress@16.4.0` cuts off the most accounts: 47. It takes 94 packages out of the project (itself plus 93 that have no other chain from the project).\n\nI checked every package by walking the graph from the project with that package left out, then counting the accounts with no package remaining. The closest runners-up:\n\n| Package | Packages removed | Accounts cut off |\n|---|---|---|\n| `cypress@16.4.0` | 94 | 47 |\n| `@cyclonedx/cyclonedx-npm@4.2.1` | 74 | 41 |\n| `express-jwt@0.1.3` | 3 | 39 |\n| `supertest@7.2.2` | 10 | 29 |\n| `neostandard@0.13.0` | 76 | 28 |\n\n- **Small removals:** packages whose removal takes out only one or two packages were bounded rather than walked individually. The best a single leaf package can do is 23 accounts (`source-map@0.6.1`).\n- **The `ms` pair:** 50 accounts publish only `ms@2.0.0` and `ms@2.1.3`, but no single package removal takes out both versions, so they are never cut off together.\n\nANSWER: {\"package\": \"cypress@16.4.0\", \"accounts\": 47}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})-[:DEPENDS_ON]->(d) WITH root, collect(d) AS ds MATCH (p:Package) WHERE p.key <> '<root>' WITH count(p) AS n, size(ds) AS direct MATCH (pe:Person) RETURN n, direct, count(pe) AS persons"
+   },
+   "output": "[{\"n\":1078,\"direct\":97,\"persons\":687}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name < 'c'\nCALL (x) {\n  MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (pe:Person)\n  WHERE NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN keep } AND EXISTS { (pe)-[:MAINTAINS]->() }\n  RETURN count(pe) AS cut\n}\nRETURN x.key, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name < 'b'\nCALL (x) {\n  MATCH (root:Package {key:'<root>'})\n  MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  WITH collect(DISTINCT k) AS keep\n  MATCH (pe:Person)\n  WHERE EXISTS { (pe)-[:MAINTAINS]->() } AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN keep }\n  RETURN count(pe) AS cut, size(keep) AS kept\n}\nRETURN x.key, cut, kept ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})\nMATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['express@4.21.2'])+ (k)\nRETURN count(DISTINCT k) AS kept"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})\nMATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k)\nRETURN length(p) AS len, count(*) AS n ORDER BY len"
+   },
+   "output": "[{\"len\":1,\"n\":97},{\"len\":2,\"n\":298},{\"len\":3,\"n\":309},{\"len\":4,\"n\":187},{\"len\":5,\"n\":129},{\"len\":6,\"n\":36},{\"len\":7,\"n\":9},{\"len\":8,\"n\":6},{\"len\":9,\"n\":5},{\"len\":10,\"n\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['express@4.21.2'])+ (k)\nRETURN count(DISTINCT k) AS kept"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['express@4.21.2'])+ (k)\nRETURN DISTINCT k.key"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package {name:'express'})\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,30) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + [n IN reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]) | n],\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nRETURN x.key, size(st.seen) AS kept"
+   },
+   "output": "[{\"x.key\":\"express@4.22.2\",\"kept\":1057}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()}\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1075\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover ORDER BY removed DESC LIMIT 40"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key<>'<root>' AND EXISTS {(x)-[:DEPENDS_ON]->()} RETURN left(x.name,1) AS l, count(*) AS n ORDER BY l"
+   },
+   "output": "[{\"l\":\"@\",\"n\":110},{\"l\":\"a\",\"n\":28},{\"l\":\"b\",\"n\":16},{\"l\":\"c\",\"n\":31},{\"l\":\"d\",\"n\":24},{\"l\":\"e\",\"n\":37},{\"l\":\"f\",\"n\":22},{\"l\":\"g\",\"n\":13},{\"l\":\"h\",\"n\":20},{\"l\":\"i\",\"n\":37},{\"l\":\"j\",\"n\":11},{\"l\":\"k\",\"n\":1},{\"l\":\"l\",\"n\":14},{\"l\":\"m\",\"n\":25},{\"l\":\"n\",\"n\":15},{\"l\":\"o\",\"n\":14},{\"l\":\"p\",\"n\":37},{\"l\":\"q\",\"n\":1},{\"l\":\"r\",\"n\":19},{\"l\":\"s\",\"n\":64},{\"l\":\"t\",\"n\":24},{\"l\":\"u\",\"n\":11},{\"l\":\"v\",\"n\":2},{\"l\":\"w\",\"n\":18},{\"l\":\"x\",\"n\":1},{\"l\":\"y\",\"n\":5}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (pe:Person)-[:MAINTAINS]->(p:Package) WITH pe, collect(p) AS ps WHERE size(ps)=1 WITH ps[0] AS p, count(*) AS solo RETURN p.key, solo, EXISTS {(p)-[:DEPENDS_ON]->()} AS hasdeps ORDER BY solo DESC LIMIT 10"
+   },
+   "output": "[{\"p.key\":\"express-jwt@0.1.3\",\"solo\":39,\"hasdeps\":true},{\"p.key\":\"source-map@0.6.1\",\"solo\":23,\"hasdeps\":false},{\"p.key\":\"component-emitter@1.3.1\",\"solo\":19,\"hasdeps\":false},{\"p.key\":\"exponential-backoff@3.1.3\",\"solo\":15,\"hasdeps\":false},{\"p.key\":\"sqlite3@5.1.7\",\"solo\":9,\"hasdeps\":true},{\"p.key\":\"node-addon-api@7.1.1\",\"solo\":6,\"hasdeps\":false},{\"p.key\":\"@opentelemetry/api@1.9.1\",\"solo\":5,\"hasdeps\":false},{\"p.key\":\"stack-trace@0.0.10\",\"solo\":5,\"hasdeps\":false},{\"p.key\":\"fast-uri@3.1.5\",\"solo\":4,\"hasdeps\":false},{\"p.key\":\"handlebars@4.7.9\",\"solo\":4,\"hasdeps\":true}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['a','b']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "[{\"k\":\"ajv-formats-draft2019@1.6.1\",\"removed\":10,\"leftover\":0,\"cut\":8},{\"k\":\"ajv@8.20.0\",\"removed\":4,\"leftover\":0,\"cut\":5},{\"k\":\"browserslist@4.28.7\",\"removed\":7,\"leftover\":0,\"cut\":5},{\"k\":\"beercss@4.0.23\",\"removed\":3,\"leftover\":0,\"cut\":2},{\"k\":\"ai@6.0.238\",\"removed\":3,\"leftover\":0,\"cut\":1},{\"k\":\"append-transform@2.0.0\",\"removed\":3,\"leftover\":0,\"cut\":1},{\"k\":\"ajv@6.15.0\",\"removed\":3,\"leftover\":0,\"cut\":0},{\"k\":\"aggregate-error@3.1.0\",\"removed\":3,\"leftover\":0,\"cut\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['c','d']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"cypress@16.4.0\",\"removed\":94,\"leftover\":0,\"cut\":47},{\"k\":\"concurrently@5.3.0\",\"removed\":35,\"leftover\":0,\"cut\":6},{\"k\":\"caching-transform@4.0.0\",\"removed\":7,\"leftover\":0,\"cut\":2},{\"k\":\"cacache@19.0.1\",\"removed\":21,\"leftover\":0,\"cut\":1},{\"k\":\"chrome-remote-interface@0.33.3\",\"removed\":3,\"leftover\":0,\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['e','f']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"express-jwt@0.1.3\",\"removed\":3,\"leftover\":0,\"cut\":39},{\"k\":\"eslint-plugin-react@7.37.5\",\"removed\":55,\"leftover\":0,\"cut\":13},{\"k\":\"eslint-plugin-n@17.24.0\",\"removed\":10,\"leftover\":0,\"cut\":12},{\"k\":\"eslint@9.39.5\",\"removed\":49,\"leftover\":0,\"cut\":7},{\"k\":\"formidable@3.5.4\",\"removed\":3,\"leftover\":0,\"cut\":5}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['g','h','i']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"http-signature@1.4.0\",\"removed\":14,\"leftover\":0,\"cut\":20},{\"k\":\"handlebars@4.7.9\",\"removed\":4,\"leftover\":0,\"cut\":8},{\"k\":\"hbs@4.2.1\",\"removed\":7,\"leftover\":0,\"cut\":8},{\"k\":\"istanbul-lib-instrument@4.0.3\",\"removed\":31,\"leftover\":0,\"cut\":7},{\"k\":\"i18n@0.11.1\",\"removed\":9,\"leftover\":0,\"cut\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['j','k','l','m','n']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"neostandard@0.13.0\",\"removed\":76,\"leftover\":0,\"cut\":28},{\"k\":\"libxmljs2@0.37.0\",\"removed\":46,\"leftover\":0,\"cut\":18},{\"k\":\"node-gyp@11.5.0\",\"removed\":44,\"leftover\":0,\"cut\":16},{\"k\":\"nyc@15.1.0\",\"removed\":74,\"leftover\":0,\"cut\":11},{\"k\":\"jws@0.2.6\",\"removed\":3,\"leftover\":0,\"cut\":7}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['o','p','q','r']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"pug@3.0.4\",\"removed\":26,\"leftover\":0,\"cut\":15},{\"k\":\"prebuild-install@7.1.3\",\"removed\":20,\"leftover\":0,\"cut\":8},{\"k\":\"pdfkit@0.11.0\",\"removed\":20,\"leftover\":0,\"cut\":7},{\"k\":\"pug-filters@4.0.0\",\"removed\":4,\"leftover\":0,\"cut\":5},{\"k\":\"pac-proxy-agent@9.1.0\",\"removed\":10,\"leftover\":0,\"cut\":4}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['s']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"supertest@7.2.2\",\"removed\":10,\"leftover\":0,\"cut\":29},{\"k\":\"superagent@10.3.0\",\"removed\":8,\"leftover\":0,\"cut\":27},{\"k\":\"sqlite3@5.1.7\",\"removed\":42,\"leftover\":0,\"cut\":20},{\"k\":\"sequelize@6.37.8\",\"removed\":11,\"leftover\":0,\"cut\":17},{\"k\":\"smtp-address-parser@1.1.0\",\"removed\":8,\"leftover\":0,\"cut\":7}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) IN ['t','u','v','w','x','y','z']\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"winston@3.19.0\",\"removed\":21,\"leftover\":0,\"cut\":18},{\"k\":\"tough-cookie@5.1.2\",\"removed\":3,\"leftover\":0,\"cut\":3},{\"k\":\"with@7.0.2\",\"removed\":3,\"leftover\":0,\"cut\":3},{\"k\":\"unzipper@0.12.5\",\"removed\":7,\"leftover\":0,\"cut\":2},{\"k\":\"xmlbuilder2@4.0.3\",\"removed\":5,\"leftover\":0,\"cut\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) = '@' AND x.name < '@n'\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"@cyclonedx/cyclonedx-npm@4.2.1\",\"removed\":74,\"leftover\":0,\"cut\":41},{\"k\":\"@cypress/request@4.0.1\",\"removed\":25,\"leftover\":0,\"cut\":26},{\"k\":\"@babel/core@7.29.7\",\"removed\":30,\"leftover\":0,\"cut\":7},{\"k\":\"@babel/helper-compilation-targets@7.29.7\",\"removed\":12,\"leftover\":0,\"cut\":5},{\"k\":\"@ai-sdk/provider-utils@4.0.41\",\"removed\":5,\"leftover\":0,\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}), (x:Package) WHERE x <> root AND EXISTS {(x)-[:DEPENDS_ON]->()} AND left(x.name,1) = '@' AND x.name >= '@n'\nWITH root, x,\n reduce(st = {seen:[root], fr:[root]}, i IN range(1,40) |\n   CASE WHEN size(st.fr)=0 THEN st ELSE\n   {seen: st.seen + reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b]),\n    fr: reduce(acc=[], f IN st.fr | acc + [(f)-[:DEPENDS_ON]->(b) WHERE b <> x AND NOT b IN st.seen AND NOT b IN acc | b])} END) AS st\nWITH x, st WHERE size(st.seen) < 1077\nCALL (x, st) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->()} AND NOT EXISTS { MATCH (pe)-[:MAINTAINS]->(q) WHERE q IN st.seen } RETURN count(pe) AS cut }\nRETURN x.key AS k, 1079 - size(st.seen) AS removed, size(st.fr) AS leftover, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"k\":\"@simplewebauthn/server@14.0.3\",\"removed\":23,\"leftover\":0,\"cut\":13},{\"k\":\"@peculiar/x509@2.2.0\",\"removed\":7,\"leftover\":0,\"cut\":2},{\"k\":\"@so-ric/colorspace@1.1.6\",\"removed\":6,\"leftover\":0,\"cut\":1},{\"k\":\"@npmcli/agent@3.0.0\",\"removed\":5,\"leftover\":0,\"cut\":0},{\"k\":\"@types/express@4.17.25\",\"removed\":7,\"leftover\":0,\"cut\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package)-[:DEPENDS_ON]->(y:Package) WHERE x.key<>'<root>'\nCALL (x,y) { MATCH (pe:Person)-[:MAINTAINS]->(q) WHERE q IN [x,y] RETURN count(DISTINCT pe) AS ub }\nRETURN x.key, y.key, ub ORDER BY ub DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"logform@2.7.0\",\"y.key\":\"ms@2.1.3\",\"ub\":61},{\"x.key\":\"send@0.19.2\",\"y.key\":\"ms@2.1.3\",\"ub\":59},{\"x.key\":\"humanize-ms@1.2.1\",\"y.key\":\"ms@2.0.0\",\"ub\":57},{\"x.key\":\"debug@3.2.7\",\"y.key\":\"ms@2.1.3\",\"ub\":56},{\"x.key\":\"debug@4.4.3\",\"y.key\":\"ms@2.1.3\",\"ub\":56}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package)-[:DEPENDS_ON]->(y:Package) WHERE x.key<>'<root>'\nCALL (x,y) { MATCH (pe:Person) WHERE EXISTS {(pe)-[:MAINTAINS]->(q) WHERE q IN [x,y]} AND NOT EXISTS {(pe)-[:MAINTAINS]->(q) WHERE NOT q IN [x,y]} RETURN count(pe) AS ub }\nRETURN x.key, y.key, ub ORDER BY ub DESC LIMIT 5"
+   },
+   "output": "NestedEvaluationBudgetExceeded: nested evaluation exceeds 1000000 passes per statement; nested subqueries compound per level (security budget).",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (pe:Person)-[:MAINTAINS]->(p:Package) WITH pe, collect(p) AS ps WHERE size(ps) <= 2\nUNWIND ps AS p WITH p, ps, pe\nWITH p, count(pe) AS small ORDER BY small DESC LIMIT 12\nRETURN p.key, small, COUNT {(p)-[:DEPENDS_ON]->()} AS outd, COUNT {(p)<-[:DEPENDS_ON]-()} AS ind"
+   },
+   "output": "[{\"p.key\":\"ms@2.0.0\",\"small\":50,\"outd\":0,\"ind\":2},{\"p.key\":\"ms@2.1.3\",\"small\":50,\"outd\":0,\"ind\":4},{\"p.key\":\"express-jwt@0.1.3\",\"small\":41,\"outd\":1,\"ind\":1},{\"p.key\":\"source-map@0.6.1\",\"small\":24,\"outd\":0,\"ind\":3},{\"p.key\":\"component-emitter@1.3.1\",\"small\":22,\"outd\":0,\"ind\":1},{\"p.key\":\"exponential-backoff@3.1.3\",\"small\":15,\"outd\":0,\"ind\":1},{\"p.key\":\"sqlite3@5.1.7\",\"small\":10,\"outd\":5,\"ind\":1},{\"p.key\":\"enhanced-resolve@5.24.5\",\"small\":8,\"outd\":2,\"ind\":1},{\"p.key\":\"sequelize@6.37.8\",\"small\":8,\"outd\":16,\"ind\":1},{\"p.key\":\"handlebars@4.7.9\",\"small\":6,\"outd\":5,\"ind\":1},{\"p.key\":\"tapable@2.3.3\",\"small\":6,\"outd\":0,\"ind\":1},{\"p.key\":\"node-addon-api@7.1.1\",\"small\":6,\"outd\":0,\"ind\":1}]"
+  },
+  {
+   "text": "Removing `cypress@16.4.0` cuts off the most accounts: 47. It takes 94 packages out of the project (itself plus 93 that have no other chain from the project).\n\nI checked every package by walking the graph from the project with that package left out, then counting the accounts with no package remaining. The closest runners-up:\n\n| Package | Packages removed | Accounts cut off |\n|---|---|---|\n| `cypress@16.4.0` | 94 | 47 |\n| `@cyclonedx/cyclonedx-npm@4.2.1` | 74 | 41 |\n| `express-jwt@0.1.3` | 3 | 39 |\n| `supertest@7.2.2` | 10 | 29 |\n| `neostandard@0.13.0` | 76 | 28 |\n\n- **Small removals:** packages whose removal takes out only one or two packages were bounded rather than walked individually. The best a single leaf package can do is 23 accounts (`source-map@0.6.1`).\n- **The `ms` pair:** 50 accounts publish only `ms@2.0.0` and `ms@2.1.3`, but no single package removal takes out both versions, so they are never cut off together.\n\nANSWER: {\"package\": \"cypress@16.4.0\", \"accounts\": 47}"
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "id": "small-world-e2-graph",
+ "repo": "small-world",
+ "question": "e2",
+ "setup": "graph",
+ "seconds": 56,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 9,
+ "toolCalls": 8,
+ "tokens": {
+  "input": 61184,
+  "output": 1903
+ },
+ "cost": 0.17354139999999998,
+ "answer": {
+  "account": "types",
+  "packages": 2175
+ },
+ "final": "With everything `isaacs` reaches set aside, the account `types` reaches the most of the remaining high-impact packages: 2,175.\n\n- **Set aside:** `isaacs` reaches 2,505 of the 17,124 high-impact packages, leaving 14,619.\n- **Runner-up:** `sindresorhus` reaches 1,736 of the remaining packages, so the lead is clear.\n- **Check:** counting in the opposite direction (from each high-impact package down to its dependencies) gives the same 2,505 for `isaacs`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":21926},{\"label\":\"Person\",\"count\":12006}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":75633},{\"type\":\"MAINTAINS\",\"count\":72961}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"highImpact\",\"name\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (i:Person {name:'isaacs'})-[:MAINTAINS]->(p:Package)\nCALL (p) { MATCH (h:Package)-[:DEPENDS_ON]->*(p) WHERE h.highImpact RETURN DISTINCT h }\nWITH collect(DISTINCT h) AS reached\nRETURN size(reached) AS n"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) WITH p.name AS n, count(*) AS c WHERE c>1 RETURN count(*) AS dupNames"
+   },
+   "output": "[{\"dupNames\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN p.highImpact AS hi, count(*) AS c"
+   },
+   "output": "[{\"hi\":true,\"c\":17124},{\"hi\":false,\"c\":4802}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (i:Person {name:'isaacs'})-[:MAINTAINS]->(p:Package)\nCALL (p) { MATCH ANY SHORTEST (h:Package)-[:DEPENDS_ON]->+(p) RETURN h UNION RETURN p AS h }\nWITH DISTINCT h WHERE h.highImpact\nRETURN count(h) AS n"
+   },
+   "output": "[{\"n\":2505}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (i:Person {name:'isaacs'})-[:MAINTAINS]->(p:Package) RETURN count(p) AS n"
+   },
+   "output": "[{\"n\":127}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (i:Person {name:'isaacs'})-[:MAINTAINS]->(p:Package)\nCALL (p) { MATCH ANY SHORTEST (h:Package)-[:DEPENDS_ON]->+(p) RETURN h UNION RETURN p AS h }\nWITH collect(DISTINCT h) AS reached\nMATCH (h:Package) WHERE h.highImpact AND NOT h IN reached\nCALL (h) { MATCH ANY SHORTEST (h)-[:DEPENDS_ON]->+(d:Package) RETURN d UNION RETURN h AS d }\nMATCH (a:Person)-[:MAINTAINS]->(d)\nWITH a, count(DISTINCT h) AS n\nRETURN a.name AS account, n ORDER BY n DESC LIMIT 8"
+   },
+   "output": "[{\"account\":\"types\",\"n\":2175},{\"account\":\"sindresorhus\",\"n\":1736},{\"account\":\"microsoft1es\",\"n\":1348},{\"account\":\"microsoft-oss-releases\",\"n\":1322},{\"account\":\"jakebailey\",\"n\":1253},{\"account\":\"andrewbranch\",\"n\":1239},{\"account\":\"typescript-bot\",\"n\":1238},{\"account\":\"typescript-deploys\",\"n\":1238}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (h:Package) WHERE h.highImpact\nCALL (h) { MATCH ANY SHORTEST (h)-[:DEPENDS_ON]->+(d:Package) RETURN d UNION RETURN h AS d }\nMATCH (a:Person)-[:MAINTAINS]->(d) WHERE a.name IN ['isaacs','types']\nRETURN a.name AS account, count(DISTINCT h) AS n"
+   },
+   "output": "[{\"account\":\"isaacs\",\"n\":2505},{\"account\":\"types\",\"n\":3205}]"
+  },
+  {
+   "text": "With everything `isaacs` reaches set aside, the account `types` reaches the most of the remaining high-impact packages: 2,175.\n\n- **Set aside:** `isaacs` reaches 2,505 of the 17,124 high-impact packages, leaving 14,619.\n- **Runner-up:** `sindresorhus` reaches 1,736 of the remaining packages, so the lead is clear.\n- **Check:** counting in the opposite direction (from each high-impact package down to its dependencies) gives the same 2,505 for `isaacs`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}"
+  }
+ ]
+}

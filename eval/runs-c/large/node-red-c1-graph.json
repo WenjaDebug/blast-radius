@@ -1,0 +1,100 @@
+{
+ "id": "node-red-c1-graph",
+ "repo": "node-red",
+ "question": "c1",
+ "setup": "graph",
+ "seconds": 154,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 11,
+ "toolCalls": 10,
+ "tokens": {
+  "input": 142461,
+  "output": 3703
+ },
+ "answer": {
+  "package": "mqtt@5.15.2",
+  "accounts": 22
+ },
+ "final": "Removing `mqtt@5.15.2` cuts off the most accounts: 22 of the 221, the most of all 385 packages.\n\nRemoving it takes 37 packages out of the project (itself plus 36 that have no other chain from the project), and those 22 accounts can publish nothing that remains.\n\nThe next best are well behind:\n\n| Package | Accounts cut off |\n|---|---|\n| `mqtt@5.15.2` | 22 |\n| `node-red-admin@4.1.9` | 11 |\n| `cheerio@1.0.0-rc.10` | 7 |\n| `form-data@4.0.6` | 7 |\n| `tslib@2.9.1` | 7 |\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nCALL (x) {\n MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nOPTIONAL MATCH (x)-[:DEPENDS_ON]->(c)\nWITH x, count(c) AS outdeg\nOPTIONAL MATCH (p:Person)-[:MAINTAINS]->(x)\nRETURN x.key, outdeg, count(p) AS maint ORDER BY outdeg DESC LIMIT 400"
+   },
+   "output": "[{\"x.key\":\"npm@11.21.2\",\"outdeg\":65,\"maint\":4},{\"x.key\":\"@npmcli/arborist@9.9.3\",\"outdeg\":34,\"maint\":0},{\"x.key\":\"express@4.22.3\",\"outdeg\":31,\"maint\":5},{\"x.key\":\"pacote@21.5.2\",\"outdeg\":17,\"maint\":0},{\"x.key\":\"mqtt@5.15.2\",\"outdeg\":16,\"maint\":4},{\"x.key\":\"send@0.19.2\",\"outdeg\":13,\"maint\":4},{\"x.key\":\"body-parser@1.20.9\",\"outdeg\":12,\"maint\":4},{\"x.key\":\"got@14.6.6\",\"outdeg\":12,\"maint\":1},{\"x.key\":\"libnpmexec@10.3.5\",\"outdeg\":12,\"maint\":0},{\"x.key\":\"make-fetch-happen@15.0.6\",\"outdeg\":12,\"maint\":0},{\"x.key\":\"get-intrinsic@1.3.0\",\"outdeg\":10,\"maint\":1},{\"x.key\":\"cacache@20.0.4\",\"outdeg\":10,\"maint\":0},{\"x.key\":\"node-gyp@12.4.0\",\"outdeg\":10,\"maint\":0},{\"x.key\":\"node-red-admin@4.1.9\",\"outdeg\":9,\"maint\":2},{\"x.key\":\"express-session@1.19.0\",\"outdeg\":8,\"maint\":2},{\"x.key\":\"@npmcli/config@10.14.0\",\"outdeg\":8,\"maint\":0},{\"x.key\":\"@npmcli/git@7.0.2\",\"outdeg\":8,\"maint\":0},{\"x.key\":\"libnpmdiff@8.1.14\",\"outdeg\":8,\"maint\":0},{\"x.key\":\"libnpmpublish@11.2.1\",\"outdeg\":8,\"maint\":0},{\"x.key\":\"npm-registry-fetch@19.1.1\",\"outdeg\":8,\"maint\":0},{\"x.key\":\"cacheable-request@13.0.19\",\"outdeg\":7,\"maint\":3},{\"x.key\":\"cheerio@1.0.0-rc.10\",\"outdeg\":7,\"maint\":2},{\"x.key\":\"finalhandler@1.3.2\",\"outdeg\":7,\"maint\":3},{\"x.key\":\"@npmcli/package-json@7.0.5\",\"outdeg\":7,\"maint\":0},{\"x.key\":\"@sigstore/sign@4.1.1\",\"outdeg\":6,\"maint\":0},{\"x.key\":\"init-package-json@8.2.5\",\"outdeg\":6,\"maint\":0},{\"x.key\":\"sigstore@4.1.1\",\"outdeg\":6,\"maint\":0},{\"x.key\":\"cheerio-select@1.6.0\",\"outdeg\":5,\"maint\":2},{\"x.key\":\"css-select@4.3.0\",\"outdeg\":5,\"maint\":1},{\"x.key\":\"form-data@4.0.6\",\"outdeg\":5,\"maint\":6},{\"x.key\":\"http-errors@2.0.1\",\"outdeg\":5,\"maint\":4},{\"x.key\":\"@npmcli/agent@4.0.2\",\"outdeg\":5,\"maint\":0},{\"x.key\":\"@npmcli/metavuln-calculator@9.0.3\",\"outdeg\":5,\"maint\":0},{\"x.key\":\"@npmcli/run-script@10.0.4\",\"outdeg\":5,\"maint\":0},{\"x.key\":\"bin-links@6.0.3\",\"outdeg\":5,\"maint\":0},{\"x.key\":\"libnpmversion@8.0.4\",\"outdeg\":5,\"maint\":0},{\"x.key\":\"tar@7.5.22\",\"outdeg\":5,\"maint\":1},{\"x.key\":\"http-errors@2.0.0\",\"outdeg\":5,\"maint\":4},{\"x.key\":\"readable-stream@4.8.0\",\"outdeg\":5,\"maint\":3},{\"x.key\":\"side-channel@1.1.1\",\"outdeg\":5,\"maint\":1},{\"x.key\":\"side-channel-weakmap@1.0.2\",\"outdeg\":5,\"maint\":1},{\"x.key\":\"worker-timers-broker@8.0.18\",\"outdeg\":5,\"maint\":1},{\"x.key\":\"ajv@8.20.0\",\"outdeg\":4,\"maint\":2},{\"x.key\":\"axios@1.21.1\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"bl@6.1.6\",\"outdeg\":4,\"maint\":2},{\"x.key\":\"raw-body@2.5.3\",\"outdeg\":4,\"maint\":5},{\"x.key\":\"broker-factory@3.1.15\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"concat-stream@2.0.0\",\"outdeg\":4,\"maint\":2},{\"x.key\":\"es-set-tostringtag@2.1.0\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"htmlparser2@6.1.0\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"@npmcli/map-workspaces@5.0.3\",\"outdeg\":4,\"maint\":0},{\"x.key\":\"libnpmpack@9.1.15\",\"outdeg\":4,\"maint\":0},{\"x.key\":\"minipass-fetch@5.0.2\",\"outdeg\":4,\"maint\":0},{\"x.key\":\"npm-package-arg@13.0.2\",\"outdeg\":4,\"maint\":0},{\"x.key\":\"npm-pick-manifest@11.0.3\",\"outdeg\":4,\"maint\":0},{\"x.key\":\"raw-body@3.0.0\",\"outdeg\":4,\"maint\":5},{\"x.key\":\"serve-static@1.16.3\",\"outdeg\":4,\"maint\":3},{\"x.key\":\"side-channel-map@1.0.1\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"worker-timers@8.0.34\",\"outdeg\":4,\"maint\":1},{\"x.key\":\"readable-stream@3.6.2\",\"outdeg\":3,\"maint\":3},{\"x.key\":\"dom-serializer@1.4.1\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"domutils@2.8.0\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"dunder-proto@1.0.1\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"fs-extra@11.4.1\",\"outdeg\":3,\"maint\":3},{\"x.key\":\"mqtt-packet@9.0.2\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"multer@2.5.0\",\"outdeg\":3,\"maint\":5},{\"x.key\":\"@sigstore/verify@3.1.1\",\"outdeg\":3,\"maint\":0},{\"x.key\":\"glob@13.0.6\",\"outdeg\":3,\"maint\":0},{\"x.key\":\"parse-conflict-json@5.0.1\",\"outdeg\":3,\"maint\":0},{\"x.key\":\"socks-proxy-agent@8.0.5\",\"outdeg\":3,\"maint\":0},{\"x.key\":\"tuf-js@4.1.0\",\"outdeg\":3,\"maint\":0},{\"x.key\":\"oauth2orize@1.12.0\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"passport@0.7.0\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"worker-factory@7.0.50\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"worker-timers-worker@9.0.15\",\"outdeg\":3,\"maint\":1},{\"x.key\":\"accepts@1.3.8\",\"outdeg\":2,\"maint\":1},{\"x… (15897 more characters)"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})-[:DEPENDS_ON]->(d) RETURN collect(d.key), count(*)"
+   },
+   "output": "[{\"collect(d.key)\":[\"xml2js@0.6.2\",\"ws@7.5.13\",\"validate-npm-package-name@7.0.2\",\"uglify-js@3.19.3\",\"tough-cookie@5.1.2\",\"tar@7.5.22\",\"semver@7.8.5\",\"rfdc@1.4.1\",\"raw-body@3.0.0\",\"passport-oauth2-client-password@0.1.2\",\"passport-http-bearer@1.0.1\",\"passport@0.7.0\",\"on-headers@1.1.0\",\"oauth2orize@1.12.0\",\"npm@11.21.2\",\"nopt@5.0.0\",\"node-watch@0.7.4\",\"node-red-admin@4.1.9\",\"mustache@4.2.0\",\"multer@2.5.0\",\"mqtt@5.15.2\",\"moment-timezone@0.5.48\",\"moment@2.31.0\",\"mime@3.0.0\",\"memorystore@1.6.8\",\"media-typer@1.1.0\",\"lodash@4.18.1\",\"json-stringify-safe@5.0.1\",\"js-yaml@4.3.2\",\"is-utf8@0.2.1\",\"iconv-lite@0.7.3\",\"i18next@27.1.3\",\"https-proxy-agent@5.0.1\",\"hpagent@1.2.0\",\"hash-sum@2.0.0\",\"got@14.6.6\",\"fs-extra@11.4.1\",\"form-data@4.0.6\",\"express-session@1.19.0\",\"express@4.22.3\",\"denque@2.1.0\",\"cronosjs@1.7.1\",\"cors@2.8.6\",\"cookie-parser@1.4.7\",\"cookie@0.7.2\",\"content-type@1.0.5\",\"clone@2.1.2\",\"cheerio@1.0.0-rc.10\",\"chalk@4.1.2\",\"body-parser@1.20.9\",\"bcryptjs@3.0.3\",\"basic-auth@2.0.1\",\"async-mutex@0.5.0\",\"ajv@8.20.0\",\"acorn-walk@8.3.5\",\"acorn@8.19.0\",\"@node-rs/bcrypt@1.10.7\"],\"count(*)\":57}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) RETURN count(p)"
+   },
+   "output": "[{\"count(p)\":221}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package {key:'express@4.22.3'})\nCALL (x) {\n MATCH p = ANY SHORTEST (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut"
+   },
+   "output": "[{\"x.key\":\"express@4.22.3\",\"kept\":365,\"cut\":2}]"
+  },
+  {
+   "text": "Fast for one package; now all of them."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>'\nCALL (x) {\n MATCH p = ANY SHORTEST (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND NOT EXISTS { (x)-[:DEPENDS_ON]->() }\nMATCH (p:Person)-[:MAINTAINS]->(x) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m <> x }\nRETURN x.key, count(p) AS cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"tslib@2.9.1\",\"cut\":7},{\"x.key\":\"@babel/runtime@7.29.14\",\"cut\":4},{\"x.key\":\"fast-uri@3.1.9\",\"cut\":4},{\"x.key\":\"color-name@1.1.4\",\"cut\":3},{\"x.key\":\"lodash@4.18.1\",\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND COUNT { (x)-[:DEPENDS_ON]->() } >= 4\nCALL (x) {\n MATCH p = ANY SHORTEST (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "[{\"x.key\":\"mqtt@5.15.2\",\"kept\":348,\"cut\":22},{\"x.key\":\"node-red-admin@4.1.9\",\"kept\":373,\"cut\":11},{\"x.key\":\"cheerio@1.0.0-rc.10\",\"kept\":371,\"cut\":7},{\"x.key\":\"form-data@4.0.6\",\"kept\":379,\"cut\":7},{\"x.key\":\"ajv@8.20.0\",\"kept\":380,\"cut\":6},{\"x.key\":\"got@14.6.6\",\"kept\":363,\"cut\":6},{\"x.key\":\"worker-timers@8.0.34\",\"kept\":378,\"cut\":5},{\"x.key\":\"axios@1.21.1\",\"kept\":382,\"cut\":4}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND COUNT { (x)-[:DEPENDS_ON]->() } IN [2,3]\nCALL (x) {\n MATCH p = ANY SHORTEST (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"chalk@4.1.2\",\"kept\":379,\"cut\":3},{\"x.key\":\"cors@2.8.6\",\"kept\":383,\"cut\":3},{\"x.key\":\"fs-extra@11.4.1\",\"kept\":381,\"cut\":3},{\"x.key\":\"multer@2.5.0\",\"kept\":381,\"cut\":3},{\"x.key\":\"number-allocator@1.0.14\",\"kept\":383,\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND COUNT { (x)-[:DEPENDS_ON]->() } = 1\nCALL (x) {\n MATCH p = ANY SHORTEST (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"ansi-styles@4.3.0\",\"kept\":382,\"cut\":3},{\"x.key\":\"cli-table@0.3.11\",\"kept\":383,\"cut\":3},{\"x.key\":\"color-convert@2.0.1\",\"kept\":383,\"cut\":3},{\"x.key\":\"combined-stream@1.0.8\",\"kept\":383,\"cut\":3},{\"x.key\":\"tough-cookie@5.1.2\",\"kept\":382,\"cut\":3}]"
+  },
+  {
+   "text": "Removing `mqtt@5.15.2` cuts off the most accounts: 22 of the 221, the most of all 385 packages.\n\nRemoving it takes 37 packages out of the project (itself plus 36 that have no other chain from the project), and those 22 accounts can publish nothing that remains.\n\nThe next best are well behind:\n\n| Package | Accounts cut off |\n|---|---|\n| `mqtt@5.15.2` | 22 |\n| `node-red-admin@4.1.9` | 11 |\n| `cheerio@1.0.0-rc.10` | 7 |\n| `form-data@4.0.6` | 7 |\n| `tslib@2.9.1` | 7 |\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}"
+  }
+ ]
+}

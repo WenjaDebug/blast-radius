@@ -1,0 +1,49 @@
+{
+ "id": "uptime-kuma-c2-shell",
+ "repo": "uptime-kuma",
+ "question": "c2",
+ "setup": "shell",
+ "seconds": 16,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 56245,
+  "output": 2764
+ },
+ "answer": {
+  "package": "ssh2@1.17.0",
+  "accounts": 18
+ },
+ "final": "Removing **ssh2@1.17.0** cuts off **18 accounts**. It is the highest of the non-direct packages: it sits at chain length 2 under `ssh2-sftp-client@12.0.1`, and removing it also removes 7 packages with no remaining chain from the project.\n\nMethod: I built the graph from the three CSVs and checked it first. All 524 packages are reachable from `<root>`, every edge endpoint and maintainer package exists in packages.csv, and there are no duplicate rows. For each non-direct package I removed it, recomputed reachability from `<root>`, and counted accounts whose publishable packages were all gone. The runner-up is tedious@19.2.2 with 17 accounts.\n\nThe 18 cut-off accounts are: arekinath, bahamat, chudley, dap, dbuell, dchest, jclulow, kkoopa, kusor, mcavage, melloc, michael.hicks, mscdex, pfmooney, tchameroy, todd.whiteman, trentm, wyatt.\n\nScript: <path>\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv",
+    "description": "List data files and preview their headers"
+   },
+   "output": "total 96\ndrwxr-xr-x  2 root root  4096 Dec  3 00:13 .\ndrwxr-xr-x 44 root root  4096 Dec  3 00:13 ..\n-rw-r--r--  1 root root 31111 Dec  3 00:13 dependencies.csv\n-rw-r--r--  1 root root 33701 Dec  3 00:13 maintainers.csv\n-rw-r--r--  1 root root 20005 Dec  3 00:13 packages.csv\n  863 dependencies.csv\n 1197 maintainers.csv\n  525 packages.csv\n 2585 total\n==> packages.csv <==\nkey,name,version\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\n\n==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, sys\nfrom collections import defaultdict, deque\nD = sys.argv[1]\npk = list(csv.DictReader(open(f\"{D}/packages.csv\")))\nkeys = {r['key'] for r in pk}\nedges = [(r['from'], r['to']) for r in csv.DictReader(open(f\"{D}/dependencies.csv\"))]\nmt = [(r['account'], r['package']) for r in csv.DictReader(open(f\"{D}/maintainers.csv\"))]\nprint(\"packages\", len(keys), \"edges\", len(edges), \"maint rows\", len(mt))\n# integrity checks\nbad_from = {a for a,b in edges if a != '<root>' and a not in keys}\nbad_to = {b for a,b in edges if b not in keys}\nprint(\"edge endpoints not in packages:\", len(bad_from), len(bad_to), list(bad_to)[:5])\nprint(\"maint packages not in packages:\", len({p for _,p in mt if p not in keys}))\nprint(\"dup edges:\", len(edges)-len(set(edges)), \"dup maint:\", len(mt)-len(set(mt)))\nprint(\"keys without edges in:\", len(keys - {b for _,b in edges}))\nchildren = defaultdict(set)\nfor a,b in edges: children[a].add(b)\ndef reach(removed):\n    seen=set(); q=deque(c for c in children['<root>'] if c not in removed)\n    seen.update(q)\n    while q:\n        x=q.popleft()\n        for c in children[x]:\n            if c not in removed and c not in seen:\n                seen.add(c); q.append(c)\n    return seen\ndirect = children['<root>']\nall_in = reach(set())\nprint(\"reachable from root:\", len(all_in), \"unreachable pkgs:\", len(keys-all_in))\npubs = defaultdict(set)\nfor acc,p in mt: pubs[acc].add(p)\naccs_in = {a for a,ps in pubs.items() if ps & all_in}\nprint(\"accounts total:\", len(pubs), \"accounts with a package in project:\", len(accs_in))\nresults=[]\nfor p in sorted(all_in - direct):\n    rem = reach({p})\n    gone = all_in - rem\n    cut = {a for a in accs_in if not (pubs[a] & rem)}\n    results.append((len(cut), p, len(gone), sorted(cut)))\nresults.sort(reverse=True)\nfor r in results[:8]:\n    print(r[0], r[1], \"gone:\", r[2])\nprint(\"top detail:\", results[0][3])\nEOF\ncd <workdir> && python3 -I <path> .",
+    "description": "Build graph and compute cut-off accounts per removal candidate"
+   },
+   "output": "packages 524 edges 862 maint rows 1196\nedge endpoints not in packages: 0 0 []\nmaint packages not in packages: 0\ndup edges: 0 dup maint: 0\nkeys without edges in: 0\nreachable from root: 524 unreachable pkgs: 0\naccounts total: 416 accounts with a package in project: 416\n18 ssh2@1.17.0 gone: 7\n17 tedious@19.2.2 gone: 17\n15 telnet-client@2.2.13 gone: 4\n13 stream@0.0.2 gone: 2\n13 emitter-component@1.1.2 gone: 1\n11 prebuild-install@7.1.3 gone: 18\n11 asn1@0.2.6 gone: 1\n9 jws@4.0.1 gone: 4\ntop detail: ['arekinath', 'bahamat', 'chudley', 'dap', 'dbuell', 'dchest', 'jclulow', 'kkoopa', 'kusor', 'mcavage', 'melloc', 'michael.hicks', 'mscdex', 'pfmooney', 'tchameroy', 'todd.whiteman', 'trentm', 'wyatt']"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "grep -n \"ssh2@\" dependencies.csv | head; grep -c \"\" /dev/null; grep \"^arekinath\\|^bahamat\" maintainers.csv; grep -c \",ssh2@1.17.0$\" maintainers.csv",
+    "description": "Spot-check ssh2 links and publishers"
+   },
+   "output": "792:ssh2@1.17.0,cpu-features@0.0.10\n793:ssh2@1.17.0,nan@2.30.0\n794:ssh2@1.17.0,asn1@0.2.6\n795:ssh2@1.17.0,bcrypt-pbkdf@1.0.2\n797:ssh2-sftp-client@12.0.1,ssh2@1.17.0\n0\narekinath,asn1@0.2.6\narekinath,bcrypt-pbkdf@1.0.2\nbahamat,asn1@0.2.6\n1"
+  },
+  {
+   "text": "Removing **ssh2@1.17.0** cuts off **18 accounts**. It is the highest of the non-direct packages: it sits at chain length 2 under `ssh2-sftp-client@12.0.1`, and removing it also removes 7 packages with no remaining chain from the project.\n\nMethod: I built the graph from the three CSVs and checked it first. All 524 packages are reachable from `<root>`, every edge endpoint and maintainer package exists in packages.csv, and there are no duplicate rows. For each non-direct package I removed it, recomputed reachability from `<root>`, and counted accounts whose publishable packages were all gone. The runner-up is tedious@19.2.2 with 17 accounts.\n\nThe 18 cut-off accounts are: arekinath, bahamat, chudley, dap, dbuell, dchest, jclulow, kkoopa, kusor, mcavage, melloc, michael.hicks, mscdex, pfmooney, tchameroy, todd.whiteman, trentm, wyatt.\n\nScript: <path>\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}"
+  }
+ ]
+}

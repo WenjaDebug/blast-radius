@@ -1,0 +1,33 @@
+{
+ "id": "uptime-kuma-d2-shell",
+ "repo": "uptime-kuma",
+ "question": "d2",
+ "setup": "shell",
+ "seconds": 11,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 27566,
+  "output": 699
+ },
+ "cost": 0.1242518,
+ "answer": {
+  "package": "telnet-client@2.2.13",
+  "accounts": 13
+ },
+ "final": "Leaving aside the direct dependencies, removing `telnet-client@2.2.13` cuts off the most accounts: 13 of the project's 724.\n\nI simulated each removal in turn, dropping the package plus everything left without a chain from the project, and counted accounts with no remaining package. The next-best non-direct packages are `stream@0.0.2` and `emitter-component@1.1.2`, at 11 accounts each, so there is no tie.\n\nANSWER: {\"package\": \"telnet-client@2.2.13\", \"accounts\": 13}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I - <<'E'\nimport csv,collections\npk=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nm=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): m[r['package']].add(r['account'])\ndef reach(skip=None):\n    s={'<root>'};st=['<root>']\n    while st:\n        for v in adj[st.pop()]:\n            if v!=skip and v not in s: s.add(v);st.append(v)\n    return s-{'<root>'}\ndef accs(ps):\n    a=set()\n    for p in ps:a|=m[p]\n    return a\nbase=reach();ba=accs(base)\nprint(len(pk),len(base),len(ba),len(accs(pk)))\ndirect=adj['<root>']\nres=[]\nfor p in base:\n    c=len(ba-accs(reach(p)))\n    res.append((c,p,p in direct))\nres.sort(reverse=True)\nfor r in res[:12]:print(r)\nE"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n\n==> packages.csv <==\nkey,name,version\n@actions/github@9.1.1,@actions/github,9.1.1\n@actions/http-client@3.0.2,@actions/http-client,3.0.2\n1098 1098 724 724\n(29, 'stylelint@15.11.0', True)\n(25, 'gamedig@5.3.3', True)\n(23, 'testcontainers@12.2.2', True)\n(17, 'ssh2@1.17.0', True)\n(14, 'web-push@3.6.7', True)\n(13, 'telnet-client@2.2.13', False)\n(12, 'mssql@12.0.0', True)\n(11, 'stream@0.0.2', False)\n(11, 'emitter-component@1.1.2', False)\n(11, 'better-sqlite3@12.11.1', True)\n(10, 'sass-embedded@1.108.2', True)\n(10, 'prebuild-install@7.1.3', False)"
+  },
+  {
+   "text": "Leaving aside the direct dependencies, removing `telnet-client@2.2.13` cuts off the most accounts: 13 of the project's 724.\n\nI simulated each removal in turn, dropping the package plus everything left without a chain from the project, and counted accounts with no remaining package. The next-best non-direct packages are `stream@0.0.2` and `emitter-component@1.1.2`, at 11 accounts each, so there is no tie.\n\nANSWER: {\"package\": \"telnet-client@2.2.13\", \"accounts\": 13}"
+  }
+ ]
+}

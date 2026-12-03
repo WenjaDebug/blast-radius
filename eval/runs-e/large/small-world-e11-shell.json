@@ -1,0 +1,34 @@
+{
+ "id": "small-world-e11-shell",
+ "repo": "small-world",
+ "question": "e11",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25457,
+  "output": 620
+ },
+ "cost": 0.08786920000000001,
+ "answer": {
+  "dependents": 1065,
+  "only_through": 247
+ },
+ "final": "1,065 high-impact packages depend on `es-errors`, directly or through a chain. Of those, 247 depend on it only through `resolve` (every chain from them to `es-errors` passes through `resolve`); this count includes `resolve` itself, which is high-impact.\n\nI computed this by walking the dependency links backwards from `es-errors`, once on the full graph and once with `resolve` removed, and counting the high-impact packages that drop out.\n\nANSWER: {\"dependents\": 1065, \"only_through\": 247}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv\nfrom collections import defaultdict\nhi={r['name'] for r in csv.DictReader(open('packages.csv')) if r['high_impact'].strip().lower() in('1','true','yes')}\nnames={r['name'] for r in csv.DictReader(open('packages.csv'))}\nrev=defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): rev[r['to']].add(r['from'])\ndef reach(t,skip=None):\n    seen={t};st=[t]\n    while st:\n        x=st.pop()\n        for y in rev[x]:\n            if y not in seen and y!=skip: seen.add(y);st.append(y)\n    seen.discard(t);return seen\na=reach('es-errors');b=reach('es-errors','resolve')\nprint(len(names),len(hi),'resolve' in a,'resolve' in hi)\nprint(len(a&hi),len((a-b)&hi))\n\"",
+    "description": "Inspect CSVs and compute dependents of es-errors with and without resolve"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n21926 17124 True True\n1065 247"
+  },
+  {
+   "text": "1,065 high-impact packages depend on `es-errors`, directly or through a chain. Of those, 247 depend on it only through `resolve` (every chain from them to `es-errors` passes through `resolve`); this count includes `resolve` itself, which is high-impact.\n\nI computed this by walking the dependency links backwards from `es-errors`, once on the full graph and once with `resolve` removed, and counting the high-impact packages that drop out.\n\nANSWER: {\"dependents\": 1065, \"only_through\": 247}"
+  }
+ ]
+}

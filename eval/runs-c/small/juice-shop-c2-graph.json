@@ -1,0 +1,152 @@
+{
+ "id": "juice-shop-c2-graph",
+ "repo": "juice-shop",
+ "question": "c2",
+ "setup": "graph",
+ "seconds": 115,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 19,
+ "toolCalls": 18,
+ "tokens": {
+  "input": 208454,
+  "output": 15043
+ },
+ "answer": {
+  "package": "source-map@0.6.1",
+  "accounts": 24
+ },
+ "final": "Removing **source-map@0.6.1** cuts off **24 accounts**. It is not a direct dependency of the project, and it is the only candidate that cuts off more than 15.\n\nI checked every package at chain length 2 or more (458 candidates). For each one, I removed it, recomputed which packages still had a chain from `<root>`, and counted the accounts whose every published package was then gone. The runner-up is node-gyp@8.4.1 with 15 accounts. For source-map@0.6.1, 25 accounts publish it, and one of them (eemeli) still keeps other packages reachable, so that account is not cut off.\n\nANSWER: {\"package\": \"source-map@0.6.1\", \"accounts\": 24}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":512},{\"label\":\"Person\",\"count\":464}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":907},{\"type\":\"MAINTAINS\",\"count\":1281}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package) RETURN count(d) AS direct, count(DISTINCT d) AS distinctDirect"
+   },
+   "output": "[{\"direct\":53,\"distinctDirect\":53}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (cand:Package)\nWHERE cand.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(cand)\nCALL (cand) {\n  MATCH (root:Package {key: '<root>'})\n  OPTIONAL MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> cand.key)+ (k)\n  RETURN collect(DISTINCT k) AS reach\n}\nMATCH (p:Person)-[:MAINTAINS]->(q:Package)\nWHERE q.key <> '<root>'\nWITH cand, reach, p, collect(q) AS owned\nWHERE none(q IN owned WHERE q IN reach)\nRETURN cand.key AS package, count(p) AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (cand:Package)\nWHERE cand.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(cand)\nCALL (cand) {\n  MATCH (root:Package {key: '<root>'})\n  WITH cand, [root] AS reach, [root] AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  OPTIONAL MATCH (f:Package)-[:DEPENDS_ON]->(b:Package) WHERE f IN fr AND b.key <> cand.key AND NOT b IN reach\n  WITH cand, reach, collect(DISTINCT b) AS nw\n  WITH cand, reach + nw AS reach, nw AS fr\n  RETURN reach, size(fr) AS lastFr\n}\nMATCH (p:Person)-[:MAINTAINS]->(q:Package)\nWHERE q.key <> '<root>'\nWITH cand, reach, lastFr, p, collect(q) AS owned\nWHERE none(q IN owned WHERE q IN reach)\nRETURN cand.key AS package, count(p) AS accountsCutOff, max(lastFr) AS lastFrontier, size(reach) AS reachable\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package)\nOPTIONAL MATCH (d)-[:DEPENDS_ON]->(e:Package)\nRETURN count(DISTINCT e) AS depth2Nodes, count(*) AS depth2Links"
+   },
+   "output": "[{\"depth2Nodes\":164,\"depth2Links\":209}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a:Package)-[:DEPENDS_ON]->(b:Package)\nWITH a, count(b) AS outdeg\nRETURN max(outdeg) AS maxOut, avg(outdeg) AS avgOut, count(a) AS nodes"
+   },
+   "output": "[{\"maxOut\":53,\"avgOut\":3.4097744360902253,\"nodes\":266}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (a:Package)-[:DEPENDS_ON]->(b:Package)\nWHERE b.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(b)\nWITH b, count(a) AS indeg\nORDER BY indeg DESC\nLIMIT 15\nRETURN b.key AS key, indeg"
+   },
+   "output": "[{\"key\":\"tslib@2.8.1\",\"indeg\":19},{\"key\":\"call-bound@1.0.4\",\"indeg\":16},{\"key\":\"es-errors@1.3.0\",\"indeg\":16},{\"key\":\"debug@4.4.3\",\"indeg\":15},{\"key\":\"@peculiar/asn1-schema@2.11.0\",\"indeg\":14},{\"key\":\"asn1js@3.1.0\",\"indeg\":13},{\"key\":\"@peculiar/asn1-x509@2.11.0\",\"indeg\":11},{\"key\":\"minipass@3.3.6\",\"indeg\":10},{\"key\":\"get-intrinsic@1.3.0\",\"indeg\":9},{\"key\":\"debug@2.6.9\",\"indeg\":8},{\"key\":\"inherits@2.0.4\",\"indeg\":8},{\"key\":\"call-bind@1.0.9\",\"indeg\":7},{\"key\":\"gopd@1.2.0\",\"indeg\":7},{\"key\":\"has-tostringtag@1.0.2\",\"indeg\":7},{\"key\":\"@otplib/core@13.4.1\",\"indeg\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> 'ansi-styles@3.2.1')+ (k)\nRETURN count(DISTINCT k) AS reachable"
+   },
+   "output": "[{\"reachable\":511}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck LIMIT 30\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN count(DISTINCT k) AS reachable\n}\nRETURN ck, reachable"
+   },
+   "output": "[{\"ck\":\"@adraffy/ens-normalize@1.11.1\",\"reachable\":510},{\"ck\":\"@ai-sdk/gateway@3.0.160\",\"reachable\":509},{\"ck\":\"@ai-sdk/provider-utils@4.0.41\",\"reachable\":506},{\"ck\":\"@ai-sdk/provider@3.0.14\",\"reachable\":509},{\"ck\":\"@babel/helper-string-parser@7.29.7\",\"reachable\":510},{\"ck\":\"@babel/helper-validator-identifier@7.29.7\",\"reachable\":510},{\"ck\":\"@babel/parser@7.29.7\",\"reachable\":510},{\"ck\":\"@babel/types@7.29.7\",\"reachable\":508},{\"ck\":\"@colors/colors@1.6.0\",\"reachable\":510},{\"ck\":\"@dabh/diagnostics@2.0.8\",\"reachable\":502},{\"ck\":\"@fastify/busboy@2.1.1\",\"reachable\":510},{\"ck\":\"@gar/promisify@1.1.3\",\"reachable\":510},{\"ck\":\"@hexagon/base64@1.1.28\",\"reachable\":510},{\"ck\":\"@levischuck/tiny-cbor@0.2.11\",\"reachable\":510},{\"ck\":\"@material/material-color-utilities@0.3.0\",\"reachable\":510},{\"ck\":\"@noble/curves@1.2.0\",\"reachable\":510},{\"ck\":\"@noble/hashes@1.3.2\",\"reachable\":510},{\"ck\":\"@noble/hashes@2.2.0\",\"reachable\":510},{\"ck\":\"@npmcli/fs@1.1.1\",\"reachable\":509},{\"ck\":\"@npmcli/move-file@1.1.2\",\"reachable\":510},{\"ck\":\"@opentelemetry/api@1.9.1\",\"reachable\":510},{\"ck\":\"@otplib/core@13.4.1\",\"reachable\":510},{\"ck\":\"@otplib/hotp@13.4.1\",\"reachable\":510},{\"ck\":\"@otplib/plugin-base32-scure@13.4.1\",\"reachable\":509},{\"ck\":\"@otplib/plugin-crypto-noble@13.4.1\",\"reachable\":509},{\"ck\":\"@otplib/totp@13.4.1\",\"reachable\":510},{\"ck\":\"@otplib/uri@13.4.1\",\"reachable\":510},{\"ck\":\"@peculiar/asn1-android@2.11.0\",\"reachable\":510},{\"ck\":\"@peculiar/asn1-asym-key@2.11.0\",\"reachable\":510},{\"ck\":\"@peculiar/asn1-cms@2.11.0\",\"reachable\":510}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nMATCH (p:Person)-[:MAINTAINS]->(q:Package)\nWHERE q.key <> '<root>'\nWITH ck, reach, p, collect(q.key) AS owned\nWHERE none(x IN owned WHERE x IN reach)\nRETURN ck AS package, count(p) AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "This statement tried to build a single value of 256 MB. This is a safety limit protecting against memory exhaustion (not a database limit) — build the value in smaller pieces, or raise it with --expression-memory-limit.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck SKIP 0 LIMIT 60\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (ck, reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WHERE q.key <> '<root>'\n  WITH p, collect(q.key) AS owned\n  WHERE none(x IN owned WHERE x IN reach)\n  RETURN count(p) AS cut\n}\nRETURN ck AS package, cut AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "[{\"package\":\"@opentelemetry/api@1.9.1\",\"accountsCutOff\":6},{\"package\":\"@ai-sdk/provider-utils@4.0.41\",\"accountsCutOff\":4},{\"package\":\"@dabh/diagnostics@2.0.8\",\"accountsCutOff\":4},{\"package\":\"@so-ric/colorspace@1.1.6\",\"accountsCutOff\":4},{\"package\":\"@peculiar/x509@2.2.0\",\"accountsCutOff\":2},{\"package\":\"@scarf/scarf@1.4.0\",\"accountsCutOff\":2},{\"package\":\"@adraffy/ens-normalize@1.11.1\",\"accountsCutOff\":1},{\"package\":\"@ai-sdk/provider@3.0.14\",\"accountsCutOff\":1},{\"package\":\"@fastify/busboy@2.1.1\",\"accountsCutOff\":1},{\"package\":\"@hexagon/base64@1.1.28\",\"accountsCutOff\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck SKIP 60 LIMIT 100\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (ck, reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WHERE q.key <> '<root>'\n  WITH p, collect(q.key) AS owned\n  WHERE none(x IN owned WHERE x IN reach)\n  RETURN count(p) AS cut\n}\nRETURN ck AS package, cut AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "[{\"package\":\"agentkeepalive@4.6.0\",\"accountsCutOff\":4},{\"package\":\"async@3.2.6\",\"accountsCutOff\":4},{\"package\":\"degenerator@7.0.1\",\"accountsCutOff\":4},{\"package\":\"acorn@7.4.1\",\"accountsCutOff\":3},{\"package\":\"color-name@2.1.1\",\"accountsCutOff\":3},{\"package\":\"color@5.0.3\",\"accountsCutOff\":3},{\"package\":\"escodegen@2.1.0\",\"accountsCutOff\":3},{\"package\":\"base64url@0.0.6\",\"accountsCutOff\":2},{\"package\":\"deep-equal@2.2.3\",\"accountsCutOff\":2},{\"package\":\"duplexer2@0.1.4\",\"accountsCutOff\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck SKIP 160 LIMIT 100\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (ck, reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WHERE q.key <> '<root>'\n  WITH p, collect(q.key) AS owned\n  WHERE none(x IN owned WHERE x IN reach)\n  RETURN count(p) AS cut\n}\nRETURN ck AS package, cut AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "[{\"package\":\"handlebars@4.7.9\",\"accountsCutOff\":9},{\"package\":\"jws@0.2.6\",\"accountsCutOff\":7},{\"package\":\"jstransformer@1.0.0\",\"accountsCutOff\":6},{\"package\":\"fontkit@1.9.0\",\"accountsCutOff\":4},{\"package\":\"jwa@0.0.1\",\"accountsCutOff\":4},{\"package\":\"fs-extra@11.3.1\",\"accountsCutOff\":3},{\"package\":\"is-expression@4.0.0\",\"accountsCutOff\":3},{\"package\":\"logform@2.7.0\",\"accountsCutOff\":3},{\"package\":\"events@3.3.0\",\"accountsCutOff\":2},{\"package\":\"inflection@1.13.4\",\"accountsCutOff\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck SKIP 260 LIMIT 100\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (ck, reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WHERE q.key <> '<root>'\n  WITH p, collect(q.key) AS owned\n  WHERE none(x IN owned WHERE x IN reach)\n  RETURN count(p) AS cut\n}\nRETURN ck AS package, cut AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "[{\"package\":\"node-gyp@8.4.1\",\"accountsCutOff\":15},{\"package\":\"prebuild-install@7.1.3\",\"accountsCutOff\":13},{\"package\":\"make-fetch-happen@9.1.0\",\"accountsCutOff\":12},{\"package\":\"pac-proxy-agent@9.1.0\",\"accountsCutOff\":7},{\"package\":\"pug-filters@4.0.0\",\"accountsCutOff\":7},{\"package\":\"node-addon-api@7.1.1\",\"accountsCutOff\":6},{\"package\":\"pac-resolver@9.0.1\",\"accountsCutOff\":5},{\"package\":\"pg-connection-string@2.14.0\",\"accountsCutOff\":4},{\"package\":\"promise-retry@2.0.1\",\"accountsCutOff\":4},{\"package\":\"pug-code-gen@3.0.4\",\"accountsCutOff\":4}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT (:Package {key: '<root>'})-[:DEPENDS_ON]->(c)\nWITH c.key AS ck ORDER BY ck SKIP 360 LIMIT 100\nCALL (ck) {\n  MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> ck)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (ck, reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WHERE q.key <> '<root>'\n  WITH p, collect(q.key) AS owned\n  WHERE none(x IN owned WHERE x IN reach)\n  RETURN count(p) AS cut\n}\nRETURN ck AS package, cut AS accountsCutOff\nORDER BY accountsCutOff DESC\nLIMIT 10"
+   },
+   "output": "[{\"package\":\"source-map@0.6.1\",\"accountsCutOff\":24},{\"package\":\"stack-trace@0.0.10\",\"accountsCutOff\":6},{\"package\":\"swagger-ui-dist@5.32.11\",\"accountsCutOff\":6},{\"package\":\"tunnel-agent@0.6.0\",\"accountsCutOff\":4},{\"package\":\"readable-stream@4.7.0\",\"accountsCutOff\":3},{\"package\":\"readable-web-to-node-stream@3.0.4\",\"accountsCutOff\":3},{\"package\":\"uglify-js@3.19.3\",\"accountsCutOff\":3},{\"package\":\"with@7.0.2\",\"accountsCutOff\":3},{\"package\":\"tdigest@0.1.2\",\"accountsCutOff\":2},{\"package\":\"tsyringe@4.10.0\",\"accountsCutOff\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person)-[:MAINTAINS]->(q:Package {key: 'source-map@0.6.1'})\nOPTIONAL MATCH (p)-[:MAINTAINS]->(o:Package) WHERE o.key <> 'source-map@0.6.1' AND o.key <> '<root>'\nRETURN p.name AS account, count(o) AS otherPackages"
+   },
+   "output": "[{\"account\":\"tromey\",\"otherPackages\":0},{\"account\":\"tigleym\",\"otherPackages\":0},{\"account\":\"project-nimbus-publishing\",\"otherPackages\":0},{\"account\":\"nickfitzgerald\",\"otherPackages\":0},{\"account\":\"nchevobbe\",\"otherPackages\":0},{\"account\":\"nbaumgardner\",\"otherPackages\":0},{\"account\":\"mythmon\",\"otherPackages\":0},{\"account\":\"mozrhelmer\",\"otherPackages\":0},{\"account\":\"mozilla-npm\",\"otherPackages\":0},{\"account\":\"mozilla-devtools\",\"otherPackages\":0},{\"account\":\"mlifshin\",\"otherPackages\":0},{\"account\":\"loganfsmyth\",\"otherPackages\":0},{\"account\":\"llisi-moz\",\"otherPackages\":0},{\"account\":\"knowtheory\",\"otherPackages\":0},{\"account\":\"jkratzer\",\"otherPackages\":0},{\"account\":\"jdescottes-mozilla-npm\",\"otherPackages\":0},{\"account\":\"jdarcangelo-mozilla\",\"otherPackages\":0},{\"account\":\"hmanilla\",\"otherPackages\":0},{\"account\":\"gijs\",\"otherPackages\":0},{\"account\":\"factorui.npm\",\"otherPackages\":0},{\"account\":\"ejpbruel\",\"otherPackages\":0},{\"account\":\"eemeli\",\"otherPackages\":5},{\"account\":\"brizental\",\"otherPackages\":0},{\"account\":\"aplacitelli\",\"otherPackages\":0},{\"account\":\"ahanot\",\"otherPackages\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package {key: 'source-map@0.6.1'}) RETURN count(d) AS isDirect"
+   },
+   "output": "[{\"isDirect\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> 'source-map@0.6.1')+ (k)\nWITH collect(DISTINCT k.key) AS reach\nMATCH (p:Person {name: 'eemeli'})-[:MAINTAINS]->(o:Package)\nRETURN o.key AS pkg, o.key IN reach AS stillReachable"
+   },
+   "output": "[{\"pkg\":\"source-map@0.6.1\",\"stillReachable\":false},{\"pkg\":\"make-plural@4.3.0\",\"stillReachable\":true},{\"pkg\":\"messageformat-parser@4.1.3\",\"stillReachable\":true},{\"pkg\":\"messageformat-formatters@2.0.1\",\"stillReachable\":true},{\"pkg\":\"messageformat@2.3.0\",\"stillReachable\":true},{\"pkg\":\"make-plural@6.2.2\",\"stillReachable\":true}]"
+  },
+  {
+   "text": "Removing **source-map@0.6.1** cuts off **24 accounts**. It is not a direct dependency of the project, and it is the only candidate that cuts off more than 15.\n\nI checked every package at chain length 2 or more (458 candidates). For each one, I removed it, recomputed which packages still had a chain from `<root>`, and counted the accounts whose every published package was then gone. The runner-up is node-gyp@8.4.1 with 15 accounts. For source-map@0.6.1, 25 accounts publish it, and one of them (eemeli) still keeps other packages reachable, so that account is not cut off.\n\nANSWER: {\"package\": \"source-map@0.6.1\", \"accounts\": 24}"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "uptime-kuma-d1-shell",
+ "repo": "uptime-kuma",
+ "question": "d1",
+ "setup": "shell",
+ "seconds": 14,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 36732,
+  "output": 2277
+ },
+ "cost": 0.0023207,
+ "answer": {
+  "package": "stylelint@15.11.0",
+  "accounts": 29
+ },
+ "final": "The answer is **stylelint@15.11.0**. Removing it cuts off **29 accounts**, the most of any package.\n\nI ran a reachability check for every package. For each one, I removed it, recomputed what stays reachable from `<root>`, and counted accounts whose publishable packages all dropped out. The runner-up is gamedig@5.3.3 with 25 accounts, and testcontainers@12.2.2 has 23.\n\nTwo notes on the data: every dependency endpoint and maintainer package matches a row in packages.csv, and 3 packages have no listed maintainer. Those 3 don't affect the count, since an account is only counted if it has at least one package in the project.\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv",
+    "description": "List data files and preview their contents"
+   },
+   "output": "total 208\ndrwxr-xr-x  2 root root  4096 Dec  3 01:34 .\ndrwxr-xr-x 53 root root 12288 Dec  3 01:34 ..\n-rw-r--r--  1 root root 79702 Dec  3 01:34 dependencies.csv\n-rw-r--r--  1 root root 67518 Dec  3 01:34 maintainers.csv\n-rw-r--r--  1 root root 44445 Dec  3 01:34 packages.csv\n  2053 dependencies.csv\n  2268 maintainers.csv\n  1099 packages.csv\n  5420 total\n==> packages.csv <==\nkey,name,version\n@actions/github@9.1.1,@actions/github,9.1.1\n@actions/http-client@3.0.2,@actions/http-client,3.0.2\n\n==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, collections, sys\nD = \"<workdir>/\"\npk = list(csv.DictReader(open(D+\"packages.csv\", newline=\"\")))\nkeys = [r[\"key\"] for r in pk]\nprint(\"packages rows\", len(keys), \"unique\", len(set(keys)))\ndeps = list(csv.DictReader(open(D+\"dependencies.csv\", newline=\"\")))\nmt = list(csv.DictReader(open(D+\"maintainers.csv\", newline=\"\")))\nkeyset = set(keys)\nchildren = collections.defaultdict(set)\ndep_targets = set(); dep_sources=set()\nfor r in deps:\n    children[r[\"from\"]].add(r[\"to\"]); dep_targets.add(r[\"to\"]); dep_sources.add(r[\"from\"])\nmissing_t = dep_targets - keyset - {\"<root>\"}\nmissing_s = dep_sources - keyset - {\"<root>\"}\nprint(\"dep targets not in packages:\", len(missing_t), list(missing_t)[:5])\nprint(\"dep sources not in packages:\", len(missing_s), list(missing_s)[:5])\npubs = collections.defaultdict(set)   # package -> accounts\naccpk = collections.defaultdict(set)  # account -> packages\nfor r in mt:\n    pubs[r[\"package\"]].add(r[\"account\"]); accpk[r[\"account\"]].add(r[\"package\"])\nprint(\"maintainer packages not in packages:\", len(set(accpk_p for s in accpk.values() for accpk_p in s)-keyset))\nprint(\"packages with no maintainer:\", len(keyset - set(pubs)))\nprint(\"accounts:\", len(accpk))\n\ndef reach(removed):\n    seen=set(); st=[\"<root>\"]\n    while st:\n        x=st.pop()\n        for y in children.get(x,()):\n            if y in removed or y in seen: continue\n            seen.add(y); st.append(y)\n    return seen\nbase = reach(set())\nprint(\"reachable at baseline\", len(base), \"of\", len(keys))\nresults=[]\nfor p in keys:\n    alive = reach({p})\n    removed = keyset - alive - {p} | {p}\n    removed = (keyset - alive)\n    # accounts with at least one baseline package, all of which are removed\n    cut = [a for a,ps in accpk.items() if ps & keyset and all((q not in alive) for q in ps if q in keyset)]\n    results.append((len(cut), p, len(removed)))\nresults.sort(reverse=True)\nfor r in results[:8]: print(r)\nEOF\npython3 -I <path>",
+    "description": "Compute cut-off accounts for each package removal"
+   },
+   "output": "packages rows 1098 unique 1098\ndep targets not in packages: 0 []\ndep sources not in packages: 0 []\nmaintainer packages not in packages: 0\npackages with no maintainer: 3\naccounts: 724\nreachable at baseline 1098 of 1098\n(29, 'stylelint@15.11.0', 82)\n(25, 'gamedig@5.3.3', 42)\n(23, 'testcontainers@12.2.2', 58)\n(17, 'ssh2@1.17.0', 7)\n(14, 'web-push@3.6.7', 9)\n(13, 'telnet-client@2.2.13', 4)\n(12, 'mssql@12.0.0', 11)\n(11, 'stream@0.0.2', 2)"
+  },
+  {
+   "text": "The answer is **stylelint@15.11.0**. Removing it cuts off **29 accounts**, the most of any package.\n\nI ran a reachability check for every package. For each one, I removed it, recomputed what stays reachable from `<root>`, and counted accounts whose publishable packages all dropped out. The runner-up is gamedig@5.3.3 with 25 accounts, and testcontainers@12.2.2 has 23.\n\nTwo notes on the data: every dependency endpoint and maintainer package matches a row in packages.csv, and 3 packages have no listed maintainer. Those 3 don't affect the count, since an account is only counted if it has at least one package in the project.\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}"
+  }
+ ]
+}

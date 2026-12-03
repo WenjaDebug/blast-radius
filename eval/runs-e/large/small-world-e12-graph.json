@@ -1,0 +1,102 @@
+{
+ "id": "small-world-e12-graph",
+ "repo": "small-world",
+ "question": "e12",
+ "setup": "graph",
+ "seconds": 206,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 12,
+ "toolCalls": 11,
+ "tokens": {
+  "input": 64369,
+  "output": 3775
+ },
+ "cost": 0.28236479999999997,
+ "answer": {
+  "accounts": 4
+ },
+ "final": "Four accounts each reach more than 2000 high-impact packages.\n\nFor every one of the 12,006 accounts I counted the distinct high-impact packages that are either publishable by the account or depend, directly or through a chain, on one it can publish. The largest reach of any account is 3,352 high-impact packages; one account falls just short at 1,999.\n\nANSWER: {\"accounts\": 4}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":21926},{\"label\":\"Person\",\"count\":12006}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":75633},{\"type\":\"MAINTAINS\",\"count\":72961}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"highImpact\",\"name\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) CALL (p) { MATCH (p)-[:MAINTAINS]->(m) MATCH (h:Package)-[:DEPENDS_ON]->{0,}(m) WHERE h.highImpact RETURN count(DISTINCT h) AS c } WITH p, c WHERE c > 2000 RETURN count(p) AS n"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name LIMIT 500 CALL (p) { MATCH ANY SHORTEST (p)-[:MAINTAINS]->(m:Package)<-[:DEPENDS_ON]-{0,}(h:Package) WHERE h.highImpact RETURN count(DISTINCT h) AS c } WITH p, c WHERE c > 2000 RETURN count(p) AS n"
+   },
+   "output": "The query used more than 1024 MB of memory and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (k:Package) WITH k, COUNT{(k)<-[:DEPENDS_ON]-()} AS d ORDER BY d DESC LIMIT 5 CALL (k) { MATCH ANY SHORTEST (k)<-[:DEPENDS_ON]-+(h:Package) RETURN count(DISTINCT h) AS c, sum(CASE WHEN h.highImpact THEN 1 ELSE 0 END) AS hi } RETURN k.name, d, c, hi"
+   },
+   "output": "[{\"k.name\":\"tslib\",\"d\":1079,\"c\":1950,\"hi\":1610},{\"k.name\":\"semver\",\"d\":509,\"c\":1443,\"hi\":1135},{\"k.name\":\"debug\",\"d\":490,\"c\":2142,\"hi\":1593},{\"k.name\":\"chalk\",\"d\":480,\"c\":1285,\"hi\":994},{\"k.name\":\"lodash\",\"d\":477,\"c\":945,\"hi\":692}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 0 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } WITH p, c WHERE c > 2000 RETURN count(p) AS n, max(c) AS mx"
+   },
+   "output": "[{\"n\":0,\"mx\":null}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 0 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":0,\"mx\":1713,\"persons\":2000}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 2000 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":0,\"mx\":1828,\"persons\":2000}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 4000 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":1,\"mx\":2505,\"persons\":2000}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 6000 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":0,\"mx\":1999,\"persons\":2000}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 8000 LIMIT 2000 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":1,\"mx\":3352,\"persons\":2000}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person) WITH p ORDER BY p.name SKIP 10000 LIMIT 2100 CALL (p) { MATCH (p)-[:MAINTAINS]->(m:Package) CALL (m) { MATCH ANY SHORTEST (m)<-[:DEPENDS_ON]-+(h:Package) WHERE h.highImpact RETURN h UNION MATCH (h:Package) WHERE h = m AND h.highImpact RETURN h } RETURN count(DISTINCT h) AS c } RETURN sum(CASE WHEN c>2000 THEN 1 ELSE 0 END) AS n, max(c) AS mx, count(p) AS persons"
+   },
+   "output": "[{\"n\":2,\"mx\":3205,\"persons\":2006}]"
+  },
+  {
+   "text": "Four accounts each reach more than 2000 high-impact packages.\n\nFor every one of the 12,006 accounts I counted the distinct high-impact packages that are either publishable by the account or depend, directly or through a chain, on one it can publish. The largest reach of any account is 3,352 high-impact packages; one account falls just short at 1,999.\n\nANSWER: {\"accounts\": 4}"
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "id": "small-world-e4-shell",
+ "repo": "small-world",
+ "question": "e4",
+ "setup": "shell",
+ "seconds": 7,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 23891,
+  "output": 454
+ },
+ "cost": 0.057081599999999996,
+ "answer": {
+  "links": 15,
+  "chains": 36
+ },
+ "final": "The shortest dependency chain from `availnode` to `async-function` has 15 links, and there are 36 different chains of exactly that length (breadth-first search over the 75,633 links, following each link from dependent to dependency, with no duplicate rows).\n\nANSWER: {\"links\": 15, \"chains\": 36}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 dependencies.csv && python3 -I -c \"\nimport csv,collections\ng=collections.defaultdict(set)\nr=csv.reader(open('dependencies.csv'));next(r)\nn=0\nfor a,b in r: g[a].add(b);n+=1\nprint(n,sum(len(v) for v in g.values()))\ns,t='availnode','async-function'\ndist={s:0};cnt={s:1};fr=[s]\nwhile fr and t not in dist:\n    nx=[]\n    for u in fr:\n        for v in g[u]:\n            if v not in dist: dist[v]=dist[u]+1;cnt[v]=0;nx.append(v)\n            if dist[v]==dist[u]+1: cnt[v]+=cnt[u]\n    fr=nx\nprint(dist.get(t),cnt.get(t))\n\""
+   },
+   "output": "from,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n75633 75633\n15 36"
+  },
+  {
+   "text": "The shortest dependency chain from `availnode` to `async-function` has 15 links, and there are 36 different chains of exactly that length (breadth-first search over the 75,633 links, following each link from dependent to dependency, with no duplicate rows).\n\nANSWER: {\"links\": 15, \"chains\": 36}"
+  }
+ ]
+}

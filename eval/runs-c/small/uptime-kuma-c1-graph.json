@@ -1,0 +1,44 @@
+{
+ "id": "uptime-kuma-c1-graph",
+ "repo": "uptime-kuma",
+ "question": "c1",
+ "setup": "graph",
+ "seconds": 52,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 34254,
+  "output": 3746
+ },
+ "answer": {
+  "package": "gamedig@5.3.3",
+  "accounts": 31
+ },
+ "final": "Removing **gamedig@5.3.3** cuts off **31 accounts**, the most of any single package. The next highest is mssql@12.0.0 with 21, so there is no tie.\n\nI checked each of the 524 installed packages in turn. For each one, I removed it, found which packages still had a chain from the project root, and counted the accounts whose publishable packages were all gone. The removed package's own maintainers are included in that count.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":525},{\"label\":\"Person\",\"count\":416}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":862},{\"type\":\"MAINTAINS\",\"count\":1196}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN count(p) AS packages, count{(:Package)-[:DEPENDS_ON]->(:Package)} AS links, count{(:Person)} AS people, count{(:Person)-[:MAINTAINS]->(:Package)} AS maintains"
+   },
+   "output": "[{\"packages\":525,\"links\":862,\"people\":416,\"maintains\":1196}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  OPTIONAL MATCH (r) ((a:Package)-[:DEPENDS_ON]->(b:Package) WHERE b <> c)+ (k:Package)\n  WITH collect(DISTINCT k.key) + ['<root>'] AS alive\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WITH p, alive, collect(q.key) AS owned\n  WHERE NOT any(o IN owned WHERE o IN alive)\n  RETURN count(p) AS cut, collect(p.name) AS who\n}\nRETURN c.key AS package, cut, who ORDER BY cut DESC LIMIT 10"
+   },
+   "output": "[{\"package\":\"gamedig@5.3.3\",\"cut\":31,\"who\":[\"amitgupta\",\"szmarczak\",\"kevinbeaty\",\"jaredwray\",\"lukechilds\",\"amasad\",\"anthonyshort\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"ianstormtaylor\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\",\"julien-f\",\"marsaud\",\"octetstream\",\"cosminperram\",\"minigod\",\"ehmicky\",\"sleeplessinc\",\"cscott\",\"mkozjak\",\"chrisdickinson\",\"oozcitak\",\"baalexander\",\"plodder\"]},{\"package\":\"mssql@12.0.0\",\"cut\":21,\"who\":[\"azure-sdk\",\"phueper\",\"pithu\",\"arthurschreiber\",\"dhensby\",\"mysticatea\",\"goto-bus-stop\",\"gozala\",\"patriksimek\",\"wmorgan\",\"coolaj86\",\"alexei\",\"bretcope\",\"luisbosquez\",\"pekim\",\"rossipedia\",\"andrewbranch\",\"jakebailey\",\"typescript-bot\",\"typescript-deploys\",\"weswigham\"]},{\"package\":\"ssh2-sftp-client@12.0.1\",\"cut\":19,\"who\":[\"arekinath\",\"bahamat\",\"chudley\",\"dbuell\",\"kusor\",\"mcavage\",\"melloc\",\"michael.hicks\",\"pfmooney\",\"tchameroy\",\"todd.whiteman\",\"wyatt\",\"dap\",\"jclulow\",\"trentm\",\"mscdex\",\"kkoopa\",\"theophilusx\",\"dchest\"]},{\"package\":\"ssh2@1.17.0\",\"cut\":18,\"who\":[\"arekinath\",\"bahamat\",\"chudley\",\"dbuell\",\"kusor\",\"mcavage\",\"melloc\",\"michael.hicks\",\"pfmooney\",\"tchameroy\",\"todd.whiteman\",\"wyatt\",\"dap\",\"jclulow\",\"trentm\",\"mscdex\",\"kkoopa\",\"dchest\"]},{\"package\":\"tedious@19.2.2\",\"cut\":17,\"who\":[\"azure-sdk\",\"phueper\",\"pithu\",\"mysticatea\",\"goto-bus-stop\",\"gozala\",\"coolaj86\",\"alexei\",\"bretcope\",\"luisbosquez\",\"pekim\",\"rossipedia\",\"andrewbranch\",\"jakebailey\",\"typescript-bot\",\"typescript-deploys\",\"weswigham\"]},{\"package\":\"telnet-client@2.2.13\",\"cut\":15,\"who\":[\"amasad\",\"anthonyshort\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"ianstormtaylor\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\",\"sleeplessinc\",\"mkozjak\"]},{\"package\":\"web-push@3.6.7\",\"cut\":15,\"who\":[\"fedor.indutny\",\"indutny\",\"fanatid\",\"jprichardson\",\"goinstant\",\"d2l-travis-deploy\",\"martinthomson\",\"charlesrea\",\"javierquevedo\",\"julien.wollscheid\",\"lozano.okta\",\"omsmith\",\"stomlinson\",\"texeira\",\"marco-c\"]},{\"package\":\"emitter-component@1.1.2\",\"cut\":13,\"who\":[\"amasad\",\"anthonyshort\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"ianstormtaylor\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\"]},{\"package\":\"stream@0.0.2\",\"cut\":13,\"who\":[\"amasad\",\"anthonyshort\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"ianstormtaylor\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\"]},{\"package\":\"better-sqlite3@12.11.1\",\"cut\":12,\"who\":[\"joshuawise\",\"unclechu\",\"lovell\",\"ralphtheninja\",\"inspiredware\",\"electron-cfa\",\"mathiask\",\"piranna\",\"vweevers\",\"fredkschott\",\"nylen\",\"simov\"]}]"
+  },
+  {
+   "text": "Removing **gamedig@5.3.3** cuts off **31 accounts**, the most of any single package. The next highest is mssql@12.0.0 with 21, so there is no tie.\n\nI checked each of the 524 installed packages in turn. For each one, I removed it, found which packages still had a chain from the project root, and counted the accounts whose publishable packages were all gone. The removed package's own maintainers are included in that count.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}"
+  }
+ ]
+}

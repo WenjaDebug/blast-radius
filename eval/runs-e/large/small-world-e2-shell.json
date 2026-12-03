@@ -1,0 +1,33 @@
+{
+ "id": "small-world-e2-shell",
+ "repo": "small-world",
+ "question": "e2",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24317,
+  "output": 588
+ },
+ "cost": 0.0691628,
+ "answer": {
+  "account": "types",
+  "packages": 2175
+ },
+ "final": "`isaacs` reaches 2,505 of the 17,124 high-impact packages. Setting those aside, the account `types` reaches the most of the rest: 2,175 packages. The runner-up is `sindresorhus` with 1,736.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && wc -l *.csv && python3 -I - <<'E'\nimport csv,collections\nP={r['name']:r['high_impact'] for r in csv.DictReader(open('packages.csv'))}\nprint(collections.Counter(P.values()))\nrev=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): rev[r['to']].add(r['from'])\nown=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): own[r['account']].add(r['package'])\nhi={p for p,v in P.items() if v.strip().lower() in('true','1','yes')}\ndef reach(a):\n    seen=set(own[a]);st=list(seen)\n    while st:\n        x=st.pop()\n        for y in rev[x]:\n            if y not in seen: seen.add(y);st.append(y)\n    return seen&hi\nI=reach('isaacs');print(len(I),len(hi))\nres=sorted(((len(reach(a)-I),a) for a in own if a!='isaacs'),reverse=True)\nprint(res[:5])\nprint(sorted(((len(reach(a)),a) for a in own),reverse=True)[:5])\nE"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total\nCounter({'true': 17124, 'false': 4802})\n2505 17124\n[(2175, 'types'), (1736, 'sindresorhus'), (1348, 'microsoft1es'), (1322, 'microsoft-oss-releases'), (1253, 'jakebailey')]\n[(3352, 'sindresorhus'), (3205, 'types'), (2505, 'isaacs'), (2036, 'tootallnate'), (1999, 'matteo.collina')]"
+  },
+  {
+   "text": "`isaacs` reaches 2,505 of the 17,124 high-impact packages. Setting those aside, the account `types` reaches the most of the rest: 2,175 packages. The runner-up is `sindresorhus` with 1,736.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}"
+  }
+ ]
+}

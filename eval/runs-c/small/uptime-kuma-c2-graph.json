@@ -1,0 +1,58 @@
+{
+ "id": "uptime-kuma-c2-graph",
+ "repo": "uptime-kuma",
+ "question": "c2",
+ "setup": "graph",
+ "seconds": 32,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 53924,
+  "output": 4628
+ },
+ "answer": {
+  "package": "ssh2@1.17.0",
+  "accounts": 18
+ },
+ "final": "Removing **ssh2@1.17.0** cuts off the most accounts: 18. It's the only non-direct package that gets there, and the next-best candidate, tedious@19.2.2, cuts off 17.\n\nI took \"cut off\" to mean an account has no remaining package it can publish after the removal. I checked every non-direct package (436 of them) by recomputing reachability from the project with that package excluded. The 18 accounts were counted as those whose maintained packages were all gone from that reachable set.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":525},{\"label\":\"Person\",\"count\":416}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":862},{\"type\":\"MAINTAINS\",\"count\":1196}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'})-[:DEPENDS_ON]->(d:Package) WITH collect(DISTINCT d.key) AS direct\nMATCH (p:Package) WHERE p.key <> '<root>'\nWITH direct, collect(p.key) AS allpk\nRETURN size(direct) AS directCount, size(allpk) AS packageCount,\n  size([k IN allpk WHERE NOT k IN direct]) AS nonDirectCount"
+   },
+   "output": "[{\"directCount\":88,\"packageCount\":524,\"nonDirectCount\":436}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person)-[:MAINTAINS]->(q:Package) WITH p, collect(q.key) AS pk RETURN count(p) AS accounts, sum(CASE WHEN size(pk)=1 THEN 1 ELSE 0 END) AS singlePkgAccounts, max(size(pk)) AS maxPkgs"
+   },
+   "output": "[{\"accounts\":416,\"singlePkgAccounts\":211,\"maxPkgs\":39}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> 'zzz-none')+ (k:Package) RETURN count(DISTINCT k) AS reachable"
+   },
+   "output": "[{\"reachable\":524}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' AND NOT EXISTS { (:Package {key:'<root>'})-[:DEPENDS_ON]->(c) }\nCALL (c) {\n  MATCH (r:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k:Package)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (reach) {\n  MATCH (p:Person)-[:MAINTAINS]->(q:Package)\n  WITH p, collect(q.key) AS pk\n  RETURN count(CASE WHEN none(k IN pk WHERE k IN reach) THEN 1 END) AS cut\n}\nRETURN c.key AS candidate, cut, size(reach) AS remaining\nORDER BY cut DESC, candidate\nLIMIT 15"
+   },
+   "output": "[{\"candidate\":\"ssh2@1.17.0\",\"cut\":18,\"remaining\":517},{\"candidate\":\"tedious@19.2.2\",\"cut\":17,\"remaining\":507},{\"candidate\":\"telnet-client@2.2.13\",\"cut\":15,\"remaining\":520},{\"candidate\":\"emitter-component@1.1.2\",\"cut\":13,\"remaining\":523},{\"candidate\":\"stream@0.0.2\",\"cut\":13,\"remaining\":522},{\"candidate\":\"asn1@0.2.6\",\"cut\":11,\"remaining\":523},{\"candidate\":\"prebuild-install@7.1.3\",\"cut\":11,\"remaining\":506},{\"candidate\":\"jws@4.0.1\",\"cut\":9,\"remaining\":520},{\"candidate\":\"gbxremote@0.2.1\",\"cut\":7,\"remaining\":510},{\"candidate\":\"@azure/core-auth@1.10.1\",\"cut\":6,\"remaining\":519},{\"candidate\":\"got@13.0.0\",\"cut\":5,\"remaining\":505},{\"candidate\":\"jwa@2.0.1\",\"cut\":5,\"remaining\":521},{\"candidate\":\"tslib@2.9.1\",\"cut\":5,\"remaining\":523},{\"candidate\":\"url-parse@1.5.10\",\"cut\":5,\"remaining\":521},{\"candidate\":\"@grpc/proto-loader@0.7.15\",\"cut\":4,\"remaining\":498}]"
+  },
+  {
+   "text": "Removing **ssh2@1.17.0** cuts off the most accounts: 18. It's the only non-direct package that gets there, and the next-best candidate, tedious@19.2.2, cuts off 17.\n\nI took \"cut off\" to mean an account has no remaining package it can publish after the removal. I checked every non-direct package (436 of them) by recomputing reachability from the project with that package excluded. The 18 accounts were counted as those whose maintained packages were all gone from that reachable set.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}"
+  }
+ ]
+}
