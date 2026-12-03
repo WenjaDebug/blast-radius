@@ -355,6 +355,8 @@ async function main() {
         "",
         `Wrote the graph to ${f} (all ${n(full.packages.length - 1)} packages; Package.dev marks dev tools). Ask it yourself:`,
         `  relate --database ${f} --read-only "MATCH (:Person {name: '${people[0]?.person ?? ""}'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name"`,
+        "Or open it in Neo4j Browser (https://browser.neo4j.io, neo4j://127.0.0.1:7687, user relate, password in the .auth-token file it writes):",
+        `  relate serve --bolt 7687 --database ${f} --read-only`,
         "Or let a coding agent ask it over MCP (read-only):",
         `  relate serve --mcp stdio --database ${f} --read-only`,
         "  MCP client config:",
