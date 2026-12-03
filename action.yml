@@ -5,7 +5,7 @@ branding:
   color: gray-dark
 inputs:
   lockfile:
-    description: The lockfile to check (package-lock.json, pnpm-lock.yaml or yarn.lock), relative to the repository root.
+    description: The lockfile to check (package-lock.json, pnpm-lock.yaml, yarn.lock or bun.lock), relative to the repository root.
     default: package-lock.json
   max-new-accounts:
     description: Fail the check when the pull request adds more accounts than this. Empty means report only.

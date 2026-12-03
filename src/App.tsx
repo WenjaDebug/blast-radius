@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
-import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "./core/lockfile";
+import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput, repoLabel } from "./core/github";
 import { resolveManifest } from "./core/resolve";
 
@@ -13,6 +13,8 @@ import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
 import { NarrowPoints, RoutesPanel, WithoutPanel } from "./components/RoutesPanel";
+import type { Policy } from "./core/policy";
+import { PolicyPanel } from "./components/PolicyPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -129,6 +131,9 @@ export default function App() {
   const [fix, setFix] = useState<FixPlan | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scripts, setScripts] = useState<InstallScripts | null>(null);
+  const [policy, setPolicy] = useState<Policy | null>(null);
+  // "Try without it" in the fix plan: the recount, shown in the headline too.
+  const [recounted, setRecounted] = useState<{ accounts: number; names: string[] } | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -182,7 +187,9 @@ export default function App() {
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
+    setRecounted(null);
     setScripts(await client.installScripts());
+    setPolicy(await client.policy(CLI_PACKAGE));
     setPublishing(null);
     setUploaders([]);
     setSource(from);
@@ -200,12 +207,13 @@ export default function App() {
 
   // After the headline is on screen: one request per installed version, in
   // the background, so the page is usable while it runs.
-  const checkReleases = async (g: DependencyGraph, ctl: AbortController) => {
+  // Production versions first, so their facts show before the dev tools are
+  // asked about; the second call finds those in the cache.
+  const checkReleases = async (packages: DependencyGraph["packages"], ctl: AbortController, what = "Checking how each installed version was published") => {
     const cache = localReleaseCache();
-    const what = "Checking how each installed version was published";
     try {
       setReleaseStatus(`${what}…`);
-      const releases = await fetchReleases(g.packages, {
+      const releases = await fetchReleases(packages, {
         signal: ctl.signal,
         cache,
         onProgress: (p) => setReleaseStatus(`${what}: ${p.done.toLocaleString("en")} of ${p.total.toLocaleString("en")}`),
@@ -283,16 +291,26 @@ export default function App() {
     setTrust(tr);
     setSingle(sp);
     setFix(await client.fixPlan(3));
+    setRecounted(null);
     setScripts(await client.installScripts());
+    setPolicy(await client.policy(CLI_PACKAGE));
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
   // package. Production packages first, so the answer shows as soon as they
   // are known; dev tools follow in the background, then how each installed
   // version was published.
-  const fromLockfile = async (text: string, from: Source, ctl: AbortController, manifests?: Manifests) => {
+  // `folder`: a link to a folder inside a monorepo; only that workspace is
+  // counted, and npm is asked only about its packages.
+  const fromLockfile = async (text: string, from: Source, ctl: AbortController, manifests?: Manifests, folder?: string) => {
     const g = parseLockfile(text, from.label.replace(/\.(json|ya?ml|lock)$/, "").split("/").pop(), manifests);
     loadedManifests.current = manifests;
+    const ws = folder ? workspaceAt(g, folder) : undefined;
+    if (ws) {
+      wholeGraph.current = null;
+      setWorkspaces([]);
+      return fromGraph(focusWorkspaces(g, [ws.key]), { ...from, workspace: ws.name }, ctl);
+    }
     return fromGraph(g, from, ctl);
   };
   const fromGraph = async (g: DependencyGraph, from: Source, ctl: AbortController) => {
@@ -333,6 +351,22 @@ export default function App() {
       if (p.failed) parts.push(`${n(p.failed)} have no account list here and are not counted, so the real number can be higher.`);
       setAccountNote((cur) => (cur ? cur + " " : "") + parts.join(" "));
     };
+    // A big project waits a minute for npm. When the bundled pool knows most
+    // of its packages, show that answer at once, marked as provisional, and
+    // replace it when npm's live lists are in.
+    const names = [...new Set(prodPkgs.filter(onRegistry).map((p) => p.name))];
+    let provisional = false;
+    if (names.length >= 300) {
+      const old = await poolFallback(names).catch(() => ({} as Record<string, Publishers>));
+      const known = names.filter((x) => old[x]).length;
+      if (known >= 0.8 * names.length && !ctl.signal.aborted) {
+        const prov: Maintainers = {};
+        for (const p of prodPkgs) if (old[p.name]) prov[p.key] = { maintainers: old[p.name].maintainers, ...(p.license ? { license: p.license } : {}) };
+        await ingest(g, prov, g.note ? { ...from, note: g.note } : from);
+        setAccountNote(`Provisional: these counts use the account lists of ${(await poolDate()) ?? "an earlier day"} for ${known.toLocaleString("en")} of ${names.length.toLocaleString("en")} production packages, while npm is asked for today's. They update when npm has answered.`);
+        provisional = true;
+      }
+    }
     setStatus("Asking npm who can publish each production package…");
     let first;
     try {
@@ -340,17 +374,22 @@ export default function App() {
     } finally {
       cache.flush();
     }
+    if (provisional) setAccountNote("");
     await ingest(g, first.maint, g.note ? { ...from, note: g.note } : from);
     // Only when no account is known at all is the headline left out.
     const onNpm = prodPkgs.filter(onRegistry).length;
     const blocked = onNpm > 0 && Object.keys(first.maint).length === 0;
     setNoAccounts(blocked);
-    if (!onNpm) setAccountNote("Nothing from npm runs in production here: no other account can ship code into it.");
+    if (!onNpm) setAccountNote(devPkgs.length
+      ? `Nothing from npm runs in production here: all ${devPkgs.length.toLocaleString("en")} packages are dev tools (a library, a build or test setup). Their accounts can still reach your machine and CI: count them with "Everything, with dev tools" once that lookup is done.`
+      : "Nothing from npm runs in production here: no other account can ship code into it.");
     if (!blocked) await explain(first.last, "production packages");
     if (blocked || ctl.signal.aborted) return;
     // The rest runs after the answer is on screen; a new load cancels it.
     void (async () => {
       try {
+        await checkReleases(prodPkgs, ctl, "Checking how each production version was published");
+        if (ctl.signal.aborted) return;
         if (devPkgs.length) {
           setDevPending(true);
           const second = await lookup(devPkgs, (p) => setReleaseStatus(`Asking npm about dev tools: ${count(p)}`));
@@ -358,13 +397,14 @@ export default function App() {
           if (ctl.signal.aborted) return;
           loadedMaint.current = { ...first.maint, ...second.maint };
           setAllStats(await client.load(mine, loadedMaint.current));
+          if (loadedReleases.current) await client.releases(loadedReleases.current);
           setDiff(null);
           await client.scope(scopeRef.current);
           await refreshLists();
           setDevPending(false);
           await explain(second.last, "dev tools");
+          await checkReleases(mine.packages, ctl, "Checking how each dev tool version was published");
         }
-        await checkReleases(mine, ctl);
       } catch {
         /* cancelled by a newer load */
       } finally {
@@ -474,7 +514,7 @@ export default function App() {
         setUrlRepo(input.trim());
         return;
       }
-      await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl, got.manifests);
+      await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl, got.manifests, got.workspace);
       setUrlRepo(input.trim());
     } finally {
       endLoad(ctl);
@@ -671,6 +711,10 @@ export default function App() {
           Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
           shows what would run an attacker's code if one of them were taken over, and through which chain.
         </p>
+        <p className="lede-world">
+          Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
+          {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>). Here is who can reach yours.
+        </p>
       </header>
 
       {stats && graph && (
@@ -679,6 +723,7 @@ export default function App() {
             <p className="source">
               {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
+              {source.workspace && !workspaces.length && <> Counting only the workspace <code>{source.workspace}</code>, the folder in your link, from the monorepo's lockfile.</>}
               {workspaces.length > 1 && (
                 <span className="workspaces">
                   {" "}{source.workspace ? `Counting one of the ${workspaces.length} workspaces of this monorepo:` : `Counting all ${workspaces.length} workspaces of this monorepo, including any docs or example packages. To count one, pick it:`}{" "}
@@ -699,10 +744,10 @@ export default function App() {
           {top && !noAccounts && (
             <div className="headline-row">
             <p className="headline">
-              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
+              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>{recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
               <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-              {prod ? " in production" : " in production, on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
+              {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
               {prod ? "production" : "direct"} dependencies</> : null}.
               {loner && directCount > 1 && (
                 <span className="second">
@@ -727,7 +772,8 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
-              {fix && directCount > 1 && <FixPanel onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
+              {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
+              {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <h3>Defences that work against any account</h3>
@@ -773,7 +819,7 @@ export default function App() {
             <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
           </div>
           <p className="hint drop">
-            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
+            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
             <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
             Your file never leaves the browser.
           </p>

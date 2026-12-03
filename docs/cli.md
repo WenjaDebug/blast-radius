@@ -88,6 +88,16 @@ Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-
 
 Keyholders runs the action on itself ([`trust-diff.yml`](../.github/workflows/trust-diff.yml)): a pull request that adds an account gets the comment and a failed check. `--json` prints everything as JSON, `--dev` counts dev tools, `--workspace <name>` counts one package of a monorepo instead of all of them, `--help` lists the rest. In the browser, **What did an update change?** does the same against a branch, tag or commit of the project.
 
+## A policy to commit
+
+Dropping a dependency is rarely the first thing a team can do. `--policy <folder>` writes three files from the graph instead ([`src/core/policy.ts`](../src/core/policy.ts)):
+
+- `renovate.json`: every update waits 3 days, and updates of the direct dependencies that bring in code from the five accounts with the widest reach, or that one account alone can publish, wait 7. The malicious releases of September 2025, March 2026 and August 2026 were each online for about one to three hours.
+- `npmrc`: `min-release-age=3` for installs outside Renovate (npm 11.10 or newer).
+- `ci-steps.yml`: the trust diff with `--max-new-accounts 0`, and `npm approve-scripts` for exactly the packages that run install scripts today.
+
+On the example, 13 of the 18 production dependencies go in the slow lane: axios, express, cors and next-auth bring in dougwilson and the other wide-reaching accounts, and nine (axios and sharp among them) can be published by one account alone. The page shows the same policy first under "What you can do about it", with a copy button for each file.
+
 ## The changes that cut the most accounts
 
 Every run prints a fix plan computed from the graph: which direct dependencies, dropped or replaced by something that brings no new accounts, take the most accounts with them. It picks one dependency at a time, and after each pick Relate counts the accounts again on the graph without those dependencies ([`src/core/fixes.ts`](../src/core/fixes.ts)). On the example:

@@ -4,6 +4,7 @@ import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson,
 import type { Releases } from "../core/npmMeta";
 import type { FixPlan } from "../core/fixes";
 import type { InstallScripts } from "../core/install";
+import type { Policy } from "../core/policy";
 import type { Takeover } from "../core/takeover";
 import type { TrustDiff } from "../core/diff";
 import type { AccountRoutes, Chokepoint, Without } from "../core/routes";
@@ -102,6 +103,7 @@ export class RelateClient {
   chokepoints(limit = 10) { return this.call<Chokepoint[]>({ op: "chokepoints", limit }); }
   accountRoutes(person: string) { return this.call<AccountRoutes | null>({ op: "accountRoutes", person }); }
   without(keys: string[]) { return this.call<Without>({ op: "without", keys }); }
+  policy(cli: string) { return this.call<Policy>({ op: "policy", cli }); }
   takeover(accounts: string[]) { return this.call<Takeover | null>({ op: "takeover", accounts }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
   licenses() { return this.call<Array<{ license: string; packages: number }>>({ op: "licenses" }); }

@@ -13,7 +13,7 @@ const n = (x: number) => x.toLocaleString("en");
 
 type Recount = (removed: string[]) => Promise<{ accounts: number; ms: number }>;
 
-export function FixPanel({ plan, scopeLabel, measured, recount, onPerson }: { plan: FixPlan; scopeLabel: string; measured?: Measured | null; recount?: Recount; onPerson?: (person: string) => void }) {
+export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onRecount }: { plan: FixPlan; scopeLabel: string; measured?: Measured | null; recount?: Recount; onPerson?: (person: string) => void; onRecount?: (r: { accounts: number; names: string[] } | null) => void }) {
   const last = plan.steps.at(-1);
   // "Try without it": the steps the reader applied, recounted by Relate on the spot.
   const [applied, setApplied] = useState<string[]>([]);
@@ -21,8 +21,9 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson }: { pl
   const toggle = (key: string) => {
     const next = applied.includes(key) ? applied.filter((k) => k !== key) : [...applied, key];
     setApplied(next);
-    if (!next.length || !recount) { setResult(null); return; }
-    void recount(next).then(setResult).catch(() => setResult(null));
+    if (!next.length || !recount) { setResult(null); onRecount?.(null); return; }
+    const names = plan.steps.filter((s) => next.includes(s.key)).map((s) => s.name);
+    void recount(next).then((r) => { setResult(r); onRecount?.({ accounts: r.accounts, names }); }).catch(() => { setResult(null); onRecount?.(null); });
   };
   const appliedNames = plan.steps.filter((s) => applied.includes(s.key)).map((s) => s.name);
   const swaps = Object.entries(measured?.replacements ?? {}).sort((a, b) => (a[1].after - a[1].before) - (b[1].after - b[1].before));

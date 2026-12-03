@@ -138,10 +138,11 @@ code.long { overflow-wrap: anywhere; }
 .headline-graph text { fill: var(--text); font-size: 12px; font-family: inherit; }
 .headline-graph .hg-account, .headline-graph .hg-project { font-weight: 700; font-size: 12.5px; }
 .headline-graph .hg-more { fill: var(--muted); }
+.headline-graph .hg-legend { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.35; text-align: left; padding: 2px 6px 4px; }
 .todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
 /* Folded until "Show how": the numbers stay, the name lists and commands wait,
    so the repo box and the replays are within a scroll of the headline. */
-.todo:not(.open) :is(.more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
+.todo:not(.open) :is(.policy-files, .more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
 .todo:not(.open) .more-toggle { display: inline-block; }
 @media (max-width: 700px) {
   .headline-row { grid-template-columns: 1fr; gap: 4px; }
@@ -156,3 +157,12 @@ code.long { overflow-wrap: anywhere; }
 .narrow-points p, .routes p { margin: 0 0 6px; line-height: 1.45; }
 .narrow-points ul, .routes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
 .routes li { overflow-wrap: anywhere; }
+/* The policy to commit, first in "What you can do". */
+.policy-file { margin: 8px 0; }
+.policy-file-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; }
+.policy-file pre { margin: 4px 0 0; overflow-x: auto; max-width: 100%; font-size: 0.82em; }
+.policy-slow { font-size: 0.9rem; }
+
+.lede-world { margin: 6px 0 0; max-width: 46rem; color: var(--muted); }
+.lede-world strong { color: var(--text); }
+.headline .recounted { color: #22c55e; font-weight: 600; }
