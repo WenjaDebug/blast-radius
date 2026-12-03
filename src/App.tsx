@@ -367,7 +367,9 @@ export default function App() {
     const onNpm = prodPkgs.filter(onRegistry).length;
     const blocked = onNpm > 0 && Object.keys(first.maint).length === 0;
     setNoAccounts(blocked);
-    if (!onNpm) setAccountNote("Nothing from npm runs in production here: no other account can ship code into it.");
+    if (!onNpm) setAccountNote(devPkgs.length
+      ? `Nothing from npm runs in production here: all ${devPkgs.length.toLocaleString("en")} packages are dev tools (a library, a build or test setup). Their accounts can still reach your machine and CI: count them with "Everything, with dev tools" once that lookup is done.`
+      : "Nothing from npm runs in production here: no other account can ship code into it.");
     if (!blocked) await explain(first.last, "production packages");
     if (blocked || ctl.signal.aborted) return;
     // The rest runs after the answer is on screen; a new load cancels it.
@@ -728,7 +730,7 @@ export default function App() {
               {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
               <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-              {prod ? " in production" : " in production, on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
+              {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
               {prod ? "production" : "direct"} dependencies</> : null}.
               {loner && directCount > 1 && (
                 <span className="second">
