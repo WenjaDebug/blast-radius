@@ -10,7 +10,7 @@ import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
-import { fixPlan } from "../core/fixes";
+import { fixPlan, remainingAccounts } from "../core/fixes";
 import { installScripts } from "../core/install";
 import { simulateTakeover } from "../core/takeover";
 
@@ -29,6 +29,7 @@ export type Request =
   | { op: "rankPeople"; limit?: number }
   | { op: "trustByDirect"; limit?: number }
   | { op: "fixPlan"; steps?: number }
+  | { op: "recount"; removed: string[] }
   | { op: "takeover"; accounts: string[] }
   | { op: "installScripts" }
   | { op: "singlePublisher"; limit?: number }
@@ -177,6 +178,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
     case "fixPlan": return fixPlan(g, req.steps);
+    case "recount": return remainingAccounts(g, req.removed);
     case "installScripts": return installScripts(g);
     case "takeover": {
       // The WASM build has no explicit transactions, so the attack is written

@@ -706,7 +706,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
-              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
+              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <ul>
                 <li>

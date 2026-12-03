@@ -1,6 +1,7 @@
 // The fix plan from src/core/fixes.ts: which direct dependencies, dropped or
 // replaced by something that brings no new accounts, cut the most accounts,
 // each step recounted by Relate. Plain markup; the page's CSS styles it.
+import { useEffect, useState } from "react";
 import type { FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 
@@ -10,8 +11,21 @@ const instead = (to: string) => (to ? <code>{to}</code> : "what Node has built i
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function FixPanel({ plan, scopeLabel, measured }: { plan: FixPlan; scopeLabel: string; measured?: Measured | null }) {
+type Recount = (removed: string[]) => Promise<{ accounts: number; ms: number }>;
+
+export function FixPanel({ plan, scopeLabel, measured, recount }: { plan: FixPlan; scopeLabel: string; measured?: Measured | null; recount?: Recount }) {
   const last = plan.steps.at(-1);
+  // "Try without it": the steps the reader applied, recounted by Relate on the spot.
+  const [applied, setApplied] = useState<string[]>([]);
+  const [result, setResult] = useState<{ accounts: number; ms: number } | null>(null);
+  useEffect(() => { setApplied([]); setResult(null); }, [plan]);
+  const toggle = (key: string) => {
+    const next = applied.includes(key) ? applied.filter((k) => k !== key) : [...applied, key];
+    setApplied(next);
+    if (!next.length || !recount) { setResult(null); return; }
+    void recount(next).then(setResult).catch(() => setResult(null));
+  };
+  const appliedNames = plan.steps.filter((s) => applied.includes(s.key)).map((s) => s.name);
   const swaps = Object.entries(measured?.replacements ?? {}).sort((a, b) => (a[1].after - a[1].before) - (b[1].after - b[1].before));
   const top = plan.stubborn[0];
   return (
@@ -27,6 +41,7 @@ export function FixPanel({ plan, scopeLabel, measured }: { plan: FixPlan; scopeL
                 Replace or drop <code>{s.name}</code>: {n(s.removes.length)} {i ? "more " : ""}accounts that only it brings {scopeLabel}{i ? " once the ones above are gone" : ""}
                 {" "}({n(i ? plan.steps[i - 1].accountsAfter : plan.accountsBefore)} → <strong>{n(s.accountsAfter)}</strong>).
                 <span className="fix-who"> {s.removes.slice(0, 6).join(", ")}{s.removes.length > 6 ? ` and ${n(s.removes.length - 6)} more` : ""}.</span>
+                {recount && <button type="button" className="link fix-try" aria-pressed={applied.includes(s.key)} onClick={() => toggle(s.key)}>{applied.includes(s.key) ? "Put it back" : "Try without it"}</button>}
                 {ALTERNATIVES[s.name] && (() => {
                   const alt = ALTERNATIVES[s.name];
                   const m = measured?.replacements[s.name];
@@ -43,6 +58,16 @@ export function FixPanel({ plan, scopeLabel, measured }: { plan: FixPlan; scopeL
             {plan.steps.length === 1 ? "This change takes" : `These ${plan.steps.length} changes take`} the count from {n(plan.accountsBefore)} to {n(last!.accountsAfter)} accounts
             ({Math.round((100 * (plan.accountsBefore - last!.accountsAfter)) / Math.max(1, plan.accountsBefore))}% fewer), assuming a replacement brings no new accounts. Relate recounted the graph without them after every step.
           </p>
+          {result && appliedNames.length > 0 && (
+            <p className="fix-applied" aria-live="polite">
+              Without {appliedNames.map((x, i) => <span key={x}>{i ? (i === appliedNames.length - 1 ? " and " : ", ") : ""}<code>{x}</code></span>)}, Relate recounted the graph in {result.ms < 1 ? "under 1" : n(Math.round(result.ms))} ms: <strong>{n(plan.accountsBefore)} → {n(result.accounts)} accounts</strong>.
+            </p>
+          )}
+          {plan.naive && (
+            <p className="fix-naive">
+              For comparison, dropping the {plan.naive.names.length === 1 ? "dependency" : `${plan.naive.names.length} dependencies`} that bring the most accounts ({plan.naive.names.map((x, i) => <span key={x}>{i ? ", " : ""}<code>{x}</code></span>)}) would leave {n(plan.naive.accountsAfter)}: they share most of their accounts with the rest.
+            </p>
+          )}
         </>
       )}
       {swaps.length > 0 && (

@@ -386,6 +386,7 @@ export function formatFix(f: FixPlan, where = "in production"): string[] {
   });
   const last = f.steps.at(-1)!;
   out.push(`  ${f.accountsBefore} -> ${last.accountsAfter} accounts (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);
+  if (f.naive) out.push(`  For comparison, dropping the ${f.naive.names.length} that bring the most accounts (${f.naive.names.join(", ")}) would leave ${f.naive.accountsAfter}.`);
   const s = f.stubborn[0];
   if (s && s.through > 1) out.push(`  No small change removes ${s.account}: it comes in through ${s.through} of your ${s.of} direct dependencies.`);
   return out;

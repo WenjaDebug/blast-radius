@@ -145,3 +145,5 @@ code.long { overflow-wrap: anywhere; }
   .todo:not(.open) .more { display: none; }
   .todo:not(.open) .more-toggle { display: inline-block; }
 }
+.fix-try { margin-left: 0.4em; font-size: 0.9em; }
+.fix-applied { border-left: 3px solid currentColor; padding-left: 0.6em; }

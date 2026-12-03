@@ -93,6 +93,8 @@ export class RelateClient {
   singlePublisher(limit = 10) { return this.call<SinglePublisher[]>({ op: "singlePublisher", limit }); }
   trustByDirect(limit = 10) { return this.call<TrustRow[]>({ op: "trustByDirect", limit }); }
   fixPlan(steps = 3) { return this.call<FixPlan>({ op: "fixPlan", steps }); }
+  // Accounts left without these direct dependencies, and how long Relate took.
+  async recount(removed: string[]) { const accounts = await this.call<number>({ op: "recount", removed }); return { accounts, ms: this.lastMs }; }
   installScripts() { return this.call<InstallScripts>({ op: "installScripts" }); }
   takeover(accounts: string[]) { return this.call<Takeover | null>({ op: "takeover", accounts }); }
   personBlast(person: string) { return this.call<string[]>({ op: "personBlast", person }); }
