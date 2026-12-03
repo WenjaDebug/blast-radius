@@ -20,6 +20,13 @@ export const PROJECTS: RealProject[] = [
   { id: "hoppscotch", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "hoppscotch/hoppscotch", title: "Hoppscotch", sha: "f690151d3f262c97305f87ddf141c6c39699b21e" },
   { id: "social-app", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "bluesky-social/social-app", title: "Bluesky", sha: "09f5d46c600a1d4acb1ca524baf45276d92d5ad7" },
   { id: "actual", lockfile: "yarn.lock", store: false, chip: false, repo: "actualbudget/actual", title: "Actual Budget", sha: "9ca0bbbc9d8c69513831f39719e9dc162150534f" },
+  { id: "n8n", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "n8n-io/n8n", title: "n8n", sha: "3441d02e2bffce94dbe7f02fe583d889d76bbda3" },
+  { id: "immich", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "immich-app/immich", title: "Immich", sha: "1bcde409f6148efbc3af0134f201050fcc1ff9cb" },
+  { id: "mastodon", lockfile: "yarn.lock", store: false, chip: false, repo: "mastodon/mastodon", title: "Mastodon", sha: "74760b7b6ae6b9ef77cbd6164d33ce0e52b6ab6d" },
+  { id: "cal.com", lockfile: "yarn.lock", store: false, chip: false, repo: "calcom/cal.com", title: "Cal.com", sha: "ae027bb70e694e2d2c44569f398d6cbcee0389b1" },
+  { id: "directus", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "directus/directus", title: "Directus", sha: "d1ce52c68d5d14a1c1ed3000f95e707231de89ab" },
+  { id: "strapi", lockfile: "yarn.lock", store: false, chip: false, repo: "strapi/strapi", title: "Strapi", sha: "ad6cbdb61b1aff0ccb3f7a217e766065f6315b90" },
+  { id: "ghost", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "TryGhost/Ghost", title: "Ghost", sha: "805a9df0f8e1aa855bd0c173150627e8b5a973ef" },
   { id: "neo4j-browser", lockfile: "yarn.lock", store: false, chip: false, repo: "neo4j/neo4j-browser", title: "Neo4j Browser", sha: "f0a62183d3efcb98f9051fb4e1fbd07e5e21cf96" },
   { id: "neo4j-javascript-driver", lockfile: "pnpm-lock.yaml", store: false, chip: false, repo: "neo4j/neo4j-javascript-driver", title: "Neo4j JavaScript driver", sha: "f9dcccfd38edcf36f552a5af075b07277e94e67f" },
 ];

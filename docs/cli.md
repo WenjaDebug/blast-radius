@@ -3,9 +3,10 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json   # your lockfile
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 louislam/uptime-kuma  # or a public GitHub project
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 express                # or a package name, before you add it
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5   # one pinned commit of this repository
+npx -y $K package-lock.json     # your lockfile
+npx -y $K louislam/uptime-kuma  # or a public GitHub project
+npx -y $K express               # or a package name, before you add it
 ```
 
 The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).

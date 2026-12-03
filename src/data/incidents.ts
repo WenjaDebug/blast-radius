@@ -16,6 +16,7 @@ export interface Incident {
   // The malicious release as an update, for the trust diff: installed copies
   // of `name` whose version matches `replaces` become `version`, which adds
   // one dependency published by a new account.
+  tryOn?: { repo: string; title: string }; // a project where the replay hits, offered when this one has none of the packages
   update?: { name: string; replaces: string; version: string; adds: { name: string; version: string; account: string } };
   sources: Array<{ title: string; url: string }>;
 }
@@ -83,6 +84,7 @@ export const INCIDENTS: Incident[] = [
   },
   {
     id: "chaindrop-2026-08",
+    tryOn: { repo: "node-red/node-red", title: "Node-RED" },
     title: "ChainDrop: signed, and still malicious (August 2026)",
     date: "2026-08-04",
     window: "about one to three hours, then a worm",

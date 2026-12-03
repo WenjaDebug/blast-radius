@@ -27,7 +27,7 @@ export function InstallPanel({ scripts, scopeLabel }: { scripts: InstallScripts;
           </li>
         ))}
       </ul>
-      <p>
+      <p className="approve">
         npm 12 blocks dependency install scripts until you approve them, so a new package's script would not run. Approve only these, pinned to the versions you have:{" "}
         <code className="long">npm approve-scripts {names.join(" ")}</code>
       </p>

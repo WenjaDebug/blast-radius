@@ -139,11 +139,13 @@ code.long { overflow-wrap: anywhere; }
 .headline-graph .hg-account, .headline-graph .hg-project { font-weight: 700; font-size: 12.5px; }
 .headline-graph .hg-more { fill: var(--muted); }
 .todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
+/* Folded until "Show how": the numbers stay, the name lists and commands wait,
+   so the repo box and the replays are within a scroll of the headline. */
+.todo:not(.open) :is(.more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
+.todo:not(.open) .more-toggle { display: inline-block; }
 @media (max-width: 700px) {
   .headline-row { grid-template-columns: 1fr; gap: 4px; }
   .headline-graph { max-width: 400px; order: -1; }
-  .todo:not(.open) .more { display: none; }
-  .todo:not(.open) .more-toggle { display: inline-block; }
 }
 .fix-try { margin-left: 0.4em; font-size: 0.9em; }
 .fix-applied { border-left: 3px solid currentColor; padding-left: 0.6em; }
