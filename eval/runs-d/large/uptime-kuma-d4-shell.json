@@ -1,0 +1,33 @@
+{
+ "id": "uptime-kuma-d4-shell",
+ "repo": "uptime-kuma",
+ "question": "d4",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25609,
+  "output": 584
+ },
+ "cost": 0.0883556,
+ "answer": {
+  "links": 4,
+  "chains": 18
+ },
+ "final": "The shortest chain from the project to a package `protobufjs` can publish has 4 links, and there are 18 different chains of exactly that length.\n\n`protobufjs` can publish 9 installed packages (all under `@protobufjs/`). Each of them is first reached at length 4, and each has 2 distinct chains of that length, giving 9 × 2 = 18.\n\nANSWER: {\"links\": 4, \"chains\": 18}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\nadj=collections.defaultdict(set)\nrows=list(csv.DictReader(open('dependencies.csv')))\nfor r in rows: adj[r['from']].add(r['to'])\nprint(len(rows),sum(len(v) for v in adj.values()))\nT={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='protobufjs'}\nprint(len(T))\ndist={'<root>':0};cnt={'<root>':1};fr=['<root>']\nwhile fr:\n    nx=[]\n    for u in fr:\n        for v in adj[u]:\n            if v not in dist: dist[v]=dist[u]+1;cnt[v]=0;nx.append(v)\n            if dist[v]==dist[u]+1: cnt[v]+=cnt[u]\n    fr=nx\nd=min(dist[t] for t in T if t in dist)\nprint(d,sum(cnt[t] for t in T if dist.get(t)==d),[(t,dist.get(t),cnt.get(t)) for t in T])\n\""
+   },
+   "output": "2052 2052\n9\n4 18 [('@protobufjs/path@1.1.2', 4, 2), ('@protobufjs/base64@1.1.2', 4, 2), ('@protobufjs/aspromise@1.1.2', 4, 2), ('@protobufjs/eventemitter@1.1.1', 4, 2), ('@protobufjs/pool@1.1.0', 4, 2), ('@protobufjs/codegen@2.0.5', 4, 2), ('@protobufjs/fetch@1.1.1', 4, 2), ('@protobufjs/float@1.0.2', 4, 2), ('@protobufjs/utf8@1.1.2', 4, 2)]"
+  },
+  {
+   "text": "The shortest chain from the project to a package `protobufjs` can publish has 4 links, and there are 18 different chains of exactly that length.\n\n`protobufjs` can publish 9 installed packages (all under `@protobufjs/`). Each of them is first reached at length 4, and each has 2 distinct chains of that length, giving 9 × 2 = 18.\n\nANSWER: {\"links\": 4, \"chains\": 18}"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "id": "node-red-d4-shell",
+ "repo": "node-red",
+ "question": "d4",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25418,
+  "output": 610
+ },
+ "cost": 0.08646599999999999,
+ "answer": {
+  "links": 3,
+  "chains": 3
+ },
+ "final": "The shortest chain from the project to a package `nexdrew` can publish is 3 links long, and there are 3 different chains of exactly that length.\n\n`nexdrew` can publish 3 packages in this project, and each one is reached by exactly one chain of length 3:\n\n- `yargs-parser@18.1.3`\n- `which-module@2.0.1`\n- `y18n@4.0.3`\n\nNo package `nexdrew` can publish is a direct dependency or sits at length 2. The dependency file has no duplicate links, so no chain is double-counted.\n\nANSWER: {\"links\": 3, \"chains\": 3}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nt={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='nexdrew'}\nprint(len(t))\ncnt={'<root>':1};seen={'<root>'};d=0\nwhile cnt:\n    hit={k:v for k,v in cnt.items() if k in t}\n    if hit: print(d,sum(hit.values()),hit);break\n    n=collections.Counter()\n    for k,v in cnt.items():\n        for m in adj[k]:\n            if m not in seen: n[m]+=v\n    seen|=set(n);cnt=n;d+=1\n\"; head -3 dependencies.csv; sort dependencies.csv|uniq -d|head",
+    "description": "BFS shortest chain count to nexdrew packages"
+   },
+   "output": "3\n3 3 {'yargs-parser@18.1.3': 1, 'which-module@2.0.1': 1, 'y18n@4.0.3': 1}\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0"
+  },
+  {
+   "text": "The shortest chain from the project to a package `nexdrew` can publish is 3 links long, and there are 3 different chains of exactly that length.\n\n`nexdrew` can publish 3 packages in this project, and each one is reached by exactly one chain of length 3:\n\n- `yargs-parser@18.1.3`\n- `which-module@2.0.1`\n- `y18n@4.0.3`\n\nNo package `nexdrew` can publish is a direct dependency or sits at length 2. The dependency file has no duplicate links, so no chain is double-counted.\n\nANSWER: {\"links\": 3, \"chains\": 3}"
+  }
+ ]
+}

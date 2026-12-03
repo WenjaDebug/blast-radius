@@ -1,0 +1,33 @@
+{
+ "id": "uptime-kuma-d1-shell",
+ "repo": "uptime-kuma",
+ "question": "d1",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24345,
+  "output": 595
+ },
+ "cost": 0.0688954,
+ "answer": {
+  "package": "stylelint@15.11.0",
+  "accounts": 29
+ },
+ "final": "Removing `stylelint@15.11.0` cuts off the most accounts: 29 of the 724 accounts that can publish something in the project lose every package they can publish.\n\nI checked every one of the 1098 packages by removing it, dropping everything no longer reachable from the project, and counting the accounts left with no package. The next closest are `gamedig@5.3.3` (25) and `testcontainers@12.2.2` (23).\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nP=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nM=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): M[r['package']].add(r['account'])\ndef reach(x):\n    s={'<root>'};st=['<root>']\n    while st:\n        n=st.pop()\n        for m in adj[n]:\n            if m!=x and m not in s: s.add(m);st.append(m)\n    s.discard('<root>');return s\ndef acc(s): return set().union(*[M[p] for p in s]) if s else set()\nbase=reach(None);A=acc(base);print(len(base),len(P),len(A))\nres=sorted(((len(A-acc(reach(p))),p) for p in P),reverse=True)\nprint(res[:6])\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n\n==> packages.csv <==\nkey,name,version\n@actions/github@9.1.1,@actions/github,9.1.1\n@actions/http-client@3.0.2,@actions/http-client,3.0.2\n1098 1098 724\n[(29, 'stylelint@15.11.0'), (25, 'gamedig@5.3.3'), (23, 'testcontainers@12.2.2'), (17, 'ssh2@1.17.0'), (14, 'web-push@3.6.7'), (13, 'telnet-client@2.2.13')]"
+  },
+  {
+   "text": "Removing `stylelint@15.11.0` cuts off the most accounts: 29 of the 724 accounts that can publish something in the project lose every package they can publish.\n\nI checked every one of the 1098 packages by removing it, dropping everything no longer reachable from the project, and counting the accounts left with no package. The next closest are `gamedig@5.3.3` (25) and `testcontainers@12.2.2` (23).\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}"
+  }
+ ]
+}

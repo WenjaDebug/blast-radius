@@ -1,0 +1,32 @@
+{
+ "id": "small-world-e1-shell",
+ "repo": "small-world",
+ "question": "e1",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25274,
+  "output": 526
+ },
+ "cost": 0.08252419999999999,
+ "answer": {
+  "packages": 1814
+ },
+ "final": "The account `microsoft-oss-releases` reaches 1,814 high-impact packages.\n\nIt can publish 206 packages directly; following dependency links backwards from those gives 2,296 packages in total that are either its own or depend on one of them, and 1,814 of those are marked high-impact.\n\nANSWER: {\"packages\": 1814}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nhi={r['name'] for r in csv.DictReader(open('packages.csv')) if r['high_impact'].strip().lower() in('true','1','yes')}\nallp={r['name'] for r in csv.DictReader(open('packages.csv'))}\nrev=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): rev[r['to']].add(r['from'])\nseed={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='microsoft-oss-releases'}\nseen=set(seed);st=list(seed)\nwhile st:\n    x=st.pop()\n    for y in rev[x]:\n        if y not in seen: seen.add(y);st.append(y)\nprint(len(seed),len(seen),len(seen&hi),len(hi),len(seed-allp),len(seen-allp))\n\"; cut -d, -f2 packages.csv|sort|uniq -c"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n206 2296 1814 17124 0 0\n   4802 false\n      1 high_impact\n  17124 true"
+  },
+  {
+   "text": "The account `microsoft-oss-releases` reaches 1,814 high-impact packages.\n\nIt can publish 206 packages directly; following dependency links backwards from those gives 2,296 packages in total that are either its own or depend on one of them, and 1,814 of those are marked high-impact.\n\nANSWER: {\"packages\": 1814}"
+  }
+ ]
+}

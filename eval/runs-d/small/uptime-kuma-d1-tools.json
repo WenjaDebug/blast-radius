@@ -1,0 +1,33 @@
+{
+ "id": "uptime-kuma-d1-tools",
+ "repo": "uptime-kuma",
+ "question": "d1",
+ "setup": "tools",
+ "seconds": 13,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 18825,
+  "output": 504
+ },
+ "cost": 0.00132136,
+ "answer": {
+  "package": "stylelint@15.11.0",
+  "accounts": 29
+ },
+ "final": "Removing **stylelint@15.11.0** cuts off the most accounts: 29 of them, and it also takes 82 packages with it. The next-largest chokepoints are gamedig@5.3.3 (25 accounts) and testcontainers@12.2.2 (23).\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}",
+ "steps": [
+  {
+   "tool": "chokepoints",
+   "input": {
+    "limit": 10
+   },
+   "output": "[{\"key\":\"stylelint@15.11.0\",\"name\":\"stylelint\",\"direct\":true,\"packages\":82,\"accounts\":[\"alaguna\",\"amobiz\",\"beneb\",\"caugner\",\"climba03003\",\"d-fischer\",\"davidtheclark\",\"delvedor\",\"eomm\",\"es128\",\"eventualbuddha\",\"floatdrop\",\"jsumners\",\"ka-weihe\",\"kgryte\",\"lahmatiy\",\"leomca\",\"mdn-bot\",\"niksy\",\"omgovich\",\"realityking\",\"smelukov\",\"stevenvachon\",\"taleinat\",\"trysound\",\"vdemedes\",\"vio\",\"zekth\",\"zensh\"]},{\"key\":\"gamedig@5.3.3\",\"name\":\"gamedig\",\"direct\":true,\"packages\":42,\"accounts\":[\"amasad\",\"amitgupta\",\"baalexander\",\"calvinfo\",\"coreh\",\"cosminperram\",\"cristiandouce\",\"cscott\",\"dominicbarnes\",\"ehmicky\",\"forbeslindesay\",\"kelonye\",\"kevinbeaty\",\"marsaud\",\"minigod\",\"mkozjak\",\"octetstream\",\"oozcitak\",\"plodder\",\"retrofox\",\"sleeplessinc\",\"stagas\",\"swatinem\",\"szmarczak\",\"yields\"]},{\"key\":\"testcontainers@12.2.2\",\"name\":\"testcontainers\",\"direct\":true,\"packages\":58,\"accounts\":[\"aearly\",\"alexzeitler\",\"apocas\",\"balena.io\",\"brianloveswords\",\"bushong1\",\"caolan\",\"ctalkington\",\"hargasinski\",\"hugomrdias\",\"jahewson\",\"jpommerening\",\"kaisoz\",\"kasperisager\",\"komagata\",\"nazrhom\",\"petrosagg\",\"raszi\",\"rogierschouten\",\"sheetjs\",\"steveukx\",\"tim-kos\",\"yqnn\"]},{\"key\":\"ssh2@1.17.0\",\"name\":\"ssh2\",\"direct\":true,\"packages\":7,\"accounts\":[\"arekinath\",\"bahamat\",\"chudley\",\"dap\",\"dbuell\",\"dchest\",\"jclulow\",\"kkoopa\",\"kusor\",\"mcavage\",\"melloc\",\"michael.hicks\",\"mscdex\",\"pfmooney\",\"tchameroy\",\"todd.whiteman\",\"trentm\"]},{\"key\":\"web-push@3.6.7\",\"name\":\"web-push\",\"direct\":true,\"packages\":9,\"accounts\":[\"charlesrea\",\"d2l-travis-deploy\",\"fanatid\",\"fedor.indutny\",\"goinstant\",\"indutny\",\"javierquevedo\",\"julien.wollscheid\",\"lozano.okta\",\"marco-c\",\"martinthomson\",\"omsmith\",\"stomlinson\",\"texeira\"]},{\"key\":\"telnet-client@2.2.13\",\"name\":\"telnet-client\",\"direct\":false,\"packages\":4,\"accounts\":[\"amasad\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"kelonye\",\"mkozjak\",\"retrofox\",\"sleeplessinc\",\"stagas\",\"swatinem\",\"yields\"]},{\"key\":\"mssql@12.0.0\",\"name\":\"mssql\",\"direct\":true,\"packages\":11,\"accounts\":[\"alexei\",\"arthurschreiber\",\"azure-sdk\",\"bretcope\",\"dhensby\",\"luisbosquez\",\"patriksimek\",\"pekim\",\"phueper\",\"pithu\",\"rossipedia\",\"wmorgan\"]},{\"key\":\"better-sqlite3@12.11.1\",\"name\":\"better-sqlite3\",\"direct\":true,\"packages\":14,\"accounts\":[\"electron-cfa\",\"fredkschott\",\"inspiredware\",\"joshuawise\",\"mathiask\",\"nylen\",\"piranna\",\"ralphtheninja\",\"simov\",\"unclechu\",\"vweevers\"]},{\"key\":\"stream@0.0.2\",\"name\":\"stream\",\"direct\":false,\"packages\":2,\"accounts\":[\"amasad\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\"]},{\"key\":\"emitter-component@1.1.2\",\"name\":\"emitter-component\",\"direct\":false,\"packages\":1,\"accounts\":[\"amasad\",\"calvinfo\",\"coreh\",\"cristiandouce\",\"dominicbarnes\",\"forbeslindesay\",\"kelonye\",\"retrofox\",\"stagas\",\"swatinem\",\"yields\"]}]"
+  },
+  {
+   "text": "Removing **stylelint@15.11.0** cuts off the most accounts: 29 of them, and it also takes 82 packages with it. The next-largest chokepoints are gamedig@5.3.3 (25 accounts) and testcontainers@12.2.2 (23).\n\nANSWER: {\"package\": \"stylelint@15.11.0\", \"accounts\": 29}"
+  }
+ ]
+}

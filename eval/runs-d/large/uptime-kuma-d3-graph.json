@@ -1,0 +1,43 @@
+{
+ "id": "uptime-kuma-d3-graph",
+ "repo": "uptime-kuma",
+ "question": "d3",
+ "setup": "graph",
+ "seconds": 16,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 26532,
+  "output": 1145
+ },
+ "cost": 0.1130814,
+ "answer": {
+  "packages": [
+   "@azure/core-auth@1.10.1",
+   "tedious@19.2.2",
+   "mssql@12.0.0"
+  ]
+ },
+ "final": "Three packages cut `azure-sdk` off when removed on their own.\n\nThe four packages `azure-sdk` can publish all sit under one entry point:\n\n- `@azure/core-auth@1.10.1` is depended on only by `tedious@19.2.2`.\n- `@azure/core-util@1.13.1` is depended on only by `@azure/core-auth@1.10.1`.\n- `@typespec/ts-http-runtime@0.3.6` is depended on only by `@azure/core-util@1.13.1`.\n- `@azure/abort-controller@2.1.2` is depended on only by `@azure/core-util@1.13.1` and `@azure/core-auth@1.10.1`.\n\nSo removing `@azure/core-auth@1.10.1` takes all four out. The same holds for anything every chain to it must pass through:\n\n- `tedious@19.2.2` is its sole dependent.\n- `mssql@12.0.0` is the only package with a chain to `tedious@19.2.2`, and no chain from the project reaches `tedious@19.2.2` without it.\n\nRemoving any of the other three `azure-sdk` packages leaves `@azure/core-auth@1.10.1` in place, so the account is not cut off.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"tedious@19.2.2\", \"mssql@12.0.0\"]}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'azure-sdk'})-[:MAINTAINS]->(k:Package) OPTIONAL MATCH (d:Package)-[:DEPENDS_ON]->(k) RETURN k.key, collect(d.key) AS parents"
+   },
+   "output": "[{\"k.key\":\"@typespec/ts-http-runtime@0.3.6\",\"parents\":[\"@azure/core-util@1.13.1\"]},{\"k.key\":\"@azure/core-util@1.13.1\",\"parents\":[\"@azure/core-auth@1.10.1\"]},{\"k.key\":\"@azure/core-auth@1.10.1\",\"parents\":[\"tedious@19.2.2\"]},{\"k.key\":\"@azure/abort-controller@2.1.2\",\"parents\":[\"@azure/core-util@1.13.1\",\"@azure/core-auth@1.10.1\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (t:Package {key:'tedious@19.2.2'}) MATCH (a:Package)-[:DEPENDS_ON]->+(t) WITH DISTINCT a, t WHERE a.key <> '<root>'\nCALL (a, t) { MATCH (root:Package {key:'<root>'}) OPTIONAL MATCH p = ANY SHORTEST (root) ((x)-[:DEPENDS_ON]->(y) WHERE y.key <> a.key)+ (t) RETURN p IS NULL AS dominates }\nRETURN a.key, dominates"
+   },
+   "output": "[{\"a.key\":\"mssql@12.0.0\",\"dominates\":true}]"
+  },
+  {
+   "text": "Three packages cut `azure-sdk` off when removed on their own.\n\nThe four packages `azure-sdk` can publish all sit under one entry point:\n\n- `@azure/core-auth@1.10.1` is depended on only by `tedious@19.2.2`.\n- `@azure/core-util@1.13.1` is depended on only by `@azure/core-auth@1.10.1`.\n- `@typespec/ts-http-runtime@0.3.6` is depended on only by `@azure/core-util@1.13.1`.\n- `@azure/abort-controller@2.1.2` is depended on only by `@azure/core-util@1.13.1` and `@azure/core-auth@1.10.1`.\n\nSo removing `@azure/core-auth@1.10.1` takes all four out. The same holds for anything every chain to it must pass through:\n\n- `tedious@19.2.2` is its sole dependent.\n- `mssql@12.0.0` is the only package with a chain to `tedious@19.2.2`, and no chain from the project reaches `tedious@19.2.2` without it.\n\nRemoving any of the other three `azure-sdk` packages leaves `@azure/core-auth@1.10.1` in place, so the account is not cut off.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"tedious@19.2.2\", \"mssql@12.0.0\"]}"
+  }
+ ]
+}

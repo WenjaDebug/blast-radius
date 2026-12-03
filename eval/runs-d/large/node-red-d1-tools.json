@@ -1,0 +1,33 @@
+{
+ "id": "node-red-d1-tools",
+ "repo": "node-red",
+ "question": "d1",
+ "setup": "tools",
+ "seconds": 7,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 20548,
+  "output": 164
+ },
+ "cost": 0.091826,
+ "answer": {
+  "package": "mermaid@11.17.2",
+  "accounts": 80
+ },
+ "final": "Removing `mermaid@11.17.2` (a direct dependency) cuts off the most accounts: 80, taking 109 packages out of the project with it. The next best single package, `d3@7.9.2`, cuts off 29.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}",
+ "steps": [
+  {
+   "tool": "chokepoints",
+   "input": {
+    "limit": 5
+   },
+   "output": "[{\"key\":\"mermaid@11.17.2\",\"name\":\"mermaid\",\"direct\":true,\"packages\":109,\"accounts\":[\"abetomo\",\"aloisklink\",\"andarist\",\"antfu\",\"ashishjain0512\",\"balcihasan\",\"bd82\",\"benmccann\",\"braintree\",\"chrtannus\",\"ctavan\",\"cyberalien\",\"cytoscapenpm\",\"dylanfong\",\"edemaine\",\"fabiospampinato\",\"gagern\",\"iamkun\",\"ivisatbilkent\",\"kevinbarabash\",\"khanacademy\",\"knsv\",\"leonarddrv\",\"livogindo\",\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"maxkfranz\",\"mbostock\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"metincansiper\",\"mikekucera\",\"mj3cheun\",\"mourner\",\"mrsfy\",\"ndexbio-org\",\"p_brolin47\",\"raon0211\",\"recifs\",\"sgratzl\",\"shihn\",\"sidv\",\"sophiebits\",\"sreuland\",\"tamino-martinius\",\"teebo47\",\"thysultan\",\"toss-build-bot\",\"toss-public\",\"ugnikalnis\",\"ugurdogrusoz\",\"userquin\",\"wilsonpage\",\"xaranke\",\"xymostech\",\"ylemkimon\"]},{\"key\":\"d3@7.9.2\",\"name\":\"d3\",\"direct\":false,\"packages\":29,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"]},{\"key\":\"d3-delaunay@6.0.6\",\"name\":\"d3-delaunay\",\"direct\":false,\"packages\":3,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\",\"mourner\"]},{\"key\":\"delaunator@5.1.0\",\"name\":\"delaunator\",\"direct\":false,\"packages\":2,\"accounts\":[\"mapbox-admin\",\"mapbox-machine-user\",\"mapbox-npm\",\"mapbox-npm-01\",\"mapbox-npm-02\",\"mapbox-npm-03\",\"mapbox-npm-04\",\"mapbox-npm-05\",\"mapbox-npm-06\",\"mapbox-npm-07\",\"mapbox-npm-08\",\"mapbox-npm-09\",\"mapbox-npm-advanced-actions\",\"mapbox-npm-ci\",\"mbx-npm-01-production\",\"mbx-npm-02-production\",\"mbx-npm-02-staging\",\"mbx-npm-03-production\",\"mbx-npm-04-production\",\"mbx-npm-05-production\",\"mbx-npm-06-production\",\"mbx-npm-07-production\",\"mbx-npm-08-production\",\"mbx-npm-09-production\",\"mbx-npm-advanced-actions-production\",\"mbx-npm-advanced-actions-staging\",\"mbx-npm-ci-production\",\"mbx-npm-ci-staging\"]},{\"key\":\"source-map@0.6.1\",\"name\":\"source-map\",\"direct\":false,\"packages\":1,\"accounts\":[\"ahanot\",\"aplacitelli\",\"brizental\",\"eemeli\",\"ejpbruel\",\"factorui.npm\",\"gijs\",\"hmanilla\",\"jdarcangelo-mozilla\",\"jdescottes-mozilla-npm\",\"jkratzer\",\"knowtheory\",\"llisi-moz\",\"mlifshin\",\"mozilla-devtools\",\"mozilla-npm\",\"mozrhelmer\",\"mythmon\",\"nbaumgardner\",\"nchevobbe\",\"nickfitzgerald\",\"project-nimbus-publishing\",\"tigleym\",\"tromey\"]}]"
+  },
+  {
+   "text": "Removing `mermaid@11.17.2` (a direct dependency) cuts off the most accounts: 80, taking 109 packages out of the project with it. The next best single package, `d3@7.9.2`, cuts off 29.\n\nANSWER: {\"package\": \"mermaid@11.17.2\", \"accounts\": 80}"
+  }
+ ]
+}

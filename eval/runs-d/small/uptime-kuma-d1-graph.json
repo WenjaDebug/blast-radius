@@ -1,0 +1,408 @@
+{
+ "id": "uptime-kuma-d1-graph",
+ "repo": "uptime-kuma",
+ "question": "d1",
+ "setup": "graph",
+ "seconds": 902,
+ "exitCode": 143,
+ "completed": false,
+ "turns": null,
+ "toolCalls": 53,
+ "tokens": {
+  "input": 0,
+  "output": 0
+ },
+ "cost": null,
+ "answer": null,
+ "final": "gamedig@5.3.3 is now the top candidate at 25. Continuing from row 540.",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":1099},{\"label\":\"Person\",\"count\":724}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":2052},{\"type\":\"MAINTAINS\",\"count\":2267}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\",\"installScript\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN count(p) AS packages, count{(:Package)-[:DEPENDS_ON]->()} AS links, count{(:Person)} AS people, count{(:Person)-[:MAINTAINS]->()} AS maintains"
+   },
+   "output": "[{\"packages\":1099,\"links\":2052,\"people\":724,\"maintains\":2267}]"
+  },
+  {
+   "text": "The memory file in this session covers a different project (Keyholders / Relate), so it doesn't bear on this graph. Next I'll measure reachability for the whole graph, then test whether a per-package removal walk is feasible."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k) WITH k, length(p) AS d RETURN count(k) AS reachable, max(d) AS maxdepth, count(CASE WHEN d=1 THEN 1 END) AS direct"
+   },
+   "output": "[{\"reachable\":1098,\"maxdepth\":8,\"direct\":161}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> 'ms@2.1.3')+ (k) RETURN count(DISTINCT k) AS reachable_without_ms"
+   },
+   "output": "[{\"reachable_without_ms\":1097}]"
+  },
+  {
+   "text": "The constrained walk runs fast, so I'll compute the cut-off account count for every candidate package in one pass."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>'\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (c, reach) {\n  MATCH (per:Person)-[:MAINTAINS]->(q:Package)\n  WITH per, collect(q.key) AS ks\n  WHERE none(x IN ks WHERE x <> c.key AND x IN reach)\n  RETURN count(per) AS cut\n}\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "text": "The full pass timed out, so I'll run it in batches."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 0 LIMIT 150\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (c, reach) {\n  MATCH (per:Person)-[:MAINTAINS]->(q:Package)\n  WITH per, collect(q.key) AS ks\n  WHERE none(x IN ks WHERE x <> c.key AND x IN reach)\n  RETURN count(per) AS cut\n}\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 0 LIMIT 5\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN count(DISTINCT k) AS reach_n\n}\nRETURN c.key AS package, reach_n"
+   },
+   "output": "[{\"package\":\"@actions/github@9.1.1\",\"reach_n\":1079},{\"package\":\"@actions/http-client@3.0.2\",\"reach_n\":1096},{\"package\":\"@azure/abort-controller@2.1.2\",\"reach_n\":1097},{\"package\":\"@azure/core-auth@1.10.1\",\"reach_n\":1094},{\"package\":\"@azure/core-util@1.13.1\",\"reach_n\":1096}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 0 LIMIT 5\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (c, reach) {\n  MATCH (per:Person)-[:MAINTAINS]->(q:Package)\n  WITH per, collect(q.key) AS ks\n  WHERE none(x IN ks WHERE x <> c.key AND x IN reach)\n  RETURN count(per) AS cut\n}\nRETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@actions/github@9.1.1\",\"cut\":9},{\"package\":\"@actions/http-client@3.0.2\",\"cut\":1},{\"package\":\"@azure/abort-controller@2.1.2\",\"cut\":0},{\"package\":\"@azure/core-auth@1.10.1\",\"cut\":1},{\"package\":\"@azure/core-util@1.13.1\",\"cut\":0}]"
+  },
+  {
+   "text": "Five candidates finish quickly, so I'll step up the batch size and keep the same logic."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 0 LIMIT 40\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (c, reach) {\n  MATCH (per:Person)-[:MAINTAINS]->(q:Package)\n  WITH per, collect(q.key) AS ks\n  WHERE none(x IN ks WHERE x <> c.key AND x IN reach)\n  RETURN count(per) AS cut\n}\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 40"
+   },
+   "output": "The query ran longer than 30 s and was stopped. Unbounded variable-length paths such as -[:DEPENDS_ON*]-> enumerate every chain; bound them (*1..6), use ANY SHORTEST for one chain per pair, or start from the target and walk backwards. The server is still running.",
+   "error": true
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 0 LIMIT 15\nCALL (c) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k)\n  RETURN collect(DISTINCT k.key) AS reach\n}\nCALL (c, reach) {\n  MATCH (per:Person)-[:MAINTAINS]->(q:Package)\n  WITH per, collect(q.key) AS ks\n  WHERE none(x IN ks WHERE x <> c.key AND x IN reach)\n  RETURN count(per) AS cut\n}\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "[{\"package\":\"@actions/github@9.1.1\",\"cut\":9},{\"package\":\"@balena/dockerignore@1.0.2\",\"cut\":4},{\"package\":\"@actions/http-client@3.0.2\",\"cut\":1},{\"package\":\"@azure/core-auth@1.10.1\",\"cut\":1},{\"package\":\"@better-auth/core@1.7.28\",\"cut\":1},{\"package\":\"@azure/abort-controller@2.1.2\",\"cut\":0},{\"package\":\"@azure/core-util@1.13.1\",\"cut\":0},{\"package\":\"@babel/code-frame@7.29.7\",\"cut\":0},{\"package\":\"@babel/helper-string-parser@7.29.15\",\"cut\":0},{\"package\":\"@babel/helper-validator-identifier@7.29.7\",\"cut\":0},{\"package\":\"@babel/parser@7.29.15\",\"cut\":0},{\"package\":\"@babel/runtime@7.29.15\",\"cut\":0},{\"package\":\"@babel/types@7.29.15\",\"cut\":0},{\"package\":\"@better-auth/api-key@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/drizzle-adapter@1.7.28\",\"cut\":0}]"
+  },
+  {
+   "text": "Batches of 15 finish within the limit. I'll run several batches in parallel to cover the rest."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 15 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "[{\"package\":\"@bufbuild/protobuf@2.17.0\",\"cut\":7},{\"package\":\"@es-joy/jsdoccomment@0.40.1\",\"cut\":4},{\"package\":\"@better-auth/kysely-adapter@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/memory-adapter@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/mongo-adapter@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/prisma-adapter@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/telemetry@1.7.28\",\"cut\":0},{\"package\":\"@better-auth/utils@0.5.1\",\"cut\":0},{\"package\":\"@better-fetch/fetch@1.3.3\",\"cut\":0},{\"package\":\"@csstools/css-parser-algorithms@2.7.1\",\"cut\":0},{\"package\":\"@csstools/css-tokenizer@2.4.1\",\"cut\":0},{\"package\":\"@csstools/media-query-list-parser@2.1.13\",\"cut\":0},{\"package\":\"@csstools/selector-specificity@3.1.1\",\"cut\":0},{\"package\":\"@esbuild/linux-x64@0.28.2\",\"cut\":0},{\"package\":\"@eslint-community/eslint-utils@4.10.1\",\"cut\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 30 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "[{\"package\":\"@hey-api/client-fetch@0.10.2\",\"cut\":1},{\"package\":\"@eslint-community/regexpp@4.12.3\",\"cut\":0},{\"package\":\"@eslint/eslintrc@2.1.4\",\"cut\":0},{\"package\":\"@eslint/js@8.57.1\",\"cut\":0},{\"package\":\"@fortawesome/fontawesome-common-types@0.2.36\",\"cut\":0},{\"package\":\"@fortawesome/fontawesome-svg-core@1.2.36\",\"cut\":0},{\"package\":\"@fortawesome/free-regular-svg-icons@5.15.4\",\"cut\":0},{\"package\":\"@fortawesome/free-solid-svg-icons@5.15.4\",\"cut\":0},{\"package\":\"@fortawesome/vue-fontawesome@3.1.3\",\"cut\":0},{\"package\":\"@grpc/grpc-js@1.13.7\",\"cut\":0},{\"package\":\"@grpc/proto-loader@0.7.15\",\"cut\":0},{\"package\":\"@hapi/hoek@9.3.0\",\"cut\":0},{\"package\":\"@hapi/topo@5.1.0\",\"cut\":0},{\"package\":\"@hono/node-server@2.1.11\",\"cut\":0},{\"package\":\"@humanwhocodes/config-array@0.13.0\",\"cut\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 45 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "[{\"package\":\"@humanwhocodes/module-importer@1.0.1\",\"cut\":0},{\"package\":\"@humanwhocodes/object-schema@2.0.3\",\"cut\":0},{\"package\":\"@inquirer/ansi@2.0.10\",\"cut\":0},{\"package\":\"@inquirer/checkbox@5.2.8\",\"cut\":0},{\"package\":\"@inquirer/confirm@6.3.5\",\"cut\":0},{\"package\":\"@inquirer/core@11.2.1\",\"cut\":0},{\"package\":\"@inquirer/core@12.0.6\",\"cut\":0},{\"package\":\"@inquirer/editor@5.3.6\",\"cut\":0},{\"package\":\"@inquirer/expand@5.1.8\",\"cut\":0},{\"package\":\"@inquirer/external-editor@3.0.7\",\"cut\":0},{\"package\":\"@inquirer/figures@2.0.10\",\"cut\":0},{\"package\":\"@inquirer/input@5.1.9\",\"cut\":0},{\"package\":\"@inquirer/number@4.2.6\",\"cut\":0},{\"package\":\"@inquirer/password@5.2.5\",\"cut\":0},{\"package\":\"@inquirer/prompts@8.5.2\",\"cut\":0}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 60 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nRETURN c.key AS package, cut ORDER BY cut DESC LIMIT 15"
+   },
+   "output": "[{\"package\":\"@isaacs/cliui@8.0.2\",\"cut\":1},{\"package\":\"@inquirer/rawlist@5.3.8\",\"cut\":0},{\"package\":\"@inquirer/search@4.3.6\",\"cut\":0},{\"package\":\"@inquirer/select@5.2.8\",\"cut\":0},{\"package\":\"@inquirer/type@4.2.1\",\"cut\":0},{\"package\":\"@intlify/core-base@11.4.23\",\"cut\":0},{\"package\":\"@intlify/devtools-types@11.4.23\",\"cut\":0},{\"package\":\"@intlify/message-compiler@11.4.23\",\"cut\":0},{\"package\":\"@intlify/shared@11.4.23\",\"cut\":0},{\"package\":\"@isaacs/fs-minipass@4.0.1\",\"cut\":0},{\"package\":\"@jridgewell/gen-mapping@0.3.13\",\"cut\":0},{\"package\":\"@jridgewell/resolve-uri@3.1.3\",\"cut\":0},{\"package\":\"@jridgewell/source-map@0.3.11\",\"cut\":0},{\"package\":\"@jridgewell/sourcemap-codec@1.6.0\",\"cut\":0},{\"package\":\"@jridgewell/trace-mapping@0.3.31\",\"cut\":0}]"
+  },
+  {
+   "text": "Parallel batches work. I'll continue through the rest and return only candidates that cut off at least one account."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 75 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@js-joda/core@6.3.2\",\"cut\":2},{\"package\":\"@kurkle/color@0.3.4\",\"cut\":1},{\"package\":\"@modelcontextprotocol/node@2.1.2\",\"cut\":1},{\"package\":\"@modelcontextprotocol/server@2.3.1\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 90 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@octokit/request@10.0.16\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 105 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@oxc-project/types@0.139.0\",\"cut\":1},{\"package\":\"@parcel/watcher@2.6.0\",\"cut\":6},{\"package\":\"@popperjs/core@2.10.2\",\"cut\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 120 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@redis/client@5.9.0\",\"cut\":1},{\"package\":\"@scalar/express-api-reference@0.10.40\",\"cut\":7}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 135 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@standard-schema/spec@1.1.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 150 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 165 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 180 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"@vue/compiler-sfc@3.5.46\",\"cut\":2},{\"package\":\"@vue/devtools-api@6.6.4\",\"cut\":3},{\"package\":\"@vue/runtime-dom@3.5.46\",\"cut\":2},{\"package\":\"@vuepic/vue-datepicker@3.4.8\",\"cut\":1},{\"package\":\"@vvo/tzdb@6.198.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 195 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"aedes@1.2.0\",\"cut\":3},{\"package\":\"ajv@6.15.0\",\"cut\":1},{\"package\":\"ajv@8.20.0\",\"cut\":6},{\"package\":\"anafanafo@2.0.0\",\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 210 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"any-promise@1.3.0\",\"cut\":1},{\"package\":\"archiver-utils@5.0.2\",\"cut\":2},{\"package\":\"archiver@7.0.1\",\"cut\":9},{\"package\":\"args-parser@1.3.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 225 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"asn1-ber@1.2.2\",\"cut\":1},{\"package\":\"asn1.js@5.4.1\",\"cut\":3},{\"package\":\"asn1@0.2.6\",\"cut\":10},{\"package\":\"async-function@1.0.0\",\"cut\":1},{\"package\":\"async-lock@1.5.0\",\"cut\":1},{\"package\":\"async@3.2.6\",\"cut\":3},{\"package\":\"await-lock@2.2.2\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 240 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"babel-plugin-add-module-exports@0.2.1\",\"cut\":2},{\"package\":\"babel-runtime@6.26.0\",\"cut\":4},{\"package\":\"badge-maker@3.3.1\",\"cut\":8},{\"package\":\"base64-js@1.5.1\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 255 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"bcrypt-pbkdf@1.0.2\",\"cut\":4},{\"package\":\"better-call@1.4.6\",\"cut\":1},{\"package\":\"better-sqlite3@12.11.1\",\"cut\":11},{\"package\":\"binary-search@1.3.6\",\"cut\":3},{\"package\":\"bintrees@1.0.2\",\"cut\":1},{\"package\":\"bn.js@4.12.5\",\"cut\":1},{\"package\":\"bootstrap@5.1.3\",\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 270 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"brace-expansion@1.1.22\",\"cut\":1},{\"package\":\"braces@3.0.3\",\"cut\":1},{\"package\":\"buffer-crc32@1.0.0\",\"cut\":1},{\"package\":\"buffer-equal-constant-time@1.0.1\",\"cut\":1},{\"package\":\"byline@5.0.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 285 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"char-width-table-consumer@1.0.0\",\"cut\":3},{\"package\":\"chart.js@4.2.1\",\"cut\":6},{\"package\":\"chartjs-adapter-dayjs-4@1.0.4\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 300 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"cheerio@1.0.0\",\"cut\":3},{\"package\":\"chroma-js@2.4.2\",\"cut\":4},{\"package\":\"cli-width@4.1.0\",\"cut\":1},{\"package\":\"cluster-key-slot@1.1.2\",\"cut\":1},{\"package\":\"color-name@1.1.4\",\"cut\":2},{\"package\":\"colord@2.14.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 315 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"colorjs.io@0.7.1\",\"cut\":3},{\"package\":\"combined-stream@1.0.8\",\"cut\":3},{\"package\":\"command-exists@1.2.9\",\"cut\":1},{\"package\":\"comment-parser@1.4.0\",\"cut\":1},{\"package\":\"compare-versions@3.6.0\",\"cut\":1},{\"package\":\"compress-commons@6.0.2\",\"cut\":1},{\"package\":\"concat-map@0.0.1\",\"cut\":1},{\"package\":\"concat-stream@2.0.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 330 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"concurrently@7.6.0\",\"cut\":7},{\"package\":\"cookie-signature@1.0.7\",\"cut\":1},{\"package\":\"core-js@2.6.12\",\"cut\":1},{\"package\":\"cors@2.8.6\",\"cut\":2},{\"package\":\"cosmiconfig@8.3.6\",\"cut\":1},{\"package\":\"country-flag-emoji-polyfill@0.1.10\",\"cut\":1},{\"package\":\"crc-32@1.2.2\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 345 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"croner@8.1.2\",\"cut\":1},{\"package\":\"cronstrue@2.24.0\",\"cut\":1},{\"package\":\"cross-env@7.0.3\",\"cut\":1},{\"package\":\"css-color-converter@2.0.0\",\"cut\":1},{\"package\":\"css-functions-list@3.3.3\",\"cut\":1},{\"package\":\"css-tree@2.3.1\",\"cut\":5},{\"package\":\"css@3.0.0\",\"cut\":5},{\"package\":\"csstype@3.2.4\",\"cut\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 360 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"date-fns@2.30.0\",\"cut\":1},{\"package\":\"dayjs@1.11.23\",\"cut\":1},{\"package\":\"decode-uri-component@0.2.2\",\"cut\":1},{\"package\":\"deep-extend@0.6.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 375 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"dijkstrajs@1.0.3\",\"cut\":1},{\"package\":\"dns2@2.0.5\",\"cut\":1},{\"package\":\"docker-compose@1.5.0\",\"cut\":1},{\"package\":\"docker-modem@5.0.7\",\"cut\":1},{\"package\":\"dockerode@5.0.1\",\"cut\":2}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 390 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"doctrine@3.0.0\",\"cut\":2},{\"package\":\"dompurify@3.4.18\",\"cut\":1},{\"package\":\"eastasianwidth@0.2.0\",\"cut\":1},{\"package\":\"ecdsa-sig-formatter@1.0.11\",\"cut\":1},{\"package\":\"emitter-component@1.1.2\",\"cut\":11}]"
+  },
+  {
+   "text": "Two candidates are tied at 11 so far (better-sqlite3@12.11.1 and emitter-component@1.1.2). Continuing."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 405 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"engine.io-client@6.6.8\",\"cut\":1},{\"package\":\"es-abstract@1.24.2\",\"cut\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 420 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"esbuild@0.28.2\",\"cut\":1},{\"package\":\"escalade@3.2.0\",\"cut\":1},{\"package\":\"eslint-plugin-jsdoc@46.4.6\",\"cut\":5},{\"package\":\"eslint-plugin-vue-scoped-css@2.7.2\",\"cut\":2},{\"package\":\"eslint-plugin-vue@8.7.1\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 435 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"eslint@8.57.1\",\"cut\":9},{\"package\":\"esquery@1.7.0\",\"cut\":1},{\"package\":\"event-to-promise@0.7.0\",\"cut\":1},{\"package\":\"events@3.3.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 450 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"express-basic-auth@1.2.1\",\"cut\":1},{\"package\":\"express-static-gzip@2.1.8\",\"cut\":1},{\"package\":\"express@4.22.3\",\"cut\":6},{\"package\":\"fast-diff@1.3.0\",\"cut\":2},{\"package\":\"fast-levenshtein@2.0.6\",\"cut\":1},{\"package\":\"fast-string-width@3.0.2\",\"cut\":1},{\"package\":\"fast-uri@3.1.9\",\"cut\":5},{\"package\":\"fast-wrap-ansi@0.2.2\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 465 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"fast-xml-parser@5.8.0\",\"cut\":1},{\"package\":\"fastest-levenshtein@1.0.16\",\"cut\":1},{\"package\":\"favico.js@0.3.10\",\"cut\":1},{\"package\":\"fdir@6.5.0\",\"cut\":1},{\"package\":\"feed@4.2.2\",\"cut\":2},{\"package\":\"fill-range@7.1.1\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 480 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"follow-redirects@1.16.3\",\"cut\":2},{\"package\":\"form-data-encoder@2.1.4\",\"cut\":1},{\"package\":\"form-data@4.0.6\",\"cut\":6},{\"package\":\"fs-extra@10.1.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 495 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"gamedig@5.3.3\",\"cut\":25},{\"package\":\"gbxremote@0.2.1\",\"cut\":6},{\"package\":\"generate-function@2.3.1\",\"cut\":1},{\"package\":\"get-caller-file@2.0.5\",\"cut\":1},{\"package\":\"get-stream@6.0.1\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 510 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"glob@10.5.0\",\"cut\":1},{\"package\":\"glob@7.2.3\",\"cut\":2},{\"package\":\"globalping@0.2.0\",\"cut\":3},{\"package\":\"globals@13.24.0\",\"cut\":2},{\"package\":\"globjoin@0.1.4\",\"cut\":1},{\"package\":\"got@13.0.0\",\"cut\":3},{\"package\":\"graphemer@1.4.0\",\"cut\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 525 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   },
+   "output": "[{\"package\":\"hasown@2.0.4\",\"cut\":1}]"
+  },
+  {
+   "text": "gamedig@5.3.3 is now the top candidate at 25. Continuing from row 540."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 540 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 555 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 570 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 585 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 600 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 615 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 630 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Package) WHERE c.key <> '<root>' WITH c ORDER BY c.key SKIP 645 LIMIT 15\nCALL (c) { MATCH (r:Package {key:'<root>'}) MATCH (r)((a)-[:DEPENDS_ON]->(b) WHERE b.key <> c.key)+ (k) RETURN collect(DISTINCT k.key) AS reach }\nCALL (c, reach) { MATCH (per:Person)-[:MAINTAINS]->(q:Package) WITH per, collect(q.key) AS ks WHERE none(x IN ks WHERE x <> c.key AND x IN reach) RETURN count(per) AS cut }\nWITH c, cut WHERE cut > 0 RETURN c.key AS package, cut"
+   }
+  }
+ ]
+}

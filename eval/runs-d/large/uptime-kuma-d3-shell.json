@@ -1,0 +1,36 @@
+{
+ "id": "uptime-kuma-d3-shell",
+ "repo": "uptime-kuma",
+ "question": "d3",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25570,
+  "output": 707
+ },
+ "cost": 0.0924304,
+ "answer": {
+  "packages": [
+   "@azure/core-auth@1.10.1",
+   "mssql@12.0.0",
+   "tedious@19.2.2"
+  ]
+ },
+ "final": "Three packages each cut `azure-sdk` off when removed alone. I checked this by removing every one of the 1098 packages in turn and testing whether any of the account's four packages still had a chain from the project.\n\n- `@azure/core-auth@1.10.1` — one of the account's own packages; removing it leaves none of the other three reachable.\n- `tedious@19.2.2` — every chain to the four packages runs through it.\n- `mssql@12.0.0` — every chain to the four packages runs through it.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "cat > \"<path>\" <<'E'\nimport csv,collections,json\ng=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): g[r['from']].add(r['to'])\npk=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nt=[r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='azure-sdk']\nprint(t)\ndef reach(rem):\n    s={'<root>'};st=['<root>']\n    while st:\n        x=st.pop()\n        for y in g[x]:\n            if y!=rem and y not in s: s.add(y);st.append(y)\n    return s\nfull=reach(None);print(len(full),[x in full for x in t])\nres=[p for p in pk if not any(x in reach(p) for x in t)]\nprint(json.dumps(res))\nE\npython3 \"<path>\""
+   },
+   "output": "['@azure/abort-controller@2.1.2', '@azure/core-auth@1.10.1', '@azure/core-util@1.13.1', '@typespec/ts-http-runtime@0.3.6']\n1099 [True, True, True, True]\n[\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]"
+  },
+  {
+   "text": "Three packages each cut `azure-sdk` off when removed alone. I checked this by removing every one of the 1098 packages in turn and testing whether any of the account's four packages still had a chain from the project.\n\n- `@azure/core-auth@1.10.1` — one of the account's own packages; removing it leaves none of the other three reachable.\n- `tedious@19.2.2` — every chain to the four packages runs through it.\n- `mssql@12.0.0` — every chain to the four packages runs through it.\n\nANSWER: {\"packages\": [\"@azure/core-auth@1.10.1\", \"mssql@12.0.0\", \"tedious@19.2.2\"]}"
+  }
+ ]
+}

@@ -17,7 +17,7 @@ Across both sets, an agent with a shell, the lockfile and the npm registry answe
 
 So the evaluation is evidence that the graph gives correct answers and that its server is safe to hand to an agent. It is not evidence that agents need it to be correct.
 
-Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
+Set D added the product's own path tools on the whole lockfile: an agent with them and no code execution was as accurate as the shell (18 / 18 with both model sizes) at about the same cost, while Cypher alone took five to ten times as long. Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
 
 ## What we found
 
@@ -104,6 +104,34 @@ Things a reader should know about how it ran:
 - In two small-model file runs the agent tried a shell command; the tool was refused, as the transcripts show.
 
 What this means for Keyholders: an agent that can run code on the raw rows does not need a graph database to get these answers right. The case for Relate here is the product, not the agent's accuracy: one store that the page, the CLI, the Action and an agent all query the same way, path selectors that state the question in one line, and writes inside a rolled-back transaction for "what if" questions. See [docs/relate-features.md](../docs/relate-features.md).
+
+## Set D: the whole lockfile, and the product's own tools
+
+Set C held 400 to 500 production packages per project, small enough for a large model to read. Set D asks the same six questions of the whole lockfile: development tools included, 893 to 1,098 packages, about 2,000 links, with dependency cycles. It adds a fourth setup, because set C left the product's own tools out:
+
+- **Tools:** the graph, with the three path tools of `keyholders --mcp` (`chokepoints`, `account_routes`, `without_packages`, same descriptions) next to `get_schema` and `read_cypher`.
+- **Graph**, **Files**, **Shell:** as in set C.
+
+144 runs (three projects, six questions, four setups, two model sizes), each once. Questions, truth ([truth-d.json](truth-d.json)) and prompts were committed before the first run; `npx tsx eval/build-c.ts --full` builds them. One wording change against set C, made before set D was built: d3 says "any package of the project, not only its own".
+
+| | Tools | Graph (Cypher only) | Files, no code | Shell |
+| --- | --: | --: | --: | --: |
+| Large model: correct of 18 | 18 | 18 | 17 | 18 |
+| seconds, all 18 runs | 239 | 1,405 | 1,034 | 175 |
+| tokens, all 18 runs | 0.48 M | 1.18 M | 2.66 M | 0.49 M |
+| cost as the agent reported it | $2.29 | $4.56 | $20.67 | $1.67 |
+| Small model: correct of 18 | 18 | 17 | 13 | 18 |
+| seconds, all 18 runs | 269 | 3,091 | 4,635 | 971 |
+| tokens, all 18 runs | 0.61 M | 4.17 M | 15.80 M | 0.78 M |
+
+Every answer with its transcript: [results-d.md](results-d.md).
+
+- **A shell on CSV files is still as accurate as anything, and with the large model the cheapest.** 18 of 18 with both models. At a thousand packages a script is the right tool, and the graph does not beat it.
+- **The path tools match the shell and need no code.** 18 of 18 with both models, about the same tokens, and with the small model in a quarter of the time (269 s against 971 s; one shell run alone took 732 s). This is the setup `keyholders --mcp` is: an agent that may not run code gets the shell's accuracy at the shell's price.
+- **Cypher alone gets there, at five to ten times the time.** The removal questions (d1, d2) cost the agent 8 to 52 queries per run, and in 17 of the 36 raw-graph runs at least one query was stopped by the 30 s or 1 GB limit. One small-model run used all 15 minutes and gave no answer. The reason is the engine limit described in [docs/relate-features.md](../docs/relate-features.md): a walk with a condition on the nodes is fast on a production graph and explodes on the full one. The three tools exist because of it (they take links out, walk, and put them back). A point against our own setup: the path tips in the `read_cypher` description, written when we only knew production graphs, recommend exactly that kind of walk, so here they sent the agent the wrong way. They were left as they were in set C; the product's description should warn instead and point to `without_packages`.
+- **Reading files without code stops scaling here.** The large model still answers 17 of 18, but for $20.67 against $1.67 with a shell. The small model drops to 13 of 18 and uses 15.8 M tokens.
+
+What this adds to set C: the graph by itself is still not what makes an agent right. What Keyholders adds on top of the graph is: with the three tools, an agent without code execution is as accurate, as fast and as cheap as an agent with a shell, on a graph where plain Cypher struggles. The tools were built by us for exactly these questions, so this is a statement about the product, not about graph databases.
 
 ## The projects
 
