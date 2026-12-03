@@ -21,6 +21,7 @@ import { collectManifests, looksLikeYarn, type Manifests } from "../core/yarn";
 import { serveMcp } from "./mcp";
 import { GuardedQueries } from "./guarded";
 import { simulateTakeover, type Takeover } from "../core/takeover";
+import { accountRoutes, chokepoints, without, type AccountRoutes, type Chokepoint, type Without } from "../core/routes";
 import { fixPlan, type FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 import { resolveManifest } from "../core/resolve";
@@ -45,6 +46,10 @@ Options:
   --takeover <account>  simulate a takeover of this npm account: its new releases
                    are written into the graph in a transaction, the questions are
                    answered, and the transaction is rolled back; repeat for several
+  --why <account>  how this npm account reaches the project: its packages, the direct
+                   dependencies it comes through, and the single packages it hangs on
+  --without <name@version>  the project without this installed package: what goes with
+                   it and which accounts lose their key; repeat to remove several
   --workspace <name>  in a monorepo, count only this workspace package (and what it
                    pulls in) instead of all of them; repeat for several
   --diff <before>  compare with an earlier lockfile (file or git:<rev>), e.g. --diff git:HEAD
@@ -68,10 +73,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; why: string[]; without: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], replace: [], json: false, mcp: false };
+  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], why: [], without: [], add: [], replace: [], json: false, mcp: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -85,6 +90,8 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--dev") o.dev = true;
     else if (a === "--workspace") o.workspaces.push(value());
     else if (a === "--takeover") o.takeover.push(value());
+    else if (a === "--why") o.why.push(value());
+    else if (a === "--without") o.without.push(value());
     else if (a === "--diff") o.diff = value();
     else if (a === "--add") o.add.push(value());
     else if (a === "--replace") {
@@ -262,7 +269,7 @@ async function main() {
     process.on("exit", cleanup);
     for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
     serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store });
-    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover, fix_plan.");
+    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover, fix_plan, chokepoints, account_routes, without_packages.");
     return;
   }
   const g = memoryDb(scoped, maintainers);
@@ -276,6 +283,10 @@ async function main() {
   const trust = g.trustByDirect(50);
   const fix = fixPlan(g);
   const scripts = installScripts(g);
+  // Path questions (src/core/routes.ts): the narrowest points, and what was asked for by flag.
+  const narrow = o.add.length || o.replace.length ? [] : chokepoints(g, 8);
+  const routes = o.why.map((account) => accountRoutes(g, account) ?? { person: account, packages: [], shortest: [], groups: [], through: [], gatekeepers: [] });
+  const removal = o.without.length ? { asked: o.without, ...without(g, o.without) } : undefined;
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
@@ -313,7 +324,7 @@ async function main() {
   } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, chokepoints: narrow, routes, without: removal, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -343,6 +354,7 @@ async function main() {
       lines.push(`npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts ${names.join(" ")}`);
       lines.push(`pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { ${[...new Set(scripts.packages.map((p) => `${p.name}@${p.version}`))].map((k) => `'${k}': true`).join(", ")} }`);
     }
+    lines.push(...formatRoutes(narrow, routes, removal));
     if (single.length) {
       lines.push("", "Packages only one account can publish, by reach:");
       for (const s of single) lines.push(`  ${s.name.padEnd(30)} only ${s.account}, ${s.dependents} ${s.dependents === 1 ? "package depends" : "packages depend"} on it`);
@@ -381,6 +393,34 @@ async function main() {
     refused = true;
   }
   if (refused) process.exit(1);
+}
+
+// The path answers from src/core/routes.ts, as lines.
+export function formatRoutes(narrow: Chokepoint[], routes: AccountRoutes[], removal?: Without & { asked: string[] }): string[] {
+  const out: string[] = [];
+  const chain = (c: string[]) => c.map((k) => (k === ROOT_KEY ? "project" : k)).join(" > ");
+  const deep = narrow.filter((c) => !c.direct && c.accounts.length >= 2).slice(0, 5);
+  if (deep.length) {
+    out.push("", "Narrow points below your direct dependencies (every chain to these accounts runs through the one package;", "an `overrides` entry in package.json can pin or replace it):");
+    for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} accounts, ${c.packages} ${c.packages === 1 ? "package" : "packages"}`);
+  }
+  for (const r of routes) {
+    out.push("");
+    if (!r.packages.length) { out.push(`${r.person}: can publish none of the installed packages.`); continue; }
+    out.push(`${r.person} can publish ${r.packages.length} installed ${r.packages.length === 1 ? "package" : "packages"}. Shortest chain: ${chain(r.shortest)}.`);
+    if (r.groups.length) out.push(`  Chains to that package: ${r.groups.map((g) => `${g.chains} of ${g.links} ${g.links === 1 ? "link" : "links"}`).join(", ")}.`);
+    out.push(`  Comes in through ${r.through.length} direct ${r.through.length === 1 ? "dependency" : "dependencies"}:`);
+    for (const t of r.through.slice(0, 12)) out.push(`    ${chain(t.chain)}`);
+    if (r.through.length > 12) out.push(`    and ${r.through.length - 12} more`);
+    out.push(r.gatekeepers.length ? `  Hangs on: ${r.gatekeepers.join(", ")}. Without any one of these, ${r.person} is off the list.` : `  No single package to remove: ${r.person} has separate ways in.`);
+  }
+  if (removal) {
+    const missing = removal.asked.filter((k) => !removal.removed.includes(k));
+    out.push("", `Without ${removal.removed.join(", ") || "(nothing)"}: ${removal.packages.length} more ${removal.packages.length === 1 ? "package goes" : "packages go"} with it, ${removal.accounts.length} ${removal.accounts.length === 1 ? "account loses its key" : "accounts lose their key"}; ${n(removal.left.packages)} packages and ${n(removal.left.accounts)} accounts are left.`);
+    if (removal.accounts.length) out.push(`  Off the list: ${removal.accounts.slice(0, 30).join(", ")}${removal.accounts.length > 30 ? `, and ${removal.accounts.length - 30} more` : ""}.`);
+    if (missing.length) out.push(`  Not installed (use name@version as in the lockfile): ${missing.join(", ")}.`);
+  }
+  return out;
 }
 
 // The fix plan from src/core/fixes.ts, as lines.

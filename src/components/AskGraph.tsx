@@ -45,6 +45,15 @@ ORDER BY shared DESC
 LIMIT 10`,
   },
   {
+    title: "How many ways lead to debug?",
+    query: `// Chains from your project to debug 4, grouped by length, shortest first
+MATCH (root:Package {key: '<root>'}), (t:Package {name: 'debug'})
+WHERE t.version STARTS WITH '4.'
+MATCH p = SHORTEST 3 GROUPS (root)-[:DEPENDS_ON]->+(t)
+RETURN length(p) AS links, count(*) AS chains, collect([n IN nodes(p)[1..] | n.name])[..2] AS for_example
+ORDER BY links`,
+  },
+  {
     title: "The deepest dependency chains",
     query: `// How many hops the furthest packages are from your project
 MATCH (r:Package {key: '<root>'})

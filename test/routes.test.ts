@@ -4,6 +4,7 @@ import { forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGr
 import { GraphDb, type Maintainers } from "../src/core/graphdb";
 import { accountRoutes, chokepoints, detour, without } from "../src/core/routes";
 import { newRelate } from "./relate";
+import { openNativeStore } from "../src/cli/relate-node";
 
 // The same answers from a plain walk over the edge list, without Relate.
 function plain(graph: DependencyGraph, maintainers: Maintainers) {
@@ -117,5 +118,34 @@ describe("routes on the example project, against a plain walk", () => {
     expect(r.shortest[0]).toBe(ROOT_KEY);
     expect(r.groups[0].links).toBe(r.shortest.length - 1);
     expect(r.groups.length).toBeGreaterThan(0);
+  });
+});
+
+describe("routes on the whole example, dev tools and dependency cycles included", () => {
+  const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
+  const graph = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
+  const maintainers: Maintainers = JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8"));
+  const truth = plain(graph, maintainers);
+  const links = "MATCH (:Package)-[r:DEPENDS_ON]->(:Package) RETURN count(r) AS links, count(r.range) AS ranges";
+
+  it("gives the plain walk's answers and leaves the graph as it was (browser build)", () => {
+    const g = new GraphDb(newRelate());
+    g.load(graph, maintainers);
+    const before = g.run(links);
+    const ranked = chokepoints(g, 5);
+    for (const c of ranked) expect(c.accounts).toEqual(truth.cutOff([c.key]));
+    expect(without(g, ["eslint@9.39.5"]).accounts).toEqual(truth.cutOff(["eslint@9.39.5"]));
+    expect(g.run(links)).toEqual(before);
+  });
+
+  it("rolls back on a store with transactions (native client)", () => {
+    const store = openNativeStore(":memory:");
+    const g = new GraphDb(store);
+    g.load(graph, maintainers);
+    const before = g.run(links);
+    expect(chokepoints(g, 5, store).map((c) => c.accounts)).toEqual(chokepoints(g, 5).map((c) => c.accounts));
+    expect(accountRoutes(g, "qix", store)!.gatekeepers).toEqual(accountRoutes(g, "qix")!.gatekeepers);
+    expect(detour(g, "debug@4.4.3", ["eslint@9.39.5"], store)).not.toContain("eslint@9.39.5");
+    expect(g.run(links)).toEqual(before);
   });
 });

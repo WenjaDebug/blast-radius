@@ -1,30 +1,37 @@
 // Path questions the lists cannot answer: how an npm account reaches the
 // project, which single package is the only way in for it, and what the
-// project looks like without a package. All of it is Cypher on the same graph
-// as graphdb.ts, and it runs in the browser build too, because nothing is
-// written: a package is "removed" by walking only chains that avoid it.
+// project looks like without a package.
+//
+// "Without a package" is asked the way a graph database can ask it: the
+// links into the package are taken out of the graph, the ordinary questions
+// are asked again (one breadth-first walk from the project), and the links
+// are put back. On a store file the whole thing also sits in an explicit
+// transaction that is rolled back, so the file never changes; the browser
+// build has no transactions, so there the put-back is the undo.
 //
 // The Relate features these queries rest on:
-//   - quantified path patterns with an inline WHERE, so one walk from the
-//     project skips a set of packages: ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN $without)+
-//     (measured: every package still reachable without sqlite3, 511 packages, 25 ms);
-//   - path selectors: ANY SHORTEST (one chain), ALL SHORTEST (every equally
-//     short chain), SHORTEST k GROUPS (chains by length, shortest first);
-//   - CALL (x) { ... } subqueries to do that once per package or account.
+//   - path selectors: ANY SHORTEST (one chain per package; planned as a
+//     frontier walk, 2 ms for 700 packages), ALL SHORTEST (every equally short
+//     chain), SHORTEST k GROUPS (chains by length, shortest first);
+//   - CALL (x) { ... } subqueries, per package or per account;
+//   - explicit transactions with rollback (native client).
 //
-// One trap, measured on Relate 1.5.0: the older form
+// Two forms that look simpler and were measured on Relate 1.5.0 before this
+// one was chosen. A walk with the condition inside the pattern,
+// `(root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)`, took 25 ms on a
+// 511-package production graph but ran out of memory on the example's full
+// graph (698 packages, 1,625 links, dev tools included). And
 // `shortestPath((root)-[:DEPENDS_ON*]->(k)) WHERE none(n IN nodes(p) WHERE n = x)`
-// gives the same answers on 177 packages but did not finish in four minutes on
-// 511, because a search that finds nothing tries every chain. The inline WHERE
-// keeps the walk a breadth-first one.
+// did not finish in four minutes on 511 packages when no chain was left.
+// Taking the links out keeps every question a plain frontier walk.
 import { ROOT_KEY } from "./lockfile";
 import type { GraphDb } from "./graphdb";
 
 // For agents that write their own Cypher (the read_cypher tool description).
 export const PATH_TIPS =
-  "Path tips for this engine. One chain per package: MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k). Every equally short chain: ALL SHORTEST. " +
-  "To walk without some packages, put the condition inside the repeated part: MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['x@1.0.0'])+ (k) RETURN DISTINCT k.key " +
-  "(one breadth-first walk). Avoid shortestPath(...) WHERE none(n IN nodes(p) ...) and -[:DEPENDS_ON*]-> without a selector: both try every chain. Do per-package work in CALL (x) { ... }.";
+  "Path tips for this engine. One chain per package: MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k). Every equally short chain: ALL SHORTEST; chains by length: SHORTEST 3 GROUPS. " +
+  "To walk without some packages, put the condition inside the repeated part: MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['x@1.0.0'])+ (k) RETURN DISTINCT k.key. " +
+  "Avoid shortestPath(...) WHERE none(n IN nodes(p) ...) and -[:DEPENDS_ON*]-> without a selector: both try every chain. Do per-package work in CALL (x) { ... }.";
 
 // The project without some packages: what is no longer installed, and which
 // accounts no longer hold a key (every package they can publish is gone).
@@ -53,31 +60,32 @@ export interface AccountRoutes {
 }
 
 export const ROUTE_QUERIES = {
-  // Everything the project still reaches when the chains may not pass through
-  // $without, then what that takes away compared with today.
-  without: `
+  // The links into some packages, kept so they can be put back, then removed.
+  linksInto: `
+    MATCH (a:Package)-[r:DEPENDS_ON]->(x:Package) WHERE x.key IN $keys
+    RETURN a.key AS a, x.key AS x, properties(r) AS props`,
+  cut: `
+    MATCH (:Package)-[r:DEPENDS_ON]->(x:Package) WHERE x.key IN $keys
+    DELETE r`,
+  restore: `
+    UNWIND $links AS l
+    MATCH (a:Package {key: l.a}), (x:Package {key: l.x})
+    CREATE (a)-[r:DEPENDS_ON]->(x)
+    SET r = l.props`,
+  // Every package a chain from the project reaches, and the accounts that can
+  // publish at least one of them.
+  reached: `
     MATCH (root:Package {key: '${ROOT_KEY}'})
-    CALL (root) {
-      MATCH ANY SHORTEST (root)-[:DEPENDS_ON]->+(k:Package)
-      RETURN collect(DISTINCT k) AS today
+    MATCH ANY SHORTEST (root)-[:DEPENDS_ON]->+(k:Package)
+    WITH collect(DISTINCT k) AS ks
+    CALL (ks) {
+      UNWIND ks AS k
+      MATCH (m:Person)-[:MAINTAINS]->(k)
+      RETURN collect(DISTINCT m.name) AS accounts
     }
-    CALL (root) {
-      MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN $without)+ (k:Package)
-      RETURN collect(DISTINCT k) AS still
-    }
-    WITH today, still, [k IN today WHERE NOT k IN still] AS gone
-    CALL (today, still) {
-      MATCH (m:Person)-[:MAINTAINS]->(k:Package) WHERE k IN today
-      WITH m, count(CASE WHEN k IN still THEN 1 END) AS kept
-      RETURN collect(CASE WHEN kept = 0 THEN m.name END) AS accounts, count(CASE WHEN kept > 0 THEN 1 END) AS accountsLeft
-    }
-    RETURN [k IN gone WHERE k.key IN $without | k.key] AS removed,
-      [k IN gone WHERE NOT k.key IN $without | k.key] AS packages,
-      accounts,
-      size([k IN still WHERE NOT coalesce(k.workspace, false)]) AS packagesLeft,
-      accountsLeft`,
+    RETURN [k IN ks | k.key] AS packages, size([k IN ks WHERE NOT coalesce(k.workspace, false)]) AS counted, accounts`,
   // For the ranking: how many accounts sit at or below each package, the most
-  // its removal could take away. Leaves are answered by this alone.
+  // its removal could take away.
   below: `
     MATCH (root:Package {key: '${ROOT_KEY}'})
     MATCH ANY SHORTEST (root)-[:DEPENDS_ON]->+(x:Package)
@@ -97,7 +105,7 @@ export const ROUTE_QUERIES = {
     MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k)
     RETURN k.key AS key, [n IN nodes(p) | n.key] AS chain
     ORDER BY length(p), key`,
-  // Chains to one package by length: the two shortest lengths and how many
+  // Chains to one package by length: the three shortest lengths and how many
   // different chains each has.
   groups: `
     MATCH (root:Package {key: '${ROOT_KEY}'}), (k:Package {key: $key})
@@ -119,80 +127,104 @@ export const ROUTE_QUERIES = {
     }
     RETURN d.key AS direct, chain
     ORDER BY size(chain), direct`,
-  // Of the packages on one chain, those without which none of the account's
-  // packages is reached any more. A gatekeeper lies on every chain, so the
-  // candidates are the packages of any single one.
-  gatekeepers: `
+  // How many of the account's packages a chain from the project still reaches.
+  stillReached: `
     MATCH (root:Package {key: '${ROOT_KEY}'})
     MATCH (:Person {name: $person})-[:MAINTAINS]->(k:Package)
-    WITH root, collect(DISTINCT k) AS ks
-    UNWIND $candidates AS c
-    MATCH (x:Package {key: c})
-    CALL (root, x, ks) {
-      MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k:Package)
-      WHERE k IN ks
-      RETURN count(DISTINCT k) AS still
-    }
-    WITH x, still WHERE still = 0
-    RETURN collect(x.key) AS gate`,
-  // The shortest chain to a package that avoids some others, or no row.
-  detour: `
+    WHERE EXISTS { MATCH ANY SHORTEST (root)-[:DEPENDS_ON]->+(k) }
+    RETURN count(DISTINCT k) AS still`,
+  chain: `
     MATCH (root:Package {key: '${ROOT_KEY}'}), (t:Package {key: $key})
-    MATCH p = ANY SHORTEST (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN $without)+ (t)
+    MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(t)
     RETURN [n IN nodes(p) | n.key] AS chain`,
 } as const;
 
-interface WithoutRow { removed: string[]; packages: string[]; accounts: Array<string | null>; packagesLeft: number; accountsLeft: number }
+// A store that can undo: the native client. The browser build has none.
+export interface Undo { begin(): void; rollback(): void }
 
-export function without(g: GraphDb, keys: string[]): Without {
-  const r = g.run<WithoutRow>(ROUTE_QUERIES.without, { without: keys })[0];
+interface Link { a: string; x: string; props: Record<string, unknown> }
+interface Reached { packages: string[]; counted: number; accounts: string[] }
+
+// Runs `ask` on the graph without the links into `keys`, then puts them back.
+function apart<T>(g: GraphDb, keys: string[], ask: () => T): T {
+  const links = g.run<Link>(ROUTE_QUERIES.linksInto, { keys });
+  g.run(ROUTE_QUERIES.cut, { keys });
+  try {
+    return ask();
+  } finally {
+    if (links.length) g.run(ROUTE_QUERIES.restore, { links });
+  }
+}
+
+// With a transaction when the store has them, so nothing of the above is
+// ever committed.
+function rolledBack<T>(tx: Undo | undefined, work: () => T): T {
+  if (!tx) return work();
+  tx.begin();
+  try {
+    return work();
+  } finally {
+    tx.rollback();
+  }
+}
+
+const reached = (g: GraphDb): Reached => g.run<Reached>(ROUTE_QUERIES.reached)[0] ?? { packages: [], counted: 0, accounts: [] };
+
+function compare(today: Reached, still: Reached, keys: string[]): Without {
+  const left = new Set(still.packages);
+  const kept = new Set(still.accounts);
+  const gone = today.packages.filter((k) => !left.has(k));
   return {
-    removed: [...r.removed].sort(),
-    packages: [...r.packages].sort(),
-    accounts: r.accounts.filter((a): a is string => a !== null).sort(),
-    left: { packages: r.packagesLeft, accounts: r.accountsLeft },
+    removed: gone.filter((k) => keys.includes(k)).sort(),
+    packages: gone.filter((k) => !keys.includes(k)).sort(),
+    accounts: today.accounts.filter((a) => !kept.has(a)).sort(),
+    left: { packages: still.counted, accounts: still.accounts.length },
   };
+}
+
+export function without(g: GraphDb, keys: string[], tx?: Undo): Without {
+  const today = reached(g);
+  return rolledBack(tx, () => compare(today, apart(g, keys, () => reached(g)), keys));
 }
 
 // The packages whose removal takes the most accounts off the list, exactly.
 // Candidates are tried in the order of how many accounts sit at or below them
 // (an upper bound for what removing them can take away), and the search stops
-// when that bound falls below the worst row kept: on the 511-package example
-// that is 30 walks instead of 511.
-export function chokepoints(g: GraphDb, limit = 10): Chokepoint[] {
+// when that bound falls below the worst row kept.
+export function chokepoints(g: GraphDb, limit = 10, tx?: Undo): Chokepoint[] {
   const candidates = g.run<{ key: string; name: string; direct: boolean; packages: number; accounts: number }>(ROUTE_QUERIES.below);
+  const today = reached(g);
   const kept: Chokepoint[] = [];
   const order = (a: Chokepoint, b: Chokepoint) => b.accounts.length - a.accounts.length || b.packages - a.packages || a.key.localeCompare(b.key);
-  for (const c of candidates) {
-    if (kept.length >= limit && c.accounts < kept[kept.length - 1].accounts.length) break;
-    if (c.accounts === 0) break;
-    const w = without(g, [c.key]);
-    if (!w.accounts.length) continue;
-    kept.push({ key: c.key, name: c.name, direct: c.direct, packages: w.packages.length + 1, accounts: w.accounts });
-    kept.sort(order);
-    if (kept.length > limit) kept.length = limit;
-  }
-  return kept;
+  return rolledBack(tx, () => {
+    for (const c of candidates) {
+      if (c.accounts === 0 || (kept.length >= limit && c.accounts < kept[kept.length - 1].accounts.length)) break;
+      const w = compare(today, apart(g, [c.key], () => reached(g)), [c.key]);
+      if (!w.accounts.length) continue;
+      kept.push({ key: c.key, name: c.name, direct: c.direct, packages: w.packages.length + 1, accounts: w.accounts });
+      kept.sort(order);
+      if (kept.length > limit) kept.length = limit;
+    }
+    return kept;
+  });
 }
 
-export function accountRoutes(g: GraphDb, person: string): AccountRoutes | null {
+export function accountRoutes(g: GraphDb, person: string, tx?: Undo): AccountRoutes | null {
   const reach = g.run<{ key: string; chain: string[] }>(ROUTE_QUERIES.reach, { person });
   if (!reach.length) return null;
   const shortest = reach[0].chain;
   const groups = g.run<{ links: number; chains: number }>(ROUTE_QUERIES.groups, { key: reach[0].key });
   const through = g.run<{ direct: string; chain: string[] }>(ROUTE_QUERIES.through, { person });
-  const gate = g.run<{ gate: string[] }>(ROUTE_QUERIES.gatekeepers, { person, candidates: shortest.slice(1) })[0]?.gate ?? [];
-  return {
-    person,
-    packages: reach.map((r) => r.key),
-    shortest,
-    groups,
-    through,
-    // In chain order: the one nearest to the project first.
-    gatekeepers: shortest.filter((k) => gate.includes(k)),
-  };
+  // A gatekeeper lies on every chain, so the candidates are the packages of
+  // any single one; each is taken out and the account's packages are looked for.
+  const gatekeepers = rolledBack(tx, () =>
+    shortest.slice(1).filter((x) => apart(g, [x], () => g.run<{ still: number }>(ROUTE_QUERIES.stillReached, { person })[0]?.still ?? 0) === 0),
+  );
+  return { person, packages: reach.map((r) => r.key), shortest, groups, through, gatekeepers };
 }
 
-export function detour(g: GraphDb, key: string, avoid: string[]): string[] | null {
-  return g.run<{ chain: string[] }>(ROUTE_QUERIES.detour, { key, without: avoid })[0]?.chain ?? null;
+// The shortest chain to a package once some others are gone, or null.
+export function detour(g: GraphDb, key: string, avoid: string[], tx?: Undo): string[] | null {
+  if (avoid.includes(key)) return null;
+  return rolledBack(tx, () => apart(g, avoid, () => g.run<{ chain: string[] }>(ROUTE_QUERIES.chain, { key })[0]?.chain ?? null));
 }

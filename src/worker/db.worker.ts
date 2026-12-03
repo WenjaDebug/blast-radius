@@ -12,6 +12,7 @@ import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
 import { fixPlan, remainingAccounts } from "../core/fixes";
 import { installScripts } from "../core/install";
+import { accountRoutes, chokepoints, without } from "../core/routes";
 import { simulateTakeover } from "../core/takeover";
 import { incidentUpdate } from "../core/incidentDiff";
 
@@ -32,6 +33,9 @@ export type Request =
   | { op: "fixPlan"; steps?: number }
   | { op: "recount"; removed: string[] }
   | { op: "incidentDiff"; update: NonNullable<Incident["update"]> }
+  | { op: "chokepoints"; limit?: number }
+  | { op: "accountRoutes"; person: string }
+  | { op: "without"; keys: string[] }
   | { op: "takeover"; accounts: string[] }
   | { op: "installScripts" }
   | { op: "singlePublisher"; limit?: number }
@@ -197,6 +201,9 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
         raw.free();
       }
     }
+    case "chokepoints": return chokepoints(g, req.limit);
+    case "accountRoutes": return accountRoutes(g, req.person);
+    case "without": return without(g, req.keys);
     case "takeover": {
       // The WASM build has no explicit transactions, so the attack is written
       // into a scratch copy of the graph, answered, and the copy is thrown away.

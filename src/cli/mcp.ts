@@ -18,7 +18,7 @@ import { lockfileAfterChange } from "./whatif";
 import type { GuardedQueries } from "./guarded";
 import { fixPlan } from "../core/fixes";
 import { simulateTakeover, type Transactional } from "../core/takeover";
-import { PATH_TIPS } from "../core/routes";
+import { accountRoutes, chokepoints, PATH_TIPS, without } from "../core/routes";
 
 export interface McpContext {
   lockfile: string;
@@ -68,6 +68,38 @@ const TOOLS = [
     },
   },
   {
+    name: "chokepoints",
+    description:
+      "The single packages, direct dependencies or deeper ones, whose removal or replacement takes the most npm accounts off the list of those who can publish code this project runs: every chain to those accounts' packages runs through the package. For each: the accounts cut off and how many packages go with it. A deeper package can be replaced or pinned with an `overrides` entry in package.json. Exact ranking; each candidate is checked with one walk from the project that avoids it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "number", description: "how many to return (default 10, at most 30)" },
+        dev: { type: "boolean", description: "count dev tools too (default: production only)" },
+      },
+    },
+  },
+  {
+    name: "account_routes",
+    description:
+      "How one npm account reaches this project: the packages it can publish, one shortest dependency chain, how many chains there are at the shortest lengths, the direct dependencies it comes in through (one chain each), and its gatekeepers: single packages without which none of its packages would be installed. No gatekeeper means no single change removes the account.",
+    inputSchema: {
+      type: "object",
+      properties: { account: { type: "string", description: "npm username, e.g. \"qix\"" }, dev: { type: "boolean", description: "count dev tools too (default: production only)" } },
+      required: ["account"],
+    },
+  },
+  {
+    name: "without_packages",
+    description:
+      "The project without some installed packages (keys as name@version): which other packages are no longer installed because every chain to them ran through a removed one, which npm accounts no longer hold a key, and what is left. Nothing is changed; the graph is walked along chains that avoid the packages.",
+    inputSchema: {
+      type: "object",
+      properties: { packages: { type: "array", items: { type: "string" }, description: "package keys, e.g. [\"winston@3.19.0\"]" }, dev: { type: "boolean", description: "count dev tools too (default: production only)" } },
+      required: ["packages"],
+    },
+  },
+  {
     name: "get_schema",
     description: "Node labels, relationship types and property keys of the project's dependency graph.",
     inputSchema: { type: "object", properties: {} },
@@ -79,6 +111,19 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
   },
 ];
+
+// One in-memory graph per scope for the path tools, built on first use.
+const scopedDbs = new WeakMap<McpContext, Map<boolean, GraphDb>>();
+function scopedDb(ctx: McpContext, dev: boolean): GraphDb {
+  const byScope = scopedDbs.get(ctx) ?? new Map<boolean, GraphDb>();
+  scopedDbs.set(ctx, byScope);
+  if (!byScope.has(dev)) {
+    const g = new GraphDb(openNativeStore(":memory:"));
+    g.load(dev ? ctx.graph : productionOnly(ctx.graph), ctx.maintainers);
+    byScope.set(dev, g);
+  }
+  return byScope.get(dev)!;
+}
 
 async function call(ctx: McpContext, name: string, args: Record<string, unknown>): Promise<unknown> {
   if (name === "get_schema") {
@@ -94,6 +139,21 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const write = writeClause(query);
     if (write) throw new Error(`read-only: ${write} is refused`);
     return ctx.queries.run(query);
+  }
+  // Path questions run on a graph of one scope (production, or everything).
+  if (name === "chokepoints" || name === "account_routes" || name === "without_packages") {
+    const g = scopedDb(ctx, !!args.dev);
+    if (name === "chokepoints") return chokepoints(g, Math.max(1, Math.min(30, Number(args.limit ?? 10) || 10)));
+    if (name === "account_routes") {
+      const r = accountRoutes(g, String(args.account ?? ""));
+      if (!r) throw new Error(`no package this project installs${args.dev ? "" : " in production"} can be published by ${args.account}`);
+      return r;
+    }
+    const keys = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
+    if (!keys.length) throw new Error("name at least one package key (name@version)");
+    const w = without(g, keys);
+    const unknown = keys.filter((k) => !w.removed.includes(k));
+    return unknown.length ? { ...w, notInstalled: unknown } : w;
   }
   if (name === "fix_plan") {
     const steps = Math.max(1, Math.min(10, Number(args.steps ?? 3) || 3));
