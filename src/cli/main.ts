@@ -6,7 +6,7 @@
 //
 //   keyholders <lockfile | owner/name | GitHub URL> [options]
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
@@ -28,6 +28,7 @@ import { resolveManifest } from "../core/resolve";
 // An npm package name, optionally with a version or range: express, @scope/pkg@^2.
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import { installScripts } from "../core/install";
+import { policy as makePolicy } from "../core/policy";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -58,6 +59,8 @@ Options:
   --max-new-reach <n>     with --diff or --add: exit with code 1 if a new account could put
                           its code into more than n packages
   --json           print the answers as JSON
+  --policy <dir>   write renovate.json, npmrc and ci-steps.yml: slower updates for the
+                   dependencies that bring wide-reaching or lone accounts, the CI rule
   --mcp            serve the graph to a coding agent over MCP (stdio), with a
                    trust_diff_install tool to call before \`npm install\`
   -h, --help       show this help
@@ -68,7 +71,7 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean; policy?: string }
 
 function parseArgs(argv: string[]): Options {
   const o: Options = { store: true, dev: false, workspaces: [], takeover: [], add: [], replace: [], json: false, mcp: false };
@@ -96,6 +99,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--max-new-reach") o.maxReach = Number(value());
     else if (a === "--json") o.json = true;
     else if (a === "--mcp") o.mcp = true;
+    else if (a === "--policy") o.policy = value();
     else if (a.startsWith("-")) fail(`unknown option ${a}`);
     else if (!o.target) o.target = a;
     else fail(`unexpected argument ${a}`);
@@ -276,6 +280,14 @@ async function main() {
   const trust = g.trustByDirect(50);
   const fix = fixPlan(g);
   const scripts = installScripts(g);
+  // In CI the command is the pinned npx URL from docs/cli.md, set once as KEYHOLDERS.
+  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"' });
+  if (o.policy) {
+    mkdirSync(o.policy, { recursive: true });
+    writeFileSync(join(o.policy, "renovate.json"), pol.files.renovate + "\n");
+    writeFileSync(join(o.policy, "npmrc"), pol.files.npmrc + "\n");
+    writeFileSync(join(o.policy, "ci-steps.yml"), "# env: KEYHOLDERS: the pinned npx URL from docs/cli.md\n" + pol.files.ci + "\n");
+  }
   const single = g.singlePublisher(5);
   const publishing = g.publishing();
   const uploaders = g.rankUploaders(5);
@@ -313,7 +325,7 @@ async function main() {
   } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, policy: pol, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -339,6 +351,12 @@ async function main() {
       }
     }
     // One direct dependency (npm install <name>): "drop it" is not advice.
+    if (direct > 1 && pol.slow.length) {
+      lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct dependencies wait ${pol.days.slow} days instead of ${pol.days.all}`,
+        `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
+        `  ${pol.slow.map((x) => x.name).join(", ")}`,
+        o.policy ? `  Wrote renovate.json, npmrc and ci-steps.yml to ${o.policy}/.` : "  --policy <folder> writes the renovate.json, .npmrc and CI steps for it.");
+    }
     if (direct > 1) lines.push("", ...formatFix(fix, where));
     if (scripts.known && scripts.packages.length) {
       const names = [...new Set(scripts.packages.map((p) => p.name))];

@@ -142,7 +142,7 @@ code.long { overflow-wrap: anywhere; }
 .todo .more-toggle { display: none; margin-top: 6px; padding: 0; }
 /* Folded until "Show how": the numbers stay, the name lists and commands wait,
    so the repo box and the replays are within a scroll of the headline. */
-.todo:not(.open) :is(.more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
+.todo:not(.open) :is(.policy-files, .more, .fix-who, .fix-alt, .fix-naive, .fix-swaps, .install-scripts ul, .install-scripts details, .install-scripts .approve) { display: none; }
 .todo:not(.open) .more-toggle { display: inline-block; }
 @media (max-width: 700px) {
   .headline-row { grid-template-columns: 1fr; gap: 4px; }
@@ -150,3 +150,9 @@ code.long { overflow-wrap: anywhere; }
 }
 .fix-try { margin-left: 0.4em; font-size: 0.9em; }
 .fix-applied { border-left: 3px solid currentColor; padding-left: 0.6em; }
+
+/* The policy to commit, first in "What you can do". */
+.policy-file { margin: 8px 0; }
+.policy-file-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; }
+.policy-file pre { margin: 4px 0 0; overflow-x: auto; max-width: 100%; font-size: 0.82em; }
+.policy-slow { font-size: 0.9rem; }

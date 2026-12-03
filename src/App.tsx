@@ -12,6 +12,8 @@ import { UpdateDiffPanel } from "./components/UpdateDiffPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
+import type { Policy } from "./core/policy";
+import { PolicyPanel } from "./components/PolicyPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
@@ -125,6 +127,7 @@ export default function App() {
   const [fix, setFix] = useState<FixPlan | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scripts, setScripts] = useState<InstallScripts | null>(null);
+  const [policy, setPolicy] = useState<Policy | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -179,6 +182,7 @@ export default function App() {
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
     setScripts(await client.installScripts());
+    setPolicy(await client.policy(CLI_PACKAGE));
     setPublishing(null);
     setUploaders([]);
     setSource(from);
@@ -281,6 +285,7 @@ export default function App() {
     setSingle(sp);
     setFix(await client.fixPlan(3));
     setScripts(await client.installScripts());
+    setPolicy(await client.policy(CLI_PACKAGE));
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
@@ -755,6 +760,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
+              {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
               {fix && directCount > 1 && <FixPanel onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <h3>Defences that work against any account</h3>
