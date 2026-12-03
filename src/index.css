@@ -156,3 +156,7 @@ code.long { overflow-wrap: anywhere; }
 .policy-file-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; }
 .policy-file pre { margin: 4px 0 0; overflow-x: auto; max-width: 100%; font-size: 0.82em; }
 .policy-slow { font-size: 0.9rem; }
+
+.lede-world { margin: 6px 0 0; max-width: 46rem; color: var(--muted); }
+.lede-world strong { color: var(--text); }
+.headline .recounted { color: #22c55e; font-weight: 600; }

@@ -110,6 +110,8 @@ describe("docs/small-world.md", () => {
     }
     expect(doc).toContain(`**${s.half.accounts}** accounts reach ${n(s.half.covered)} of ${n(s.highImpact.present)}`);
     expect(readme).toContain(`**${s.half.accounts} accounts can publish into half of them**`);
+    const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+    expect(app).toContain(`${s.half.accounts} accounts can publish into half of its ${n(s.highImpact.present)} high-impact packages`);
     expect(doc).toContain(`${Math.round(s.perPackage.packagesMean)} packages and ${Math.round(s.perPackage.accountsMean)} accounts (median ${s.perPackage.packagesMedian} and ${s.perPackage.accountsMedian}`);
     const page = JSON.parse(readFileSync(new URL("../public/small-world-reach.json", import.meta.url), "utf8"));
     expect(page.highImpact).toBe(s.highImpact.present);

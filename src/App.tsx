@@ -128,6 +128,8 @@ export default function App() {
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scripts, setScripts] = useState<InstallScripts | null>(null);
   const [policy, setPolicy] = useState<Policy | null>(null);
+  // "Try without it" in the fix plan: the recount, shown in the headline too.
+  const [recounted, setRecounted] = useState<{ accounts: number; names: string[] } | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -181,6 +183,7 @@ export default function App() {
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
+    setRecounted(null);
     setScripts(await client.installScripts());
     setPolicy(await client.policy(CLI_PACKAGE));
     setPublishing(null);
@@ -284,6 +287,7 @@ export default function App() {
     setTrust(tr);
     setSingle(sp);
     setFix(await client.fixPlan(3));
+    setRecounted(null);
     setScripts(await client.installScripts());
     setPolicy(await client.policy(CLI_PACKAGE));
   };
@@ -703,6 +707,10 @@ export default function App() {
           Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
           shows what would run an attacker's code if one of them were taken over, and through which chain.
         </p>
+        <p className="lede-world">
+          Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
+          {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>). Here is who can reach yours.
+        </p>
       </header>
 
       {stats && graph && (
@@ -732,7 +740,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className="headline-row">
             <p className="headline">
-              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>. If just one of them,{" "}
+              {prod ? "In production, your" : "Counting dev tools, your"} project trusts <strong>{stats.people} npm accounts</strong>{recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}. If just one of them,{" "}
               <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
               <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
               {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
@@ -761,7 +769,7 @@ export default function App() {
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
-              {fix && directCount > 1 && <FixPanel onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
+              {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <h3>Defences that work against any account</h3>
               <ul>
