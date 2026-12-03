@@ -1,0 +1,33 @@
+{
+ "id": "node-red-c3-graph",
+ "repo": "node-red",
+ "question": "c3",
+ "setup": "graph",
+ "seconds": 16,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 17217,
+  "output": 2525
+ },
+ "answer": {
+  "packages": [
+   "worker-timers@8.0.34"
+  ]
+ },
+ "final": "Only one package cuts `chrisguttandin` off on its own: **worker-timers@8.0.34**.\n\nI checked each of the account's 6 packages by removing it and asking which of the other 5 are still reachable from `<root>` without passing through it:\n\n- **worker-timers@8.0.34**: none of the other 5 remain reachable, so the account is cut off.\n- **worker-timers-worker@9.0.15**, **worker-timers-broker@8.0.18**, **worker-factory@7.0.50**, **fast-unique-numbers@9.0.27**, **broker-factory@3.1.15**: removing any one of these still leaves at least 2 other owned packages reachable.\n\nANSWER: {\"packages\": [\"worker-timers@8.0.34\"]}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (c:Person {name:'chrisguttandin'})-[:MAINTAINS]->(p0:Package)\nWITH collect(p0) AS mine\nUNWIND mine AS p\nCALL (p) {\n  MATCH (r:Package {key:'<root>'})\n  MATCH (r) ((a:Package)-[:DEPENDS_ON]->(b:Package) WHERE b <> p)* (x:Package)\n  WHERE x <> p\n  RETURN collect(DISTINCT x) AS reach\n}\nRETURN p.key AS removed, [q IN mine WHERE q <> p AND q IN reach | q.key] AS still_reachable_owned"
+   },
+   "output": "[{\"removed\":\"worker-timers-worker@9.0.15\",\"still_reachable_owned\":[\"worker-timers-broker@8.0.18\",\"worker-timers@8.0.34\",\"worker-factory@7.0.50\",\"fast-unique-numbers@9.0.27\",\"broker-factory@3.1.15\"]},{\"removed\":\"worker-timers-broker@8.0.18\",\"still_reachable_owned\":[\"worker-timers-worker@9.0.15\",\"worker-timers@8.0.34\",\"worker-factory@7.0.50\",\"fast-unique-numbers@9.0.27\"]},{\"removed\":\"worker-timers@8.0.34\",\"still_reachable_owned\":[]},{\"removed\":\"worker-factory@7.0.50\",\"still_reachable_owned\":[\"worker-timers-worker@9.0.15\",\"worker-timers-broker@8.0.18\",\"worker-timers@8.0.34\",\"fast-unique-numbers@9.0.27\",\"broker-factory@3.1.15\"]},{\"removed\":\"fast-unique-numbers@9.0.27\",\"still_reachable_owned\":[\"worker-timers-worker@9.0.15\",\"worker-timers-broker@8.0.18\",\"worker-timers@8.0.34\",\"worker-factory@7.0.50\",\"broker-factory@3.1.15\"]},{\"removed\":\"broker-factory@3.1.15\",\"still_reachable_owned\":[\"worker-timers-worker@9.0.15\",\"worker-timers-broker@8.0.18\",\"worker-timers@8.0.34\",\"worker-factory@7.0.50\",\"fast-unique-numbers@9.0.27\"]}]"
+  },
+  {
+   "text": "Only one package cuts `chrisguttandin` off on its own: **worker-timers@8.0.34**.\n\nI checked each of the account's 6 packages by removing it and asking which of the other 5 are still reachable from `<root>` without passing through it:\n\n- **worker-timers@8.0.34**: none of the other 5 remain reachable, so the account is cut off.\n- **worker-timers-worker@9.0.15**, **worker-timers-broker@8.0.18**, **worker-factory@7.0.50**, **fast-unique-numbers@9.0.27**, **broker-factory@3.1.15**: removing any one of these still leaves at least 2 other owned packages reachable.\n\nANSWER: {\"packages\": [\"worker-timers@8.0.34\"]}"
+  }
+ ]
+}

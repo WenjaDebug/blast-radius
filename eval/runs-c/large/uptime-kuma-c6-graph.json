@@ -1,0 +1,46 @@
+{
+ "id": "uptime-kuma-c6-graph",
+ "repo": "uptime-kuma",
+ "question": "c6",
+ "setup": "graph",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 19770,
+  "output": 720
+ },
+ "answer": {
+  "packages": 446,
+  "accounts": 345
+ },
+ "final": "Removing the three packages together leaves 446 of the 524 packages (78 go: the three themselves plus 75 that lose every chain from the project). Of the 416 accounts, 345 can still publish at least one remaining package, so 71 are cut off.\n\nANSWER: {\"packages\": 446, \"accounts\": 345}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['gamedig@5.3.3','mssql@12.0.0','ssh2-sftp-client@12.0.1'])+ (k) WITH collect(DISTINCT k) AS ks UNWIND ks AS k OPTIONAL MATCH (p:Person)-[:MAINTAINS]->(k) RETURN count(DISTINCT k) AS packages, count(DISTINCT p) AS accounts"
+   },
+   "output": "[{\"packages\":446,\"accounts\":345}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (k:Package) WHERE k.key IN ['<root>','gamedig@5.3.3','mssql@12.0.0','ssh2-sftp-client@12.0.1'] RETURN k.key, COUNT{(k)-[:DEPENDS_ON]->()} AS out, COUNT{()-[:DEPENDS_ON]->(k)} AS inn"
+   },
+   "output": "[{\"k.key\":\"<root>\",\"out\":88,\"inn\":0},{\"k.key\":\"gamedig@5.3.3\",\"out\":9,\"inn\":1},{\"k.key\":\"mssql@12.0.0\",\"out\":5,\"inn\":1},{\"k.key\":\"ssh2-sftp-client@12.0.1\",\"out\":2,\"inn\":1}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (k:Package) WHERE k.key <> '<root>' OPTIONAL MATCH (p:Person)-[:MAINTAINS]->(k) RETURN count(DISTINCT k) AS packages, count(DISTINCT p) AS accounts"
+   },
+   "output": "[{\"packages\":524,\"accounts\":416}]"
+  },
+  {
+   "text": "Removing the three packages together leaves 446 of the 524 packages (78 go: the three themselves plus 75 that lose every chain from the project). Of the 416 accounts, 345 can still publish at least one remaining package, so 71 are cut off.\n\nANSWER: {\"packages\": 446, \"accounts\": 345}"
+  }
+ ]
+}

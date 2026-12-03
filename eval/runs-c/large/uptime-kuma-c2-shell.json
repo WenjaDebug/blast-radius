@@ -1,0 +1,32 @@
+{
+ "id": "uptime-kuma-c2-shell",
+ "repo": "uptime-kuma",
+ "question": "c2",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24441,
+  "output": 695
+ },
+ "answer": {
+  "package": "ssh2@1.17.0",
+  "accounts": 18
+ },
+ "final": "Removing `ssh2@1.17.0` cuts off the most accounts of any non-direct package: 18 of the project's 416 accounts lose every package they can publish. Removing it takes 7 packages out of the project (itself plus 6 that are then unreachable).\n\nThe runner-up is `tedious@19.2.2` with 17 accounts, so there is no tie.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nP=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nE=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): E[r['from']].add(r['to'])\nM=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): M[r['package']].add(r['account'])\ndef reach(rem=None):\n    s=set();st=['<root>']\n    while st:\n        n=st.pop()\n        for t in E[n]:\n            if t!=rem and t not in s: s.add(t);st.append(t)\n    return s\ndef acc(s): return set().union(*[M[p] for p in s])\nbase=reach();A=acc(base)\nprint(len(P),len(base),len(A),sum(len(v) for v in E.values()))\ndirect=E['<root>']\nres=[]\nfor p in P:\n    if p in direct: continue\n    r=reach(p); res.append((len(A-acc(r)),p,len(base)-len(r)))\nres.sort(reverse=True);print(res[:6])\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n\n==> packages.csv <==\nkey,name,version\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\n524 524 416 862\n[(18, 'ssh2@1.17.0', 7), (17, 'tedious@19.2.2', 17), (15, 'telnet-client@2.2.13', 4), (13, 'stream@0.0.2', 2), (13, 'emitter-component@1.1.2', 1), (11, 'prebuild-install@7.1.3', 18)]"
+  },
+  {
+   "text": "Removing `ssh2@1.17.0` cuts off the most accounts of any non-direct package: 18 of the project's 416 accounts lose every package they can publish. Removing it takes 7 packages out of the project (itself plus 6 that are then unreachable).\n\nThe runner-up is `tedious@19.2.2` with 17 accounts, so there is no tie.\n\nANSWER: {\"package\": \"ssh2@1.17.0\", \"accounts\": 18}"
+  }
+ ]
+}

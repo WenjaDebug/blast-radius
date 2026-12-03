@@ -1,0 +1,43 @@
+{
+ "id": "node-red-c3-shell",
+ "repo": "node-red",
+ "question": "c3",
+ "setup": "shell",
+ "seconds": 12,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 36137,
+  "output": 1964
+ },
+ "answer": {
+  "packages": [
+   "mqtt@5.15.2",
+   "worker-timers@8.0.34"
+  ]
+ },
+ "final": "Two single packages cut `chrisguttandin` off: `mqtt@5.15.2` and `worker-timers@8.0.34`.\n\nI checked every one of the 385 packages by removing it, dropping anything left with no chain from `<root>`, and testing whether any of the account's 6 packages survived. Those two are the only removals that leave none of the 6 reachable. Removing `worker-timers@8.0.34` cuts the account off even though it is one of the account's own packages, since the other owned packages hang below it. Nothing else in the graph is a single point of failure for this account.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv && grep chrisguttandin maintainers.csv",
+    "description": "List data files and inspect chrisguttandin entries"
+   },
+   "output": "total 68\ndrwxr-xr-x  2 root root  4096 Dec  3 00:11 .\ndrwxr-xr-x 35 root root  4096 Dec  3 00:11 ..\n-rw-r--r--  1 root root 27221 Dec  3 00:11 dependencies.csv\n-rw-r--r--  1 root root 16259 Dec  3 00:11 maintainers.csv\n-rw-r--r--  1 root root 14369 Dec  3 00:11 packages.csv\n  754 dependencies.csv\n  621 maintainers.csv\n  386 packages.csv\n 1761 total\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\n\n==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1\nchrisguttandin,broker-factory@3.1.15\nchrisguttandin,fast-unique-numbers@9.0.27\nchrisguttandin,worker-factory@7.0.50\nchrisguttandin,worker-timers-broker@8.0.18\nchrisguttandin,worker-timers-worker@9.0.15\nchrisguttandin,worker-timers@8.0.34"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, sys\nfrom collections import defaultdict, deque\nD = sys.argv[1]\ndef rows(f):\n    with open(f\"{D}/{f}\", newline=\"\") as fh:\n        return list(csv.DictReader(fh))\npk = {r[\"key\"].strip() for r in rows(\"packages.csv\")}\ndeps = [(r[\"from\"].strip(), r[\"to\"].strip()) for r in rows(\"dependencies.csv\")]\nmt = [(r[\"account\"].strip(), r[\"package\"].strip()) for r in rows(\"maintainers.csv\")]\nACC = \"chrisguttandin\"\nowned = {p for a, p in mt if a == ACC}\nprint(\"owned:\", sorted(owned))\nmissing = {x for x in [p for _, p in mt] + [t for _, t in deps] + [f for f, _ in deps] if x != \"<root>\" and x not in pk}\nprint(\"refs not in packages:\", missing)\nprint(\"owned not in packages:\", owned - pk)\nadj = defaultdict(set)\nfor f, t in deps:\n    adj[f].add(t)\ndef reach(removed):\n    seen = set(); q = deque([\"<root>\"])\n    while q:\n        n = q.popleft()\n        for m in adj[n]:\n            if m in removed or m in seen: continue\n            seen.add(m); q.append(m)\n    return seen\nbase = reach(set())\nprint(\"reachable base:\", len(base), \"of\", len(pk))\nres = []\nfor p in sorted(pk):\n    r = reach({p})\n    if not (owned & r):\n        res.append(p)\nprint(\"cutters:\", res)\n# also show which owned are reachable at base\nprint(\"owned reachable base:\", sorted(owned & base))\nEOF\npython3 -I <path> <workdir>",
+    "description": "Compute which single removals cut off the account"
+   },
+   "output": "owned: ['broker-factory@3.1.15', 'fast-unique-numbers@9.0.27', 'worker-factory@7.0.50', 'worker-timers-broker@8.0.18', 'worker-timers-worker@9.0.15', 'worker-timers@8.0.34']\nrefs not in packages: set()\nowned not in packages: set()\nreachable base: 385 of 385\ncutters: ['mqtt@5.15.2', 'worker-timers@8.0.34']\nowned reachable base: ['broker-factory@3.1.15', 'fast-unique-numbers@9.0.27', 'worker-factory@7.0.50', 'worker-timers-broker@8.0.18', 'worker-timers-worker@9.0.15', 'worker-timers@8.0.34']"
+  },
+  {
+   "text": "Two single packages cut `chrisguttandin` off: `mqtt@5.15.2` and `worker-timers@8.0.34`.\n\nI checked every one of the 385 packages by removing it, dropping anything left with no chain from `<root>`, and testing whether any of the account's 6 packages survived. Those two are the only removals that leave none of the 6 reachable. Removing `worker-timers@8.0.34` cuts the account off even though it is one of the account's own packages, since the other owned packages hang below it. Nothing else in the graph is a single point of failure for this account.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}"
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "node-red-c4-graph",
+ "repo": "node-red",
+ "question": "c4",
+ "setup": "graph",
+ "seconds": 6,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 17345,
+  "output": 268
+ },
+ "answer": {
+  "links": 4,
+  "chains": 2
+ },
+ "final": "The only installed package `ethan_arrowood` can publish is `undici-types@8.9.0`. Its shortest chain from the project has 4 links, and there are 2 different chains of that length.\n\nANSWER: {\"links\": 4, \"chains\": 2}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (k:Package)<-[:MAINTAINS]-(:Person {name:'ethan_arrowood'}) WITH DISTINCT k MATCH p = ALL SHORTEST (root:Package {key:'<root>'})-[:DEPENDS_ON]->+(k) RETURN k.key, length(p) AS len, count(p) AS c ORDER BY len"
+   },
+   "output": "[{\"k.key\":\"undici-types@8.9.0\",\"len\":4,\"c\":2}]"
+  },
+  {
+   "text": "The only installed package `ethan_arrowood` can publish is `undici-types@8.9.0`. Its shortest chain from the project has 4 links, and there are 2 different chains of that length.\n\nANSWER: {\"links\": 4, \"chains\": 2}"
+  }
+ ]
+}

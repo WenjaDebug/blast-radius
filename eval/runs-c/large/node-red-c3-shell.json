@@ -1,0 +1,34 @@
+{
+ "id": "node-red-c3-shell",
+ "repo": "node-red",
+ "question": "c3",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24121,
+  "output": 586
+ },
+ "answer": {
+  "packages": [
+   "mqtt@5.15.2",
+   "worker-timers@8.0.34"
+  ]
+ },
+ "final": "Two packages each cut `chrisguttandin` off when removed on their own: `mqtt@5.15.2` and `worker-timers@8.0.34`.\n\nThe account's 6 packages are `worker-timers@8.0.34`, `worker-timers-broker@8.0.18`, `worker-timers-worker@9.0.15`, `worker-factory@7.0.50`, `broker-factory@3.1.15` and `fast-unique-numbers@9.0.27`. I tested every one of the 385 packages by removing it and checking which packages still had a chain from the project; only those two removals leave none of the six reachable.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\npk=[r['key'] for r in csv.DictReader(open('packages.csv'))]\ng=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): g[r['from']].add(r['to'])\nt={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='chrisguttandin'}\nprint(t)\ndef reach(x):\n    s={'<root>'};st=['<root>']\n    while st:\n        n=st.pop()\n        for m in g[n]:\n            if m!=x and m not in s: s.add(m);st.append(m)\n    return s\nbase=reach(None);print(len(base)-1, t-base)\nprint([p for p in pk if not (t & reach(p))])\n\""
+   },
+   "output": "{'worker-timers@8.0.34', 'worker-factory@7.0.50', 'worker-timers-worker@9.0.15', 'fast-unique-numbers@9.0.27', 'worker-timers-broker@8.0.18', 'broker-factory@3.1.15'}\n385 set()\n['mqtt@5.15.2', 'worker-timers@8.0.34']"
+  },
+  {
+   "text": "Two packages each cut `chrisguttandin` off when removed on their own: `mqtt@5.15.2` and `worker-timers@8.0.34`.\n\nThe account's 6 packages are `worker-timers@8.0.34`, `worker-timers-broker@8.0.18`, `worker-timers-worker@9.0.15`, `worker-factory@7.0.50`, `broker-factory@3.1.15` and `fast-unique-numbers@9.0.27`. I tested every one of the 385 packages by removing it and checking which packages still had a chain from the project; only those two removals leave none of the six reachable.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}"
+  }
+ ]
+}

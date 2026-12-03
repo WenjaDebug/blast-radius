@@ -1,0 +1,41 @@
+{
+ "id": "node-red-c3-graph",
+ "repo": "node-red",
+ "question": "c3",
+ "setup": "graph",
+ "seconds": 13,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 27497,
+  "output": 824
+ },
+ "answer": {
+  "packages": [
+   "mqtt@5.15.2",
+   "worker-timers@8.0.34"
+  ]
+ },
+ "final": "All six `chrisguttandin` packages sit beneath `worker-timers@8.0.34`, whose only dependent is `mqtt@5.15.2`, which is a direct dependency of the project. So removing either of those two cuts the account off, and no other single package does.\n\n- **`mqtt@5.15.2`**: it is the only route to `worker-timers@8.0.34`, so removing it takes all six with it.\n- **`worker-timers@8.0.34`**: the other five (`worker-timers-broker@8.0.18`, `worker-timers-worker@9.0.15`, `broker-factory@3.1.15`, `worker-factory@7.0.50`, `fast-unique-numbers@9.0.27`) are only depended on by packages within this group, so they all lose their chain from the project.\n\nRemoving any one of the other five still leaves `worker-timers@8.0.34` itself installed, so the account keeps at least one package.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (:Person {name:'chrisguttandin'})-[:MAINTAINS]->(p:Package) OPTIONAL MATCH (q:Package)-[:DEPENDS_ON]->(p) RETURN p.key, collect(q.key) AS parents"
+   },
+   "output": "[{\"p.key\":\"worker-timers-worker@9.0.15\",\"parents\":[\"worker-timers-broker@8.0.18\",\"worker-timers@8.0.34\"]},{\"p.key\":\"worker-timers-broker@8.0.18\",\"parents\":[\"worker-timers@8.0.34\"]},{\"p.key\":\"worker-timers@8.0.34\",\"parents\":[\"mqtt@5.15.2\"]},{\"p.key\":\"worker-factory@7.0.50\",\"parents\":[\"worker-timers-worker@9.0.15\",\"broker-factory@3.1.15\"]},{\"p.key\":\"fast-unique-numbers@9.0.27\",\"parents\":[\"worker-timers-broker@8.0.18\",\"worker-factory@7.0.50\",\"broker-factory@3.1.15\"]},{\"p.key\":\"broker-factory@3.1.15\",\"parents\":[\"worker-timers-broker@8.0.18\"]}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (q:Package)-[:DEPENDS_ON]->(p:Package {key:'mqtt@5.15.2'}) OPTIONAL MATCH (r:Package)-[:DEPENDS_ON]->(q) RETURN q.key, collect(r.key) AS grandparents"
+   },
+   "output": "[{\"q.key\":\"<root>\",\"grandparents\":[]}]"
+  },
+  {
+   "text": "All six `chrisguttandin` packages sit beneath `worker-timers@8.0.34`, whose only dependent is `mqtt@5.15.2`, which is a direct dependency of the project. So removing either of those two cuts the account off, and no other single package does.\n\n- **`mqtt@5.15.2`**: it is the only route to `worker-timers@8.0.34`, so removing it takes all six with it.\n- **`worker-timers@8.0.34`**: the other five (`worker-timers-broker@8.0.18`, `worker-timers-worker@9.0.15`, `broker-factory@3.1.15`, `worker-factory@7.0.50`, `fast-unique-numbers@9.0.27`) are only depended on by packages within this group, so they all lose their chain from the project.\n\nRemoving any one of the other five still leaves `worker-timers@8.0.34` itself installed, so the account keeps at least one package.\n\nANSWER: {\"packages\": [\"mqtt@5.15.2\", \"worker-timers@8.0.34\"]}"
+  }
+ ]
+}

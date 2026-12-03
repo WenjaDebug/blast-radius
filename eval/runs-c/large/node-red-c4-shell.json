@@ -1,0 +1,33 @@
+{
+ "id": "node-red-c4-shell",
+ "repo": "node-red",
+ "question": "c4",
+ "setup": "shell",
+ "seconds": 8,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24082,
+  "output": 517
+ },
+ "answer": {
+  "links": 4,
+  "chains": 2
+ },
+ "final": "`ethan_arrowood` can publish one package in this project, `undici-types@8.9.0`. The shortest chain from the project to it has 4 links, and there are 2 different chains of that length.\n\nANSWER: {\"links\": 4, \"chains\": 2}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\nadj=collections.defaultdict(list)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].append(r['to'])\nt={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='ethan_arrowood'}\nprint(t)\ncur={'<root>':1};seen={'<root>'};d=0\nwhile cur:\n    d+=1;nxt=collections.Counter()\n    for u,c in cur.items():\n        for v in adj[u]: nxt[v]+=c\n    hit={v:c for v,c in nxt.items() if v in t}\n    if hit: print(d,hit,sum(hit.values()));break\n    # walks of length d; shortest so no repeats issue\n    cur=nxt\n    if d>50:break\n\"",
+    "description": "Compute shortest chain length and count to the account's packages"
+   },
+   "output": "{'undici-types@8.9.0'}\n4 {'undici-types@8.9.0': 2} 2"
+  },
+  {
+   "text": "`ethan_arrowood` can publish one package in this project, `undici-types@8.9.0`. The shortest chain from the project to it has 4 links, and there are 2 different chains of that length.\n\nANSWER: {\"links\": 4, \"chains\": 2}"
+  }
+ ]
+}

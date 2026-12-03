@@ -1,0 +1,41 @@
+{
+ "id": "node-red-c1-shell",
+ "repo": "node-red",
+ "question": "c1",
+ "setup": "shell",
+ "seconds": 12,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 36234,
+  "output": 2288
+ },
+ "answer": {
+  "package": "mqtt@5.15.2",
+  "accounts": 22
+ },
+ "final": "Removing **mqtt@5.15.2** cuts off the most accounts: **22**.\n\nI computed this with a script over the three CSVs. For each of the 385 packages, I deleted it, recomputed reachability from `<root>`, and counted the accounts left with no publishable package in the project. The data is clean: every dependency and maintainer row refers to a known package, and there are no duplicate links. Removing mqtt@5.15.2 takes out 37 packages in total (itself plus 36 that lose every chain from the project). The next-best packages are node-red-admin@4.1.9 with 11 accounts and cheerio@1.0.0-rc.10 with 7.\n\nThe 22 accounts are: adamvr, avishekpant-msft, beatgammit, beaugunderson, chrisguttandin, coolaj86, cwmma, ethan_arrowood, existentialism, goto-bus-stop, gozala, hzoo, jlhwung, maxogden, mysticatea, nicolo-ribaudo, nodejs-foundation, noname0310, redboltz, roberts_lando, rvagg, yaozilong.\n\nThe script is at `<path>`.\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv",
+    "description": "List data files and preview their contents"
+   },
+   "output": "total 68\ndrwxr-xr-x  2 root root  4096 Dec  3 00:09 .\ndrwxr-xr-x 35 root root  4096 Dec  3 00:09 ..\n-rw-r--r--  1 root root 27221 Dec  3 00:09 dependencies.csv\n-rw-r--r--  1 root root 16259 Dec  3 00:09 maintainers.csv\n-rw-r--r--  1 root root 14369 Dec  3 00:09 packages.csv\n  754 dependencies.csv\n  621 maintainers.csv\n  386 packages.csv\n 1761 total\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\n\n==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, sys\nfrom collections import defaultdict, deque\nD=\"<workdir>/\"\npk=[r for r in csv.DictReader(open(D+\"packages.csv\"))]\npkeys={r['key'] for r in pk}\nedges=[(r['from'].strip(),r['to'].strip()) for r in csv.DictReader(open(D+\"dependencies.csv\"))]\nmt=[(r['account'].strip(),r['package'].strip()) for r in csv.DictReader(open(D+\"maintainers.csv\"))]\nprint(\"packages\",len(pkeys),\"edges\",len(edges),\"maint rows\",len(mt))\n# data checks\nmissing_from={a for a,b in edges if a!='<root>' and a not in pkeys}\nmissing_to={b for a,b in edges if b not in pkeys}\nprint(\"edge from unknown:\",len(missing_from),\"edge to unknown:\",len(missing_to), list(missing_to)[:5])\nunk_m={p for a,p in mt if p not in pkeys}\nprint(\"maint pkgs unknown:\",len(unk_m), list(unk_m)[:5])\nprint(\"packages with no maintainer:\",len(pkeys-{p for a,p in mt}))\nprint(\"dup edges:\",len(edges)-len(set(edges)))\nadj=defaultdict(set)\nfor a,b in edges: adj[a].add(b)\ndef reach(removed):\n    seen=set(); q=deque(['<root>'])\n    while q:\n        x=q.popleft()\n        for y in adj[x]:\n            if y in removed or y in seen: continue\n            seen.add(y); q.append(y)\n    return seen\nallpk=reach(set())\nprint(\"reachable from root:\",len(allpk))\nacc_pk=defaultdict(set)\nfor a,p in mt:\n    if p in pkeys: acc_pk[a].add(p)\naccounts=set(acc_pk)\nprint(\"accounts:\",len(accounts))\nres=[]\nfor p in sorted(allpk):\n    r=reach({p})\n    gone=(allpk-r)|{p}\n    cut=[a for a in accounts if acc_pk[a] and acc_pk[a]<=gone]\n    res.append((len(cut),p,len(gone),sorted(cut)))\nres.sort(key=lambda t:(-t[0],t[1]))\nfor t in res[:12]: print(t[0],t[1],\"removed:\",t[2])\nprint(res[0][3])\nEOF\npython3 -I <path>",
+    "description": "Compute per-package account cutoff counts with reachability"
+   },
+   "output": "packages 385 edges 753 maint rows 620\nedge from unknown: 0 edge to unknown: 0 []\nmaint pkgs unknown: 0 []\npackages with no maintainer: 126\ndup edges: 0\nreachable from root: 385\naccounts: 221\n22 mqtt@5.15.2 removed: 37\n11 node-red-admin@4.1.9 removed: 12\n7 cheerio@1.0.0-rc.10 removed: 14\n7 form-data@4.0.6 removed: 6\n7 tslib@2.9.1 removed: 1\n6 ajv@8.20.0 removed: 5\n6 got@14.6.6 removed: 22\n5 worker-timers@8.0.34 removed: 7\n4 @babel/runtime@7.29.14 removed: 1\n4 axios@1.21.1 removed: 3\n4 fast-uri@3.1.9 removed: 1\n4 readable-stream@4.8.0 removed: 5\n['adamvr', 'avishekpant-msft', 'beatgammit', 'beaugunderson', 'chrisguttandin', 'coolaj86', 'cwmma', 'ethan_arrowood', 'existentialism', 'goto-bus-stop', 'gozala', 'hzoo', 'jlhwung', 'maxogden', 'mysticatea', 'nicolo-ribaudo', 'nodejs-foundation', 'noname0310', 'redboltz', 'roberts_lando', 'rvagg', 'yaozilong']"
+  },
+  {
+   "text": "Removing **mqtt@5.15.2** cuts off the most accounts: **22**.\n\nI computed this with a script over the three CSVs. For each of the 385 packages, I deleted it, recomputed reachability from `<root>`, and counted the accounts left with no publishable package in the project. The data is clean: every dependency and maintainer row refers to a known package, and there are no duplicate links. Removing mqtt@5.15.2 takes out 37 packages in total (itself plus 36 that lose every chain from the project). The next-best packages are node-red-admin@4.1.9 with 11 accounts and cheerio@1.0.0-rc.10 with 7.\n\nThe 22 accounts are: adamvr, avishekpant-msft, beatgammit, beaugunderson, chrisguttandin, coolaj86, cwmma, ethan_arrowood, existentialism, goto-bus-stop, gozala, hzoo, jlhwung, maxogden, mysticatea, nicolo-ribaudo, nodejs-foundation, noname0310, redboltz, roberts_lando, rvagg, yaozilong.\n\nThe script is at `<path>`.\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}"
+  }
+ ]
+}

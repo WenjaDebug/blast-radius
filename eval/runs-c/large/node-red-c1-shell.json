@@ -1,0 +1,32 @@
+{
+ "id": "node-red-c1-shell",
+ "repo": "node-red",
+ "question": "c1",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24404,
+  "output": 603
+ },
+ "answer": {
+  "package": "mqtt@5.15.2",
+  "accounts": 22
+ },
+ "final": "Removing `mqtt@5.15.2` cuts off the most accounts: 22 of the project's 221 accounts lose every package they can publish.\n\nRemoving it takes 37 packages out of the project (itself plus 36 that no longer have a chain from the project). The runner-up is `node-red-admin@4.1.9`, which cuts off 11 accounts.\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && wc -l *.csv && python3 -I - <<'E'\nimport csv,collections\nP=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nM=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): M[r['package']].add(r['account'])\ndef reach(rem):\n    s={'<root>'};st=['<root>']\n    while st:\n        for v in adj[st.pop()]:\n            if v!=rem and v not in s: s.add(v);st.append(v)\n    s.discard('<root>');return s\nbase=reach(None);print(len(base),len(P),set(P)-base)\ndef accs(s): return set().union(*[M[p] for p in s]) if s else set()\nA=accs(base);print(len(A))\nres=sorted(((len(A-accs(reach(p))),len(base)-len(reach(p)),p) for p in P),reverse=True)\nprint(res[:6])\nE"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1\n\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\n  754 dependencies.csv\n  621 maintainers.csv\n  386 packages.csv\n 1761 total\n385 385 set()\n221\n[(22, 37, 'mqtt@5.15.2'), (11, 12, 'node-red-admin@4.1.9'), (7, 14, 'cheerio@1.0.0-rc.10'), (7, 6, 'form-data@4.0.6'), (7, 1, 'tslib@2.9.1'), (6, 22, 'got@14.6.6')]"
+  },
+  {
+   "text": "Removing `mqtt@5.15.2` cuts off the most accounts: 22 of the project's 221 accounts lose every package they can publish.\n\nRemoving it takes 37 packages out of the project (itself plus 36 that no longer have a chain from the project). The runner-up is `node-red-admin@4.1.9`, which cuts off 11 accounts.\n\nANSWER: {\"package\": \"mqtt@5.15.2\", \"accounts\": 22}"
+  }
+ ]
+}

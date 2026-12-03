@@ -1,0 +1,63 @@
+{
+ "id": "uptime-kuma-c1-graph",
+ "repo": "uptime-kuma",
+ "question": "c1",
+ "setup": "graph",
+ "seconds": 32,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 6,
+ "toolCalls": 5,
+ "tokens": {
+  "input": 29403,
+  "output": 1930
+ },
+ "answer": {
+  "package": "gamedig@5.3.3",
+  "accounts": 31
+ },
+ "final": "Removing `gamedig@5.3.3` cuts off the most accounts: 31. It takes 50 of the 524 packages out of the project (474 remain).\n\nI checked every package by walking the graph from the project without it and counting accounts with no remaining package. The next closest are `mssql@12.0.0` with 21 and `ssh2-sftp-client@12.0.1` with 19.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name < 'c'\nCALL (x) { MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k) RETURN collect(DISTINCT k) AS kept }\nCALL (x, kept) { MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept } RETURN count(p) AS cut }\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"better-sqlite3@12.11.1\",\"kept\":503,\"cut\":12},{\"x.key\":\"asn1@0.2.6\",\"kept\":523,\"cut\":11},{\"x.key\":\"badge-maker@3.3.1\",\"kept\":517,\"cut\":8},{\"x.key\":\"@grpc/grpc-js@1.13.7\",\"kept\":496,\"cut\":7},{\"x.key\":\"@scalar/express-api-reference@0.10.40\",\"kept\":515,\"cut\":7}]"
+  },
+  {
+   "text": "Worked; run the remaining batches."
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name >= 'c' AND x.name < 'j'\nCALL (x) { MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k) RETURN collect(DISTINCT k) AS kept }\nCALL (x, kept) { MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept } RETURN count(p) AS cut }\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"gamedig@5.3.3\",\"kept\":474,\"cut\":31},{\"x.key\":\"emitter-component@1.1.2\",\"kept\":523,\"cut\":13},{\"x.key\":\"gbxremote@0.2.1\",\"kept\":510,\"cut\":7},{\"x.key\":\"cheerio@1.0.0\",\"kept\":505,\"cut\":6},{\"x.key\":\"express@4.22.3\",\"kept\":504,\"cut\":6}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name >= 'j' AND x.name < 'p'\nCALL (x) { MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k) RETURN collect(DISTINCT k) AS kept }\nCALL (x, kept) { MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept } RETURN count(p) AS cut }\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"mssql@12.0.0\",\"kept\":504,\"cut\":21},{\"x.key\":\"jws@4.0.1\",\"kept\":520,\"cut\":9},{\"x.key\":\"knex@3.3.0\",\"kept\":507,\"cut\":9},{\"x.key\":\"mongodb@4.17.2\",\"kept\":513,\"cut\":9},{\"x.key\":\"mqtt@4.3.8\",\"kept\":503,\"cut\":9}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' AND x.name >= 'p'\nCALL (x) { MATCH (root:Package {key:'<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE b.key <> x.key)+ (k) RETURN collect(DISTINCT k) AS kept }\nCALL (x, kept) { MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept } RETURN count(p) AS cut }\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 5"
+   },
+   "output": "[{\"x.key\":\"ssh2-sftp-client@12.0.1\",\"kept\":516,\"cut\":19},{\"x.key\":\"ssh2@1.17.0\",\"kept\":517,\"cut\":18},{\"x.key\":\"tedious@19.2.2\",\"kept\":507,\"cut\":17},{\"x.key\":\"telnet-client@2.2.13\",\"kept\":520,\"cut\":15},{\"x.key\":\"web-push@3.6.7\",\"kept\":515,\"cut\":15}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (x:Package) WHERE x.key <> '<root>' WITH count(x) AS n MATCH (p:Person) WHERE NOT EXISTS {(p)-[:MAINTAINS]->()} RETURN n, count(p) AS orphanPersons"
+   },
+   "output": "[]"
+  },
+  {
+   "text": "Removing `gamedig@5.3.3` cuts off the most accounts: 31. It takes 50 of the 524 packages out of the project (474 remain).\n\nI checked every package by walking the graph from the project without it and counting accounts with no remaining package. The next closest are `mssql@12.0.0` with 21 and `ssh2-sftp-client@12.0.1` with 19.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}"
+  }
+ ]
+}

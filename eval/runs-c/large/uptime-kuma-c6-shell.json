@@ -1,0 +1,32 @@
+{
+ "id": "uptime-kuma-c6-shell",
+ "repo": "uptime-kuma",
+ "question": "c6",
+ "setup": "shell",
+ "seconds": 8,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25450,
+  "output": 558
+ },
+ "answer": {
+  "packages": 446,
+  "accounts": 345
+ },
+ "final": "Removing the three packages together leaves 446 of the 524 packages (78 go: the three themselves plus 75 that lose every chain from the project). Of the 416 accounts, 345 can still publish at least one remaining package, so 71 are cut off.\n\nANSWER: {\"packages\": 446, \"accounts\": 345}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv\nfrom collections import defaultdict\npk={r['key'] for r in csv.DictReader(open('packages.csv'))}\ng=defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): g[r['from']].add(r['to'])\nrm={'gamedig@5.3.3','mssql@12.0.0','ssh2-sftp-client@12.0.1'}\nprint(rm<=pk,len(pk))\ndef reach(rm):\n    seen=set();st=['<root>']\n    while st:\n        n=st.pop()\n        for m in g[n]:\n            if m not in seen and m not in rm: seen.add(m);st.append(m)\n    return seen\na=reach(set());s=reach(rm)\nacc=defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): acc[r['account']].add(r['package'])\nprint(len(a),len(s),len(s-pk),len(acc),sum(1 for x in acc.values() if x&a),sum(1 for x in acc.values() if x&s))\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n\n==> packages.csv <==\nkey,name,version\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\nTrue 524\n524 446 0 416 416 345"
+  },
+  {
+   "text": "Removing the three packages together leaves 446 of the 524 packages (78 go: the three themselves plus 75 that lose every chain from the project). Of the 416 accounts, 345 can still publish at least one remaining package, so 71 are cut off.\n\nANSWER: {\"packages\": 446, \"accounts\": 345}"
+  }
+ ]
+}

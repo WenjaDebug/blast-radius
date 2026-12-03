@@ -1,0 +1,51 @@
+{
+ "id": "node-red-c6-graph",
+ "repo": "node-red",
+ "question": "c6",
+ "setup": "graph",
+ "seconds": 11,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 24125,
+  "output": 1865
+ },
+ "answer": {
+  "packages": 321,
+  "accounts": 179
+ },
+ "final": "Removing the three packages leaves **321 packages** and **179 accounts** that can still publish at least one of them.\n\n- **Packages:** The project has 385 installed packages. Removing the three targets also drops 61 packages that no longer have a chain from the project, so 385 − 3 − 61 = 321 remain. I counted reachability over `DEPENDS_ON` links only, as the question defines them. The graph also has 126 `BUNDLES` relationships, which I did not use.\n- **Accounts:** I took the 321 remaining packages and counted the distinct `Person` nodes linked to them by `MAINTAINS`.\n\nANSWER: {\"packages\": 321, \"accounts\": 179}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":386},{\"label\":\"Person\",\"count\":221}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":753},{\"type\":\"BUNDLES\",\"count\":126},{\"type\":\"MAINTAINS\",\"count\":620}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"bundled\",\"dev\",\"key\",\"license\",\"name\",\"version\",\"workspace\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[{\"type\":\"DEPENDS_ON\",\"keys\":[\"kind\",\"range\"]}]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Package) RETURN count(p) AS packages, count(CASE WHEN p.key = '<root>' THEN 1 END) AS roots, count(CASE WHEN p.key IN ['mqtt@5.15.2','node-red-admin@4.1.9','cheerio@1.0.0-rc.10'] THEN 1 END) AS targets"
+   },
+   "output": "[{\"packages\":386,\"roots\":1,\"targets\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['mqtt@5.15.2','node-red-admin@4.1.9','cheerio@1.0.0-rc.10'])+ (k) WITH collect(DISTINCT k.key) AS reach\nMATCH (p:Package) WHERE p.key <> '<root>' AND NOT p.key IN ['mqtt@5.15.2','node-red-admin@4.1.9','cheerio@1.0.0-rc.10'] AND NOT p.key IN reach\nRETURN count(p) AS unreachable_remaining_check, size(reach) AS reachable_count"
+   },
+   "output": "[{\"unreachable_remaining_check\":61,\"reachable_count\":321}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key: '<root>'}) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['mqtt@5.15.2','node-red-admin@4.1.9','cheerio@1.0.0-rc.10'])+ (k)\nWITH collect(DISTINCT k) AS reach\nUNWIND reach AS r\nMATCH (per:Person)-[:MAINTAINS]->(r)\nRETURN count(DISTINCT per) AS accounts"
+   },
+   "output": "[{\"accounts\":179}]"
+  },
+  {
+   "text": "Removing the three packages leaves **321 packages** and **179 accounts** that can still publish at least one of them.\n\n- **Packages:** The project has 385 installed packages. Removing the three targets also drops 61 packages that no longer have a chain from the project, so 385 − 3 − 61 = 321 remain. I counted reachability over `DEPENDS_ON` links only, as the question defines them. The graph also has 126 `BUNDLES` relationships, which I did not use.\n- **Accounts:** I took the 321 remaining packages and counted the distinct `Person` nodes linked to them by `MAINTAINS`.\n\nANSWER: {\"packages\": 321, \"accounts\": 179}"
+  }
+ ]
+}

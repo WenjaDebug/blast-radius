@@ -17,6 +17,8 @@ Across both sets, an agent with a shell, the lockfile and the npm registry answe
 
 So the evaluation is evidence that the graph gives correct answers and that its server is safe to hand to an agent. It is not evidence that agents need it to be correct.
 
+Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
+
 ## What we found
 
 | | Graph | Baseline |
@@ -58,6 +60,50 @@ Set B ran once: graph **13 / 14**, baseline **13 / 14** against the corrected tr
 - **The graph miss was two queries that took the server down.** In Juice Shop b3 the agent first wrote an unbounded variable-length path query (`(root)-[:DEPENDS_ON*1..]->(p)` with a filter on every path), which enumerates every chain; the stand-in MCP server ([mcp-server.cjs](mcp-server.cjs)) died on it and was restarted. Two queries later, a `shortestPath` from the root to each of 99 packages ran without end. That server has no time limit, so every later call, `RETURN 1` included, timed out, and the run ended without an answer at 900 s. This is a product finding, not bad luck: `keyholders --mcp` now runs each `read_cypher` query in a separate process and stops it after 30 s or 2 GB of memory, with a hint to bound the path or use `ANY SHORTEST`, and the server keeps answering ([src/cli/guarded.ts](../src/cli/guarded.ts)). Replayed through it, the first query is stopped after 3 s (memory), the second after 30 s, and the query after them answers in 27 ms. The run is scored as it happened; set B was not run again with the fix.
 - **The baseline miss is a fair point against our truth.** In Node-RED b1 the baseline left out three packages (`http-proxy-agent`, `socks-proxy-agent`, `tuf-js`) because they sit inside the `npm` package's own bundle (`"inBundle": true`): their copy of `debug` ships inside npm's tarball, so a fresh install would not pick up a new `debug` release for them. That is right, and neither our truth nor Keyholders modelled bundled dependencies at the time. Keyholders does now (`BUNDLES`, see the main README); the truth stays as committed. Scored as the truth was committed, it is a miss; read the question literally, the baseline is 14 / 14. Node-RED has 143 bundled packages among 431 production entries, so this matters beyond the eval; see the roadmap.
 - **Tokens:** the graph setup used 26% more tokens in total (2.71 M against 2.15 M), as in set A.
+
+## Set C: chains and removals, the same rows three ways
+
+Sets A and B left one objection open: the baseline had different data (the lockfile and live npm) and always had a shell. Set C removes both differences. Every setup gets exactly the same rows, the production packages, the links between them and who can publish what, and the questions are only about chains and about taking packages out, which is where a graph should help most.
+
+- **Graph:** two MCP tools, `get_schema` and `read_cypher`, on a Relate store ([mcp-graph.ts](mcp-graph.ts)).
+- **Files:** the same rows as three CSV files, with file reading and searching only. No code execution.
+- **Shell:** the same three CSV files, with a shell.
+
+Three projects, six questions, three setups, two model sizes of the same agent (its largest and its smallest): 108 runs. Questions and truth ([questions-c.ts](questions-c.ts), [truth-c.json](truth-c.json), built by [build-c.ts](build-c.ts)) were committed before the first run. The truth is computed in plain TypeScript, without Relate.
+
+| | Question | Answer |
+| --- | --- | --- |
+| c1 | Which single package, if removed, cuts off the most accounts, and how many? | name, number |
+| c2 | The same, leaving the direct dependencies aside | name, number |
+| c3 | Which single packages would cut `<an account>` off if removed, each on its own? | list |
+| c4 | How long is the shortest chain to a package `<an account>` can publish, and how many chains of that length are there? | two numbers |
+| c5 | Remove `<a direct dependency>`. How long is the shortest chain to a package of `<an account>` then? | number |
+| c6 | Remove `<three packages>` together. How many packages and how many accounts remain? | two numbers |
+
+### What set C showed
+
+| Correct of 18 | Graph | Files, no code | Shell |
+| --- | --: | --: | --: |
+| Large model | 18 | 17 | 18 |
+| Small model | 16 | 14 | 17 |
+
+Seconds, tool calls and tokens per setup, and every answer with its transcript: [results-c.md](results-c.md).
+
+- **The graph is not more accurate.** A shell on three CSV files was as good or better with both models, and the fastest (median 9 s large, 12 s small): the agent writes one breadth-first walk in a script and is done.
+- **The large model does not even need code.** Reading 900 rows of CSV and reasoning about them, it answered 17 of 18, including "which package cuts off the most accounts" over 500 packages. We expected this setup to fail and it did not. Its one miss (Node-RED c5) is a chain it followed by hand and cut one link short.
+- **Without code, the small model is where the graph helps:** 16 against 14, and the file runs that came out right took up to nine minutes (median 32 s against 17 s) and almost three times the tokens (3.2 M against 1.2 M in total). This is the one measured advantage of the graph in set C, on a base of 18 questions, so it is an indication and no more.
+- **The graph's two misses are the agent's, not the engine's.** Node-RED c4: the query appended the `MAINTAINS` link to the path and counted it (5 instead of 4). Node-RED c3: the agent tried only the account's own packages as candidates and missed `mqtt`, which sits above them.
+- **c3 was worded too loosely.** "The account can publish 6 of the packages. Which single packages would cut it off" let three small-model runs (one per setup, two of them on Juice Shop) test only the account's own packages. The truth means any package. The wording was committed before the run and stays as it is; the large model read it as meant in all nine runs.
+- **Tokens:** graph and shell are close (large: 0.52 M and 0.46 M in total); reading the files costs about twice as much (1.10 M).
+
+Things a reader should know about how it ran:
+
+- The `read_cypher` description in the graph setup carries a few sentences of path tips for this engine (`ANY SHORTEST`, a condition inside the repeated part, what to avoid; the text is `PATH_TIPS` in [routes.ts](../src/core/routes.ts)). The other setups got no hints. Each query is stopped after 30 s or 1 GB.
+- The graph agent has only `get_schema` and `read_cypher`. The product's own tools for these questions (`chokepoints`, `account_routes`, `without_packages` in `keyholders --mcp`) were left out on purpose: with them, c1, c3 and c6 are one call each and the comparison would measure nothing.
+- Each run happened once. The machine restarted twice during the work: a first launch was lost before any run had been scored (its partial output was not kept), and the second restart stopped the runner after 53 of the 54 small-model runs; the missing one (Uptime Kuma c2, files) and the large-model runs were started afterwards with `--skip-done`. No finished run was repeated.
+- In two small-model file runs the agent tried a shell command; the tool was refused, as the transcripts show.
+
+What this means for Keyholders: an agent that can run code on the raw rows does not need a graph database to get these answers right. The case for Relate here is the product, not the agent's accuracy: one store that the page, the CLI, the Action and an agent all query the same way, path selectors that state the question in one line, and writes inside a rolled-back transaction for "what if" questions. See [docs/relate-features.md](../docs/relate-features.md).
 
 ## The projects
 
@@ -101,5 +147,7 @@ npx tsx eval/build.ts                      # lockfiles, stores, truth, prompts (
 AGENT_CMD=./your-agent.sh node eval/run.mjs --jobs 6
 node eval/score.mjs
 ```
+
+Set C: `npx tsx eval/build-c.ts`, then `AGENT_CMD=./your-agent.sh node eval/run-c.mjs --size large --jobs 4` (and `--size small`), then `node eval/score-c.mjs`. `AGENT_CMD` gets `$SETUP` (graph, files or shell) and `$MODEL_SIZE` and must give the agent only that setup's tools.
 
 `--only uptime-kuma-q3` or `--setup graph` runs a part. `npx tsx eval/build.ts --refresh` asks npm again for the maintainer lists; the truth then changes with them.

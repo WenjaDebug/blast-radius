@@ -1,0 +1,32 @@
+{
+ "id": "node-red-c6-shell",
+ "repo": "node-red",
+ "question": "c6",
+ "setup": "shell",
+ "seconds": 8,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24337,
+  "output": 541
+ },
+ "answer": {
+  "packages": 321,
+  "accounts": 179
+ },
+ "final": "Removing the three packages together leaves 321 of the 385 packages (the 3 removed plus 61 others that lose every chain from the project), and 179 of the 221 accounts can still publish at least one remaining package (42 are cut off).\n\nANSWER: {\"packages\": 321, \"accounts\": 179}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv\nfrom collections import defaultdict\nP={r['key'] for r in csv.DictReader(open('packages.csv'))}\ng=defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): g[r['from']].add(r['to'])\nrm={'mqtt@5.15.2','node-red-admin@4.1.9','cheerio@1.0.0-rc.10'}\nprint(rm<=P,len(P))\ndef reach(rm):\n    seen=set();st=['<root>']\n    while st:\n        n=st.pop()\n        for m in g[n]:\n            if m not in seen and m not in rm: seen.add(m);st.append(m)\n    return seen\na=reach(set());s=reach(rm)\nacc=defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): acc[r['account']].add(r['package'])\nprint(len(a),len(s),len(acc),sum(1 for x in acc.values() if x&s), sum(1 for x in acc.values() if x&a))\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1\n\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\nTrue 385\n385 321 221 179 221"
+  },
+  {
+   "text": "Removing the three packages together leaves 321 of the 385 packages (the 3 removed plus 61 others that lose every chain from the project), and 179 of the 221 accounts can still publish at least one remaining package (42 are cut off).\n\nANSWER: {\"packages\": 321, \"accounts\": 179}"
+  }
+ ]
+}

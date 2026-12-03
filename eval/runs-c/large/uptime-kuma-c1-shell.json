@@ -1,0 +1,32 @@
+{
+ "id": "uptime-kuma-c1-shell",
+ "repo": "uptime-kuma",
+ "question": "c1",
+ "setup": "shell",
+ "seconds": 8,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24372,
+  "output": 584
+ },
+ "answer": {
+  "package": "gamedig@5.3.3",
+  "accounts": 31
+ },
+ "final": "Removing `gamedig@5.3.3` cuts off the most accounts: 31 of the 416 accounts lose every package they can publish.\n\nRemoving it takes 50 packages out of the project (itself plus 49 that are then no longer reachable). The runner-up is `mssql@12.0.0`, which cuts off 21 accounts.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nP=[r['key'] for r in csv.DictReader(open('packages.csv'))]\nadj=collections.defaultdict(set)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].add(r['to'])\nM=collections.defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): M[r['account']].add(r['package'])\ndef reach(rem):\n    s={'<root>'};st=['<root>']\n    while st:\n        for v in adj[st.pop()]:\n            if v!=rem and v not in s: s.add(v);st.append(v)\n    return s\nbase=reach(None);print(len(P),len(base)-1,len(M))\nbase_acc={a for a,ps in M.items() if ps&base}\nres=[]\nfor p in P:\n    s=reach(p)\n    res.append((sum(1 for a in base_acc if not(M[a]&s)),p,len(base)-len(s)))\nres.sort(reverse=True);print(res[:6])\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\n<root>,@better-auth/api-key@1.7.28\n<root>,@grpc/grpc-js@1.13.7\n\n==> maintainers.csv <==\naccount,package\n3846masa,http-cookie-agent@5.0.4\n3rdeden,querystringify@2.2.0\n\n==> packages.csv <==\nkey,name,version\n@azure/abort-controller@2.1.2,@azure/abort-controller,2.1.2\n@azure/core-auth@1.10.1,@azure/core-auth,1.10.1\n524 524 416\n[(31, 'gamedig@5.3.3', 50), (21, 'mssql@12.0.0', 20), (19, 'ssh2-sftp-client@12.0.1', 8), (18, 'ssh2@1.17.0', 7), (17, 'tedious@19.2.2', 17), (15, 'web-push@3.6.7', 9)]"
+  },
+  {
+   "text": "Removing `gamedig@5.3.3` cuts off the most accounts: 31 of the 416 accounts lose every package they can publish.\n\nRemoving it takes 50 packages out of the project (itself plus 49 that are then no longer reachable). The runner-up is `mssql@12.0.0`, which cuts off 21 accounts.\n\nANSWER: {\"package\": \"gamedig@5.3.3\", \"accounts\": 31}"
+  }
+ ]
+}

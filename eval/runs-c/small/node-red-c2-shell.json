@@ -1,0 +1,49 @@
+{
+ "id": "node-red-c2-shell",
+ "repo": "node-red",
+ "question": "c2",
+ "setup": "shell",
+ "seconds": 14,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 49805,
+  "output": 2305
+ },
+ "answer": {
+  "package": "tslib@2.9.1",
+  "accounts": 7
+ },
+ "final": "Removing **tslib@2.9.1** cuts off 7 accounts. It is not a direct dependency, and it is the only non-direct package whose removal cuts off that many.\n\nI checked each candidate by removing it, recomputing which packages still have a chain from `<root>`, and counting the accounts whose every project package is gone. Seven accounts (andrewbranch, jakebailey, microsoft-oss-releases, microsoft1es, typescript-bot, typescript-deploys, weswigham) publish only `tslib@2.9.1` within the project, so they are the seven cut off. Removing tslib takes no other package with it, since everything else stays reachable.\n\nThe runner-up is worker-timers@8.0.34 with 5 accounts. Accounts that publish nothing in the project were not counted as cut off, because removal cannot cut off something that was never present.\n\nScript used: `<path>`\n\nANSWER: {\"package\": \"tslib@2.9.1\", \"accounts\": 7}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && wc -l *.csv && head -3 packages.csv dependencies.csv maintainers.csv",
+    "description": "List data files and preview their contents"
+   },
+   "output": "total 68\ndrwxr-xr-x  2 root root  4096 Dec  3 00:10 .\ndrwxr-xr-x 35 root root  4096 Dec  3 00:10 ..\n-rw-r--r--  1 root root 27221 Dec  3 00:10 dependencies.csv\n-rw-r--r--  1 root root 16259 Dec  3 00:10 maintainers.csv\n-rw-r--r--  1 root root 14369 Dec  3 00:10 packages.csv\n  754 dependencies.csv\n  621 maintainers.csv\n  386 packages.csv\n 1761 total\n==> packages.csv <==\nkey,name,version\n@babel/runtime@7.29.14,@babel/runtime,7.29.14\n@gar/promise-retry@1.0.3,@gar/promise-retry,1.0.3\n\n==> dependencies.csv <==\nfrom,to\n<root>,@node-rs/bcrypt@1.10.7\n<root>,acorn@8.19.0\n\n==> maintainers.csv <==\naccount,package\n43081j,parse5-htmlparser2-tree-adapter@6.0.1\n43081j,parse5@6.0.1"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> 2>/dev/null; cat > <path> <<'EOF'\nimport csv, collections, sys\nd = sys.argv[1]\npk = [r for r in csv.DictReader(open(d+'/packages.csv'))]\nkeys = {r['key'] for r in pk}\ndeps = list(csv.DictReader(open(d+'/dependencies.csv')))\nmt = list(csv.DictReader(open(d+'/maintainers.csv')))\nchildren = collections.defaultdict(set)\nfor r in deps:\n    children[r['from']].add(r['to'])\nmissing = {x for r in deps for x in (r['from'],r['to']) if x!='<root>' and x not in keys}\nmk = {r['package'] for r in mt} - keys\nprint(\"packages\", len(keys), \"links\", len(deps), \"missing dep endpoints\", len(missing), \"maint pkgs not in project\", len(mk), list(mk)[:5], file=sys.stderr)\nacc_pk = collections.defaultdict(set)\nfor r in mt:\n    if r['package'] in keys: acc_pk[r['account']].add(r['package'])\ndirect = children['<root>']\ndef reach(removed):\n    seen=set(); st=['<root>']\n    while st:\n        n=st.pop()\n        for c in children[n]:\n            if c in removed or c in seen: continue\n            seen.add(c); st.append(c)\n    return seen\nallp = reach(set())\nprint(\"reachable\", len(allp), file=sys.stderr)\nres=[]\nfor p in sorted(keys):\n    if p in direct: continue\n    alive = reach({p})\n    gone = (keys & allp) - alive\n    gone.add(p)\n    cut = [a for a,ps in acc_pk.items() if ps and ps <= gone]\n    res.append((len(cut), p, len(gone), sorted(cut)))\nres.sort(key=lambda x:-x[0])\nfor r in res[:8]: print(r[0], r[1], \"removed\", r[2], file=sys.stderr)\nprint(res[0][1], res[0][0])\nprint(res[0][3], file=sys.stderr)\nEOF\ncd <workdir> && python3 -I <path> .",
+    "description": "Compute cutoff counts for each non-direct package"
+   },
+   "output": "packages 385 links 753 missing dep endpoints 0 maint pkgs not in project 0 []\nreachable 385\n7 tslib@2.9.1 removed 1\n5 worker-timers@8.0.34 removed 7\n4 @babel/runtime@7.29.14 removed 1\n4 axios@1.21.1 removed 3\n4 fast-uri@3.1.9 removed 1\n4 readable-stream@4.8.0 removed 5\n3 ansi-styles@4.3.0 removed 3\n3 cli-table@0.3.11 removed 2\n['andrewbranch', 'jakebailey', 'microsoft-oss-releases', 'microsoft1es', 'typescript-bot', 'typescript-deploys', 'weswigham']\ntslib@2.9.1 7"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "grep -E \"tslib@2.9.1\" maintainers.csv; for a in andrewbranch jakebailey microsoft-oss-releases microsoft1es typescript-bot typescript-deploys weswigham; do echo \"$a: $(grep \"^$a,\" maintainers.csv | cut -d, -f2 | tr '\\n' ' ')\"; done; grep -c \"tslib@2.9.1\" dependencies.csv",
+    "description": "Verify accounts that publish tslib@2.9.1"
+   },
+   "output": "andrewbranch,tslib@2.9.1\njakebailey,tslib@2.9.1\nmicrosoft-oss-releases,tslib@2.9.1\nmicrosoft1es,tslib@2.9.1\ntypescript-bot,tslib@2.9.1\ntypescript-deploys,tslib@2.9.1\nweswigham,tslib@2.9.1\nandrewbranch: tslib@2.9.1 \njakebailey: tslib@2.9.1 \nmicrosoft-oss-releases: tslib@2.9.1 \nmicrosoft1es: tslib@2.9.1 \ntypescript-bot: tslib@2.9.1 \ntypescript-deploys: tslib@2.9.1 \nweswigham: tslib@2.9.1 \n8"
+  },
+  {
+   "text": "Removing **tslib@2.9.1** cuts off 7 accounts. It is not a direct dependency, and it is the only non-direct package whose removal cuts off that many.\n\nI checked each candidate by removing it, recomputing which packages still have a chain from `<root>`, and counting the accounts whose every project package is gone. Seven accounts (andrewbranch, jakebailey, microsoft-oss-releases, microsoft1es, typescript-bot, typescript-deploys, weswigham) publish only `tslib@2.9.1` within the project, so they are the seven cut off. Removing tslib takes no other package with it, since everything else stays reachable.\n\nThe runner-up is worker-timers@8.0.34 with 5 accounts. Accounts that publish nothing in the project were not counted as cut off, because removal cannot cut off something that was never present.\n\nScript used: `<path>`\n\nANSWER: {\"package\": \"tslib@2.9.1\", \"accounts\": 7}"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "node-red-c2-graph",
+ "repo": "node-red",
+ "question": "c2",
+ "setup": "graph",
+ "seconds": 39,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 18136,
+  "output": 920
+ },
+ "answer": {
+  "package": "tslib@2.9.1",
+  "accounts": 7
+ },
+ "final": "Among the 328 packages that are not direct dependencies, removing `tslib@2.9.1` cuts off the most accounts: 7. Nothing else depends on it exclusively, so only that one package leaves the project, but seven accounts can publish nothing else in it.\n\nThe runner-up is `worker-timers@8.0.34` with 5 accounts cut off, followed by four packages tied at 4.\n\nANSWER: {\"package\": \"tslib@2.9.1\", \"accounts\": 7}",
+ "steps": [
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})\nMATCH (x:Package) WHERE x.key <> '<root>' AND NOT (root)-[:DEPENDS_ON]->(x)\nCALL (x, root) {\n  MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+ (k)\n  RETURN collect(DISTINCT k) AS kept\n}\nCALL (x, kept) {\n  MATCH (p:Person) WHERE NOT EXISTS { MATCH (p)-[:MAINTAINS]->(m) WHERE m IN kept }\n  RETURN count(p) AS cut\n}\nRETURN x.key, size(kept) AS kept, cut ORDER BY cut DESC LIMIT 8"
+   },
+   "output": "[{\"x.key\":\"tslib@2.9.1\",\"kept\":384,\"cut\":7},{\"x.key\":\"worker-timers@8.0.34\",\"kept\":378,\"cut\":5},{\"x.key\":\"@babel/runtime@7.29.14\",\"kept\":384,\"cut\":4},{\"x.key\":\"axios@1.21.1\",\"kept\":382,\"cut\":4},{\"x.key\":\"fast-uri@3.1.9\",\"kept\":384,\"cut\":4},{\"x.key\":\"readable-stream@4.8.0\",\"kept\":380,\"cut\":4},{\"x.key\":\"ansi-styles@4.3.0\",\"kept\":382,\"cut\":3},{\"x.key\":\"cli-table@0.3.11\",\"kept\":383,\"cut\":3}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (root:Package {key:'<root>'})\nOPTIONAL MATCH (root)-[:DEPENDS_ON]->(d)\nWITH count(DISTINCT d) AS direct\nMATCH (p:Person) \nRETURN direct, count(p) AS persons, count{(q:Package)} AS pkgs, count{(:Person)-[:MAINTAINS]->(:Package {key:'<root>'})} AS rootMaint"
+   },
+   "output": "[{\"direct\":57,\"persons\":221,\"pkgs\":386,\"rootMaint\":0}]"
+  },
+  {
+   "text": "Among the 328 packages that are not direct dependencies, removing `tslib@2.9.1` cuts off the most accounts: 7. Nothing else depends on it exclusively, so only that one package leaves the project, but seven accounts can publish nothing else in it.\n\nThe runner-up is `worker-timers@8.0.34` with 5 accounts cut off, followed by four packages tied at 4.\n\nANSWER: {\"package\": \"tslib@2.9.1\", \"accounts\": 7}"
+  }
+ ]
+}

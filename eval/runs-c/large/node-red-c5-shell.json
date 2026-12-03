@@ -1,0 +1,32 @@
+{
+ "id": "node-red-c5-shell",
+ "repo": "node-red",
+ "question": "c5",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24168,
+  "output": 669
+ },
+ "answer": {
+  "links": 6
+ },
+ "final": "After removing `mqtt@5.15.2`, 348 of the 385 packages remain, and `joshglazebrook` is not cut off.\n\n- **Before removal:** `joshglazebrook` can publish `socks@2.8.10` (shortest chain 2 links) and `smart-buffer@4.2.0` (3 links).\n- **After removal:** `socks@2.8.10` drops out of the project, but `smart-buffer@4.2.0` still has a chain from the project, and its shortest one is 6 links.\n\nANSWER: {\"links\": 6}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\nadj=collections.defaultdict(list)\nfor r in csv.DictReader(open('dependencies.csv')): adj[r['from']].append(r['to'])\npk={r['package'] for r in csv.DictReader(open('maintainers.csv')) if r['account']=='joshglazebrook'}\nprint(pk, 'mqtt@5.15.2' in adj['<root>'])\ndef bfs(rem):\n    d={'<root>':0};q=['<root>']\n    for u in q:\n        for v in adj[u]:\n            if v!=rem and v not in d: d[v]=d[u]+1;q.append(v)\n    return d\nfor rem in (None,'mqtt@5.15.2'):\n    d=bfs(rem);print(rem,len(d)-1,{p:d.get(p) for p in pk})\n\"",
+    "description": "Compute shortest chains before and after removing mqtt"
+   },
+   "output": "{'smart-buffer@4.2.0', 'socks@2.8.10'} True\nNone 385 {'smart-buffer@4.2.0': 3, 'socks@2.8.10': 2}\nmqtt@5.15.2 348 {'smart-buffer@4.2.0': 6, 'socks@2.8.10': None}"
+  },
+  {
+   "text": "After removing `mqtt@5.15.2`, 348 of the 385 packages remain, and `joshglazebrook` is not cut off.\n\n- **Before removal:** `joshglazebrook` can publish `socks@2.8.10` (shortest chain 2 links) and `smart-buffer@4.2.0` (3 links).\n- **After removal:** `socks@2.8.10` drops out of the project, but `smart-buffer@4.2.0` still has a chain from the project, and its shortest one is 6 links.\n\nANSWER: {\"links\": 6}"
+  }
+ ]
+}
