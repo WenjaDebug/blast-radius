@@ -100,7 +100,7 @@ relate --database stores/acme-webshop.rl --read-only \
 
 Each installed version is its own `Package` node, so a name can appear more than once.
 
-`relate serve` puts the same file behind Neo4j's own protocols. Checked with relate 1.5.0 on macOS, store opened read-only:
+`relate serve` puts the same file behind Neo4j's own protocols ([Neo4j Browser, step by step](neo4j-browser.md)). Checked with relate 1.5.0 on macOS, store opened read-only:
 
 **Bolt, with the stock `neo4j-driver` 6.3.2** (`relate serve --bolt 7687 --database stores/acme-webshop.rl --read-only`). The driver reports the server as `Relate/1.5.0`, Bolt 5.4:
 

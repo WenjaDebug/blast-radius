@@ -56,6 +56,7 @@ export interface Replay {
     edges: Array<[from: string, to: string]>; // requests whose range accepts the bad version
     parents: string[]; // packages (or the project) behind those requests
     affected: string[]; // parents and everything that depends on them, the project included if reached
+    unknown: number; // requests with no recorded range (pnpm records none below the project), left out
   };
 }
 
@@ -290,6 +291,9 @@ export const QUERIES = {
     RETURN count(k) AS uploaded, count(CASE WHEN NOT k.provenance THEN 1 END) AS bare`,
 } as const;
 
+// QUERIES.rankPeople for the named accounts only (see GraphDb.rankPeople).
+const RANK_PEOPLE_AMONG = QUERIES.rankPeople.replace("MATCH (m:Person)\n", "MATCH (m:Person) WHERE m.name IN $names\n").replace(/\n\s*LIMIT \$limit$/, "");
+
 export class GraphDb {
   private readonly db: RelateLike;
   constructor(db: RelateLike) {
@@ -403,8 +407,29 @@ export class GraphDb {
     return this.run<RankedPackage>(QUERIES.rankPackages, { limit });
   }
 
+  // Same rows as QUERIES.rankPeople, without walking the graph for every
+  // account. An account's reach is at most the sum over its packages of each
+  // package plus its dependents (one query for all packages). Accounts are
+  // then counted exactly, with the same Cypher, from the largest such bound
+  // down, until no bound can beat the last of the top `limit`. On Kibana's
+  // production graph most of its ~1,500 accounts never need their own walk.
   rankPeople(limit = 10): RankedPerson[] {
-    return this.run<RankedPerson>(QUERIES.rankPeople, { limit });
+    const dependents = new Map(this.run<RankedPackage>(QUERIES.rankPackages, { limit: 1 << 30 }).map((r) => [r.key, r.dependents]));
+    const total = dependents.size;
+    const candidates = this.run<{ person: string; keys: string[] }>(
+      "MATCH (m:Person) OPTIONAL MATCH (m)-[:MAINTAINS]->(k:Package) RETURN m.name AS person, collect(k.key) AS keys",
+    )
+      .map(({ person, keys }) => ({ person, bound: Math.min(total, keys.reduce((n, k) => n + (dependents.has(k) ? dependents.get(k)! + 1 : total), 0)) }))
+      .sort((a, b) => b.bound - a.bound || a.person.localeCompare(b.person));
+    const better = (a: RankedPerson, b: RankedPerson) => b.reach - a.reach || (a.person < b.person ? -1 : a.person > b.person ? 1 : 0);
+    let best: RankedPerson[] = [];
+    for (let i = 0; i < candidates.length; i += 25) {
+      const last = best.length >= limit ? best[limit - 1].reach : -1;
+      if (candidates[i].bound < last) break;
+      const names = candidates.slice(i, i + 25).filter((c) => c.bound >= last).map((c) => c.person);
+      best = [...best, ...this.run<RankedPerson>(RANK_PEOPLE_AMONG, { names })].sort(better).slice(0, limit);
+    }
+    return best;
   }
 
   singlePublisher(limit = 10): SinglePublisher[] {
@@ -444,15 +469,18 @@ export class GraphDb {
     const byName = this.blastByNames(names);
     const requests = this.run<{ from: string; to: string; name: string; range: string }>(QUERIES.requestsFor, { names });
     // The one step Cypher cannot do: semver. An unparseable range (a git URL,
-    // an alias) is not counted as accepting.
+    // an alias) is not counted as accepting. A missing range is not "*"
+    // (which semver makes of ""): pnpm records no ranges below the project,
+    // so those requests are counted apart, not as accepting everything.
+    const unknown = requests.filter((r) => !r.range).length;
     const edges = requests
-      .filter((r) => semver.validRange(r.range) !== null && bad.get(r.name)!.some((v) => semver.satisfies(v, r.range, { includePrerelease: false })))
+      .filter((r) => !!r.range && semver.validRange(r.range) !== null && bad.get(r.name)!.some((v) => semver.satisfies(v, r.range, { includePrerelease: false })))
       .map((r) => [r.from, r.to] as [string, string]);
     const parents = [...new Set(edges.map(([from]) => from))];
     const affected = parents.length
       ? this.run<{ keys: string[] }>(QUERIES.upstreamOf, { keys: parents })[0]?.keys ?? []
       : [];
-    return { byName, fresh: { edges, parents, affected } };
+    return { byName, fresh: { edges, parents, affected, unknown } };
   }
 
   licenses(): Array<{ license: string; packages: number }> {

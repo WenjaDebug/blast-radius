@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { forPlatform, parseLockfile, productionOnly } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
-import { fixPlan } from "../src/core/fixes";
+import { fixPlan, remainingAccounts } from "../src/core/fixes";
 
 const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
 const graph = forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8")));
@@ -13,6 +13,12 @@ describe("fix plan", () => {
   const prod = new GraphDb(openNativeStore(":memory:"));
   prod.load(productionOnly(graph), maintainers);
   const plan = fixPlan(prod);
+
+  it("compares with the naive cut, recounted the same way", () => {
+    // On the example the dependencies with the most accounts are the plan itself, so there is nothing to compare.
+    expect(plan.naive).toBeUndefined();
+    expect(remainingAccounts(prod, plan.steps.map((s) => s.key))).toBe(plan.steps.at(-1)!.accountsAfter);
+  });
 
   it("starts from the same count as the headline", () => {
     expect(plan.accountsBefore).toBe(prod.stats().people);

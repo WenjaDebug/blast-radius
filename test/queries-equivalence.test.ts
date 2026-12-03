@@ -75,6 +75,8 @@ function same(g: DependencyGraph, maintainers: Record<string, { maintainers: str
   for (const name of ["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"] as const) {
     expect(sortOnly(db.run(QUERIES[name], { limit: 100000 })), name).toEqual(sortOnly(db.run(REFERENCE[name], { limit: 100000 })));
   }
+  // GraphDb.rankPeople skips accounts that cannot make the top list.
+  for (const limit of [1, 3, 10, 100000]) expect(db.rankPeople(limit), `rankPeople(${limit})`).toEqual(db.run(REFERENCE.rankPeople, { limit }));
 }
 
 describe("rewritten ranking queries answer exactly as before", () => {

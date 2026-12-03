@@ -52,7 +52,16 @@ export const FIX_QUERIES_SCOPED = { reach: unfiltered(FIX_QUERIES.reach), remain
 
 export interface FixStep { key: string; name: string; removes: string[]; accountsAfter: number }
 export interface Stubborn { account: string; through: number; of: number }
-export interface FixPlan { accountsBefore: number; steps: FixStep[]; stubborn: Stubborn[] }
+// For comparison: dropping the direct dependencies that bring the most
+// accounts, the obvious move, recounted the same way.
+export interface NaiveCut { names: string[]; accountsAfter: number }
+export interface FixPlan { accountsBefore: number; steps: FixStep[]; stubborn: Stubborn[]; naive?: NaiveCut }
+
+// The recount alone, for any set of direct dependencies (the page's "apply").
+export function remainingAccounts(db: GraphDb, removed: string[], prod = false): number {
+  const q = prod ? FIX_QUERIES : FIX_QUERIES_SCOPED;
+  return db.run<{ accounts: number }>(q.remaining, { removed, prod })[0]?.accounts ?? 0;
+}
 
 // prod: leave dev tools out, for a graph that holds them (the CLI's store).
 export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2, prod = false): FixPlan {
@@ -85,5 +94,9 @@ export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2, prod = false): F
     .map(([account, via]) => ({ account, through: via.size, of: rows.filter((r) => r.accounts.length).length }))
     .sort((a, b) => b.through - a.through || a.account.localeCompare(b.account))
     .slice(0, 3);
-  return { accountsBefore, steps, stubborn };
+  const biggest = [...rows].sort((a, b) => b.accounts.length - a.accounts.length || a.name.localeCompare(b.name)).slice(0, steps.length);
+  const naive = steps.length && biggest.some((r) => !removed.has(r.key))
+    ? { names: biggest.map((r) => r.name), accountsAfter: count(biggest.map((r) => r.key)) }
+    : undefined;
+  return { accountsBefore, steps, stubborn, ...(naive ? { naive } : {}) };
 }

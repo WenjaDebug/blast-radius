@@ -9,6 +9,7 @@ import { resolveManifest } from "./core/resolve";
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import type { Manifests } from "./core/yarn";
 import { FixPanel, type Measured } from "./components/FixPanel";
+import { UpdateDiffPanel } from "./components/UpdateDiffPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
@@ -87,7 +88,10 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
 
 // The command-line tool, run straight from the repository, pinned to a commit:
 // a tool that runs next to a CI token should not change under you.
-const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd";
+const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
+type SmallWorld = { takenAt: string; highImpact: number; half: string[]; accounts: Record<string, [reach: number, rank: number]> };
+let smallWorldOnce: Promise<SmallWorld | null> | null = null;
+const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // A row's bar: its value as a share of the largest in the table.
@@ -105,6 +109,7 @@ export default function App() {
   const client = useMemo(() => new RelateClient(), []);
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
+  const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
   const [scope, setScope] = useState<Scope>("prod");
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
@@ -164,6 +169,7 @@ export default function App() {
     }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    setLoadMs(client.lastMs);
     loadedMaint.current = maintainers;
     setDiff(null);
     await client.scope("prod");
@@ -589,7 +595,12 @@ export default function App() {
     if (n === findSeq.current) setFound(rows);
   };
 
+  // docs/small-world.md: each account's reach across npm's high-impact packages, loaded once.
+  const [world, setWorld] = useState<SmallWorld | null>(null);
+  const loadWorld = () => void smallWorld().then((w) => w && setWorld(w));
+
   const showPerson = (person: string) => guard(async () => {
+    loadWorld();
     const keys = await client.maintained(person);
     const [affected, spread, uploaded] = await Promise.all([client.personBlast(person), client.spread(keys), client.uploadedBy(person)]);
     setFocus({ kind: "person", person, affected, publishes: keys.length, spread: { ...spread, account: person }, uploaded });
@@ -714,7 +725,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               <h2>What you can do about it</h2>
-              {fix && <FixPanel plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} />}
+              {fix && <FixPanel key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
               <h3 className="tips-title">Defences for every project</h3>
               <ul>
@@ -833,7 +844,7 @@ export default function App() {
               <p className="hint">
                 The September 2025 malware was uploaded the first way, from the phished maintainer's own account. Anyone with the login or a token of an
                 account that can publish could do the same. Provenance does not prevent that, but it shows where a release came from, so a release
-                without it stands out. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
+                without it stands out. It does not show that the code is safe: in August 2026 (ChainDrop, replay above) the malicious keyv release was built by the project's own workflow and carried valid provenance. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
               </p>
               {uploaders.length > 0 && (
                 <table>
@@ -1039,6 +1050,15 @@ export default function App() {
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
           )}
+          {world && (() => {
+            const r = world.accounts[focus.person];
+            return (
+              <p className="world-line">
+                {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
+                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
+              </p>
+            );
+          })()}
           {focus.uploaded.uploaded > 0 && (
             <p>
               It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
@@ -1059,7 +1079,13 @@ export default function App() {
             <p>{focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.</p>
           ) : (
             <>
-              {focus.replay.fresh.edges.length === 0 ? (
+              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
+                <p>
+                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
+                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
+                  none of those includes a bad version. See the worst case below.
+                </p>
+              ) : focus.replay.fresh.edges.length === 0 ? (
                 <p>
                   <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
                   here asks for a version range that includes one of the bad versions.
@@ -1081,8 +1107,10 @@ export default function App() {
               <p className="hint">
                 Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length} requests here ask for a
                 version range that includes the malicious release.
+                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
               </p>
               {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
+              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
               <details className="worst">
                 <summary>Worst case, matching by package name only</summary>
                 <p className="hint">
@@ -1111,7 +1139,8 @@ export default function App() {
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the five real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+        {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
+        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
       </footer>
     </main>
   );

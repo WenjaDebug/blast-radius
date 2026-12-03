@@ -135,6 +135,7 @@ button.chip:hover { border-color: var(--amber); }
 .todo code.long { white-space: normal; overflow-wrap: anywhere; }
 .diff .chain { display: block; color: var(--muted, #94a3b8); font-size: 0.85rem; margin-top: 2px; }
 code.long { overflow-wrap: anywhere; }
+.install-scripts pre.long { overflow-x: auto; max-width: 100%; font-size: 0.85em; }
 
 /* The headline and its picture side by side; stacked on phones. */
 .headline-row { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; }
@@ -279,3 +280,22 @@ section > h2, .columns h2 { margin-top: 40px; }
 .takeover-chains { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
 .takeover-chains code { white-space: normal; overflow-wrap: anywhere; font-size: 0.82rem; }
 @media (max-width: 480px) { .install-scripts { padding: 12px 14px 2px; } }
+button.link.fix-try { margin: 2px 0 0; padding: 0; font-size: 0.85rem; display: inline-block; }
+.fix-try[aria-pressed="true"] { color: var(--muted); }
+.fix-applied { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--green); background: rgba(92, 201, 143, 0.08); border-radius: 6px; line-height: 1.5; }
+.fix-applied strong { color: var(--green); }
+.fix-naive { margin: 10px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+
+.update-diff { margin: 16px 0; padding: 14px 18px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+.update-diff h3 { margin: 0 0 8px; font-size: 1.02rem; }
+.update-diff .headline { font-size: 1.05rem; margin: 6px 0 10px; }
+.update-diff .headline strong, .update-diff li strong { color: var(--brass); }
+.update-diff ul { padding-left: 18px; margin: 0 0 10px; display: grid; gap: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+.update-diff p { line-height: 1.55; }
+
+.world-line { color: var(--muted); font-size: 0.92rem; line-height: 1.5; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+.engine-line { color: var(--muted); font-size: 0.82rem; margin: 8px 0 0; }
+.install-scripts details { margin: 0 0 12px; }
+.install-scripts summary { color: var(--amber); cursor: pointer; font-size: 0.9rem; }
+.install-scripts pre.long { background: #080d18; border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fix-plan li .fix-alt strong { color: var(--text); }

@@ -54,26 +54,36 @@ export const TAKEOVER = {
     UNWIND $edges AS e
     MATCH (a:Package {key: e.from}), (v:Package {key: e.to})
     CREATE (a)-[:DEPENDS_ON {range: e.range, kind: e.kind, fresh: true}]->(v)`,
+  // The production edges as their own relationship type, written inside the
+  // transaction like everything else. A filter inside a path pattern
+  // (-[e:DEPENDS_ON WHERE e.kind <> 'dev']->+) keeps Relate off its fast
+  // reachability search: on Cal.com it ran for minutes; this way, milliseconds.
+  productionView: `
+    MATCH (a:Package)-[e:DEPENDS_ON]->(b:Package) WHERE ${PROD}
+    CREATE (a)-[:PROD_DEPENDS_ON]->(b)`,
   // In production: the new versions a production chain reaches (they replace
   // the ones you run) and the production packages that depend on them.
   replaced: `
     MATCH (v:Package {malicious: true})
-    MATCH ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[e:DEPENDS_ON WHERE ${PROD}]->+(v)
+    MATCH ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[:PROD_DEPENDS_ON]->+(v)
     RETURN collect(DISTINCT v.name) AS names`,
   // A package a new version replaces is counted once, as replaced.
   dependents: `
     MATCH (v:Package {malicious: true})
-    MATCH ANY SHORTEST (x:Package)-[e:DEPENDS_ON WHERE ${PROD}]->+(v)
+    MATCH ANY SHORTEST (x:Package)-[:PROD_DEPENDS_ON]->+(v)
     WHERE NOT x.dev AND NOT coalesce(x.malicious, false) AND NOT x.name IN $replaced
       AND x.key <> '${ROOT_KEY}' AND NOT coalesce(x.workspace, false)
     RETURN count(DISTINCT x) AS n`,
+  // From the new versions up (one search per release, not one per direct dependency).
   direct: `
-    MATCH (:Package {key: '${ROOT_KEY}'})-[d:DEPENDS_ON WHERE d.kind <> 'dev']->(x:Package)
-    WHERE EXISTS { (x)-[e:DEPENDS_ON WHERE ${PROD}]->*(:Package {malicious: true}) }
+    MATCH (v:Package {malicious: true})
+    MATCH ANY SHORTEST (x:Package)-[:PROD_DEPENDS_ON]->*(v)
+    WITH DISTINCT x
+    MATCH (:Package {key: '${ROOT_KEY}'})-[:PROD_DEPENDS_ON]->(x)
     RETURN collect(DISTINCT x.name) AS direct`,
   chains: `
     MATCH (v:Package {malicious: true})
-    MATCH p = ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[e:DEPENDS_ON WHERE ${PROD}]->+(v)
+    MATCH p = ANY SHORTEST (:Package {key: '${ROOT_KEY}'})-[:PROD_DEPENDS_ON]->+(v)
     RETURN [n IN nodes(p)[1..] | n.name + CASE WHEN n.malicious THEN '@' + n.version + ' (new)' ELSE '' END] AS chain
     ORDER BY size(chain), chain LIMIT $limit`,
   installTime: `
@@ -118,6 +128,7 @@ export function simulateTakeover(db: GraphDb, tx: Transactional, accounts: strin
       const unique = [...new Map(edges.map((e) => [e.from + "\u0000" + e.to, e])).values()];
       if (unique.length) db.run(TAKEOVER.accept, { edges: unique });
     }
+    db.run(TAKEOVER.productionView);
     const replaced = one<{ names: string[] }>(TAKEOVER.replaced)?.names ?? [];
     result = {
       accounts: found,

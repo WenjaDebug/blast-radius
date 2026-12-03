@@ -11,6 +11,35 @@ Numbers from `npm run report acme-webshop`, for one Linux x64 machine, productio
 - **Not only on our example.** Five real projects are measured [below](#on-real-projects), and a Docusaurus 3 lockfile (1,278 entries) loads in the browser in about 23 seconds, including the live npm lookups.
 - **Dev tools are a separate risk.** Counting dev tools, 15 requests could have pulled the release, reaching 71 packages through 7 direct dependencies such as `jest` and `eslint`. That code runs on developer machines and in CI, which is what the Shai-Hulud worm went after a week later.
 
+## The 2026 attacks, and what each kind of check sees
+
+Two incidents of 2026 replayed on the example and the seven real projects (buttons on the page; numbers from `GraphDb.replay`, verified against npm's record of the release times).
+
+**ChainDrop (4 Aug 2026).** 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings, published between 09:30 and 10:28 UTC and removed the same morning (npm still lists their times). One npm account can publish all 30 (keyv and cacheable-request list other maintainers too), and the first one was built by the project's own workflow with valid provenance.
+
+| Project | The account reaches it | A fresh install that morning would have pulled a bad release |
+|---|---|---|
+| acme-webshop (example) | dev tools only (eslint → file-entry-cache → flat-cache → keyv) | no: every range here stays on an older major |
+| Excalidraw | dev tools only (eslint 7) | cannot tell: pnpm records no ranges below the project |
+| Jellyfin Web | dev tools only (stylelint) | yes, in dev tools: flat-cache 6 → cacheable ^2 |
+| OWASP Juice Shop | dev tools only (eslint 9) | no |
+| NestJS | dev tools only | yes, in dev tools: @nestjs/microservices → cache-manager ^7 |
+| Node-RED | **production** (got → cacheable-request) | **yes, in production**: got 14 asks for cacheable-request ^13.0.12 |
+| Outline | dev tools only (@swc/cli → got) | yes, in dev tools |
+| Uptime Kuma | **production** (gamedig → got 13 → cacheable-request 10) | no: got 13 stays on cacheable-request 10 |
+
+**What each kind of check would have said**, on the day:
+
+| Check | axios (31 Mar 2026) | ChainDrop (4 Aug 2026) |
+|---|---|---|
+| `npm audit` | nothing until the advisory, hours later | nothing until the advisory |
+| Provenance | missing on 1.14.1 (1.14.0 had it): a signal, if someone looks | **present and valid**: built by the project's own workflow |
+| Repository score (OpenSSF Scorecard) | about the repository, not about who can publish | the repository itself was the way in |
+| Keyholders trust diff of the update | **1 new package, 1 new account, publish path changed**: the Action with `--max-new-accounts 0` fails the pull request | **nothing new**: same accounts as always. The diff would not have flagged it |
+| Keyholders reach | which of your packages the account can publish | which of your packages the account can publish: in Node-RED and Uptime Kuma, production |
+
+Keyholders detects neither attack. It lists facts: who can publish what you run, and what changed in an update. For axios that list was enough to stop the update; for ChainDrop it was not, and what remains is reach: knowing which accounts can publish into production, and holding back updates to their packages for a day (pnpm 11's default release-age policy; npm's `min-release-age`), which would have skipped every release of the first wave.
+
 ## On real projects
 
 Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write-access lists). Each link opens the same snapshot in the live demo, with the same numbers ([`public/examples/`](../public/examples/), built by `scripts/snapshot-projects.ts`). A repository you paste is read live, and there the browser uses each package's latest maintainers, which [counts more accounts](maintainer-sources.md).
@@ -22,7 +51,7 @@ Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | sqlite3, 51 | 436 / 75 | 15 s |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 296 | 302 | anders.ekdahl, 44 (15%) | pdfjs-dist, 53 | 248 / 47 | 22 s |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |
-| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,326 | 728 | isaacs, 224 (17%) | vite-plugin-pwa, 55 | 984 / 342 | 29 s |
+| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,321 | 726 | isaacs, 224 (17%) | vite-plugin-pwa, 55 | 983 / 338 | 29 s |
 | [Excalidraw](https://wenjadebug.github.io/blast-radius/?repo=excalidraw/excalidraw) (pnpm) | 347 | 205 | fb, 74 (21%) | vite-plugin-html, 75 | 340 / 7 | 19 s |
 
 In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does. Node-RED ships 126 of its 385 production packages inside the `npm` package (bundled dependencies). A new release of one of those changes nothing until npm publishes again, so only npm's accounts count for them: without that rule Node-RED would show 201 accounts, and `isaacs` a reach of 95. A coding agent in our [evaluation](../eval/README.md#what-set-b-showed) pointed this out.

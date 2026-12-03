@@ -15,13 +15,13 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 | Relate and connected context | Relate as WebAssembly in a worker, the native Node.js client, committed `.rl` stores, explicit transactions for a rolled-back takeover, `relate serve` over Bolt, HTTP and MCP. Accounts and packages are one graph. [How it uses Relate](#how-it-uses-relate) |
 | Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
 | Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
-| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). |
-| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. |
+| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
+| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. And the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md), seven years after Zimmermann et al. measured it for all of npm. |
 
 ## Try it
 
 1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A Next.js web shop example loads by itself (175 production packages, 139 accounts).
-2. Tap one of the seven real projects (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
+2. Tap one of the seven real projects (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
 3. Click **The phished maintainer (September 2025)** to replay a real attack, click an account or a package to see what would run its code, and use **Ask the graph yourself** for your own Cypher (read-only, with `PROFILE`).
 
 If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
@@ -35,6 +35,9 @@ On the example (from `npm run report acme-webshop`, production, Linux x64):
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under npm 12. On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
+- **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
+
+**Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (in 2018, 20 maintainers reached half of all npm). [The study, the method and the caveats](docs/small-world.md).
 
 More, including dev tools and the Shai-Hulud worm, in [docs/findings.md](docs/findings.md).
 
@@ -49,7 +52,7 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | −94: sqlite3, pug, winston |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 296 | 302 | anders.ekdahl, 44 (15%) | −92: pdfjs-dist, @tanstack/react-query-devtools, sass-embedded |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | −17: express, fastify, fast-json-stringify |
-| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,326 | 728 | isaacs, 224 (17%) | −100: vite-plugin-pwa, @aws-sdk/lib-storage, @dotenvx/dotenvx |
+| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,321 | 726 | isaacs, 224 (17%) | −100: vite-plugin-pwa, @aws-sdk/lib-storage, @dotenvx/dotenvx |
 | [Excalidraw](https://wenjadebug.github.io/blast-radius/?repo=excalidraw/excalidraw) (pnpm) | 347 | 205 | fb, 74 (21%) | −119: vite-plugin-html, firebase, sass |
 
 [`stores/projects.rl`](stores/projects.rl) holds five of them in one graph: 37 accounts can publish code that runs in all five ([details](docs/findings.md#on-real-projects)).
@@ -57,8 +60,8 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 ## In CI and before an install
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json            # or owner/name
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff git:origin/main --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json            # or owner/name, or a package name such as express
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 
 The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
@@ -84,7 +87,7 @@ The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native 
 | Single-file `.rl` store | `stores/acme-webshop.rl` and every `<project>.rl` the CLI writes | [`stores/`](stores/) | [docs](https://relatedb.ai/docs/reference/storage/formats/) |
 | Read-only open | The committed store is opened read-only by tests and examples | [`test/store.test.ts`](test/store.test.ts) | [docs](https://relatedb.ai/docs/guides/storage/read-only-and-follow/) |
 | One graph for two lockfiles: property patterns inside quantified paths (`-[:DEPENDS_ON {after: true}]->+`) | The trust diff: new accounts and the chain each one comes in through | [`src/core/diff.ts`](src/core/diff.ts) | [docs](https://relatedb.ai/docs/reference/cypher/patterns/) |
-| `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver | [below](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
+| `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver: [one command and four queries to paste](docs/neo4j-browser.md) | [below](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
 | HTTP Query API | The store from `curl` or any HTTP client | [below](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
 | MCP server | A coding agent asks the graph before it adds a dependency | [below](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
 | Explicit transactions (`begin` / `rollback`) in the native client | `--takeover` writes an attack into the graph, answers with Cypher, and rolls it back; the store is unchanged | [`src/core/takeover.ts`](src/core/takeover.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |

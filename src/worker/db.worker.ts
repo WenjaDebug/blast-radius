@@ -10,9 +10,10 @@ import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
 import type { Incident } from "../data/incidents";
 import { writeClause } from "../core/readonly";
-import { fixPlan } from "../core/fixes";
+import { fixPlan, remainingAccounts } from "../core/fixes";
 import { installScripts } from "../core/install";
 import { simulateTakeover } from "../core/takeover";
+import { incidentUpdate } from "../core/incidentDiff";
 
 // Two graphs: everything in the lockfile, and only what runs in production.
 export type Scope = "prod" | "all";
@@ -29,6 +30,8 @@ export type Request =
   | { op: "rankPeople"; limit?: number }
   | { op: "trustByDirect"; limit?: number }
   | { op: "fixPlan"; steps?: number }
+  | { op: "recount"; removed: string[] }
+  | { op: "incidentDiff"; update: NonNullable<Incident["update"]> }
   | { op: "takeover"; accounts: string[] }
   | { op: "installScripts" }
   | { op: "singlePublisher"; limit?: number }
@@ -177,7 +180,23 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "rankPeople": return g.rankPeople(req.limit);
     case "trustByDirect": return g.trustByDirect(req.limit);
     case "fixPlan": return fixPlan(g, req.steps);
+    case "recount": return remainingAccounts(g, req.removed);
     case "installScripts": return installScripts(g);
+    case "incidentDiff": {
+      // The bad release as an update, diffed in a scratch graph and thrown away.
+      if (!current) return null;
+      const after = incidentUpdate(current.graph, current.maintainers, req.update);
+      if (!after) return null;
+      const scoped = (gr: DependencyGraph) => (scope === "prod" ? productionOnly(gr) : gr);
+      const raw = new RelateDb();
+      try {
+        const scratch = new GraphDb(raw);
+        loadDiff(scratch, scoped(current.graph), scoped(after.graph), current.maintainers, after.maintainers);
+        return trustDiff(scratch);
+      } finally {
+        raw.free();
+      }
+    }
     case "takeover": {
       // The WASM build has no explicit transactions, so the attack is written
       // into a scratch copy of the graph, answered, and the copy is thrown away.

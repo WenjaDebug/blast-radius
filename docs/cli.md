@@ -3,8 +3,9 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json   # your lockfile
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd louislam/uptime-kuma  # or a public GitHub project
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json   # your lockfile
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 louislam/uptime-kuma  # or a public GitHub project
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 express                # or a package name, before you add it
 ```
 
 The command fetches one commit of this repository as a tarball from GitHub (no git or SSH needed, so it also works behind a firewall that blocks them). Pin a commit, as above, never the bare repository: a tool you run in CI next to your repository's token should not change under you, for the same reason you commit a lockfile. What you trust by running it: 9 packages and 12 npm accounts (the Relate client, `tsx`, `semver`, `yaml` and what they bring), which is Keyholders' answer about itself; CI checks it on every change (below).
@@ -21,12 +22,14 @@ Or let a coding agent ask it over MCP (read-only):
   relate serve --mcp stdio --database acme-webshop.rl --read-only
 ```
 
+A package name (`express`, `express@4`) or a repository without a lockfile is resolved from npm the way a fresh `npm install` picks versions, production dependencies only ([`src/core/resolve.ts`](../src/core/resolve.ts)); `npm install express` today brings 65 packages and 34 accounts.
+
 The CLI asks npm for the exact write-access list of each package (the browser cannot, see [Limitations](limitations.md)), writes the whole graph to a single-file Relate store, and prints the command that serves it to a coding agent over MCP, so the agent can ask "who could ship code into this app?" before it adds a dependency.
 
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](../src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd public/examples/acme-webshop/package-lock.json \
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -77,7 +80,7 @@ Accounts that can publish the same packages share a row, and the comment shows a
 Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
 
 ```yaml
-- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
@@ -114,12 +117,13 @@ Two of the six well-known swaps would add accounts, and even the best one has a 
 
 ## Code that runs at npm install
 
-Packages with an install script run code on every machine that installs the project, before the app starts. The lockfile marks them (`hasInstallScript`), Keyholders stores that as `Package.installScript`, and every run lists them with the accounts that can publish them ([`src/core/install.ts`](../src/core/install.ts)). npm 12 blocks dependency install scripts until they are approved, so the run ends with the one command that approves only these, pinned to the installed versions:
+Packages with an install script run code on every machine that installs the project, before the app starts. The lockfile marks them (`hasInstallScript`), Keyholders stores that as `Package.installScript`, and every run lists them with the accounts that can publish them ([`src/core/install.ts`](../src/core/install.ts)). npm 12 blocks dependency install scripts until they are approved, so the run ends with the one command that approves only these, and the same list for pnpm 11's `allowBuilds` ([pnpm docs](https://pnpm.io/settings#allowbuilds)), pinned to the installed versions:
 
 ```text
 Code that runs at npm install: 1 package has an install script in production, and 1 account can publish it:
   sharp@0.33.5                   lovell
 npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts sharp
+pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { 'sharp@0.33.5': true }
 ```
 
 ## Before a coding agent installs a package
@@ -127,7 +131,7 @@ npm 12 blocks dependency install scripts until approved. Approve only these: npm
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --add mongoose --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --add mongoose --max-new-accounts 0
 ```
 
 ```text
@@ -145,17 +149,30 @@ npm resolves the new lockfile in a temporary copy of the project (`--package-loc
 For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with five tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
 
 ```json
-{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd", "package-lock.json", "--mcp"] } } }
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5", "package-lock.json", "--mcp"] } } }
 ```
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
+
+**A pre-install hook.** Instructions can be skipped; a hook cannot. [`hooks/pre-install.mjs`](../hooks/pre-install.mjs) is a command hook for agents that run one before each shell command and pass it as JSON on stdin (`{"tool_input": {"command": "..."}}`, the common format). When the command adds a registry package (`npm install x`, `npm i`, `pnpm add`, `yarn add`, `bun add`), it runs `--add` on the project's lockfile and hands the answer to the agent; with `KEYHOLDERS_MAX_NEW_ACCOUNTS` set it blocks the command (exit code 2) when the package brings more accounts than that, and the agent is told to ask you first. On the example:
+
+```text
+$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node hooks/pre-install.mjs
+Keyholders blocked this install: left-pad would add more than 0 npm accounts that can publish code this project runs.
+Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
+  + stevemao               can publish left-pad; reach 1
+  + westlac                can publish left-pad; reach 1
+Ask the user before installing it.                                  (exit code 2)
+```
+
+It sees through `sudo`, `bash -c "..."`, flags before the verb and `npm:` aliases (checked as their target). It never blocks when Keyholders cannot answer (offline, no lockfile). A git, URL, tarball or path spec cannot be checked: with a limit set the hook blocks it for you to decide; without one it only says so. Without `KEYHOLDERS_MAX_NEW_ACCOUNTS` the hook is advisory.
 
 ## Play out a takeover, then roll it back
 
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/3769c618b8128e8690ad2f626c3a6c1a99705bdd package-lock.json --takeover dougwilson
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5 package-lock.json --takeover dougwilson
 ```
 
 ```text
