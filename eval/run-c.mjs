@@ -19,7 +19,7 @@ const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i
 const only = arg("--only");
 const setupOnly = arg("--setup");
 const size = arg("--size", "large");
-const set = arg("--set", "c"); // d: the whole lockfile, with a fourth setup (tools)
+const set = arg("--set", "c"); // d: the whole lockfile, with a fourth setup (tools); e: the registry data of build-e.ts
 const jobs = Number(arg("--jobs", "6"));
 const timeoutMs = Number(arg("--timeout", String(15 * 60 * 1000)));
 if (!process.env.AGENT_CMD) throw new Error("set AGENT_CMD to your agent's headless command");
@@ -38,7 +38,7 @@ const runs = readdirSync(join(here, "prompts"))
 const work = join(tmpdir(), `keyholders-eval-${set}`, size);
 
 async function runOne(id) {
-  const [, repo, q, setup] = id.match(/^(.+)-([cd]\d+)-(tools|graph|files|shell)$/);
+  const [, repo, q, setup] = id.match(/^(.+)-([c-e]\d+)-(tools|graph|files|shell)$/);
   const dir = join(work, id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });

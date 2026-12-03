@@ -1,0 +1,11 @@
+The npm registry, in part: 21,926 packages by name (the latest release of each), 17,124 of them marked high-impact, the 75,633 dependency links between them, and the 12,006 npm accounts that can publish them.
+
+Terms:
+- A package depends on another directly (one link) or through a chain of links.
+- An account reaches a high-impact package if it can publish that package, or if that package depends, directly or through a chain, on a package the account can publish.
+
+Data: three CSV files in the current folder. packages.csv (name,high_impact), dependencies.csv (from,to; one row per dependency link) and maintainers.csv (account,package; the account can publish the package). You can read and search these files. You cannot run code.
+
+Question: How many high-impact packages depend on `ms`, directly or through a chain (not counting `ms` itself)? And how many of those would no longer depend on it if `debug` did not exist, because every chain from them to `ms` passes through `debug`? Count `debug` itself among them if it is high-impact.
+
+End with exactly one line: ANSWER: {"dependents": <number>, "only_through": <number>}
