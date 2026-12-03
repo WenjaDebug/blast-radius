@@ -325,7 +325,11 @@ async function main() {
     if (top) {
       lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${stats.packages} packages run (${Math.round(top.share * 100)}%)${direct > 1 ? `, through ${top.direct} of your ${direct} direct dependencies` : ""}.`);
       lines.push("", "Accounts with the widest reach:");
-      for (const p of people) lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}`);
+      const world = smallWorld();
+      for (const p of people) {
+        const w = world?.accounts[p.person];
+        lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}${w ? `; across npm: ${n(w[0])} of ${n(world!.highImpact)} high-impact packages` : ""}`);
+      }
     }
     // One direct dependency (npm install <name>): "drop it" is not advice.
     if (direct > 1) lines.push("", ...formatFix(fix, where));
@@ -375,6 +379,16 @@ async function main() {
 }
 
 // The fix plan from src/core/fixes.ts, as lines.
+// docs/small-world.md: each account's reach across npm's high-impact packages.
+type SmallWorld = { highImpact: number; accounts: Record<string, [number, number]> };
+let world: SmallWorld | null | undefined;
+function smallWorld(): SmallWorld | null {
+  if (world === undefined) {
+    try { world = JSON.parse(readFileSync(new URL("../../public/small-world-reach.json", import.meta.url), "utf8")) as SmallWorld; } catch { world = null; }
+  }
+  return world;
+}
+
 export function formatFix(f: FixPlan, where = "in production"): string[] {
   if (!f.steps.length) return ["No direct dependency brings more than one account that nothing else brings: locking versions helps more than dropping packages."];
   const out = ["The changes that cut the most accounts (each step recounted by Relate):"];
