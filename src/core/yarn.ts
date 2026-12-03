@@ -90,7 +90,7 @@ function platformOf(conditions: string | undefined): Partial<PackageNode> {
 // Yarn 1: the platform a native build is for, from its name.
 const OS = "darwin|linux|win32|freebsd|openbsd|netbsd|sunos|android|aix|openharmony";
 const CPU = "x64|arm64|ia32|arm|ppc64|s390x|riscv64|loong64|mips64el|universal";
-function platformFromName(name: string): Partial<PackageNode> {
+export function platformFromName(name: string): Partial<PackageNode> {
   if (name === "fsevents") return { os: ["darwin"] };
   if (/[-/]wasm32-wasi$/.test(name)) return { cpu: ["wasm32"] };
   const m = new RegExp(`[-/](${OS})-(${CPU})(?:-(gnu|glibc|musl|msvc|gnueabihf|musleabihf|eabi))?$`).exec(name);

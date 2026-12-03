@@ -13,12 +13,12 @@ const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
 const lock = JSON.parse(readFileSync(new URL("package-lock.json", dir), "utf8"));
 const direct = Object.keys(lock.packages[""].dependencies ?? {});
 const cli = new URL("../src/cli/main.ts", import.meta.url).pathname;
-const out: Record<string, { to: string; before: number; after: number; added: number; removed: number }> = {};
+const out: Record<string, { to: string; before: number; after: number; added: number; removed: number; newSingle: string[] }> = {};
 for (const name of direct.filter((d) => ALTERNATIVES[d])) {
   const to = ALTERNATIVES[name].to;
   const json = execFileSync("npx", ["tsx", cli, "package-lock.json", "--replace", `${name}=${to}`, "--json"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   const d = JSON.parse(json).diff;
-  out[name] = { to, before: d.before.people, after: d.after.people, added: d.added.length, removed: d.removed.length };
+  out[name] = { to, before: d.before.people, after: d.after.people, added: d.added.length, removed: d.removed.length, newSingle: d.newSingle.map((x: { name: string }) => x.name) };
   console.log(name, "->", to || "(built in)", out[name]);
 }
 writeFileSync(new URL("alternatives.json", dir), JSON.stringify({ takenAt: new Date().toISOString().slice(0, 10), scope: "production", replacements: out }, null, 1) + "\n");
