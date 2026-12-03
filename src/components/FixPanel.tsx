@@ -1,7 +1,7 @@
 // The fix plan from src/core/fixes.ts: which direct dependencies, dropped or
 // replaced by something that brings no new accounts, cut the most accounts,
 // each step recounted by Relate. Plain markup; the page's CSS styles it.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 
@@ -18,7 +18,6 @@ export function FixPanel({ plan, scopeLabel, measured, recount }: { plan: FixPla
   // "Try without it": the steps the reader applied, recounted by Relate on the spot.
   const [applied, setApplied] = useState<string[]>([]);
   const [result, setResult] = useState<{ accounts: number; ms: number } | null>(null);
-  useEffect(() => { setApplied([]); setResult(null); }, [plan]);
   const toggle = (key: string) => {
     const next = applied.includes(key) ? applied.filter((k) => k !== key) : [...applied, key];
     setApplied(next);
