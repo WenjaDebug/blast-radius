@@ -87,6 +87,9 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
 // The command-line tool, run straight from the repository, pinned to a commit:
 // a tool that runs next to a CI token should not change under you.
 const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
+type SmallWorld = { takenAt: string; highImpact: number; half: string[]; accounts: Record<string, [reach: number, rank: number]> };
+let smallWorldOnce: Promise<SmallWorld | null> | null = null;
+const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // Keep the address shareable: ?repo=owner/name reopens the same project.
@@ -587,7 +590,12 @@ export default function App() {
     if (n === findSeq.current) setFound(rows);
   };
 
+  // docs/small-world.md: each account's reach across npm's high-impact packages, loaded once.
+  const [world, setWorld] = useState<SmallWorld | null>(null);
+  const loadWorld = () => void smallWorld().then((w) => w && setWorld(w));
+
   const showPerson = (person: string) => guard(async () => {
+    loadWorld();
     const keys = await client.maintained(person);
     const [affected, spread, uploaded] = await Promise.all([client.personBlast(person), client.spread(keys), client.uploadedBy(person)]);
     setFocus({ kind: "person", person, affected, publishes: keys.length, spread: { ...spread, account: person }, uploaded });
@@ -1030,6 +1038,15 @@ export default function App() {
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
           )}
+          {world && (() => {
+            const r = world.accounts[focus.person];
+            return (
+              <p className="world-line">
+                {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
+                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
+              </p>
+            );
+          })()}
           {focus.uploaded.uploaded > 0 && (
             <p>
               It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run

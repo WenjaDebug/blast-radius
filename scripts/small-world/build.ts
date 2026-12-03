@@ -121,4 +121,7 @@ const summary = {
   publishing, theirs,
 };
 writeFileSync(`${storeFile}.summary.json`, JSON.stringify(summary, null, 2));
+// For the page: every account that reaches 50 or more high-impact packages, by rank.
+const reachFile = process.env.REACH_OUT ?? "public/small-world-reach.json";
+writeFileSync(reachFile, JSON.stringify({ takenAt: "2026-12-03", highImpact: N, half: chosen, accounts: Object.fromEntries(ranked.filter((r) => r.reach >= 50).map((r, i) => [r.account, [r.reach, i + 1]])) }));
 console.log(JSON.stringify({ ...summary, top: summary.top.slice(0, 10), half: { ...summary.half, steps: summary.half.steps.map((s) => `${s.account}:${s.covered}`).join(" ") } }, null, 1));

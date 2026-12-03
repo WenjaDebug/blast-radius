@@ -111,6 +111,10 @@ describe("docs/small-world.md", () => {
     expect(doc).toContain(`**${s.half.accounts}** accounts reach ${n(s.half.covered)} of ${n(s.highImpact.present)}`);
     expect(readme).toContain(`**${s.half.accounts} accounts can publish into half of them**`);
     expect(doc).toContain(`${Math.round(s.perPackage.packagesMean)} packages and ${Math.round(s.perPackage.accountsMean)} accounts (median ${s.perPackage.packagesMedian} and ${s.perPackage.accountsMedian}`);
+    const page = JSON.parse(readFileSync(new URL("../public/small-world-reach.json", import.meta.url), "utf8"));
+    expect(page.highImpact).toBe(s.highImpact.present);
+    expect(page.half).toEqual(s.half.steps.map((x: { account: string }) => x.account));
+    s.top.forEach((t: { account: string; reach: number }, i: number) => expect(page.accounts[t.account]).toEqual([t.reach, i + 1]));
     s.half.steps.forEach((st: { account: string; covered: number }, i: number) => expect(doc).toContain(`| ${i + 1} | ${st.account} | ${n(st.covered)} |`));
   });
 });
