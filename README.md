@@ -16,7 +16,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 | Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
 | Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
 | Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
-| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. |
+| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. And the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md), seven years after the study that first asked it. |
 
 ## Try it
 
