@@ -105,7 +105,7 @@ describe("docs/small-world.md", () => {
   const s = JSON.parse(readFileSync(new URL("../data/small-world/summary.json", import.meta.url), "utf8"));
   it("states the numbers of the committed summary", () => {
     expect(s.half.recount).toBe(s.half.covered);
-    for (const x of [s.half.covered, s.highImpact.present, s.store.packages, s.over1000, s.over10pct, s.publishing.trusted, s.publishing.provenance, s.theirs.total, s.theirs.trusted, s.publishing.scripts, s.perPackage.noDependencies]) {
+    for (const x of [s.half.covered, s.highImpact.present, s.store.packages, s.over1000, s.over10pct, s.publishing.trusted, s.publishing.provenance, s.theirs.total, s.theirs.trusted, s.publishing.scripts, s.perPackage.noDependencies, s.single.packages, s.single.bare, s.single.accounts]) {
       expect(doc).toContain(n(x));
     }
     expect(doc).toContain(`**${s.half.accounts}** accounts reach ${n(s.half.covered)} of ${n(s.highImpact.present)}`);

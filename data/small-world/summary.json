@@ -173,5 +173,10 @@
     "total": 2955,
     "trusted": 183,
     "provenance": 183
+  },
+  "single": {
+    "packages": 8127,
+    "bare": 6717,
+    "accounts": 2660
   }
 }

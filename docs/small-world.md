@@ -31,6 +31,10 @@ We rebuilt their measurement with the same definitions on the packages that matt
 
 `types` and `microsoft1es` are automation accounts (the DefinitelyTyped publisher and a Microsoft release account). A stolen token of a bot counts the same as a phished person. Naming an account here says nothing about the people behind it: it says where a single takeover would reach furthest, which is why these accounts deserve the strongest protection npm offers.
 
+## One account alone
+
+8,127 of the 17,124 high-impact packages (47%) list a single account that can publish them, spread over 2,660 accounts; 6,717 of those were last released straight from that account rather than through trusted publishing. For them, one phished login or one leaked token is the whole defence. (Zimmermann et al. counted 2.83 maintainers on average for the top 5,000 packages over their lifetime; this counts the accounts listed today.)
+
 ## Did trusted publishing change it?
 
 Partly. The latest release of 4,782 of the 17,124 high-impact packages (28%) came through trusted publishing, 4,937 with provenance. Of the 2,955 packages the nine accounts can publish, 183 (6%) were last released through trusted publishing; the rest were uploaded straight from an account. A package released through trusted publishing can still be published from an account unless its maintainers also turn off token publishing, and ChainDrop (August 2026, [replay](findings.md#the-2026-attacks-and-what-each-kind-of-check-sees)) showed that a release built by the project's own workflow, with valid provenance, can still be malicious. 171 high-impact packages run an install script, which npm 12 now blocks by default.

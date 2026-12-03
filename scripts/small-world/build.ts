@@ -105,6 +105,13 @@ const theirs = run<{ total: number; trusted: number; provenance: number }>(`
   WITH DISTINCT k
   RETURN count(k) AS total, sum(CASE WHEN k.trusted THEN 1 ELSE 0 END) AS trusted, sum(CASE WHEN k.provenance THEN 1 ELSE 0 END) AS provenance`, { chosen })[0];
 
+// Bus factor 1: high-impact packages one account alone can publish, and how
+// many of them were last released straight from that account.
+const single = run<{ packages: number; bare: number; accounts: number }>(`
+  MATCH (h:Package {highImpact: true})<-[:MAINTAINS]-(p:Person)
+  WITH h, collect(p.name) AS owners WHERE size(owners) = 1
+  RETURN count(h) AS packages, sum(CASE WHEN h.trusted THEN 0 ELSE 1 END) AS bare, count(DISTINCT owners[0]) AS accounts`)[0];
+
 const ranked = [...reach].map(([a, s]) => ({ account: a, reach: s.size })).sort((x, y) => y.reach - x.reach || x.account.localeCompare(y.account));
 const summary = {
   store: stats,
@@ -118,7 +125,7 @@ const summary = {
   over1000: ranked.filter((r) => r.reach > 1000).length,
   over10pct: ranked.filter((r) => r.reach > N / 10).length,
   top: ranked.slice(0, 25),
-  publishing, theirs,
+  publishing, theirs, single,
 };
 writeFileSync(`${storeFile}.summary.json`, JSON.stringify(summary, null, 2));
 // For the page: every account that reaches 50 or more high-impact packages, by rank.
