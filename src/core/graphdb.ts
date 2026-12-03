@@ -56,6 +56,7 @@ export interface Replay {
     edges: Array<[from: string, to: string]>; // requests whose range accepts the bad version
     parents: string[]; // packages (or the project) behind those requests
     affected: string[]; // parents and everything that depends on them, the project included if reached
+    unknown: number; // requests with no recorded range (pnpm records none below the project), left out
   };
 }
 
@@ -468,15 +469,18 @@ export class GraphDb {
     const byName = this.blastByNames(names);
     const requests = this.run<{ from: string; to: string; name: string; range: string }>(QUERIES.requestsFor, { names });
     // The one step Cypher cannot do: semver. An unparseable range (a git URL,
-    // an alias) is not counted as accepting.
+    // an alias) is not counted as accepting. A missing range is not "*"
+    // (which semver makes of ""): pnpm records no ranges below the project,
+    // so those requests are counted apart, not as accepting everything.
+    const unknown = requests.filter((r) => !r.range).length;
     const edges = requests
-      .filter((r) => semver.validRange(r.range) !== null && bad.get(r.name)!.some((v) => semver.satisfies(v, r.range, { includePrerelease: false })))
+      .filter((r) => !!r.range && semver.validRange(r.range) !== null && bad.get(r.name)!.some((v) => semver.satisfies(v, r.range, { includePrerelease: false })))
       .map((r) => [r.from, r.to] as [string, string]);
     const parents = [...new Set(edges.map(([from]) => from))];
     const affected = parents.length
       ? this.run<{ keys: string[] }>(QUERIES.upstreamOf, { keys: parents })[0]?.keys ?? []
       : [];
-    return { byName, fresh: { edges, parents, affected } };
+    return { byName, fresh: { edges, parents, affected, unknown } };
   }
 
   licenses(): Array<{ license: string; packages: number }> {

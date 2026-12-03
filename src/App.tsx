@@ -822,7 +822,7 @@ export default function App() {
               <p className="hint">
                 The September 2025 malware was uploaded the first way, from the phished maintainer's own account. Anyone with the login or a token of an
                 account that can publish could do the same. Provenance does not prevent that, but it shows where a release came from, so a release
-                without it stands out. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
+                without it stands out. It does not show that the code is safe: in August 2026 (ChainDrop, replay above) the malicious keyv release was built by the project's own workflow and carried valid provenance. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
               </p>
               {uploaders.length > 0 && (
                 <table>
@@ -1048,7 +1048,13 @@ export default function App() {
             <p>{focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.</p>
           ) : (
             <>
-              {focus.replay.fresh.edges.length === 0 ? (
+              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
+                <p>
+                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
+                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
+                  none of those includes a bad version. See the worst case below.
+                </p>
+              ) : focus.replay.fresh.edges.length === 0 ? (
                 <p>
                   <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
                   here asks for a version range that includes one of the bad versions.
@@ -1070,6 +1076,7 @@ export default function App() {
               <p className="hint">
                 Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length} requests here ask for a
                 version range that includes the malicious release.
+                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
               </p>
               {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
               <details className="worst">

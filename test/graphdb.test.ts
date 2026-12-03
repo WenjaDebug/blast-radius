@@ -187,7 +187,15 @@ describe("semver-aware incident replay", () => {
   it("finds nothing when no range accepts the bad version", () => {
     const g = new GraphDb(newRelate());
     g.load(graph);
-    expect(g.replay([{ name: "d", badVersion: "5.0.0" }]).fresh).toEqual({ edges: [], parents: [], affected: [] });
+    expect(g.replay([{ name: "d", badVersion: "5.0.0" }]).fresh).toEqual({ edges: [], parents: [], affected: [], unknown: 0 });
+  });
+
+  it("does not read a missing range (pnpm) as accepting every version", () => {
+    const g = new GraphDb(newRelate());
+    g.load({ ...graph, edges: graph.edges.map((e) => (e[1] === "d@4.4.3" ? [e[0], e[1], "", e[3]] : e)) as typeof graph.edges });
+    const r = g.replay([{ name: "d", badVersion: "4.4.2" }]);
+    expect(r.fresh.edges).toEqual([]);
+    expect(r.fresh.unknown).toBe(1);
   });
 });
 
