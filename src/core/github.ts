@@ -60,8 +60,7 @@ const rawUrl = (t: RepoTarget, file: string) =>
 
 // Lockfiles of other package managers, to say what we found instead of failing silently.
 const OTHERS: Array<[file: string, tool: string]> = [
-  ["bun.lock", "Bun"],
-  ["bun.lockb", "Bun"],
+  ["bun.lockb", "Bun's binary lockfile"],
 ];
 
 // `manifests`: for a yarn.lock, the package.json files it needs (see yarn.ts).
@@ -102,7 +101,7 @@ export async function fetchRepoLockfile(
   const other = OTHERS.find(([f]) => found.includes(f));
   if (other) {
     throw new RepoError(
-      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}). Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`,
+      `${t.owner}/${t.repo} uses ${other[1]} (${other[0]} ${where}). Keyholders reads package-lock.json, pnpm-lock.yaml, yarn.lock and Bun's text bun.lock (\`bun install --save-text-lockfile\` writes one).`,
     );
   }
   // A folder of a monorepo: the lockfile sits in a folder above, usually at
@@ -128,7 +127,7 @@ export async function fetchRepoLockfile(
 // The first lockfile in one folder (or the named file): null when there is
 // none, "unreachable" when GitHub could not be reached at all.
 async function lockfileIn(t: RepoTarget, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<Omit<FetchedLockfile, "label" | "home"> | null | "unreachable"> {
-  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"];
+  const files = t.file ? [t.file] : ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"];
   let reached = false;
   for (const file of files) {
     const url = rawUrl(t, file);
@@ -137,7 +136,7 @@ async function lockfileIn(t: RepoTarget, fetchImpl: typeof fetch, signal?: Abort
     reached = true;
     if (res.ok) {
       const tool = OTHERS.find(([f]) => f === file)?.[1];
-      if (tool) throw new RepoError(`That is a ${tool} lockfile. Keyholders reads package-lock.json, pnpm-lock.yaml and yarn.lock, for now.`);
+      if (tool) throw new RepoError(`That is ${tool}. Keyholders reads package-lock.json, pnpm-lock.yaml, yarn.lock and bun.lock.`);
       const text = await res.text();
       if (file === "yarn.lock") return { text, url, manifests: await yarnManifests(t, text, fetchImpl, signal) };
       return { text, url };

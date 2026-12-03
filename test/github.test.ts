@@ -62,7 +62,7 @@ describe("fetchRepoLockfile", () => {
   });
 
   it("names the package manager when the lockfile is one it cannot read", async () => {
-    await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/bun.lock": "" }))).rejects.toThrow(/uses Bun/);
+    await expect(fetchRepoLockfile("o/r", host({ "o/r/HEAD/bun.lockb": "" }))).rejects.toThrow(/uses Bun/);
   });
 
   it("says when there is a package.json but no lockfile", async () => {
