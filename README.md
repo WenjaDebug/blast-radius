@@ -21,7 +21,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 ## Try it
 
 1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A Next.js web shop example loads by itself (175 production packages, 139 accounts).
-2. Tap one of the seven real projects (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
+2. Tap one of the seven real projects (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
 3. Click **The phished maintainer (September 2025)** to replay a real attack, click an account or a package to see what would run its code, and use **Ask the graph yourself** for your own Cypher (read-only, with `PROFILE`).
 
 If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
