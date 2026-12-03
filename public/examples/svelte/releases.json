@@ -1,0 +1,1770 @@
+{
+ "@aashutoshrathi/word-wrap@1.2.6": {
+  "publisher": "aashutoshrathi",
+  "trusted": false,
+  "provenance": false
+ },
+ "@babel/helper-string-parser@7.27.1": {
+  "publisher": "nicolo-ribaudo",
+  "trusted": false,
+  "provenance": false
+ },
+ "@babel/helper-validator-identifier@7.28.5": {
+  "trusted": true,
+  "provenance": false
+ },
+ "@babel/parser@7.29.3": {
+  "trusted": true,
+  "provenance": false
+ },
+ "@babel/types@7.29.0": {
+  "trusted": true,
+  "provenance": false
+ },
+ "@bcoe/v8-coverage@1.0.2": {
+  "publisher": "bcoe",
+  "trusted": false,
+  "provenance": false
+ },
+ "@changesets/apply-release-plan@8.2.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/assemble-release-plan@7.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/changelog-git@1.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/changelog-github@1.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/cli@3.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/config@4.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/errors@1.0.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/format@0.1.3": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/get-dependents-graph@3.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/get-github-info@1.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/git@4.0.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/parse@1.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/pre@3.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/read@1.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/should-skip-package@1.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/types@7.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@changesets/write@1.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@clack/core@1.6.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@clack/prompts@1.9.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@esbuild/linux-x64@0.27.7": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@esbuild/linux-x64@0.28.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint-community/eslint-utils@4.10.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint-community/eslint-utils@4.9.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint-community/regexpp@4.12.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint-community/regexpp@4.12.3": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint/config-array@0.23.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint/config-helpers@0.5.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint/core@1.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint/js@10.0.1": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": false
+ },
+ "@eslint/object-schema@3.0.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@eslint/plugin-kit@0.6.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@humanfs/core@0.19.1": {
+  "publisher": "nzakas",
+  "trusted": false,
+  "provenance": false
+ },
+ "@humanfs/node@0.16.7": {
+  "publisher": "nzakas",
+  "trusted": false,
+  "provenance": false
+ },
+ "@humanwhocodes/module-importer@1.0.1": {
+  "publisher": "nzakas",
+  "trusted": false,
+  "provenance": false
+ },
+ "@humanwhocodes/retry@0.4.3": {
+  "publisher": "nzakas",
+  "trusted": false,
+  "provenance": false
+ },
+ "@isaacs/balanced-match@4.0.1": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "@isaacs/brace-expansion@5.0.1": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/gen-mapping@0.3.5": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/remapping@2.3.5": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/resolve-uri@3.1.1": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/set-array@1.2.1": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/source-map@0.3.6": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/sourcemap-codec@1.6.0": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@jridgewell/trace-mapping@0.3.31": {
+  "publisher": "jridgewell",
+  "trusted": false,
+  "provenance": false
+ },
+ "@manypkg/find-root@3.1.0": {
+  "publisher": "manypkg-release-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "@manypkg/get-packages@3.1.0": {
+  "publisher": "manypkg-release-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "@manypkg/tools@2.1.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@playwright/test@1.62.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@pnpm/deps.graph-sequencer@1100.0.1": {
+  "publisher": "pnpmuser",
+  "trusted": false,
+  "provenance": true
+ },
+ "@polka/url@1.0.0-next.25": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/plugin-commonjs@28.0.1": {
+  "publisher": "shellscape",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/plugin-node-resolve@15.3.0": {
+  "publisher": "shellscape",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/plugin-terser@0.4.4": {
+  "publisher": "lukastaegert",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/plugin-virtual@3.0.2": {
+  "publisher": "lukastaegert",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/pluginutils@5.1.0": {
+  "publisher": "shellscape",
+  "trusted": false,
+  "provenance": false
+ },
+ "@rollup/rollup-linux-x64-gnu@4.62.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@rsvelte/cli-linux-x64-gnu@0.5.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@rsvelte/cli@0.5.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@standard-schema/spec@1.1.0": {
+  "publisher": "fabian-hiller",
+  "trusted": false,
+  "provenance": true
+ },
+ "@stylistic/eslint-plugin-js@1.8.0": {
+  "publisher": "eslint-stylistic-bot",
+  "trusted": false,
+  "provenance": true
+ },
+ "@sveltejs/acorn-typescript@1.0.13": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@sveltejs/eslint-config@9.0.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@sveltejs/vite-plugin-svelte-inspector@5.0.1": {
+  "publisher": "svelte-admin",
+  "trusted": false,
+  "provenance": true
+ },
+ "@sveltejs/vite-plugin-svelte@6.2.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@types/aria-query@5.0.4": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/chai@5.2.3": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/deep-eql@4.0.2": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/eslint@8.56.12": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/esrecurse@4.3.1": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/estree@1.0.10": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/estree@1.0.9": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/json-schema@7.0.15": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/node@20.19.17": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/node@24.5.2": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/picomatch@4.0.2": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/resolve@1.20.2": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@types/trusted-types@2.0.7": {
+  "publisher": "types",
+  "trusted": false,
+  "provenance": false
+ },
+ "@typescript-eslint/eslint-plugin@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/parser@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/project-service@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/scope-manager@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/tsconfig-utils@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/type-utils@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/types@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/types@8.59.4": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/typescript-estree@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/utils@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@typescript-eslint/visitor-keys@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/coverage-v8@4.1.7": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/expect@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/mocker@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/pretty-format@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/pretty-format@4.1.7": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/runner@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/snapshot@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/spy@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/utils@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "@vitest/utils@4.1.7": {
+  "trusted": true,
+  "provenance": true
+ },
+ "acorn-jsx@5.3.2": {
+  "publisher": "rreverser",
+  "trusted": false,
+  "provenance": false
+ },
+ "acorn@8.18.0": {
+  "publisher": "marijn",
+  "trusted": false,
+  "provenance": false
+ },
+ "acorn@8.19.0": {
+  "publisher": "marijn",
+  "trusted": false,
+  "provenance": false
+ },
+ "agent-base@7.1.1": {
+  "publisher": "tootallnate",
+  "trusted": false,
+  "provenance": false
+ },
+ "ajv@6.12.6": {
+  "publisher": "esp",
+  "trusted": false,
+  "provenance": false
+ },
+ "ansis@4.1.0": {
+  "publisher": "webdiscus",
+  "trusted": false,
+  "provenance": false
+ },
+ "anymatch@3.1.3": {
+  "publisher": "phated",
+  "trusted": false,
+  "provenance": false
+ },
+ "aria-query@5.3.1": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "assertion-error@2.0.1": {
+  "publisher": "chaijs",
+  "trusted": false,
+  "provenance": false
+ },
+ "ast-v8-to-istanbul@1.0.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "asynckit@0.4.0": {
+  "publisher": "alexindigo",
+  "trusted": false,
+  "provenance": false
+ },
+ "axobject-query@4.1.0": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "balanced-match@1.0.2": {
+  "publisher": "juliangruber",
+  "trusted": false,
+  "provenance": false
+ },
+ "baseline-browser-mapping@2.11.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "binary-extensions@2.3.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "birpc@2.5.0": {
+  "publisher": "oreanno",
+  "trusted": false,
+  "provenance": false
+ },
+ "brace-expansion@2.0.2": {
+  "publisher": "juliangruber",
+  "trusted": false,
+  "provenance": false
+ },
+ "braces@3.0.3": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "buffer-from@1.1.2": {
+  "publisher": "linusu",
+  "trusted": false,
+  "provenance": false
+ },
+ "bundle-name@4.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "cac@7.1.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "chai@6.3.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "chokidar@3.6.0": {
+  "publisher": "paulmillr",
+  "trusted": false,
+  "provenance": true
+ },
+ "clsx@2.1.1": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "combined-stream@1.0.8": {
+  "publisher": "alexindigo",
+  "trusted": false,
+  "provenance": false
+ },
+ "commander@2.20.3": {
+  "publisher": "abetomo",
+  "trusted": false,
+  "provenance": false
+ },
+ "commondir@1.0.1": {
+  "publisher": "substack",
+  "trusted": false,
+  "provenance": false
+ },
+ "convert-source-map@2.0.0": {
+  "publisher": "phated",
+  "trusted": false,
+  "provenance": false
+ },
+ "cross-spawn@7.0.6": {
+  "publisher": "satazor",
+  "trusted": false,
+  "provenance": false
+ },
+ "cssesc@3.0.0": {
+  "publisher": "mathias",
+  "trusted": false,
+  "provenance": false
+ },
+ "cssstyle@4.1.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "data-urls@5.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "dataloader@2.2.3": {
+  "publisher": "saihaj",
+  "trusted": false,
+  "provenance": false
+ },
+ "debug@4.4.3": {
+  "publisher": "qix",
+  "trusted": false,
+  "provenance": false
+ },
+ "decimal.js@10.4.3": {
+  "publisher": "mikemcl",
+  "trusted": false,
+  "provenance": false
+ },
+ "deep-is@0.1.4": {
+  "publisher": "thlorenz",
+  "trusted": false,
+  "provenance": false
+ },
+ "deepmerge@4.3.1": {
+  "publisher": "tehshrike",
+  "trusted": false,
+  "provenance": false
+ },
+ "default-browser-id@5.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "default-browser@5.2.1": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "define-lazy-prop@3.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "delayed-stream@1.0.0": {
+  "publisher": "apechimp",
+  "trusted": false,
+  "provenance": false
+ },
+ "detect-libc@1.0.3": {
+  "publisher": "lovell",
+  "trusted": false,
+  "provenance": false
+ },
+ "devalue@6.0.4": {
+  "trusted": true,
+  "provenance": true
+ },
+ "dts-buddy@0.5.5": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": true
+ },
+ "enhanced-resolve@5.27.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "entities@4.5.0": {
+  "publisher": "feedic",
+  "trusted": false,
+  "provenance": false
+ },
+ "error-stack-parser-es@1.0.5": {
+  "publisher": "antfu",
+  "trusted": false,
+  "provenance": false
+ },
+ "es-module-lexer@2.3.2": {
+  "publisher": "guybedford",
+  "trusted": false,
+  "provenance": false
+ },
+ "esbuild@0.27.7": {
+  "trusted": true,
+  "provenance": true
+ },
+ "esbuild@0.28.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "escape-string-regexp@4.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "eslint-compat-utils@0.5.1": {
+  "publisher": "ota-meshi",
+  "trusted": false,
+  "provenance": false
+ },
+ "eslint-config-prettier@9.1.0": {
+  "publisher": "lydell",
+  "trusted": false,
+  "provenance": false
+ },
+ "eslint-plugin-es-x@7.8.0": {
+  "publisher": "eslint-community-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "eslint-plugin-lube@0.5.1": {
+  "publisher": "artxe2",
+  "trusted": false,
+  "provenance": false
+ },
+ "eslint-plugin-n@17.24.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "eslint-plugin-svelte@3.15.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "eslint-scope@8.4.0": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": true
+ },
+ "eslint-scope@9.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "eslint-visitor-keys@3.4.3": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": true
+ },
+ "eslint-visitor-keys@4.2.1": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": true
+ },
+ "eslint-visitor-keys@5.0.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "eslint@10.0.0": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": false
+ },
+ "esm-env@1.2.1": {
+  "publisher": "benmccann",
+  "trusted": false,
+  "provenance": true
+ },
+ "espree@10.1.0": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": true
+ },
+ "espree@11.1.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "espree@9.6.1": {
+  "publisher": "eslintbot",
+  "trusted": false,
+  "provenance": true
+ },
+ "esquery@1.7.0": {
+  "publisher": "michaelficarra",
+  "trusted": false,
+  "provenance": false
+ },
+ "esrap@2.4.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "esrecurse@4.3.0": {
+  "publisher": "michaelficarra",
+  "trusted": false,
+  "provenance": false
+ },
+ "estraverse@5.3.0": {
+  "publisher": "michaelficarra",
+  "trusted": false,
+  "provenance": false
+ },
+ "estree-walker@2.0.2": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ },
+ "estree-walker@3.0.3": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ },
+ "esutils@2.0.3": {
+  "publisher": "michaelficarra",
+  "trusted": false,
+  "provenance": false
+ },
+ "expect-type@1.4.0": {
+  "publisher": "mmkale",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-deep-equal@3.1.3": {
+  "publisher": "esp",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-json-stable-stringify@2.1.0": {
+  "publisher": "esp",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-levenshtein@2.0.6": {
+  "publisher": "hiddentao",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-string-truncated-width@3.0.3": {
+  "publisher": "fabiospampinato",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-string-width@3.0.2": {
+  "publisher": "fabiospampinato",
+  "trusted": false,
+  "provenance": false
+ },
+ "fast-wrap-ansi@0.2.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "fdir@6.5.0": {
+  "publisher": "thecodrr",
+  "trusted": false,
+  "provenance": false
+ },
+ "file-entry-cache@8.0.0": {
+  "publisher": "jaredwray",
+  "trusted": false,
+  "provenance": false
+ },
+ "fill-range@7.1.1": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "find-up@5.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "flat-cache@4.0.1": {
+  "publisher": "jaredwray",
+  "trusted": false,
+  "provenance": false
+ },
+ "flatted@3.2.9": {
+  "publisher": "webreflection",
+  "trusted": false,
+  "provenance": false
+ },
+ "form-data@4.0.0": {
+  "publisher": "niftylettuce",
+  "trusted": false,
+  "provenance": false
+ },
+ "function-bind@1.1.2": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "get-tsconfig@4.14.3": {
+  "trusted": true,
+  "provenance": true
+ },
+ "glob-parent@5.1.2": {
+  "publisher": "phated",
+  "trusted": false,
+  "provenance": false
+ },
+ "glob-parent@6.0.2": {
+  "publisher": "phated",
+  "trusted": false,
+  "provenance": false
+ },
+ "globals@15.15.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "globals@16.3.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "globals@17.3.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "globrex@0.1.2": {
+  "publisher": "terkelg",
+  "trusted": false,
+  "provenance": false
+ },
+ "graceful-fs@4.2.12": {
+  "trusted": true,
+  "provenance": true
+ },
+ "has-flag@4.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "hasown@2.0.0": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "html-encoding-sniffer@4.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "html-escaper@2.0.2": {
+  "publisher": "webreflection",
+  "trusted": false,
+  "provenance": false
+ },
+ "http-proxy-agent@7.0.2": {
+  "publisher": "tootallnate",
+  "trusted": false,
+  "provenance": false
+ },
+ "https-proxy-agent@7.0.5": {
+  "publisher": "tootallnate",
+  "trusted": false,
+  "provenance": false
+ },
+ "human-id@4.2.2": {
+  "publisher": "riennevaplus",
+  "trusted": false,
+  "provenance": false
+ },
+ "iconv-lite@0.6.3": {
+  "publisher": "ashtuchkin",
+  "trusted": false,
+  "provenance": false
+ },
+ "ignore@5.3.2": {
+  "publisher": "kael",
+  "trusted": false,
+  "provenance": false
+ },
+ "ignore@7.0.5": {
+  "publisher": "kael",
+  "trusted": false,
+  "provenance": false
+ },
+ "immutable@4.3.9": {
+  "trusted": true,
+  "provenance": true
+ },
+ "import-meta-resolve@4.2.0": {
+  "publisher": "wooorm",
+  "trusted": false,
+  "provenance": false
+ },
+ "imurmurhash@0.1.4": {
+  "publisher": "jensyt",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-binary-path@2.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-core-module@2.13.1": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-docker@3.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-extglob@2.1.1": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-glob@4.0.3": {
+  "publisher": "phated",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-inside-container@1.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-module@1.0.0": {
+  "publisher": "jongleberry",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-number@7.0.0": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-potential-custom-element-name@1.0.1": {
+  "publisher": "mathias",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-reference@1.2.1": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-reference@3.0.3": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ },
+ "is-wsl@3.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "isexe@2.0.0": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "istanbul-lib-coverage@3.2.2": {
+  "publisher": "oss-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "istanbul-lib-report@3.0.1": {
+  "publisher": "oss-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "istanbul-reports@3.2.0": {
+  "publisher": "oss-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "jju@1.4.0": {
+  "publisher": "rlidwka",
+  "trusted": false,
+  "provenance": false
+ },
+ "js-tokens@10.0.0": {
+  "publisher": "lydell",
+  "trusted": false,
+  "provenance": false
+ },
+ "jsdom@25.0.1": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "json-buffer@3.0.1": {
+  "publisher": "dominictarr",
+  "trusted": false,
+  "provenance": false
+ },
+ "json-schema-traverse@0.4.1": {
+  "publisher": "esp",
+  "trusted": false,
+  "provenance": false
+ },
+ "json-stable-stringify-without-jsonify@1.0.1": {
+  "publisher": "samn",
+  "trusted": false,
+  "provenance": false
+ },
+ "jsonc-parser@3.3.1": {
+  "publisher": "vscode-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "keyv@4.5.4": {
+  "publisher": "jaredwray",
+  "trusted": false,
+  "provenance": false
+ },
+ "kleur@4.1.5": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "known-css-properties@0.37.0": {
+  "publisher": "vio",
+  "trusted": false,
+  "provenance": false
+ },
+ "launch-editor@2.14.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "levn@0.4.1": {
+  "publisher": "gkz",
+  "trusted": false,
+  "provenance": false
+ },
+ "lightningcss-linux-x64-gnu@1.23.0": {
+  "publisher": "devongovett",
+  "trusted": false,
+  "provenance": false
+ },
+ "lightningcss@1.23.0": {
+  "publisher": "devongovett",
+  "trusted": false,
+  "provenance": false
+ },
+ "lilconfig@2.1.0": {
+  "publisher": "antonk52",
+  "trusted": false,
+  "provenance": false
+ },
+ "locate-character@3.0.0": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ },
+ "locate-path@6.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "magic-string@0.30.21": {
+  "trusted": true,
+  "provenance": true
+ },
+ "magicast@0.5.3": {
+  "trusted": true,
+  "provenance": true
+ },
+ "make-dir@4.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "mime-db@1.52.0": {
+  "publisher": "dougwilson",
+  "trusted": false,
+  "provenance": false
+ },
+ "mime-types@2.1.35": {
+  "publisher": "dougwilson",
+  "trusted": false,
+  "provenance": false
+ },
+ "minimatch@10.1.2": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "minimatch@9.0.5": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "mri@1.2.0": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "mrmime@2.0.0": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "ms@2.1.3": {
+  "publisher": "styfle",
+  "trusted": false,
+  "provenance": false
+ },
+ "nanoid@3.3.13": {
+  "publisher": "ai",
+  "trusted": false,
+  "provenance": false
+ },
+ "natural-compare@1.4.0": {
+  "publisher": "megawac",
+  "trusted": false,
+  "provenance": false
+ },
+ "normalize-path@3.0.0": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "nwsapi@2.2.12": {
+  "publisher": "diego",
+  "trusted": false,
+  "provenance": false
+ },
+ "obug@2.1.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "obug@2.2.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "ohash@2.0.11": {
+  "publisher": "pi0",
+  "trusted": false,
+  "provenance": false
+ },
+ "open@10.2.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "optionator@0.9.3": {
+  "publisher": "gkz",
+  "trusted": false,
+  "provenance": false
+ },
+ "p-limit@3.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "p-locate@5.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "package-manager-detector@1.10.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "parse5@7.1.2": {
+  "publisher": "feedic",
+  "trusted": false,
+  "provenance": false
+ },
+ "path-exists@4.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "path-key@3.1.1": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "path-parse@1.0.7": {
+  "publisher": "jbgutierrez",
+  "trusted": false,
+  "provenance": false
+ },
+ "pathe@2.0.3": {
+  "publisher": "pi0",
+  "trusted": false,
+  "provenance": false
+ },
+ "perfect-debounce@2.0.0": {
+  "publisher": "pi0",
+  "trusted": false,
+  "provenance": false
+ },
+ "picocolors@1.1.1": {
+  "publisher": "alexeyraspopov",
+  "trusted": false,
+  "provenance": false
+ },
+ "picomatch@2.3.2": {
+  "publisher": "danez",
+  "trusted": false,
+  "provenance": false
+ },
+ "picomatch@4.0.4": {
+  "publisher": "danez",
+  "trusted": false,
+  "provenance": false
+ },
+ "picomatch@4.0.7": {
+  "publisher": "doowb",
+  "trusted": false,
+  "provenance": false
+ },
+ "playwright-core@1.62.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "playwright@1.62.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "polka@1.0.0-next.25": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "postcss-load-config@3.1.4": {
+  "publisher": "ai",
+  "trusted": false,
+  "provenance": false
+ },
+ "postcss-safe-parser@7.0.1": {
+  "publisher": "ai",
+  "trusted": false,
+  "provenance": false
+ },
+ "postcss-scss@4.0.9": {
+  "publisher": "ai",
+  "trusted": false,
+  "provenance": false
+ },
+ "postcss-selector-parser@7.1.0": {
+  "publisher": "evilebottnawi",
+  "trusted": false,
+  "provenance": false
+ },
+ "postcss@8.5.15": {
+  "publisher": "ai",
+  "trusted": false,
+  "provenance": false
+ },
+ "prelude-ls@1.2.1": {
+  "publisher": "gkz",
+  "trusted": false,
+  "provenance": false
+ },
+ "punycode@2.3.1": {
+  "publisher": "google-wombot",
+  "trusted": false,
+  "provenance": false
+ },
+ "randombytes@2.1.0": {
+  "publisher": "cwmma",
+  "trusted": false,
+  "provenance": false
+ },
+ "readdirp@3.6.0": {
+  "publisher": "paulmillr",
+  "trusted": false,
+  "provenance": false
+ },
+ "regexparam@3.0.0": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "resolve-pkg-maps@1.0.0": {
+  "publisher": "hirokiosame",
+  "trusted": false,
+  "provenance": false
+ },
+ "resolve@1.22.8": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "rollup@4.62.2": {
+  "trusted": true,
+  "provenance": true
+ },
+ "rrweb-cssom@0.7.1": {
+  "publisher": "fitz5264",
+  "trusted": false,
+  "provenance": false
+ },
+ "run-applescript@7.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "sade@1.8.1": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "safe-buffer@5.2.1": {
+  "publisher": "feross",
+  "trusted": false,
+  "provenance": false
+ },
+ "safer-buffer@2.1.2": {
+  "publisher": "chalker",
+  "trusted": false,
+  "provenance": false
+ },
+ "sass@1.70.0": {
+  "publisher": "sassbot",
+  "trusted": false,
+  "provenance": false
+ },
+ "saxes@6.0.0": {
+  "publisher": "lddubeau",
+  "trusted": false,
+  "provenance": false
+ },
+ "semver@7.8.5": {
+  "trusted": true,
+  "provenance": true
+ },
+ "semver@7.8.6": {
+  "trusted": true,
+  "provenance": true
+ },
+ "serialize-javascript@6.0.2": {
+  "publisher": "redonkulus",
+  "trusted": false,
+  "provenance": false
+ },
+ "shebang-command@2.0.0": {
+  "publisher": "kevva",
+  "trusted": false,
+  "provenance": false
+ },
+ "shebang-regex@3.0.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "shell-quote@1.12.0": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "siginfo@2.0.0": {
+  "publisher": "emilbayes",
+  "trusted": false,
+  "provenance": false
+ },
+ "sirv@3.0.2": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "sisteransi@2.0.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "smob@1.4.1": {
+  "publisher": "tada5hi",
+  "trusted": false,
+  "provenance": false
+ },
+ "source-map-js@1.2.1": {
+  "publisher": "7rulnik",
+  "trusted": false,
+  "provenance": false
+ },
+ "source-map-js@1.2.4": {
+  "publisher": "7rulnik",
+  "trusted": false,
+  "provenance": false
+ },
+ "source-map-support@0.5.21": {
+  "publisher": "linusu",
+  "trusted": false,
+  "provenance": false
+ },
+ "source-map@0.6.1": {
+  "publisher": "tromey",
+  "trusted": false,
+  "provenance": false
+ },
+ "source-map@0.7.4": {
+  "publisher": "eemeli",
+  "trusted": false,
+  "provenance": false
+ },
+ "stackback@0.0.2": {
+  "publisher": "shtylman",
+  "trusted": false,
+  "provenance": false
+ },
+ "std-env@4.1.0": {
+  "publisher": "pi0",
+  "trusted": false,
+  "provenance": false
+ },
+ "std-env@4.3.0": {
+  "publisher": "pi0",
+  "trusted": false,
+  "provenance": false
+ },
+ "supports-color@7.2.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "supports-preserve-symlinks-flag@1.0.0": {
+  "publisher": "ljharb",
+  "trusted": false,
+  "provenance": false
+ },
+ "svelte-eslint-parser@1.4.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "symbol-tree@3.2.4": {
+  "publisher": "joris-van-der-wel",
+  "trusted": false,
+  "provenance": false
+ },
+ "tapable@2.3.4": {
+  "trusted": true,
+  "provenance": true
+ },
+ "terser@5.27.0": {
+  "publisher": "fabiosantoscode",
+  "trusted": false,
+  "provenance": false
+ },
+ "tinybench@2.9.0": {
+  "publisher": "aslemammad",
+  "trusted": false,
+  "provenance": false
+ },
+ "tinyexec@1.3.1": {
+  "trusted": true,
+  "provenance": true
+ },
+ "tinyglobby@0.2.17": {
+  "trusted": true,
+  "provenance": true
+ },
+ "tinyrainbow@3.1.0": {
+  "publisher": "oreanno",
+  "trusted": false,
+  "provenance": false
+ },
+ "tinyrainbow@3.2.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "tldts-core@6.1.64": {
+  "publisher": "remusao",
+  "trusted": false,
+  "provenance": false
+ },
+ "tldts@6.1.64": {
+  "publisher": "remusao",
+  "trusted": false,
+  "provenance": false
+ },
+ "to-regex-range@5.0.1": {
+  "publisher": "jonschlinkert",
+  "trusted": false,
+  "provenance": false
+ },
+ "totalist@3.0.1": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "tough-cookie@5.0.0": {
+  "publisher": "ccasey",
+  "trusted": false,
+  "provenance": false
+ },
+ "tr46@5.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "trouter@4.0.0": {
+  "publisher": "lukeed",
+  "trusted": false,
+  "provenance": false
+ },
+ "ts-api-utils@1.3.0": {
+  "publisher": "joshuakgoldberg",
+  "trusted": false,
+  "provenance": true
+ },
+ "ts-api-utils@2.4.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "ts-declaration-location@1.0.7": {
+  "publisher": "rebeccastevens",
+  "trusted": false,
+  "provenance": false
+ },
+ "type-check@0.4.0": {
+  "publisher": "gkz",
+  "trusted": false,
+  "provenance": false
+ },
+ "typescript-eslint@8.56.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "typescript@5.5.4": {
+  "publisher": "typescript-bot",
+  "trusted": false,
+  "provenance": false
+ },
+ "undici-types@6.21.0": {
+  "publisher": "matteo.collina",
+  "trusted": false,
+  "provenance": false
+ },
+ "undici-types@7.12.0": {
+  "publisher": "matteo.collina",
+  "trusted": false,
+  "provenance": true
+ },
+ "unplugin-utils@0.3.0": {
+  "trusted": true,
+  "provenance": true
+ },
+ "uri-js@4.4.1": {
+  "publisher": "garycourt",
+  "trusted": false,
+  "provenance": false
+ },
+ "util-deprecate@1.0.2": {
+  "publisher": "tootallnate",
+  "trusted": false,
+  "provenance": false
+ },
+ "uuid@11.1.0": {
+  "publisher": "broofa",
+  "trusted": false,
+  "provenance": false
+ },
+ "v8-natives@1.2.5": {
+  "publisher": "nathanaela",
+  "trusted": false,
+  "provenance": false
+ },
+ "vite-dev-rpc@1.1.0": {
+  "publisher": "antfu",
+  "trusted": false,
+  "provenance": false
+ },
+ "vite-hot-client@2.1.0": {
+  "publisher": "antfu",
+  "trusted": false,
+  "provenance": false
+ },
+ "vite-plugin-devtools-json@1.0.0": {
+  "publisher": "google-wombot",
+  "trusted": false,
+  "provenance": false
+ },
+ "vite-plugin-inspect@11.3.3": {
+  "publisher": "antfu",
+  "trusted": false,
+  "provenance": false
+ },
+ "vite@7.3.5": {
+  "trusted": true,
+  "provenance": true
+ },
+ "vitefu@1.1.1": {
+  "publisher": "dominik_g",
+  "trusted": false,
+  "provenance": false
+ },
+ "vitest@4.1.11": {
+  "trusted": true,
+  "provenance": true
+ },
+ "w3c-xmlserializer@5.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "web-features@3.29.0": {
+  "publisher": "ddbeck",
+  "trusted": false,
+  "provenance": false
+ },
+ "webidl-conversions@7.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "whatwg-encoding@3.1.1": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "whatwg-mimetype@4.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "whatwg-url@14.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "which@2.0.2": {
+  "publisher": "isaacs",
+  "trusted": false,
+  "provenance": false
+ },
+ "why-is-node-running@2.3.0": {
+  "publisher": "mafintosh",
+  "trusted": false,
+  "provenance": false
+ },
+ "ws@8.18.0": {
+  "publisher": "lpinca",
+  "trusted": false,
+  "provenance": false
+ },
+ "wsl-utils@0.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "xml-name-validator@5.0.0": {
+  "publisher": "domenic",
+  "trusted": false,
+  "provenance": false
+ },
+ "xmlchars@2.2.0": {
+  "publisher": "lddubeau",
+  "trusted": false,
+  "provenance": false
+ },
+ "yaml@1.10.2": {
+  "publisher": "eemeli",
+  "trusted": false,
+  "provenance": false
+ },
+ "yaml@2.9.1": {
+  "publisher": "eemeli",
+  "trusted": false,
+  "provenance": false
+ },
+ "yocto-queue@0.1.0": {
+  "publisher": "sindresorhus",
+  "trusted": false,
+  "provenance": false
+ },
+ "zimmerframe@1.1.2": {
+  "publisher": "rich_harris",
+  "trusted": false,
+  "provenance": false
+ }
+}

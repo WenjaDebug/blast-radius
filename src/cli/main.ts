@@ -34,7 +34,7 @@ const HELP = `keyholders: who can ship code into your app?
 Usage:
   keyholders <lockfile | owner/name | GitHub URL> [options]
 
-  <lockfile>       a package-lock.json, pnpm-lock.yaml or yarn.lock (the package.json files
+  <lockfile>       a package-lock.json, pnpm-lock.yaml, bun.lock or yarn.lock (the package.json files
                    next to a yarn.lock are read too), or git:<rev> for the one in a git revision
   owner/name       a public GitHub repository with one of those lockfiles committed
 
