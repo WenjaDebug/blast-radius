@@ -215,7 +215,7 @@ td .acct { color: var(--brass); }
 .hero .headline .second strong { color: var(--text); }
 .hero .headline .second { margin-top: 10px; color: var(--muted); }
 .answer .source { font-size: 0.9rem; margin: 18px 0 0; }
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .hero { grid-template-columns: 1fr; gap: 8px; }
   .keyring svg { max-width: 340px; }
 }
@@ -240,7 +240,7 @@ section > h2, .columns h2 { margin-top: 40px; }
 
 /* Errors read as a note with a next step, not as a red wall of text. */
 .loader .error, .answer .error { color: var(--text); background: rgba(242, 102, 94, 0.1); border-left: 3px solid var(--red); border-radius: 6px; padding: 10px 14px; line-height: 1.5; }
-.hero-text { padding-top: 28px; } @media (max-width: 860px) { .hero-text { padding-top: 0; } }
+.hero-text { padding-top: 28px; } @media (max-width: 760px) { .hero-text { padding-top: 0; } }
 
 /* The fix plan: the one answer on the page that is specific to this project. */
 :root { --green: #5cc98f; }
@@ -328,3 +328,7 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 .policy-file-head code { color: var(--brass); }
 .policy-slow code { margin: 2px 0; display: inline-block; }
 .hero .lede-world { font-size: 0.88rem; line-height: 1.5; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); max-width: 52ch; }
+/* The repo box sits right under the hero: the first thing to do after reading the answer. */
+.hero + .loader { margin-top: 18px; }
+@media (max-width: 760px) { .keyring svg { max-width: 280px; } .keyring figcaption { min-height: 0; } }
+@media (min-width: 761px) and (max-width: 1000px) { .hero { gap: 20px; } .hero .big { font-size: 4.2rem; } .hero .count-text { font-size: 1.05rem; } }

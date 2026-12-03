@@ -748,6 +748,44 @@ export default function App() {
         )}
       </section>
 
+      <section className="loader">
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
+          <label htmlFor="repo">Check your own project: a public GitHub repository or an npm package</label>
+          <div className="repo-row">
+            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="github.com/owner/name or express" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <button type="submit">Check</button>
+            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
+          </div>
+          <div className="try">
+            <span className="hint">Or open one:</span>
+            {REPOS.filter((r) => r.chip !== false).map((r) => (
+              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
+            ))}
+            <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
+          </div>
+          <p className="hint drop">
+            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
+            Your file never leaves the browser.
+          </p>
+        </form>
+        {!engine.ready && (
+          <p className={status ? "status engine" : "hint engine"}>
+            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
+            (about 3 MB):{" "}
+            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
+          </p>
+        )}
+        {status && (
+          <p className="status" role="status">
+            {status}
+            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
+          </p>
+        )}
+        {error && <p className="error">{error}</p>}
+        {warning && <p className="error">{warning}</p>}
+      </section>
+
       {stats && graph && (
         <section className="answer">
           {source && (
@@ -814,43 +852,6 @@ export default function App() {
         </section>
       )}
 
-      <section className="loader">
-        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
-          <label htmlFor="repo">Check your own project: paste a public GitHub repository</label>
-          <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="github.com/owner/name" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
-            <button type="submit">Check</button>
-            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
-          </div>
-          <div className="try">
-            <span className="hint">Or open one:</span>
-            {REPOS.filter((r) => r.chip !== false).map((r) => (
-              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
-            ))}
-            <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
-          </div>
-          <p className="hint drop">
-            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
-            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
-            Your file never leaves the browser.
-          </p>
-        </form>
-        {!engine.ready && (
-          <p className={status ? "status engine" : "hint engine"}>
-            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
-            (about 3 MB):{" "}
-            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
-          </p>
-        )}
-        {status && (
-          <p className="status" role="status">
-            {status}
-            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
-          </p>
-        )}
-        {error && <p className="error">{error}</p>}
-        {warning && <p className="error">{warning}</p>}
-      </section>
 
       {stats && graph && (
         <>
