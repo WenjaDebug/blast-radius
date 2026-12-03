@@ -5,7 +5,7 @@ import type { FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 
 // Replacements measured with the CLI for the example (public/examples/acme-webshop/alternatives.json).
-export interface Measured { takenAt: string; replacements: Record<string, { to: string; before: number; after: number; added: number; removed: number }> }
+export interface Measured { takenAt: string; replacements: Record<string, { to: string; before: number; after: number; added: number; removed: number; newSingle?: string[] }> }
 const instead = (to: string) => (to ? <code>{to}</code> : "what Node has built in");
 
 const n = (x: number) => x.toLocaleString("en");
@@ -31,7 +31,7 @@ export function FixPanel({ plan, scopeLabel, measured }: { plan: FixPlan; scopeL
                   const alt = ALTERNATIVES[s.name];
                   const m = measured?.replacements[s.name];
                   return m ? (
-                    <span className="fix-alt"> Measured with {instead(alt.to)} instead: {n(m.before)} → <strong>{n(m.after)}</strong> ({n(m.removed)} gone, {n(m.added)} new).</span>
+                    <span className="fix-alt"> Measured with {instead(alt.to)} instead: {n(m.before)} → <strong>{n(m.after)}</strong> ({n(m.removed)} gone, {n(m.added)} new{m.newSingle?.length ? <>, and {m.newSingle.length === 1 ? "one new package" : `${n(m.newSingle.length)} new packages`} only one account can publish: {m.newSingle.join(", ")}</> : ""}).</span>
                   ) : (
                     <span className="fix-alt"> A lead: {instead(alt.to)} ({alt.why}). Measure it with <code>--replace {s.name}={alt.to}</code>.</span>
                   );

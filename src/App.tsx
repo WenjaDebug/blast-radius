@@ -1,7 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Releases } from "./core/npmMeta";
-import { fetchRepoLockfile, parseRepoInput } from "./core/github";
+import { fetchRepoLockfile, parseRepoInput, repoLabel } from "./core/github";
+import { resolveManifest } from "./core/resolve";
+
+// An npm package name, optionally with a version or range: express, @scope/pkg@^2.
+const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import type { Manifests } from "./core/yarn";
 import { FixPanel, type Measured } from "./components/FixPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
@@ -279,6 +283,9 @@ export default function App() {
   const fromLockfile = async (text: string, from: Source, ctl: AbortController, manifests?: Manifests) => {
     const g = parseLockfile(text, from.label.replace(/\.(json|ya?ml|lock)$/, "").split("/").pop(), manifests);
     loadedManifests.current = manifests;
+    return fromGraph(g, from, ctl);
+  };
+  const fromGraph = async (g: DependencyGraph, from: Source, ctl: AbortController) => {
     const mine = forPlatform(g, DEFAULT_PLATFORM);
     const prodKeys = new Set(productionOnly(mine).packages.map((p) => p.key));
     const prodPkgs = mine.packages.filter((p) => prodKeys.has(p.key));
@@ -317,8 +324,10 @@ export default function App() {
     }
     await ingest(g, first.maint, g.note ? { ...from, note: g.note } : from);
     // Only when no account is known at all is the headline left out.
-    const blocked = prodPkgs.length > 0 && Object.keys(first.maint).length === 0;
+    const onNpm = prodPkgs.filter(onRegistry).length;
+    const blocked = onNpm > 0 && Object.keys(first.maint).length === 0;
     setNoAccounts(blocked);
+    if (!onNpm) setAccountNote("Nothing from npm runs in production here: no other account can ship code into it.");
     if (!blocked) await explain(first.last, "production packages");
     if (blocked || ctl.signal.aborted) return;
     // The rest runs after the answer is on screen; a new load cancels it.
@@ -403,16 +412,50 @@ export default function App() {
   })();
 
   const loadRepo = (input: string, live = false) => {
+    if (!parseRepoInput(input) && NPM_NAME.test(input.trim())) return loadPackage(input.trim());
     const snap = live ? undefined : snapshotFor(input);
     return snap ? loadSnapshot(snap) : loadLive(input);
   };
+
+  // A package name instead of a repository: what installs with it, resolved
+  // from npm the way a fresh install picks versions (src/core/resolve.ts).
+  const loadPackage = (spec: string) => guard(async () => {
+    const ctl = startLoad();
+    try {
+      setRepoInput(spec);
+      const at = spec.lastIndexOf("@");
+      const [name, range] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "latest"];
+      setStatus(`Resolving what npm install ${spec} brings…`);
+      const g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+      loadedManifests.current = undefined;
+      await fromGraph(g, { kind: "repo", label: `npm install ${spec}`, url: `https://www.npmjs.com/package/${name}`, home: `https://www.npmjs.com/package/${name}`, note: g.note }, ctl);
+      setUrlRepo(spec);
+    } finally {
+      endLoad(ctl);
+    }
+  })();
 
   const loadLive = (input: string) => guard(async () => {
     const ctl = startLoad();
     try {
       setRepoInput(input);
       setStatus("Fetching the lockfile from GitHub…");
-      const got = await fetchRepoLockfile(input, fetch, ctl.signal);
+      let got;
+      try {
+        got = await fetchRepoLockfile(input, fetch, ctl.signal);
+      } catch (e) {
+        // A library or a project without a lockfile: resolve its package.json instead.
+        if (!(e instanceof Error) || !/commits no lockfile/.test(e.message)) throw e;
+        const t = parseRepoInput(input)!;
+        const url = `https://raw.githubusercontent.com/${t.owner}/${t.repo}/${t.ref}/${t.dir ? t.dir + "/" : ""}package.json`;
+        const manifest = await (await fetch(url, { signal: ctl.signal })).json();
+        setStatus("No lockfile in the repository: resolving its package.json from npm…");
+        const g = await resolveManifest(manifest, { signal: ctl.signal, onProgress: (k) => setStatus(`No lockfile in the repository: resolving its package.json from npm, ${k.toLocaleString("en")} packages`) });
+        const home = `https://github.com/${t.owner}/${t.repo}`;
+        await fromGraph(g, { kind: "repo", label: repoLabel(t), url, home, note: g.note }, ctl);
+        setUrlRepo(input.trim());
+        return;
+      }
       await fromLockfile(got.text, { kind: "repo", label: got.label, url: got.url, home: got.home }, ctl, got.manifests);
       setUrlRepo(input.trim());
     } finally {
@@ -427,7 +470,7 @@ export default function App() {
     if (started.current) return;
     started.current = true;
     const repo = new URLSearchParams(location.search).get("repo");
-    if (repo && parseRepoInput(repo)) void loadRepo(repo);
+    if (repo && (parseRepoInput(repo) || NPM_NAME.test(repo))) void loadRepo(repo);
     else void loadExample(EXAMPLE.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -611,7 +654,7 @@ export default function App() {
         <section className="answer" aria-live="polite">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies, resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
               {workspaces.length > 1 && (
                 <span className="workspaces">

@@ -39,7 +39,7 @@ export function TakeoverPanel({ account, run }: { account: string; run: (account
       <p>
         A fresh install or an update would take <strong>{n(p.replaced)}</strong> of them into production, and {n(p.dependents)} more production packages depend on those
         {p.direct.length ? <>, through {p.direct.length === 1 ? "your direct dependency" : `${p.direct.length} of your direct dependencies`}: {p.direct.join(", ")}.</> : "."}
-        {" "}{t.installTime > p.replaced ? `Counting dev tools, ${n(t.installTime)} would run at install time on developer machines and in CI.` : "The same releases would also run at install time, on developer machines and in CI."}
+        {" "}{t.installTime > p.replaced ? `Counting dev tools, ${n(t.installTime)} would be installed on developer machines and in CI, where they could run at install time if the attacker adds an install script.` : "On developer machines and in CI, the same releases could run at install time if the attacker adds an install script."}
       </p>
       {p.chains.length > 0 && (
         <ul className="takeover-chains">

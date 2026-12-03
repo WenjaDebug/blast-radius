@@ -379,8 +379,8 @@ export function formatTakeover(t: Takeover): string[] {
     `  A fresh install or an update would take ${n(p.replaced)} of them into production, and ${n(p.dependents)} more production packages depend on those` +
       (p.direct.length ? `, through ${p.direct.length} of your direct dependencies: ${p.direct.join(", ")}.` : "."),
     t.installTime > p.replaced
-      ? `  Counting dev tools, a fresh install would run ${n(t.installTime)} of the new releases (${n(t.installTime - p.replaced)} more than production), install scripts included, on developer machines and in CI.`
-      : `  Dev tools add none: the same releases would also run at install time, on developer machines and in CI.`,
+      ? `  Counting dev tools, a fresh install would take ${n(t.installTime)} of the new releases (${n(t.installTime - p.replaced)} more than production) onto developer machines and CI, where they could run at install time if the attacker adds an install script.`
+      : `  Dev tools add none. On developer machines and in CI, the same releases could run at install time if the attacker adds an install script.`,
   );
   if (p.chains.length) out.push("  Shortest chains:", ...p.chains.map((c) => `    ${c.join(" -> ")}`));
   const same = t.before.nodes === t.after.nodes && t.before.relationships === t.after.relationships;

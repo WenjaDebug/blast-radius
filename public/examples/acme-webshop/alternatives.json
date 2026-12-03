@@ -1,5 +1,5 @@
 {
- "takenAt": "2026-12-02",
+ "takenAt": "2026-12-03",
  "scope": "production",
  "replacements": {
   "axios": {
@@ -7,42 +7,75 @@
    "before": 139,
    "after": 130,
    "added": 0,
-   "removed": 9
+   "removed": 9,
+   "newSingle": []
   },
   "dotenv": {
    "to": "",
    "before": 139,
    "after": 136,
    "added": 0,
-   "removed": 3
+   "removed": 3,
+   "newSingle": []
   },
   "express": {
    "to": "fastify",
    "before": 139,
    "after": 145,
    "added": 18,
-   "removed": 12
+   "removed": 12,
+   "newSingle": [
+    "@fastify/deepmerge",
+    "@fastify/error",
+    "@fastify/forwarded",
+    "@fastify/merge-json-schemas",
+    "@fastify/proxy-addr",
+    "abstract-logging",
+    "atomic-sleep",
+    "dequal",
+    "fast-decode-uri-component",
+    "fast-deep-equal",
+    "fast-querystring",
+    "fastq",
+    "json-schema-traverse",
+    "on-exit-leak-free",
+    "quick-format-unescaped",
+    "require-from-string",
+    "ret",
+    "reusify",
+    "set-cookie-parser",
+    "split2",
+    "toad-cache"
+   ]
   },
   "jsonwebtoken": {
    "to": "jose",
    "before": 139,
    "after": 133,
    "added": 0,
-   "removed": 6
+   "removed": 6,
+   "newSingle": []
   },
   "lodash": {
    "to": "es-toolkit",
    "before": 139,
    "after": 142,
    "added": 3,
-   "removed": 0
+   "removed": 0,
+   "newSingle": []
   },
   "winston": {
    "to": "pino",
    "before": 139,
    "after": 124,
    "added": 7,
-   "removed": 22
+   "removed": 22,
+   "newSingle": [
+    "atomic-sleep",
+    "on-exit-leak-free",
+    "quick-format-unescaped",
+    "split2"
+   ]
   }
  }
 }
