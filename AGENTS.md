@@ -64,6 +64,8 @@ npm run report acme-webshop
   Update for relate 1.5.0 (2 Dec 2026): a single unanchored `-[:DEPENDS_ON*]->` count now plans as `FrontierNfa` and finished in 23 ms on 177 packages, but a two-stage one (`(a)-[*]->(b)-[*]->(c)`) still ran past 5 s on 698. The console's watchdog covers that; app queries stay anchored.
   Anchor on one node (`{key: $key}`, ~10-30 ms) or wrap per-node work in `CALL (t) { ... }` (all 1,232 packages ranked in ~150 ms).
   Prefer `ANY SHORTEST (x)-[:DEPENDS_ON]->+(t)` over `-[:DEPENDS_ON*]->` for reachability.
+- **Never put a WHERE inside a quantified relationship pattern** (`-[x:DEPENDS_ON WHERE ...]->*`, `((a)-[]->(b) WHERE ...)+`). It takes Relate off its fast reachability path: 25 s instead of 0.2 s for the fix plan on Cal.com, minutes instead of 0.6 s for the takeover, and one form ran out of memory. Filter after the walk, or copy the edges you want into their own relationship type and walk that (`src/core/takeover.ts`).
+- `MATCH (h)-[:DEPENDS_ON]->*(k)` over many start nodes enumerates paths and hits the 256 MB value limit on the small-world store; `MATCH ANY SHORTEST (h)-[:DEPENDS_ON]->*(k)` answers the same reachability in 8 s for 17,124 starts.
 - `all` is a reserved word; do not use it as a variable.
 - Aggregations need every non-aggregated expression as a grouping key (`WITH t, collect(x) AS xs`).
 - A WASM trap (panic, stack overflow) kills the instance; the worker drops it and starts a new one on the next call.

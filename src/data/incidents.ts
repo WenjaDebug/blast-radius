@@ -13,6 +13,10 @@ export interface Incident {
   window: string; // how long the bad versions were online, in words
   devNote?: string; // why dev-only reach still matters for this incident
   packages: Array<{ name: string; badVersion: string }>;
+  // The malicious release as an update, for the trust diff: installed copies
+  // of `name` whose version matches `replaces` become `version`, which adds
+  // one dependency published by a new account.
+  update?: { name: string; replaces: string; version: string; adds: { name: string; version: string; account: string } };
   sources: Array<{ title: string; url: string }>;
 }
 
@@ -69,6 +73,7 @@ export const INCIDENTS: Incident[] = [
       { name: "axios", badVersion: "1.14.1" },
       { name: "axios", badVersion: "0.30.4" },
     ],
+    update: { name: "axios", replaces: "^1.0.0", version: "1.14.1", adds: { name: "plain-crypto-js", version: "4.2.1", account: "a new account (created the day before)" } },
     sources: [
       { title: "Datadog Security Labs", url: "https://securitylabs.datadoghq.com/articles/axios-npm-supply-chain-compromise/" },
       { title: "Socket", url: "https://socket.dev/blog/axios-npm-package-compromised" },

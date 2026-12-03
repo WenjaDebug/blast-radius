@@ -8,6 +8,7 @@ import { resolveManifest } from "./core/resolve";
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import type { Manifests } from "./core/yarn";
 import { FixPanel, type Measured } from "./components/FixPanel";
+import { UpdateDiffPanel } from "./components/UpdateDiffPanel";
 import { TakeoverPanel } from "./components/TakeoverPanel";
 import { InstallPanel } from "./components/InstallPanel";
 import type { InstallScripts } from "./core/install";
@@ -1098,6 +1099,7 @@ export default function App() {
                 {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
               </p>
               {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
+              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
               <details className="worst">
                 <summary>Worst case, matching by package name only</summary>
                 <p className="hint">
