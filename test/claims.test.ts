@@ -1,0 +1,116 @@
+// Every number the README and docs/small-world.md state, recomputed from
+// the committed snapshots on each test run. A changed snapshot or query that
+// moves a number fails here until the text says the new one.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PLATFORM, forPlatform, productionOnly, ROOT_KEY } from "../src/core/lockfile";
+import { GraphDb } from "../src/core/graphdb";
+import { openNativeStore } from "../src/cli/relate-node";
+import { fixPlan } from "../src/core/fixes";
+import { installScripts } from "../src/core/install";
+import { INCIDENTS } from "../src/data/incidents";
+import { exampleGraph } from "../scripts/example-graph";
+
+const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const n = (x: number) => x.toLocaleString("en");
+
+function project(folder: string) {
+  const dir = new URL(`../public/examples/${folder}/`, import.meta.url);
+  const graph = productionOnly(forPlatform(exampleGraph(dir), DEFAULT_PLATFORM));
+  const db = new GraphDb(openNativeStore(":memory:"));
+  db.load(graph, JSON.parse(readFileSync(new URL("maintainers.json", dir), "utf8")));
+  try { db.addReleases(JSON.parse(readFileSync(new URL("releases.json", dir), "utf8"))); } catch { /* no release facts */ }
+  const direct = graph.edges.filter(([a]) => a === ROOT_KEY || graph.packages.some((p) => p.key === a && p.workspace)).length;
+  return { db, graph, direct };
+}
+
+describe("README: the example", () => {
+  const { db } = project("acme-webshop");
+  const stats = db.stats();
+  const top = db.rankPeople(1)[0];
+
+  it("headline", () => {
+    expect(readme).toContain(`(${stats.packages} production packages, ${stats.people} accounts)`);
+    expect(readme).toContain(`\`${top.person}\` can publish code that ${top.reach} of the ${stats.packages} production packages run (${Math.round(top.share * 100)}%), through ${top.direct} of the`);
+  });
+
+  it("fix plan", () => {
+    const plan = fixPlan(db);
+    const last = plan.steps[plan.steps.length - 1].accountsAfter;
+    const names = plan.steps.map((s) => `\`${s.name}\``);
+    expect(readme).toContain(`Replacing ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+    expect(readme).toContain(`takes the count from ${plan.accountsBefore} to ${last} (${Math.round((1 - last / plan.accountsBefore) * 100)}% fewer)`);
+  });
+
+  it("the September 2025 replay", () => {
+    const r = db.replay(INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!.packages);
+    expect(readme).toContain(`Only ${r.fresh.edges.length} production requests accept a malicious version`);
+    expect(readme).toContain(`would have run the malware in ${r.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages`);
+  });
+
+  it("install scripts and publishing", () => {
+    const s = installScripts(db);
+    expect(s.packages.map((p) => p.name)).toEqual(["sharp"]);
+    const pub = db.publishing();
+    expect(readme).toContain(`${pub.direct} of ${pub.packages} production versions came straight from an npm account, ${pub.provenance} with provenance`);
+  });
+});
+
+describe("README: real projects", () => {
+  const rows = [...readme.matchAll(/^\| \[([^\]]+)\]\(https:\/\/wenjadebug\.github\.io\/blast-radius\/\?repo=[^/]+\/([^)]+)\)[^|]*\| ([\d,]+) \| ([\d,]+) \| (\S+), (\d+) \((\d+)%\) \| −(\d+): ([^|]+) \|$/gm)];
+  const folders: Record<string, string> = { "uptime-kuma": "uptime-kuma", "node-red": "node-red", "juice-shop": "juice-shop", "jellyfin-web": "jellyfin-web", nest: "nest", outline: "outline", excalidraw: "excalidraw" };
+
+  it("has a row for each of the seven projects", () => expect(rows.length).toBe(7));
+
+  for (const m of rows) {
+    const [, label, repo, packages, accounts, person, reach, pct, cut, names] = m;
+    it(label, () => {
+      const { db } = project(folders[repo]);
+      const stats = db.stats();
+      const top = db.rankPeople(1)[0];
+      expect([n(stats.packages), n(stats.people)]).toEqual([packages, accounts]);
+      expect([top.person, String(top.reach), String(Math.round(top.share * 100))]).toEqual([person, reach, pct]);
+      const plan = fixPlan(db);
+      expect(String(plan.accountsBefore - plan.steps[plan.steps.length - 1].accountsAfter)).toBe(cut);
+      expect(plan.steps.map((s) => s.name).join(", ")).toBe(names.trim());
+    });
+  }
+
+  it("Uptime Kuma's install scripts", () => {
+    const s = installScripts(project("uptime-kuma").db);
+    expect(readme).toContain(`On Uptime Kuma that is ${new Set(s.packages.map((p) => p.name)).size} packages and ${s.accounts.length} accounts.`);
+  });
+});
+
+describe("docs/findings.md: real projects", () => {
+  const doc = readFileSync(new URL("../docs/findings.md", import.meta.url), "utf8");
+  const rows = [...doc.matchAll(/^\| \[([^\]]+)\]\(https:\/\/wenjadebug\.github\.io\/blast-radius\/\?repo=[^/]+\/([^)]+)\)[^|]*\| ([\d,]+) \| ([\d,]+) \| (\S+), (\d+) \((\d+)%\) \| (\S+), (\d+) \| ([\d,]+) \/ ([\d,]+)[^|]*\|/gm)];
+  it("has a row for each of the seven projects", () => expect(rows.length).toBe(7));
+  for (const m of rows) {
+    const [, label, repo, packages, accounts, person, reach, , dep, only, direct, provenance] = m;
+    it(label, () => {
+      const { db } = project(repo);
+      const stats = db.stats();
+      const top = db.rankPeople(1)[0];
+      const t = db.trustByDirect(500).sort((a, b) => b.only.length - a.only.length)[0];
+      const pub = db.publishing();
+      expect([n(stats.packages), n(stats.people), top.person, String(top.reach), t.name, String(t.only.length), n(pub.direct), n(pub.provenance)])
+        .toEqual([packages, accounts, person, reach, dep, only, direct, provenance]);
+    });
+  }
+});
+
+describe("docs/small-world.md", () => {
+  const doc = readFileSync(new URL("../docs/small-world.md", import.meta.url), "utf8");
+  const s = JSON.parse(readFileSync(new URL("../data/small-world/summary.json", import.meta.url), "utf8"));
+  it("states the numbers of the committed summary", () => {
+    expect(s.half.recount).toBe(s.half.covered);
+    for (const x of [s.half.covered, s.highImpact.present, s.store.packages, s.over1000, s.over10pct, s.publishing.trusted, s.publishing.provenance, s.theirs.total, s.theirs.trusted, s.publishing.scripts, s.perPackage.noDependencies]) {
+      expect(doc).toContain(n(x));
+    }
+    expect(doc).toContain(`**${s.half.accounts}** accounts reach ${n(s.half.covered)} of ${n(s.highImpact.present)}`);
+    expect(readme).toContain(`**${s.half.accounts} accounts can publish into half of them**`);
+    expect(doc).toContain(`${Math.round(s.perPackage.packagesMean)} packages and ${Math.round(s.perPackage.accountsMean)} accounts (median ${s.perPackage.packagesMedian} and ${s.perPackage.accountsMedian}`);
+    s.half.steps.forEach((st: { account: string; covered: number }, i: number) => expect(doc).toContain(`| ${i + 1} | ${st.account} | ${n(st.covered)} |`));
+  });
+});

@@ -51,7 +51,7 @@ Measured with the CLI on 2 Dec 2026 (production only, Linux x64, exact npm write
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | sqlite3, 51 | 436 / 75 | 15 s |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 296 | 302 | anders.ekdahl, 44 (15%) | pdfjs-dist, 53 | 248 / 47 | 22 s |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | express, 6 | 139 / 32 | 16 s |
-| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,326 | 728 | isaacs, 224 (17%) | vite-plugin-pwa, 55 | 984 / 342 | 29 s |
+| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,321 | 726 | isaacs, 224 (17%) | vite-plugin-pwa, 55 | 983 / 338 | 29 s |
 | [Excalidraw](https://wenjadebug.github.io/blast-radius/?repo=excalidraw/excalidraw) (pnpm) | 347 | 205 | fb, 74 (21%) | vite-plugin-html, 75 | 340 / 7 | 19 s |
 
 In every one, a single account can publish code that between a seventh and nearly a third of production runs, and one dependency brings in dozens of accounts that nothing else does. Node-RED ships 126 of its 385 production packages inside the `npm` package (bundled dependencies). A new release of one of those changes nothing until npm publishes again, so only npm's accounts count for them: without that rule Node-RED would show 201 accounts, and `isaacs` a reach of 95. A coding agent in our [evaluation](../eval/README.md#what-set-b-showed) pointed this out.

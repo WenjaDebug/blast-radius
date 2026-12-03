@@ -15,7 +15,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 | Relate and connected context | Relate as WebAssembly in a worker, the native Node.js client, committed `.rl` stores, explicit transactions for a rolled-back takeover, `relate serve` over Bolt, HTTP and MCP. Accounts and packages are one graph. [How it uses Relate](#how-it-uses-relate) |
 | Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
 | Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
-| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). |
+| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
 | Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. |
 
 ## Try it
@@ -52,7 +52,7 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 | [OWASP Juice Shop](https://wenjadebug.github.io/blast-radius/?repo=juice-shop/juice-shop) | 511 | 388 | ljharb, 83 (16%) | −94: sqlite3, pug, winston |
 | [Jellyfin Web](https://wenjadebug.github.io/blast-radius/?repo=jellyfin/jellyfin-web) | 296 | 302 | anders.ekdahl, 44 (15%) | −92: pdfjs-dist, @tanstack/react-query-devtools, sass-embedded |
 | [NestJS](https://wenjadebug.github.io/blast-radius/?repo=nestjs/nest) (monorepo) | 171 | 98 | dougwilson, 50 (29%) | −17: express, fastify, fast-json-stringify |
-| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,326 | 728 | isaacs, 224 (17%) | −100: vite-plugin-pwa, @aws-sdk/lib-storage, @dotenvx/dotenvx |
+| [Outline](https://wenjadebug.github.io/blast-radius/?repo=outline/outline) (Yarn 4) | 1,321 | 726 | isaacs, 224 (17%) | −100: vite-plugin-pwa, @aws-sdk/lib-storage, @dotenvx/dotenvx |
 | [Excalidraw](https://wenjadebug.github.io/blast-radius/?repo=excalidraw/excalidraw) (pnpm) | 347 | 205 | fb, 74 (21%) | −119: vite-plugin-html, firebase, sass |
 
 [`stores/projects.rl`](stores/projects.rl) holds five of them in one graph: 37 accounts can publish code that runs in all five ([details](docs/findings.md#on-real-projects)).
