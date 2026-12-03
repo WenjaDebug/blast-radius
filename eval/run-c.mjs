@@ -19,38 +19,39 @@ const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i
 const only = arg("--only");
 const setupOnly = arg("--setup");
 const size = arg("--size", "large");
+const set = arg("--set", "c"); // d: the whole lockfile, with a fourth setup (tools)
 const jobs = Number(arg("--jobs", "6"));
 const timeoutMs = Number(arg("--timeout", String(15 * 60 * 1000)));
 if (!process.env.AGENT_CMD) throw new Error("set AGENT_CMD to your agent's headless command");
 
-const outDir = join(here, "runs-c", size);
-const rawDir = join(here, "out/raw-c", size);
+const outDir = join(here, `runs-${set}`, size);
+const rawDir = join(here, `out/raw-${set}`, size);
 mkdirSync(outDir, { recursive: true });
 mkdirSync(rawDir, { recursive: true });
 const runs = readdirSync(join(here, "prompts"))
-  .filter((f) => /-c\d+-(graph|files|shell)\.txt$/.test(f))
+  .filter((f) => new RegExp(`-${set}\\d+-(tools|graph|files|shell)\\.txt$`).test(f))
   .map((f) => f.replace(/\.txt$/, ""))
   .filter((id) => (!only || id.startsWith(only)) && (!setupOnly || id.endsWith(`-${setupOnly}`)))
   .filter((id) => !process.argv.includes("--skip-done") || !existsSync(join(outDir, `${id}.json`)))
   .sort();
 
-const work = join(tmpdir(), "keyholders-eval-c", size);
+const work = join(tmpdir(), `keyholders-eval-${set}`, size);
 
 async function runOne(id) {
-  const [, repo, q, setup] = id.match(/^(.+)-(c\d+)-(graph|files|shell)$/);
+  const [, repo, q, setup] = id.match(/^(.+)-([cd]\d+)-(tools|graph|files|shell)$/);
   const dir = join(work, id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const env = { ...process.env, PROMPT_FILE: join(here, "prompts", `${id}.txt`), SETUP: setup, MODEL_SIZE: size };
-  if (setup === "graph") {
+  if (setup === "graph" || setup === "tools") {
     // Each run gets its own copy of the store, outside the agent's folder.
     const store = join(work, `${id}.rl`);
-    copyFileSync(join(here, "out/c", `${repo}.rl`), store);
-    const config = { mcpServers: { graph: { type: "stdio", command: join(here, "../node_modules/.bin/tsx"), args: [join(here, "mcp-graph.ts"), store] } } };
+    copyFileSync(join(here, `out/${set}`, `${repo}.rl`), store);
+    const config = { mcpServers: { graph: { type: "stdio", command: join(here, "../node_modules/.bin/tsx"), args: [join(here, "mcp-graph.ts"), store, ...(setup === "tools" ? ["--tools"] : [])] } } };
     writeFileSync(join(work, `${id}.mcp.json`), JSON.stringify(config));
     env.MCP_CONFIG = join(work, `${id}.mcp.json`);
   } else {
-    for (const f of ["packages.csv", "dependencies.csv", "maintainers.csv"]) copyFileSync(join(here, "out/c", repo, f), join(dir, f));
+    for (const f of ["packages.csv", "dependencies.csv", "maintainers.csv"]) copyFileSync(join(here, `out/${set}`, repo, f), join(dir, f));
   }
   const rawPath = join(rawDir, `${id}.jsonl`);
   const out = createWriteStream(rawPath);

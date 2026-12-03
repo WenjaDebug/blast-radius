@@ -8,7 +8,11 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, ROOT_KEY, type DependencyGraph } from "../src/core/lockfile";
 import { GraphDb, type Maintainers } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
-import { helpers, preamble, QUESTIONS_C, type Rows, type Setup, type Truth } from "./questions-c";
+import { helpers, preamble, QUESTIONS_C, QUESTIONS_D, type Rows, type Setup, type Truth } from "./questions-c";
+
+// --full builds set D: the whole lockfile (development tools included), one more setup.
+const full = process.argv.includes("--full");
+const set = full ? "d" : "c";
 
 const here = (p: string) => new URL(p, import.meta.url).pathname;
 const repos: Array<{ id: string; repo: string; sha: string }> = JSON.parse(readFileSync(here("repos.json"), "utf8"));
@@ -16,14 +20,15 @@ const csv = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(c)
 
 const truth: Record<string, Record<string, Truth>> = {};
 for (const r of repos) {
-  const full = productionOnly(forPlatform(parseLockfile(readFileSync(here(`out/${r.id}/package-lock.json`), "utf8")), DEFAULT_PLATFORM));
+  const all = forPlatform(parseLockfile(readFileSync(here(`out/${r.id}/package-lock.json`), "utf8")), DEFAULT_PLATFORM);
+  const scoped = full ? all : productionOnly(all);
   // Only what a chain from the project reaches (a lockfile can list more).
   const next = new Map<string, string[]>();
-  for (const [a, b] of full.edges) next.set(a, [...(next.get(a) ?? []), b]);
+  for (const [a, b] of scoped.edges) next.set(a, [...(next.get(a) ?? []), b]);
   const seen = new Set([ROOT_KEY]);
   const todo = [ROOT_KEY];
   while (todo.length) for (const n of next.get(todo.pop()!) ?? []) if (!seen.has(n)) { seen.add(n); todo.push(n); }
-  const graph: DependencyGraph = { ...full, packages: full.packages.filter((p) => seen.has(p.key)), edges: full.edges.filter(([a, b]) => seen.has(a) && seen.has(b)) };
+  const graph: DependencyGraph = { ...scoped, packages: scoped.packages.filter((p) => seen.has(p.key)), edges: scoped.edges.filter(([a, b]) => seen.has(a) && seen.has(b)) };
 
   // Maintainers as the app loads them: none for a copy bundled in another
   // package's tarball, because a new release of it does not reach the project.
@@ -38,14 +43,14 @@ for (const r of repos) {
     maintainers: Object.entries(maintainers).flatMap(([key, m]) => m.maintainers.map((a) => [a, key] as [string, string])).sort((x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1])),
   };
 
-  const dir = here(`out/c/${r.id}`);
+  const dir = here(`out/${set}/${r.id}`);
   mkdirSync(dir, { recursive: true });
   const names = new Map(graph.packages.map((p) => [p.key, p]));
   writeFileSync(`${dir}/packages.csv`, csv([["key", "name", "version"], ...rows.packages.map((k) => [k, names.get(k)!.name, names.get(k)!.version])]));
   writeFileSync(`${dir}/dependencies.csv`, csv([["from", "to"], ...rows.edges]));
   writeFileSync(`${dir}/maintainers.csv`, csv([["account", "package"], ...rows.maintainers]));
 
-  const storePath = here(`out/c/${r.id}.rl`);
+  const storePath = here(`out/${set}/${r.id}.rl`);
   for (const f of [storePath, storePath + "-wal", storePath + ".lock"]) if (existsSync(f)) rmSync(f);
   const store = openNativeStore(storePath);
   const g = new GraphDb(store);
@@ -59,13 +64,13 @@ for (const r of repos) {
 
   const h = helpers(rows);
   truth[r.id] = {};
-  for (const q of QUESTIONS_C) {
+  for (const q of full ? QUESTIONS_D : QUESTIONS_C) {
     const t = q.truth(h);
     truth[r.id][q.id] = t;
-    for (const setup of ["graph", "files", "shell"] as Setup[]) {
-      writeFileSync(here(`prompts/${r.id}-${q.id}-${setup}.txt`), `${preamble(r, rows, setup)}\n\nQuestion: ${q.ask(t.params)}\n\n${q.format}\n`);
+    for (const setup of (full ? ["tools", "graph", "files", "shell"] : ["graph", "files", "shell"]) as Setup[]) {
+      writeFileSync(here(`prompts/${r.id}-${q.id}-${setup}.txt`), `${preamble(r, rows, setup, full)}\n\nQuestion: ${q.ask(t.params)}\n\n${q.format}\n`);
     }
   }
   console.log(r.id, rows.packages.length, "packages", rows.edges.length, "links", h.accounts.length, "accounts", JSON.stringify(truth[r.id]));
 }
-writeFileSync(here("truth-c.json"), JSON.stringify(truth, null, 1) + "\n");
+writeFileSync(here(`truth-${set}.json`), JSON.stringify(truth, null, 1) + "\n");

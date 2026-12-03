@@ -152,10 +152,13 @@ export const QUESTIONS_C: QuestionC[] = [
   },
 ];
 
-export type Setup = "graph" | "files" | "shell";
+export type Setup = "tools" | "graph" | "files" | "shell";
 
-export function preamble(repo: { repo: string; sha: string }, rows: Rows, setup: Setup): string {
+// `full` (set D): every package of the lockfile, development tools included.
+export function preamble(repo: { repo: string; sha: string }, rows: Rows, setup: Setup, full = false): string {
   const data = {
+    tools:
+      "Data: a graph database of the project, through five tools. chokepoints, account_routes and without_packages answer questions about removals and chains directly; get_schema and read_cypher (read-only Cypher) are there for anything else. (:Package {key, name, version})-[:DEPENDS_ON]->(:Package), where key is name@version and the project is the Package with key '<root>'; (:Person {name})-[:MAINTAINS]->(:Package) means the account can publish the package. Use only these tools.",
     graph:
       "Data: a graph database through the tools get_schema and read_cypher (read-only Cypher). (:Package {key, name, version})-[:DEPENDS_ON]->(:Package), where key is name@version and the project is the Package with key '<root>'; (:Person {name})-[:MAINTAINS]->(:Package) means the account can publish the package. Use only these tools.",
     files:
@@ -164,7 +167,7 @@ export function preamble(repo: { repo: string; sha: string }, rows: Rows, setup:
       "Data: three CSV files in the current folder. packages.csv (key,name,version; key is name@version), dependencies.csv (from,to; one row per dependency link, the project is <root>) and maintainers.csv (account,package; the account can publish the package). You have a shell with Node.js and Python 3, and no network.",
   }[setup];
   return [
-    `Project: the npm project ${repo.repo} at commit ${repo.sha.slice(0, 12)}: the ${rows.packages.length} packages it installs in production on Linux x64, the ${rows.edges.length} dependency links between them, and the npm accounts that can publish each package.`,
+    `Project: the npm project ${repo.repo} at commit ${repo.sha.slice(0, 12)}: the ${rows.packages.length} packages it installs ${full ? "on Linux x64, development tools included" : "in production on Linux x64"}, the ${rows.edges.length} dependency links between them, and the npm accounts that can publish each package.`,
     "",
     "Terms:",
     "- A package is one installed version, written name@version. The project itself is <root> and is not a package.",
@@ -175,3 +178,12 @@ export function preamble(repo: { repo: string; sha: string }, rows: Rows, setup:
     data,
   ].join("\n");
 }
+
+// Set D asks the same six questions of the whole lockfile. One wording change,
+// made before set D was built: set C's c3 let an agent test only the account's
+// own packages.
+export const QUESTIONS_D: QuestionC[] = QUESTIONS_C.map((q) => ({
+  ...q,
+  id: q.id.replace("c", "d"),
+  ask: q.id === "c3" ? (p) => `The account \`${p.account}\` can publish ${p.count} of the packages. Which single packages (any package of the project, not only its own) would cut \`${p.account}\` off if removed, each on its own?` : q.ask,
+}));

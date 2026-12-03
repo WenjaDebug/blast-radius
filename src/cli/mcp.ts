@@ -113,6 +113,9 @@ const TOOLS = [
 ];
 
 // One in-memory graph per scope for the path tools, built on first use.
+// The three path tools, for the evaluation's stand-in server (eval/mcp-graph.ts).
+export const ROUTE_TOOLS = TOOLS.filter((t) => ["chokepoints", "account_routes", "without_packages"].includes(t.name));
+
 const scopedDbs = new WeakMap<McpContext, Map<boolean, GraphDb>>();
 function scopedDb(ctx: McpContext, dev: boolean): GraphDb {
   const byScope = scopedDbs.get(ctx) ?? new Map<boolean, GraphDb>();

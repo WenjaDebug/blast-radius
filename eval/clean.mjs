@@ -67,6 +67,7 @@ export function clean({ id, repo, question, setup, rawPath, seconds, exitCode, w
     turns: result?.num_turns ?? null,
     toolCalls: steps.filter((s) => s.tool).length,
     tokens: { input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 },
+    cost: result?.total_cost_usd ?? null, // US dollars, as the agent reported them
     answer: parseAnswer(finalText),
     final: finalText,
     steps,

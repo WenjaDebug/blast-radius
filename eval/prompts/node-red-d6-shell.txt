@@ -1,0 +1,13 @@
+Project: the npm project node-red/node-red at commit cb41af94cd1e: the 893 packages it installs on Linux x64, development tools included, the 1574 dependency links between them, and the npm accounts that can publish each package.
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A chain is a sequence of dependency links that starts at the project. Its length is its number of links: a direct dependency is at length 1.
+- Removing a package takes it out of the project, together with every package that then has no chain from the project left.
+- An account is cut off when no package it can publish remains.
+
+Data: three CSV files in the current folder. packages.csv (key,name,version; key is name@version), dependencies.csv (from,to; one row per dependency link, the project is <root>) and maintainers.csv (account,package; the account can publish the package). You have a shell with Node.js and Python 3, and no network.
+
+Question: Remove these three packages together: `mermaid@11.17.2`, `source-map@0.6.1` and `component-emitter@1.3.1`. How many packages remain, and how many accounts can still publish at least one remaining package?
+
+End with exactly one line: ANSWER: {"packages": <number>, "accounts": <number>}
