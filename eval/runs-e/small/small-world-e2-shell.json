@@ -1,0 +1,51 @@
+{
+ "id": "small-world-e2-shell",
+ "repo": "small-world",
+ "question": "e2",
+ "setup": "shell",
+ "seconds": 15,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 4,
+ "toolCalls": 3,
+ "tokens": {
+  "input": 51779,
+  "output": 2569
+ },
+ "cost": 0.0028947500000000006,
+ "answer": {
+  "account": "types",
+  "packages": 2175
+ },
+ "final": "The account `types` reaches the most of the remaining high-impact packages: 2,175.\n\nI excluded the 2,505 high-impact packages that `isaacs` reaches. Among the rest, `types` is first, then `sindresorhus` with 1,736 and `microsoft1es` with 1,348, so there is no tie. Reachability counts a package's own publishers and every package that depends on one of them, directly or through a chain. The data was clean: no duplicate rows, no unknown package names, and no whitespace problems.\n\nThe script is at `<path>`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && head -3 packages.csv dependencies.csv maintainers.csv && wc -l *.csv",
+    "description": "List data files and preview their contents"
+   },
+   "output": "total 5308\ndrwxr-xr-x  2 root root    4096 Dec  3 06:13 .\ndrwxr-xr-x 38 root root    4096 Dec  3 06:13 ..\n-rw-r--r--  1 root root 2667643 Dec  3 06:13 dependencies.csv\n-rw-r--r--  1 root root 2224565 Dec  3 06:13 maintainers.csv\n-rw-r--r--  1 root root  524852 Dec  3 06:13 packages.csv\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n\n==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python3 -I -c \"\nimport csv,collections\np=list(csv.DictReader(open('packages.csv')))\nprint(collections.Counter(r['high_impact'] for r in p))\nnames=[r['name'] for r in p]; print('pkgs',len(names),len(set(names)))\nd=list(csv.reader(open('dependencies.csv')))[1:]\nm=list(csv.reader(open('maintainers.csv')))[1:]\nS=set(names)\nprint('dep rows',len(d),'distinct',len(set(map(tuple,d))),'self',sum(a==b for a,b in d),'unknown from',sum(a not in S for a,b in d),'unknown to',sum(b not in S for a,b in d))\nprint('maint rows',len(m),'distinct',len(set(map(tuple,m))),'unknown pkg',sum(b not in S for a,b in m))\nprint('ws', sum(any(x!=x.strip() for x in r) for r in d+m+[[n] for n in names]))\nprint('accounts',len(set(a for a,b in m)))\nprint('isaacs pkgs', [b for a,b in m if a=='isaacs'])\n\"",
+    "description": "Validate CSV data quality and counts"
+   },
+   "output": "Counter({'true': 17124, 'false': 4802})\npkgs 21926 21926\ndep rows 75633 distinct 75633 self 34 unknown from 0 unknown to 0\nmaint rows 72961 distinct 72961 unknown pkg 0\nws 0\naccounts 12006\nisaacs pkgs ['@isaacs/balanced-match', '@isaacs/brace-expansion', '@isaacs/buffer-to-string', '@isaacs/cliui', '@isaacs/fs-minipass', '@isaacs/nonrecursive-glob-match', '@isaacs/string-locale-compare', '@isaacs/ts-node-temp-fork-for-pr-2009', '@isaacs/ttlcache', '@isaacs/which', '@tapjs/after', '@tapjs/after-each', '@tapjs/asserts', '@tapjs/before', '@tapjs/before-each', '@tapjs/chdir', '@tapjs/config', '@tapjs/core', '@tapjs/error-serdes', '@tapjs/filter', '@tapjs/fixture', '@tapjs/intercept', '@tapjs/mock', '@tapjs/node-serialize', '@tapjs/processinfo', '@tapjs/reporter', '@tapjs/run', '@tapjs/snapshot', '@tapjs/spawn', '@tapjs/stack', '@tapjs/stdin', '@tapjs/tap-finished', '@tapjs/test', '@tapjs/typescript', '@tapjs/worker', 'async-cache', 'async-hook-domain', 'block-stream', 'brace-expansion', 'char-spinner', 'chownr', 'clean-yaml-object', 'color-support', 'common-ancestor-path', 'config-chain', 'core-util-is', 'events-to-array', 'figgy-pudding', 'foreground-child', 'fs-exists-cached', 'fs-write-stream-atomic', 'fs.realpath', 'fstream', 'fstream-ignore', 'function-loop', 'glob', 'graceful-fs', 'http-https', 'infer-owner', 'inflight', 'inherits', 'is-actual-promise', 'isexe', 'istanbul-lib-processinfo', 'jackspeak', 'json-stringify-nice', 'json-stringify-safe', 'libnpx', 'lockfile', 'lru-cache', 'minimatch', 'minipass', 'minipass-collect', 'minipass-flush', 'minipass-json-stream', 'minipass-pipeline', 'minipass-sized', 'minizlib', 'mkdirp', 'mkdirp-infer-owner', 'node-fetch-npm', 'node-options-to-argv', 'npm-lifecycle', 'npm-registry-client', 'npx', 'nyc', 'once', 'osenv', 'package-json-from-dist', 'path-scurry', 'polite-json', 'prismjs-terminal', 'promise-all-reject-late', 'promise-call-limit', 'proto-list', 'pseudomap', 'read-installed', 'read-package-tree', 'readdir-scoped-modules', 'resolve-import', 'rimraf', 'sax', 'server-destroy', 'sigmund', 'signal-exit', 'slide', 'spawn-wrap', 'st', 'stack-utils', 'stringify-package', 'supervisor', 'sync-content', 'tap', 'tap-mocha-reporter', 'tap-parser', 'tap-yaml', 'tar', 'tcompare', 'touch', 'trivial-deferred', 'tshy', 'uid-number', 'url-parse-as-address', 'util-extend', 'walk-up-path', 'wrappy', 'yallist']"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, collections, sys\nD = '<workdir>/'\nhi = {r['name'] for r in csv.DictReader(open(D+'packages.csv')) if r['high_impact'] == 'true'}\n# reverse adjacency: for package X, the packages that depend on X (dependents)\nrev = collections.defaultdict(list)\nfor a, b in list(csv.reader(open(D+'dependencies.csv')))[1:]:\n    rev[b].append(a)\npubs = collections.defaultdict(set)\nfor a, p in list(csv.reader(open(D+'maintainers.csv')))[1:]:\n    pubs[a].add(p)\n\ndef reach(acc):\n    seen = set(pubs[acc])\n    stack = list(seen)\n    while stack:\n        x = stack.pop()\n        for y in rev[x]:\n            if y not in seen:\n                seen.add(y); stack.append(y)\n    return seen\n\nisa = reach('isaacs') & hi\nprint('isaacs reaches high-impact:', len(isa), file=sys.stderr)\nremaining = hi - isa\nbest = []\nfor acc in pubs:\n    if acc == 'isaacs': continue\n    n = len(reach(acc) & remaining)\n    best.append((n, acc))\nbest.sort(reverse=True)\nfor n, acc in best[:5]:\n    print(acc, n, file=sys.stderr)\nprint(best[0][1], best[0][0])\nEOF\ncd <path> && time python3 -I solve.py",
+    "description": "Compute reachability per account and rank by remaining high-impact count",
+    "timeout": 600000
+   },
+   "output": "isaacs reaches high-impact: 2505\ntypes 2175\nsindresorhus 1736\nmicrosoft1es 1348\nmicrosoft-oss-releases 1322\njakebailey 1253\ntypes 2175\n\nreal\t0m0.587s\nuser\t0m0.550s\nsys\t0m0.028s\nShell cwd was reset to <workdir>"
+  },
+  {
+   "text": "The account `types` reaches the most of the remaining high-impact packages: 2,175.\n\nI excluded the 2,505 high-impact packages that `isaacs` reaches. Among the rest, `types` is first, then `sindresorhus` with 1,736 and `microsoft1es` with 1,348, so there is no tie. Reachability counts a package's own publishers and every package that depends on one of them, directly or through a chain. The data was clean: no duplicate rows, no unknown package names, and no whitespace problems.\n\nThe script is at `<path>`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2175}"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "id": "small-world-e7-graph",
+ "repo": "small-world",
+ "question": "e7",
+ "setup": "graph",
+ "seconds": 13,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 5,
+ "toolCalls": 4,
+ "tokens": {
+  "input": 37319,
+  "output": 792
+ },
+ "cost": 0.1010712,
+ "answer": {
+  "packages": 1712
+ },
+ "final": "`typescript-bot` reaches 1,712 high-impact packages.\n\nThe account can publish 33 packages, 13 of them high-impact. Counting those plus every package that depends on any of the 33, directly or through a chain, gives 2,172 distinct packages, of which 1,712 are high-impact. A second query using a different traversal gave the same count.\n\nANSWER: {\"packages\": 1712}",
+ "steps": [
+  {
+   "tool": "get_schema",
+   "input": {},
+   "output": "{\"labels\":[{\"label\":\"Package\",\"count\":21926},{\"label\":\"Person\",\"count\":12006}],\"relationships\":[{\"type\":\"DEPENDS_ON\",\"count\":75633},{\"type\":\"MAINTAINS\",\"count\":72961}],\"nodeProperties\":[{\"label\":\"Package\",\"keys\":[\"highImpact\",\"name\"]},{\"label\":\"Person\",\"keys\":[\"name\"]}],\"relationshipProperties\":[]}"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'typescript-bot'})-[:MAINTAINS]->(m:Package) RETURN count(m) AS owned, sum(CASE WHEN m.highImpact THEN 1 ELSE 0 END) AS hi"
+   },
+   "output": "[{\"owned\":33,\"hi\":13}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'typescript-bot'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH (m)<-[:DEPENDS_ON]-*(k:Package) RETURN DISTINCT k }\nWITH DISTINCT k RETURN count(k) AS total, sum(CASE WHEN k.highImpact THEN 1 ELSE 0 END) AS hi"
+   },
+   "output": "[{\"total\":2172,\"hi\":1712}]"
+  },
+  {
+   "tool": "read_cypher",
+   "input": {
+    "query": "MATCH (p:Person {name:'typescript-bot'})-[:MAINTAINS]->(m:Package)\nCALL (m) { MATCH q = ANY SHORTEST (k:Package)-[:DEPENDS_ON]->+(m) RETURN k UNION RETURN m AS k }\nWITH DISTINCT k WHERE k.highImpact = true RETURN count(k) AS hi"
+   },
+   "output": "[{\"hi\":1712}]"
+  },
+  {
+   "text": "`typescript-bot` reaches 1,712 high-impact packages.\n\nThe account can publish 33 packages, 13 of them high-impact. Counting those plus every package that depends on any of the 33, directly or through a chain, gives 2,172 distinct packages, of which 1,712 are high-impact. A second query using a different traversal gave the same count.\n\nANSWER: {\"packages\": 1712}"
+  }
+ ]
+}

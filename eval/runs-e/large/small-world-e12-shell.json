@@ -1,0 +1,32 @@
+{
+ "id": "small-world-e12-shell",
+ "repo": "small-world",
+ "question": "e12",
+ "setup": "shell",
+ "seconds": 10,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 25439,
+  "output": 658
+ },
+ "cost": 0.09050739999999999,
+ "answer": {
+  "accounts": 4
+ },
+ "final": "4 accounts each reach more than 2000 high-impact packages (their counts are 2036, 2505, 3205 and 3352; the next highest is 1999, just under the cut-off).\n\nI counted, for each account, the high-impact packages it can publish plus every high-impact package that depends on one of those directly or through a chain.\n\nANSWER: {\"accounts\": 4}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && wc -l *.csv && python3 -I - <<'E'\nimport csv,sys\nfrom collections import defaultdict\nsys.setrecursionlimit(1000000)\nP={};\nfor r in csv.DictReader(open('packages.csv')): P[r['name']]=r['high_impact']\nprint(set(P.values()))\nrev=defaultdict(set)  # to -> dependents\next=0\nfor r in csv.DictReader(open('dependencies.csv')):\n    if r['from'] not in P or r['to'] not in P: ext+=1\n    rev[r['to']].add(r['from'])\nprint('ext',ext)\nm=defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): m[r['account']].add(r['package'])\nhi={p for p,v in P.items() if v.strip().lower() in('true','1','yes')}\nprint(len(hi),len(m))\ncnt=0;res=[]\nfor a,ps in m.items():\n    seen=set(ps);st=list(ps)\n    while st:\n        x=st.pop()\n        for y in rev.get(x,()):\n            if y not in seen: seen.add(y);st.append(y)\n    n=len(seen&hi);res.append(n)\n    if n>2000:cnt+=1\nprint(cnt,sorted(res)[-5:],sum(1 for n in res if n>=2000))\nE"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total\n{'true', 'false'}\next 0\n17124 12006\n4 [1999, 2036, 2505, 3205, 3352] 4"
+  },
+  {
+   "text": "4 accounts each reach more than 2000 high-impact packages (their counts are 2036, 2505, 3205 and 3352; the next highest is 1999, just under the cut-off).\n\nI counted, for each account, the high-impact packages it can publish plus every high-impact package that depends on one of those directly or through a chain.\n\nANSWER: {\"accounts\": 4}"
+  }
+ ]
+}

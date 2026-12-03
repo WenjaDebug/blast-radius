@@ -17,7 +17,7 @@ Across both sets, an agent with a shell, the lockfile and the npm registry answe
 
 So the evaluation is evidence that the graph gives correct answers and that its server is safe to hand to an agent. It is not evidence that agents need it to be correct.
 
-Set D added the product's own path tools on the whole lockfile: an agent with them and no code execution was as accurate as the shell (18 / 18 with both model sizes) at about the same cost, while Cypher alone took five to ten times as long. Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
+Set E repeated it on registry data (21,926 packages), where we expected a shell to struggle: it did not (12 / 12 with both model sizes, about ten seconds a question; the graph 12 / 12 and 10 / 12, slower). Set D added the product's own path tools on the whole lockfile: an agent with them and no code execution was as accurate as the shell (18 / 18 with both model sizes) at about the same cost, while Cypher alone took five to ten times as long. Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
 
 ## What we found
 
@@ -98,7 +98,7 @@ Seconds, tool calls and tokens per setup, and every answer with its transcript: 
 
 Things a reader should know about how it ran:
 
-- The `read_cypher` description in the graph setup carries a few sentences of path tips for this engine (`ANY SHORTEST`, a condition inside the repeated part, what to avoid; the text is `PATH_TIPS` in [routes.ts](../src/core/routes.ts)). The other setups got no hints. Each query is stopped after 30 s or 1 GB.
+- The `read_cypher` description in the graph setup carries a few sentences of path tips for this engine (`ANY SHORTEST`, a condition inside the repeated part, what to avoid; the text is `EVAL_PATH_TIPS` in [mcp-graph.ts](mcp-graph.ts)). The other setups got no hints. Each query is stopped after 30 s or 1 GB.
 - The graph agent has only `get_schema` and `read_cypher`. The product's own tools for these questions (`chokepoints`, `account_routes`, `without_packages` in `keyholders --mcp`) were left out on purpose: with them, c1, c3 and c6 are one call each and the comparison would measure nothing.
 - Each run happened once. The machine restarted twice during the work: a first launch was lost before any run had been scored (its partial output was not kept), and the second restart stopped the runner after 53 of the 54 small-model runs; the missing one (Uptime Kuma c2, files) and the large-model runs were started afterwards with `--skip-done`. No finished run was repeated.
 - In two small-model file runs the agent tried a shell command; the tool was refused, as the transcripts show.
@@ -128,10 +128,43 @@ Every answer with its transcript: [results-d.md](results-d.md).
 
 - **A shell on CSV files is still as accurate as anything, and with the large model the cheapest.** 18 of 18 with both models. At a thousand packages a script is the right tool, and the graph does not beat it.
 - **The path tools match the shell and need no code.** 18 of 18 with both models, about the same tokens, and with the small model in a quarter of the time (269 s against 971 s; one shell run alone took 732 s). This is the setup `keyholders --mcp` is: an agent that may not run code gets the shell's accuracy at the shell's price.
-- **Cypher alone gets there, at five to ten times the time.** The removal questions (d1, d2) cost the agent 8 to 52 queries per run, and in 17 of the 36 raw-graph runs at least one query was stopped by the 30 s or 1 GB limit. One small-model run used all 15 minutes and gave no answer. The reason is the engine limit described in [docs/relate-features.md](../docs/relate-features.md): a walk with a condition on the nodes is fast on a production graph and explodes on the full one. The three tools exist because of it (they take links out, walk, and put them back). A point against our own setup: the path tips in the `read_cypher` description, written when we only knew production graphs, recommend exactly that kind of walk, so here they sent the agent the wrong way: 32 of the 39 stopped queries have that form. They were left as they were in set C; the product's description should warn instead and point to `without_packages`.
+- **Cypher alone gets there, at five to ten times the time.** The removal questions (d1, d2) cost the agent 8 to 52 queries per run, and in 17 of the 36 raw-graph runs at least one query was stopped by the 30 s or 1 GB limit. One small-model run used all 15 minutes and gave no answer. The reason is the engine limit described in [docs/relate-features.md](../docs/relate-features.md): a walk with a condition on the nodes is fast on a production graph and explodes on the full one. The three tools exist because of it (they take links out, walk, and put them back). A point against our own setup: the path tips in the `read_cypher` description, written when we only knew production graphs, recommend exactly that kind of walk, so here they sent the agent the wrong way: 32 of the 39 stopped queries have that form. They were left as they were in set C for sets D and E; the product's description now warns instead and points to `without_packages`.
 - **Reading files without code stops scaling here.** The large model still answers 17 of 18, but for $20.67 against $1.67 with a shell. The small model drops to 13 of 18 and uses 15.8 M tokens.
 
 What this adds to set C: the graph by itself is still not what makes an agent right. What Keyholders adds on top of the graph is: with the three tools, an agent without code execution is as accurate, as fast and as cheap as an agent with a shell, on a graph where plain Cypher struggles. The tools were built by us for exactly these questions, so this is a statement about the product, not about graph databases.
+
+## Set E: the registry, 21,926 packages
+
+The last objection to sets C and D is scale: a thousand packages fit in a script's memory and almost in a model's context. Set E uses the data behind [docs/small-world.md](../docs/small-world.md): 21,926 package names (17,124 of them high-impact), 75,633 dependency links, 12,006 accounts. Six questions about reach, set differences between accounts, chains and removals, each asked with two sets of parameters (e1 to e6, e7 to e12), in the three setups of set C. Questions, truth ([truth-e.json](truth-e.json), plain TypeScript in [build-e.ts](build-e.ts)) and prompts were committed before the first run. The truth agrees with the numbers the small-world store gives through Relate (reach of the accounts at rank 10 and 20; how many reach more than 500 and 2,000).
+
+| | Graph (Cypher) | Files, no code | Shell |
+| --- | --: | --: | --: |
+| Large model: correct | 12 / 12 | 4 / 7 | 12 / 12 |
+| median seconds per question | 28 | 646 | 9 |
+| tokens, all runs | 0.54 M | 11.09 M (7 runs) | 0.31 M |
+| cost as the agent reported it | $2.19 | not reported for every run | $1.26 |
+| Small model: correct | 10 / 12 | not run | 12 / 12 |
+| median seconds per question | 146 | | 11 |
+| tokens, all runs | 3.25 M | | 0.57 M |
+
+Every answer with its transcript: [results-e.md](results-e.md).
+
+- **We expected the shell to struggle at this size. It did not.** 75,000 links are a few megabytes; the agent loads them into a dictionary and walks them. 12 of 12 with both models, about ten seconds a question, the fewest tokens. On every measure we took, the shell is ahead of the graph here.
+- **The graph is right with the large model and slower.** 12 of 12, three times the time and about twice the tokens and cost. In half of the runs a query was stopped by the 30 s or 1 GB limit before the agent found a form that finishes (reach of an account means a walk upwards from each of its packages; the fast form is one `ANY SHORTEST` walk, the slow ones enumerate chains).
+- **The small model loses two questions with the graph** (10 of 12): e5 ended with half an answer after five stopped queries, e6 counted 160 accounts instead of 168. With a shell it has all twelve.
+- **Without code, this size is out of reach.** Of the seven large-model file runs that ran, four were right, one was off by one after 15 minutes, two ran out of time; together they used 11 M tokens. The graph is what gives an agent without code execution these answers at all: 12 of 12 for the large model.
+
+How it ran, including what went wrong: the first launch hit the usage limit of the account the agent ran on. 45 runs (all 36 of the small model, nine of the large) ended with that error and no model call, or were cut off by it; none of them was scored. The 28 graph and shell runs among them were run again, once. The 17 file runs were not (5 large, 12 small): they are the expensive ones and the seven that ran had settled the point. The path tips in `read_cypher` were the same as in sets C and D.
+
+## What the four sets say together
+
+We built these evaluations to find the place where a graph makes an agent more right than a script on flat files. We did not find it, at 400 packages, at 1,000 or at 22,000, and we have stopped looking for a wording that would produce it.
+
+- An agent that can run code is as accurate on CSV files as on the graph, and faster.
+- An agent that cannot run code needs the graph: beyond a few hundred rows, reading files fails or costs ten times as much or more.
+- Plain Cypher is enough on small production graphs and for one-walk questions. For removals on a full lockfile it needs the product's three tools, and with them the agent is as fast and as cheap as the shell (set D).
+
+The reasons Keyholders is built on Relate are therefore not agent accuracy. They are that one store answers the page, the CLI, the Action and an agent with the same queries, in the browser and offline; that a question such as "every equally short chain" or "this lockfile's links only" is one line; and that "what if" questions are writes in a transaction that is rolled back.
 
 ## The projects
 

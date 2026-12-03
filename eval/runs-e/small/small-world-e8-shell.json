@@ -1,0 +1,42 @@
+{
+ "id": "small-world-e8-shell",
+ "repo": "small-world",
+ "question": "e8",
+ "setup": "shell",
+ "seconds": 13,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 36014,
+  "output": 2003
+ },
+ "cost": 0.0020912100000000005,
+ "answer": {
+  "account": "types",
+  "packages": 2267
+ },
+ "final": "The account is **types**, which reaches **2,267** of the remaining high-impact packages.\n\nI computed this by walking backwards from each account's published packages through the dependency graph, which gives every package that reaches one of them. I then kept only high-impact packages, removed the 2,036 that `tootallnate` reaches, and ranked the other 12,005 accounts. The runners-up were sindresorhus at 2,033 and microsoft1es at 1,356. Every dependency endpoint and maintainer package name matched packages.csv, so no rows were dropped.\n\nThe script is at `<path>`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2267}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && head -3 packages.csv dependencies.csv maintainers.csv && wc -l *.csv",
+    "description": "List data files and preview their contents"
+   },
+   "output": "total 5308\ndrwxr-xr-x  2 root root    4096 Dec  3 06:13 .\ndrwxr-xr-x 38 root root    4096 Dec  3 06:13 ..\n-rw-r--r--  1 root root 2667643 Dec  3 06:13 dependencies.csv\n-rw-r--r--  1 root root 2224565 Dec  3 06:13 maintainers.csv\n-rw-r--r--  1 root root  524852 Dec  3 06:13 packages.csv\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n\n==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> 2>/dev/null; SCR=<path> mkdir -p $SCR; cat > $SCR/reach.py <<'EOF'\nimport csv, sys\nfrom collections import defaultdict, deque\nD = sys.argv[1]\npk = {}\nwith open(f\"{D}/packages.csv\", newline='') as f:\n    for r in csv.DictReader(f):\n        pk[r['name']] = r['high_impact'].strip().lower() == 'true'\nrev = defaultdict(list)  # to -> froms (dependents)\nmissing = set()\nnedges = 0\nwith open(f\"{D}/dependencies.csv\", newline='') as f:\n    for r in csv.DictReader(f):\n        a, b = r['from'], r['to']; nedges += 1\n        if a not in pk or b not in pk: missing.add((a in pk, b in pk))\n        rev[b].append(a)\npubs = defaultdict(set)\nmmissing = 0\nwith open(f\"{D}/maintainers.csv\", newline='') as f:\n    for r in csv.DictReader(f):\n        if r['package'] not in pk: mmissing += 1\n        pubs[r['account']].add(r['package'])\nprint(\"edges\", nedges, \"missing endpoints\", missing, \"maintainer rows unknown pkg\", mmissing, file=sys.stderr)\nprint(\"accounts\", len(pubs), \"hi\", sum(pk.values()), file=sys.stderr)\n\ndef reached(acc):\n    seen = set(); q = deque()\n    for p in pubs.get(acc, ()):\n        if p not in seen: seen.add(p); q.append(p)\n    while q:\n        x = q.popleft()\n        for y in rev.get(x, ()):\n            if y not in seen: seen.add(y); q.append(y)\n    return {p for p in seen if pk.get(p)}\n\nt = reached('tootallnate')\nrem_base = t\nprint(\"tootallnate reaches HI:\", len(t), file=sys.stderr)\nbest = []\nfor acc in pubs:\n    if acc == 'tootallnate': continue\n    n = len(reached(acc) - t)\n    best.append((n, acc))\nbest.sort(reverse=True)\nfor n, acc in best[:5]:\n    print(n, acc)\nEOF\npython3 -I $SCR/reach.py <workdir>",
+    "description": "Compute reachable high-impact packages per account"
+   },
+   "output": "edges 75633 missing endpoints set() maintainer rows unknown pkg 0\naccounts 12006 hi 17124\ntootallnate reaches HI: 2036\n2267 types\n2033 sindresorhus\n1356 microsoft1es\n1309 isaacs\n1305 microsoft-oss-releases"
+  },
+  {
+   "text": "The account is **types**, which reaches **2,267** of the remaining high-impact packages.\n\nI computed this by walking backwards from each account's published packages through the dependency graph, which gives every package that reaches one of them. I then kept only high-impact packages, removed the 2,036 that `tootallnate` reaches, and ranked the other 12,005 accounts. The runners-up were sindresorhus at 2,033 and microsoft1es at 1,356. Every dependency endpoint and maintainer package name matched packages.csv, so no rows were dropped.\n\nThe script is at `<path>`.\n\nANSWER: {\"account\": \"types\", \"packages\": 2267}"
+  }
+ ]
+}

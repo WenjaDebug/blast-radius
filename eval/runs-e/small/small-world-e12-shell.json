@@ -1,0 +1,41 @@
+{
+ "id": "small-world-e12-shell",
+ "repo": "small-world",
+ "question": "e12",
+ "setup": "shell",
+ "seconds": 18,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 3,
+ "toolCalls": 2,
+ "tokens": {
+  "input": 38648,
+  "output": 3046
+ },
+ "cost": 0.00487602,
+ "answer": {
+  "accounts": 4
+ },
+ "final": "Four accounts reach more than 2000 high-impact packages.\n\nI computed each account's reach as the union of ancestors (including the package itself) of every package it can publish, then counted the high-impact packages in that set. The data was clean: no unknown package names, no duplicate rows. There were 34 self-loop dependency rows, which I dropped since they don't change reachability. The four accounts are above 2000, and the nearest other counts are 1999 and 2036.\n\nThe memory file on the Relate depth work was not relevant to this question.\n\nANSWER: {\"accounts\": 4}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la && head -3 packages.csv dependencies.csv maintainers.csv && wc -l *.csv",
+    "description": "Inspect CSV files"
+   },
+   "output": "total 5308\ndrwxr-xr-x  2 root root    4096 Dec  3 06:13 .\ndrwxr-xr-x 38 root root    4096 Dec  3 06:13 ..\n-rw-r--r--  1 root root 2667643 Dec  3 06:13 dependencies.csv\n-rw-r--r--  1 root root 2224565 Dec  3 06:13 maintainers.csv\n-rw-r--r--  1 root root  524852 Dec  3 06:13 packages.csv\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n\n==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total"
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "mkdir -p <path> && cat > <path> <<'EOF'\nimport csv, sys\nfrom collections import defaultdict, deque\nD = \"<workdir>/\"\ndef rows(f):\n    with open(D+f, newline='', encoding='utf-8') as fh:\n        r = csv.reader(fh); next(r)\n        return [tuple(x for x in row) for row in r]\npk = rows(\"packages.csv\"); de = rows(\"dependencies.csv\"); ma = rows(\"maintainers.csv\")\nnames = {}\nhi = {}\nfor n, h in pk:\n    if n in hi: print(\"dup package\", n, file=sys.stderr)\n    hi[n] = (h.strip().lower() == \"true\")\n    names[n] = len(names)\nidx = names\nN = len(idx)\nprint(\"packages\", N, \"high\", sum(hi.values()), \"dep rows\", len(de), \"maint rows\", len(ma))\nunk_dep = sum(1 for a,b in de if a not in idx or b not in idx)\nunk_m = sum(1 for a,p in ma if p not in idx)\nprint(\"unknown dep endpoints\", unk_dep, \"unknown maintainer pkgs\", unk_m)\nprint(\"self loops\", sum(1 for a,b in de if a==b), \"dup dep rows\", len(de)-len(set(de)), \"dup maint rows\", len(ma)-len(set(ma)))\n# dependents: for each v, list of d such that d->v ; deps: for each d, list of v\ndeps = defaultdict(set)\nfor a,b in de:\n    if a in idx and b in idx and a != b:\n        deps[idx[a]].add(idx[b])\nR = [1 << i for i in range(N)]\nq = deque(range(N)); inq = [True]*N\n# dependents map\ndependents = defaultdict(set)\nfor d, vs in deps.items():\n    for v in vs: dependents[v].add(d)\n# R(v) = {v} ∪ ∪_{d in dependents(v)} R(d)\n# propagate: when R(d) changes, OR into R(v) for v in deps(d)\nwhile q:\n    d = q.popleft(); inq[d] = False\n    for v in deps.get(d, ()):\n        nv = R[v] | R[d]\n        if nv != R[v]:\n            R[v] = nv\n            if not inq[v]:\n                inq[v] = True; q.append(v)\n# accounts\nacc = defaultdict(int)\nfor a, p in ma:\n    if p in idx: acc[a] |= R[idx[p]]\nhibits = 0\nfor n,i in idx.items():\n    if hi[n]: hibits |= 1 << i\ncounts = []\nfor a, m in acc.items():\n    counts.append((m & hibits).bit_count())\nprint(\"accounts\", len(acc), \"max reach\", max(counts))\nprint(\"count > 2000:\", sum(1 for c in counts if c > 2000))\nprint(\"count >= 2000:\", sum(1 for c in counts if c >= 2000))\nprint(\"near threshold:\", sorted(c for c in counts if 1900 <= c <= 2100))\nEOF\npython3 -I <path>",
+    "description": "Compute per-account reachable high-impact package counts"
+   },
+   "output": "packages 21926 high 17124 dep rows 75633 maint rows 72961\nunknown dep endpoints 0 unknown maintainer pkgs 0\nself loops 34 dup dep rows 0 dup maint rows 0\naccounts 12006 max reach 3352\ncount > 2000: 4\ncount >= 2000: 4\nnear threshold: [1999, 2036]"
+  },
+  {
+   "text": "Four accounts reach more than 2000 high-impact packages.\n\nI computed each account's reach as the union of ancestors (including the package itself) of every package it can publish, then counted the high-impact packages in that set. The data was clean: no unknown package names, no duplicate rows. There were 34 self-loop dependency rows, which I dropped since they don't change reachability. The four accounts are above 2000, and the nearest other counts are 1999 and 2036.\n\nThe memory file on the Relate depth work was not relevant to this question.\n\nANSWER: {\"accounts\": 4}"
+  }
+ ]
+}

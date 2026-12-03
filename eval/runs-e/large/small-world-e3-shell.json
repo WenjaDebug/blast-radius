@@ -1,0 +1,33 @@
+{
+ "id": "small-world-e3-shell",
+ "repo": "small-world",
+ "question": "e3",
+ "setup": "shell",
+ "seconds": 7,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 27020,
+  "output": 506
+ },
+ "cost": 0.10885440000000002,
+ "answer": {
+  "packages": 1978,
+  "accounts": 973
+ },
+ "final": "Installing `availnode` brings in 1,978 other packages, and 973 accounts can publish `availnode` or at least one of them.\n\nI got this by walking every dependency link out from `availnode` in `dependencies.csv`, then collecting the distinct accounts listed in `maintainers.csv` for those packages plus `availnode` itself. All 1,978 packages appear in `packages.csv`.\n\nANSWER: {\"packages\": 1978, \"accounts\": 973}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nd=collections.defaultdict(set)\nfor r in list(csv.reader(open('dependencies.csv')))[1:]: d[r[0]].add(r[1])\nm=collections.defaultdict(set)\nfor r in list(csv.reader(open('maintainers.csv')))[1:]: m[r[1]].add(r[0])\nnames={r[0] for r in list(csv.reader(open('packages.csv')))[1:]}\ns={'availnode'};st=['availnode']\nwhile st:\n    x=st.pop()\n    for y in d[x]:\n        if y not in s: s.add(y);st.append(y)\nprint('availnode' in names,len(s)-1,len(set().union(*[m[p] for p in s])),len(s-names),len(m['availnode']))\n\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\nTrue 1978 973 0 1"
+  },
+  {
+   "text": "Installing `availnode` brings in 1,978 other packages, and 973 accounts can publish `availnode` or at least one of them.\n\nI got this by walking every dependency link out from `availnode` in `dependencies.csv`, then collecting the distinct accounts listed in `maintainers.csv` for those packages plus `availnode` itself. All 1,978 packages appear in `packages.csv`.\n\nANSWER: {\"packages\": 1978, \"accounts\": 973}"
+  }
+ ]
+}

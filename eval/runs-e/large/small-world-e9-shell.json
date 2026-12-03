@@ -1,0 +1,34 @@
+{
+ "id": "small-world-e9-shell",
+ "repo": "small-world",
+ "question": "e9",
+ "setup": "shell",
+ "seconds": 9,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24032,
+  "output": 519
+ },
+ "cost": 0.2194162,
+ "answer": {
+  "packages": 558,
+  "accounts": 330
+ },
+ "final": "Installing `poi` brings in 558 other packages, and 330 distinct accounts can publish `poi` or at least one of them.\n\nI got this by following every dependency link outward from `poi` in `dependencies.csv` until no new packages appeared, then counting the accounts in `maintainers.csv` listed against any package in that set (including `poi` itself). All 558 packages are present in `packages.csv`.\n\nANSWER: {\"packages\": 558, \"accounts\": 330}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && python3 -I -c \"\nimport csv,collections\nd=collections.defaultdict(set)\nfor r in list(csv.reader(open('dependencies.csv')))[1:]: d[r[0]].add(r[1])\nseen={'poi'};st=['poi']\nwhile st:\n    x=st.pop()\n    for y in d[x]:\n        if y not in seen: seen.add(y);st.append(y)\nacc={r[0] for r in list(csv.reader(open('maintainers.csv')))[1:] if r[1] in seen}\npk={r[0] for r in list(csv.reader(open('packages.csv')))[1:]}\nprint(len(seen)-1,len(acc),'poi' in pk,len(seen-pk))\n\"",
+    "description": "Compute transitive dependencies of poi and their publisher accounts"
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n558 330 True 0"
+  },
+  {
+   "text": "Installing `poi` brings in 558 other packages, and 330 distinct accounts can publish `poi` or at least one of them.\n\nI got this by following every dependency link outward from `poi` in `dependencies.csv` until no new packages appeared, then counting the accounts in `maintainers.csv` listed against any package in that set (including `poi` itself). All 558 packages are present in `packages.csv`.\n\nANSWER: {\"packages\": 558, \"accounts\": 330}"
+  }
+ ]
+}

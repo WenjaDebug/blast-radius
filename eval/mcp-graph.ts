@@ -7,10 +7,17 @@ import { createInterface } from "node:readline";
 import { GuardedQueries } from "../src/cli/guarded";
 import { writeClause } from "../src/core/readonly";
 import { copyFileSync } from "node:fs";
-import { accountRoutes, chokepoints, PATH_TIPS, without } from "../src/core/routes";
+import { accountRoutes, chokepoints, without } from "../src/core/routes";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
 import { ROUTE_TOOLS } from "../src/cli/mcp";
+
+// The path tips as sets C, D and E ran with them. The product's tips
+// (PATH_TIPS in src/core/routes.ts) were corrected afterwards; these stay.
+const EVAL_PATH_TIPS =
+  "Path tips for this engine. One chain per package: MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k). Every equally short chain: ALL SHORTEST; chains by length: SHORTEST 3 GROUPS. " +
+  "To walk without some packages, put the condition inside the repeated part: MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['x@1.0.0'])+ (k) RETURN DISTINCT k.key. " +
+  "Avoid shortestPath(...) WHERE none(n IN nodes(p) ...) and -[:DEPENDS_ON*]-> without a selector: both try every chain. Do per-package work in CALL (x) { ... }.";
 
 const queries = new GuardedQueries(process.argv[2], 30_000, 1024);
 // --tools (set D): the three path tools of `keyholders --mcp`, with the same
@@ -35,7 +42,7 @@ const tools = [
   { name: "get_schema", description: "Labels, relationship types and property keys of the graph.", inputSchema: { type: "object", properties: {} } },
   {
     name: "read_cypher",
-    description: `Run a read-only Cypher query and return the rows as JSON. Each query is stopped after 30 s. ${PATH_TIPS}`,
+    description: `Run a read-only Cypher query and return the rows as JSON. Each query is stopped after 30 s. ${EVAL_PATH_TIPS}`,
     inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
   },
 ];

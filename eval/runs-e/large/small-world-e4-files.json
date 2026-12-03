@@ -1,0 +1,248 @@
+{
+ "id": "small-world-e4-files",
+ "repo": "small-world",
+ "question": "e4",
+ "setup": "files",
+ "seconds": 130,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 25,
+ "toolCalls": 24,
+ "tokens": {
+  "input": 400195,
+  "output": 13852
+ },
+ "cost": 1.2577342,
+ "answer": {
+  "links": 15,
+  "chains": 36
+ },
+ "final": "The shortest chain from `availnode` to `async-function` has 15 links, and there are 36 different chains of that length.\n\nI found this by tracing backwards from `async-function`, level by level, until the search reached `availnode`.\n\n**The fixed part of the chain.** Every shortest chain shares the same first eight links and the same last three:\n\n- Start: `availnode` → `code-dheryl` → `emoji-npm` → `code-dheryldz-notepad` → `code-sbransyori-to-do-list` → `code-solana-checker` → `react-scripts` → `eslint-config-react-app`\n- End: `reflect.getprototypeof` → `which-builtin-type` → `is-async-function` → `async-function`\n\n**Where the chains branch.** Between `eslint-config-react-app` and `reflect.getprototypeof` there are four links with three choices:\n\n1. `eslint-config-react-app` depends on three ESLint plugins that lead onward.\n2. Each plugin depends on several shim packages that depend on `es-abstract`:\n   - `eslint-plugin-import`: 6 (`array-includes`, `object.groupby`, `object.fromentries`, `array.prototype.flat`, `array.prototype.flatmap`, `array.prototype.findlastindex`)\n   - `eslint-plugin-react`: 8 (`array-includes`, `object.fromentries`, `es-iterator-helpers`, `array.prototype.flatmap`, `string.prototype.repeat`, `array.prototype.findlast`, `array.prototype.tosorted`, `string.prototype.matchall`)\n   - `eslint-plugin-jsx-a11y`: 4 (`array-includes`, `object.fromentries`, `array.prototype.flatmap`, `string.prototype.includes`)\n3. `es-abstract` reaches `reflect.getprototypeof` in two ways, through `typed-array-length` or `typed-array-byte-offset`.\n\nThat gives (6 + 8 + 4) × 2 = 36 chains.\n\n**Why nothing is shorter.** `async-function` can only be reached through `is-async-function`, then `which-builtin-type`, then `reflect.getprototypeof`. Working further back, the only packages near `availnode` that lead there at all are the ones in the chain above. Its other direct dependencies (`avail`, `lodash`, `v8flags`, `video-multi-uploader`) never appear in the backward trace within 14 links.\n\nANSWER: {\"links\": 15, \"chains\": 36}",
+ "steps": [
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^availnode,",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "49795:availnode,avail\n49796:availnode,lodash\n49797:availnode,v8flags\n49798:availnode,code-dheryl\n49799:availnode,video-multi-uploader"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",async-function$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "987:is-async-function,async-function"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",is-async-function$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "1033:which-builtin-type,is-async-function"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(avail|lodash|v8flags|code-dheryl|video-multi-uploader),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "65703:avail,got\n65704:avail,log-symbols\n65705:avail,update-notifier\n65706:code-dheryl,lodash\n65707:code-dheryl,emoji-npm\n65708:code-dheryl,code-sbransyori\n65709:video-multi-uploader,d\n65710:video-multi-uploader,q\n65711:video-multi-uploader,bl\n65712:video-multi-uploader,co\n65713:video-multi-uploader,di\n65714:video-multi-uploader,ms\n65715:video-multi-uploader,wd\n65716:video-multi-uploader,ws\n65717:video-multi-uploader,ajv\n65718:video-multi-uploader,crc\n65719:video-multi-uploader,css\n65720:video-multi-uploader,del\n65721:video-multi-uploader,ent\n65722:video-multi-uploader,ini\n65723:video-multi-uploader,kew\n65724:video-multi-uploader,psl\n65725:video-multi-uploader,ret\n65726:video-multi-uploader,tmp\n65727:video-multi-uploader,umd\n65728:video-multi-uploader,url\n65729:video-multi-uploader,use\n65730:video-multi-uploader,argv\n65731:video-multi-uploader,asn1\n65732:video-multi-uploader,astw\n65733:video-multi-uploader,atob\n65734:video-multi-uploader,aws4\n65735:video-multi-uploader,base\n65736:video-multi-uploader,blob\n65737:video-multi-uploader,depd\n65738:video-multi-uploader,exit\n65739:video-multi-uploader,gaze\n65740:video-multi-uploader,glob\n65741:video-multi-uploader,jsbn\n65742:video-multi-uploader,klaw\n65743:video-multi-uploader,levn\n65744:video-multi-uploader,meow\n65745:video-multi-uploader,mime\n65746:video-multi-uploader,nopt\n65747:video-multi-uploader,once\n65748:video-multi-uploader,pako\n65749:video-multi-uploader,pend\n65750:video-multi-uploader,pify\n65751:video-multi-uploader,urix\n65752:video-multi-uploader,util\n65753:video-multi-uploader,uuid\n65754:video-multi-uploader,acorn\n65755:video-multi-uploader,after\n65756:video-multi-uploader,archy\n65757:video-multi-uploader,async\n65758:video-multi-uploader,bytes\n65759:video-multi-uploader,chalk\n65760:video-multi-uploader,clone\n65761:video-multi-uploader,debug\n65762:video-multi-uploader,fined\n65763:video-multi-uploader,glogg\n65764:video-multi-uploader,hasha\n65765:video-multi-uploader,isexe\n65766:video-multi-uploader,json3\n65767:video-multi-uploader,qjobs\n65768:video-multi-uploader,rfile\n65769:video-multi-uploader,sshpk\n65770:video-multi-uploader,stubs\n65771:video-multi-uploader,table\n65772:video-multi-uploader,vargs\n65773:video-multi-uploader,vinyl\n65774:video-multi-uploader,which\n65775:video-multi-uploader,write\n65776:video-multi-uploader,wtf-8\n65777:video-multi-uploader,xtend\n65778:video-multi-uploader,yargs\n65779:video-multi-uploader,yauzl\n65780:video-multi-uploader,yeast\n65781:video-multi-uploader,Base64\n65782:video-multi-uploader,abbrev\n65783:video-multi-uploader,arrify\n65784:video-multi-uploader,assert\n65785:video-multi-uploader,backo2\n65786:video-multi-uploader,beeper\n65787:video-multi-uploader,braces\n65788:video-multi-uploader,buffer\n65789:video-multi-uploader,colors\n65790:video-multi-uploader,cookie\n65791:video-multi-uploader,escope\n65792:video-multi-uploader,espree\n65793:video-multi-uploader,events\n65794:video-multi-uploader,extend\n65795:video-multi-uploader,for-in\n65796:video-multi-uploader,globby\n65797:video-multi-uploader,ignore\n65798:video-multi-uploader,jsprim\n65799:video-multi-uploader,lodash\n65800:video-multi-uploader,log4js\n65801:video-multi-uploader,mkdirp\n65802:video-multi-uploader,pinkie\n65803:video-multi-uploader,redent\n65804:video-multi-uploader,rimraf\n65805:video-multi-uploader,semver\n65806:video-multi-uploader,subarg\n65807:video-multi-uploader,ultron\n65808:video-multi-uploader,unpipe\n65809:video-multi-uploader,verror\n65810:video-multi-uploader,wrappy\n65811:video-multi-uploader,accepts\n65812:video-multi-uploader,adm-zip\n65813:video-multi-uploader,chardet\n65814:video-multi-uploader,connect\n65815:video-multi-uploader,core-js\n65816:video-multi-uploader,deep-is\n65817:video-multi-uploader,defined\n65818:video-multi-uploader,es5-ext\n65819:video-multi-uploader,esprima\n65820:video-multi-uploader,esquery\n65821:video-multi-uploader,esutils\n65822:video-multi-uploader,extglob\n65823:video-multi-uploader,figures\n65824:video-multi-uploader,find-up\n65825:video-multi-uploader,for-own\n… (4633 more characters)"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",which-builtin-type$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "1101:reflect.getprototypeof,which-builtin-type"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(lodash|v8flags|got|log-symbols|update-notifier|emoji-npm|code-sbransyori),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "602:log-symbols,yoctocolors\n603:log-symbols,is-unicode-supported\n2447:got,keyv\n2448:got,type-fest\n2449:got,chunk-data\n2450:got,byte-counter\n2451:got,responselike\n2452:got,lowercase-keys\n2453:got,@sindresorhus/is\n2454:got,cacheable-request\n2455:got,uint8array-extras\n2456:got,decompress-response\n5896:update-notifier,pupa\n5897:update-notifier,boxen\n5898:update-notifier,chalk\n5899:update-notifier,is-npm\n5900:update-notifier,semver\n5901:update-notifier,is-in-ci\n5902:update-notifier,configstore\n5903:update-notifier,xdg-basedir\n5904:update-notifier,latest-version\n5905:update-notifier,is-installed-globally\n72923:emoji-npm,code-dheryldz-notepad\n72924:code-sbransyori,lodash\n72925:code-sbransyori,code-dheryl"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",reflect\\.getprototypeof$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "853:typed-array-length,reflect.getprototypeof\n860:typed-array-byte-offset,reflect.getprototypeof\n75052:object.getprototypeof,reflect.getprototypeof"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(typed-array-length|typed-array-byte-offset|object\\.getprototypeof)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "566:es-abstract,typed-array-length\n577:es-abstract,typed-array-byte-offset\n14016:typedarray.prototype.slice,typed-array-byte-offset\n73515:is-equal,object.getprototypeof"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(es-abstract|typedarray\\.prototype\\.slice|is-equal)$",
+    "path": "dependencies.csv",
+    "output_mode": "count"
+   },
+   "output": "dependencies.csv:39\n\nFound 39 total occurrences across 1 file."
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^video-multi-uploader,(es-abstract|typedarray\\.prototype\\.slice|is-equal|typed-array-length|typed-array-byte-offset|object\\.getprototypeof|reflect\\.getprototypeof|which-builtin-type|is-async-function|async-function)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "No matches found"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(es-abstract|typedarray\\.prototype\\.slice|is-equal)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "901:arraybuffer.prototype.slice,es-abstract\n1019:string.prototype.trim,es-abstract\n1042:array-includes,es-abstract\n1097:reflect.getprototypeof,es-abstract\n1194:array.prototype.flatmap,es-abstract\n1213:array.prototype.flat,es-abstract\n1342:object.fromentries,es-abstract\n1757:string.prototype.matchall,es-abstract\n2010:array.prototype.findlastindex,es-abstract\n2068:es-iterator-helpers,es-abstract\n2127:object.groupby,es-abstract\n2174:array.prototype.tosorted,es-abstract\n2224:string.prototype.repeat,es-abstract\n2331:array.prototype.findlast,es-abstract\n3971:traverse,typedarray.prototype.slice\n4646:string.prototype.includes,es-abstract\n5569:object.getownpropertydescriptors,es-abstract\n6461:array.prototype.reduce,es-abstract\n8183:string.prototype.padend,es-abstract\n8423:object.hasown,es-abstract\n10870:es-aggregate-error,es-abstract\n13843:string.prototype.codepointat,es-abstract\n14012:typedarray.prototype.slice,es-abstract\n15040:array.prototype.map,es-abstract\n15805:promise.allsettled,es-abstract\n15988:array.prototype.filter,es-abstract\n16678:array.prototype.find,es-abstract\n17111:string.fromcodepoint,es-abstract\n18293:array.prototype.toreversed,es-abstract\n19327:string.prototype.padstart,es-abstract\n20361:promise.prototype.finally,es-abstract\n51880:array.prototype.every,es-abstract\n56535:array.prototype.join,es-abstract\n56542:array.prototype.push,es-abstract\n56549:array.prototype.slice,es-abstract\n56555:string.prototype.split,es-abstract\n56563:array.prototype.foreach,es-abstract\n56606:string.prototype.replaceall,es-abstract\n69130:@umijs/mfsu,is-equal"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(lodash|v8flags),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "No matches found"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^video-multi-uploader,",
+    "path": "dependencies.csv",
+    "output_mode": "content",
+    "offset": 250,
+    "head_limit": 1000
+   },
+   "output": "65959:video-multi-uploader,repeating\n65960:video-multi-uploader,run-async\n65961:video-multi-uploader,saucelabs\n65962:video-multi-uploader,set-value\n65963:video-multi-uploader,socket.io\n65964:video-multi-uploader,strip-bom\n65965:video-multi-uploader,to-buffer\n65966:video-multi-uploader,tweetnacl\n65967:video-multi-uploader,uglify-js\n65968:video-multi-uploader,user-home\n65969:video-multi-uploader,useragent\n65970:video-multi-uploader,JSONStream\n65971:video-multi-uploader,ansi-regex\n65972:video-multi-uploader,array-each\n65973:video-multi-uploader,array-uniq\n65974:video-multi-uploader,async-each\n65975:video-multi-uploader,browserify\n65976:video-multi-uploader,cache-base\n65977:video-multi-uploader,cli-cursor\n65978:video-multi-uploader,color-name\n65979:video-multi-uploader,concat-map\n65980:video-multi-uploader,dateformat\n65981:video-multi-uploader,decamelize\n65982:video-multi-uploader,deep-equal\n65983:video-multi-uploader,deprecated\n65984:video-multi-uploader,es6-symbol\n65985:video-multi-uploader,esrefactor\n65986:video-multi-uploader,estraverse\n65987:video-multi-uploader,extsprintf\n65988:video-multi-uploader,fill-range\n65989:video-multi-uploader,find-index\n65990:video-multi-uploader,flat-cache\n65991:video-multi-uploader,handlebars\n65992:video-multi-uploader,har-schema\n65993:video-multi-uploader,has-binary\n65994:video-multi-uploader,has-values\n65995:video-multi-uploader,http-proxy\n65996:video-multi-uploader,iconv-lite\n65997:video-multi-uploader,is-dotfile\n65998:video-multi-uploader,is-extglob\n65999:video-multi-uploader,is-promise\n66000:video-multi-uploader,is-windows\n66001:video-multi-uploader,lazystream\n66002:video-multi-uploader,make-error\n66003:video-multi-uploader,map-stream\n66004:video-multi-uploader,micromatch\n66005:video-multi-uploader,mime-types\n66006:video-multi-uploader,mixin-deep\n66007:video-multi-uploader,negotiator\n66008:video-multi-uploader,node-fetch\n66009:video-multi-uploader,null-check\n66010:video-multi-uploader,oauth-sign\n66011:video-multi-uploader,object.map\n66012:video-multi-uploader,optionator\n66013:video-multi-uploader,os-homedir\n66014:video-multi-uploader,parse-glob\n66015:video-multi-uploader,parse-json\n66016:video-multi-uploader,pascalcase\n66017:video-multi-uploader,path-parse\n66018:video-multi-uploader,prelude-ls\n66019:video-multi-uploader,randomatic\n66020:video-multi-uploader,safe-regex\n66021:video-multi-uploader,sequencify\n66022:video-multi-uploader,slice-ansi\n66023:video-multi-uploader,snapdragon\n66024:video-multi-uploader,source-map\n66025:video-multi-uploader,sprintf-js\n66026:video-multi-uploader,strip-ansi\n66027:video-multi-uploader,tar-stream\n66028:video-multi-uploader,text-table\n66029:video-multi-uploader,throttleit\n66030:video-multi-uploader,time-stamp\n66031:video-multi-uploader,timers-ext\n66032:video-multi-uploader,type-check\n66033:video-multi-uploader,typedarray\n66034:video-multi-uploader,zip-stream\n66035:video-multi-uploader,ansi-colors\n66036:video-multi-uploader,ansi-styles\n66037:video-multi-uploader,arr-flatten\n66038:video-multi-uploader,array-slice\n66039:video-multi-uploader,array-union\n66040:video-multi-uploader,body-parser\n66041:video-multi-uploader,buffer-fill\n66042:video-multi-uploader,buffer-from\n66043:video-multi-uploader,buster-core\n66044:video-multi-uploader,caller-path\n66045:video-multi-uploader,class-utils\n66046:video-multi-uploader,clone-stats\n66047:video-multi-uploader,cross-spawn\n66048:video-multi-uploader,detect-file\n66049:video-multi-uploader,es6-promise\n66050:video-multi-uploader,escape-html\n66051:video-multi-uploader,extract-zip\n66052:video-multi-uploader,findup-sync\n66053:video-multi-uploader,fs.realpath\n66054:video-multi-uploader,glob-parent\n66055:video-multi-uploader,glob-stream\n66056:video-multi-uploader,graceful-fs\n66057:video-multi-uploader,has-gulplog\n66058:video-multi-uploader,http-errors\n66059:video-multi-uploader,ignore-walk\n66060:video-multi-uploader,imurmurhash\n66061:video-multi-uploader,is-absolute\n66062:video-multi-uploader,is-arrayish\n66063:video-multi-uploader,is-p… (11364 more characters)"
+  },
+  {
+   "tool": "Read",
+   "input": {
+    "file_path": "<workdir>/dependencies.csv",
+    "offset": 65952,
+    "limit": 8
+   },
+   "output": "65952\tvideo-multi-uploader,os-tmpdir\n65953\tvideo-multi-uploader,parsejson\n65954\tvideo-multi-uploader,path-root\n65955\tvideo-multi-uploader,path-type\n65956\tvideo-multi-uploader,pluralize\n65957\tvideo-multi-uploader,pseudomap\n65958\tvideo-multi-uploader,regex-not\n65959\tvideo-multi-uploader,repeating"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(arraybuffer\\.prototype\\.slice|string\\.prototype\\.(trim|matchall|repeat|includes|padend|codepointat|padstart|split|replaceall)|array-includes|array\\.prototype\\.(flatmap|flat|findlastindex|tosorted|findlast|reduce|map|filter|find|toreversed|every|join|push|slice|foreach)|object\\.(fromentries|groupby|getownpropertydescriptors|hasown)|es-iterator-helpers|traverse|es-aggregate-error|promise\\.allsettled|string\\.fromcodepoint|promise\\.prototype\\.finally|@umijs/mfsu)$",
+    "path": "dependencies.csv",
+    "output_mode": "content",
+    "head_limit": 600
+   },
+   "output": "569:es-abstract,string.prototype.trim\n582:es-abstract,arraybuffer.prototype.slice\n1476:eslint-plugin-import,array-includes\n1478:eslint-plugin-import,object.groupby\n1480:eslint-plugin-import,object.fromentries\n1482:eslint-plugin-import,array.prototype.flat\n1483:eslint-plugin-import,array.prototype.flatmap\n1486:eslint-plugin-import,array.prototype.findlastindex\n1620:eslint-plugin-react,array-includes\n1622:eslint-plugin-react,object.fromentries\n1623:eslint-plugin-react,es-iterator-helpers\n1624:eslint-plugin-react,array.prototype.flatmap\n1625:eslint-plugin-react,string.prototype.repeat\n1626:eslint-plugin-react,array.prototype.findlast\n1627:eslint-plugin-react,array.prototype.tosorted\n1628:eslint-plugin-react,string.prototype.matchall\n2026:jsx-ast-utils,array-includes\n2027:jsx-ast-utils,array.prototype.flat\n2612:eslint-plugin-jsx-a11y,array-includes\n2616:eslint-plugin-jsx-a11y,object.fromentries\n2618:eslint-plugin-jsx-a11y,array.prototype.flatmap\n2619:eslint-plugin-jsx-a11y,string.prototype.includes\n5573:object.getownpropertydescriptors,array.prototype.reduce\n5587:chainsaw,traverse\n6061:util.promisify,object.getownpropertydescriptors\n7522:@surma/rollup-plugin-off-main-thread,string.prototype.matchall\n8912:npm-run-all,string.prototype.padend\n13008:@stoplight/spectral-core,es-aggregate-error\n13775:git-log-parser,traverse\n15809:promise.allsettled,array.prototype.map\n16720:airbnb-prop-types,array.prototype.find\n17089:node-environment-flags,object.getownpropertydescriptors\n17685:enzyme,array.prototype.flat\n17687:enzyme,string.prototype.trim\n18808:unescape-js,string.fromcodepoint\n18876:html-element-map,array.prototype.filter\n19819:@shuding/opentype.js,string.prototype.codepointat\n22245:util-promisify,object.getownpropertydescriptors\n22341:@serverless/platform-client,traverse\n22435:tape,array.prototype.every\n22436:tape,string.prototype.trim\n22844:airbnb-js-shims,array-includes\n22846:airbnb-js-shims,object.fromentries\n22847:airbnb-js-shims,promise.allsettled\n22848:airbnb-js-shims,array.prototype.flat\n22849:airbnb-js-shims,array.prototype.flatmap\n22851:airbnb-js-shims,string.prototype.padend\n22852:airbnb-js-shims,promise.prototype.finally\n22853:airbnb-js-shims,string.prototype.matchall\n22854:airbnb-js-shims,string.prototype.padstart\n22856:airbnb-js-shims,object.getownpropertydescriptors\n22999:symbol.prototype.description,object.getownpropertydescriptors\n24694:enzyme-adapter-utils,object.fromentries\n32234:@wojtekmaj/enzyme-adapter-utils,object.fromentries\n33353:react-with-styles-interface-css,array.prototype.flat\n35214:json-schema-deref-sync,traverse\n35464:babel-plugin-htmlbars-inline-precompile,string.prototype.matchall\n40947:svg-baker,traverse\n44715:faucet,array.prototype.map\n44716:faucet,array.prototype.join\n44717:faucet,array.prototype.push\n44718:faucet,array.prototype.slice\n44719:faucet,string.prototype.trim\n44720:faucet,string.prototype.split\n44721:faucet,array.prototype.foreach\n44950:test,string.prototype.replaceall\n51056:node-package-field-info,array.prototype.flatmap\n56133:@umijs/bundler-webpack,@umijs/mfsu\n56156:babel-plugin-transform-define,traverse\n57446:@umijs/preset-umi,@umijs/mfsu\n67810:strong-remoting,traverse\n73411:stringifier,traverse"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(eslint-plugin-import|eslint-plugin-react|jsx-ast-utils|eslint-plugin-jsx-a11y|chainsaw|util\\.promisify|@surma/rollup-plugin-off-main-thread|npm-run-all|@stoplight/spectral-core|git-log-parser|airbnb-prop-types|node-environment-flags|enzyme|unescape-js|html-element-map|@shuding/opentype\\.js|util-promisify|@serverless/platform-client|tape|airbnb-js-shims|symbol\\.prototype\\.description|enzyme-adapter-utils|@wojtekmaj/enzyme-adapter-utils|react-with-styles-interface-css|json-schema-deref-sync|babel-plugin-htmlbars-inline-precompile|svg-baker|faucet|test|node-package-field-info|@umijs/bundler-webpack|@umijs/preset-umi|babel-plugin-transform-define|strong-remoting|stringifier)$",
+    "path": "dependencies.csv",
+    "output_mode": "content",
+    "head_limit": 800
+   },
+   "output": "1618:eslint-plugin-react,jsx-ast-utils\n2610:eslint-plugin-jsx-a11y,jsx-ast-utils\n3423:node-exports-info,node-package-field-info\n3662:eslint-config-next,eslint-plugin-react\n3663:eslint-config-next,eslint-plugin-import\n3664:eslint-config-next,eslint-plugin-jsx-a11y\n5627:binary,chainsaw\n9587:eslint-config-react-app,eslint-plugin-react\n9589:eslint-config-react-app,eslint-plugin-import\n9592:eslint-config-react-app,eslint-plugin-jsx-a11y\n12802:@stoplight/spectral-formats,@stoplight/spectral-core\n13057:@stoplight/spectral-functions,@stoplight/spectral-core\n15783:@stoplight/spectral-rulesets,@stoplight/spectral-core\n17681:enzyme,html-element-map\n18441:satori,@shuding/opentype.js\n18665:read-package-tree,util-promisify\n18832:@stoplight/spectral-ruleset-bundler,@stoplight/spectral-core\n19564:@newrelic/security-agent,unescape-js\n19576:eslint-config-expo,eslint-plugin-react\n19577:eslint-config-expo,eslint-plugin-import\n20470:@stoplight/spectral-cli,@stoplight/spectral-core\n21955:@asyncapi/parser,@stoplight/spectral-core\n22542:@stoplight/spectral-formatters,@stoplight/spectral-core\n22855:airbnb-js-shims,symbol.prototype.description\n22988:@serverless/dashboard-plugin,@serverless/platform-client\n23112:@react-native/eslint-config,eslint-plugin-react\n24693:enzyme-adapter-utils,airbnb-prop-types\n25029:enzyme-adapter-react-16,enzyme-adapter-utils\n27509:react-outside-click-handler,airbnb-prop-types\n29368:react-dates,airbnb-prop-types\n29375:react-dates,react-with-styles-interface-css\n29601:react-with-direction,airbnb-prop-types\n29695:@microsoft/eslint-plugin-sdl,eslint-plugin-react\n30620:standard,eslint-plugin-react\n30621:standard,eslint-plugin-import\n32837:@wojtekmaj/enzyme-adapter-react-17,@wojtekmaj/enzyme-adapter-utils\n32984:react-with-styles,airbnb-prop-types\n38420:gatsby,eslint-plugin-react\n38425:gatsby,eslint-plugin-import\n38435:gatsby,eslint-plugin-jsx-a11y\n40141:ember-auto-import,babel-plugin-htmlbars-inline-precompile\n40340:eslint-plugin-react-native-a11y,jsx-ast-utils\n41713:@vercel/style-guide,eslint-plugin-react\n41716:@vercel/style-guide,eslint-plugin-import\n41720:@vercel/style-guide,eslint-plugin-jsx-a11y\n42192:@react-native-community/eslint-config,eslint-plugin-react\n42827:eslint-config-universe,eslint-plugin-react\n42828:eslint-config-universe,eslint-plugin-import\n43081:microbundle,@surma/rollup-plugin-off-main-thread\n43543:ember-cli-htmlbars-inline-precompile,babel-plugin-htmlbars-inline-precompile\n44065:eslint-config-egg,eslint-plugin-import\n44137:svg-sprite-loader,svg-baker\n44305:eslint-config-custom,eslint-plugin-react\n44327:father,@umijs/bundler-webpack\n44332:father,babel-plugin-transform-define\n44705:faucet,tape\n44811:semistandard,eslint-plugin-react\n44812:semistandard,eslint-plugin-import\n44821:@vue/eslint-config-airbnb,eslint-plugin-react\n44822:@vue/eslint-config-airbnb,eslint-plugin-import\n44823:@vue/eslint-config-airbnb,eslint-plugin-jsx-a11y\n44893:eslint-config-oclif-typescript,eslint-plugin-import\n45075:@umijs/fabric,eslint-plugin-react\n45741:build-plugin-component,babel-plugin-transform-define\n45942:umi,@umijs/preset-umi\n45945:umi,@umijs/bundler-webpack\n45975:@kadira/storybook,airbnb-js-shims\n46047:babel-minify,util.promisify\n46131:@nuxtjs/eslint-config-typescript,eslint-plugin-import\n46662:@backstage/cli,eslint-plugin-react\n46663:@backstage/cli,eslint-plugin-import\n46667:@backstage/cli,eslint-plugin-jsx-a11y\n46703:@pancakeswap-libs/eslint-config-pancake,eslint-plugin-react\n46705:@pancakeswap-libs/eslint-config-pancake,eslint-plugin-import\n46707:@pancakeswap-libs/eslint-config-pancake,eslint-plugin-jsx-a11y\n46810:eslint-config-ali,eslint-plugin-react\n47435:rc-tools,enzyme\n47508:rc-tools,eslint-plugin-react\n47510:rc-tools,eslint-plugin-import\n47517:rc-tools,eslint-plugin-jsx-a11y\n47672:aegir,eslint-plugin-import\n47869:@nuxtjs/eslint-config,eslint-plugin-import\n47873:blue-tape,tape\n48005:enzyme-adapter-react-15,enzyme-adapter-utils\n48275:@umijs/lint,eslint-plugin-react\n48470:ts-standard,eslint-plugin-react\n48471:ts-standard… (1249 more characters)"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(node-exports-info|eslint-config-next|binary|eslint-config-react-app|@stoplight/spectral-(formats|functions|rulesets|ruleset-bundler|cli|formatters)|satori|read-package-tree|@newrelic/security-agent|eslint-config-expo|@asyncapi/parser|@serverless/dashboard-plugin|@react-native/eslint-config|enzyme-adapter-react-16|react-outside-click-handler|react-dates|react-with-direction|@microsoft/eslint-plugin-sdl|standard|@wojtekmaj/enzyme-adapter-react-17|react-with-styles|gatsby|ember-auto-import|eslint-plugin-react-native-a11y|@vercel/style-guide|@react-native-community/eslint-config|eslint-config-universe|microbundle|ember-cli-htmlbars-inline-precompile|eslint-config-egg|svg-sprite-loader|eslint-config-custom|father|semistandard|@vue/eslint-config-airbnb|eslint-config-oclif-typescript|@umijs/fabric|build-plugin-component|umi|@kadira/storybook|babel-minify|@nuxtjs/eslint-config-typescript|@backstage/cli|@pancakeswap-libs/eslint-config-pancake|eslint-config-ali|rc-tools|aegir|@nuxtjs/eslint-config|blue-tape|enzyme-adapter-react-15|@umijs/lint|ts-standard|@rushstack/eslint-config|@iceworks/spec|semantic-release-monorepo|@ice/spec|eslint-config-taro|vite-plugin-svg-icons|loopback|@semantic-release/core|svg-baker-runtime|@umijs/bundler-utoopack|miniprogram-compiler|@beisen/storybook-core|@beisen/talentui-webpack-config|ethereumjs-vm|eslint-plugin-jsx-plus|loopback-connector-remote|vuepress-html-webpack-plugin|power-assert-renderer-diagram|power-assert-renderer-comparison|svgo-browser|docz-utils|rehype-docz|jsx2mp-loader|@umijs/bundler-vite)$",
+    "path": "dependencies.csv",
+    "output_mode": "content",
+    "head_limit": 800
+   },
+   "output": "12063:react-scripts,eslint-config-react-app\n12506:semantic-release,@semantic-release/core\n13058:@stoplight/spectral-functions,@stoplight/spectral-formats\n15784:@stoplight/spectral-rulesets,@stoplight/spectral-formats\n15787:@stoplight/spectral-rulesets,@stoplight/spectral-functions\n16975:newrelic,@newrelic/security-agent\n18541:@stoplight/spectral-ruleset-migrator,@stoplight/spectral-functions\n18834:@stoplight/spectral-ruleset-bundler,@stoplight/spectral-formats\n18837:@stoplight/spectral-ruleset-bundler,@stoplight/spectral-rulesets\n18838:@stoplight/spectral-ruleset-bundler,@stoplight/spectral-functions\n20473:@stoplight/spectral-cli,@stoplight/spectral-rulesets\n20474:@stoplight/spectral-cli,@stoplight/spectral-formatters\n20476:@stoplight/spectral-cli,@stoplight/spectral-ruleset-bundler\n21959:@asyncapi/parser,@stoplight/spectral-functions\n26684:unzip-stream,binary\n29369:react-dates,react-with-styles\n29372:react-dates,react-with-direction\n29374:react-dates,react-outside-click-handler\n29715:@ibm-cloud/openapi-ruleset,@stoplight/spectral-formats\n29716:@ibm-cloud/openapi-ruleset,@stoplight/spectral-rulesets\n29717:@ibm-cloud/openapi-ruleset,@stoplight/spectral-functions\n32201:@vercel/og,satori\n32985:react-with-styles,react-with-direction\n38438:gatsby,eslint-config-react-app\n40292:@asyncapi/protobuf-schema-parser,@asyncapi/parser\n40489:@mintlify/common,@asyncapi/parser\n40547:@microsoft/rush-lib,read-package-tree\n43759:dumi,umi\n44139:svg-sprite-loader,svg-baker-runtime\n44304:eslint-config-custom,eslint-config-next\n45672:docz,gatsby\n45919:unzip,binary\n45946:umi,@umijs/bundler-utoopack\n46132:@nuxtjs/eslint-config-typescript,@nuxtjs/eslint-config\n46209:@alifd/build-plugin-lowcode,build-plugin-component\n46577:miniprogram-simulate,miniprogram-compiler\n46727:@beisen/storybook-react,@beisen/storybook-core\n46962:@beisen/italent-thunder,@beisen/talentui-webpack-config\n47506:rc-tools,svg-sprite-loader\n47521:rc-tools,enzyme-adapter-react-16\n47690:aegir,semantic-release-monorepo\n48342:expo-module-scripts,eslint-config-universe\n48764:ganache-core,ethereumjs-vm\n49426:@iceworks/spec,eslint-config-ali\n49435:@iceworks/spec,eslint-plugin-jsx-plus\n50946:loopback,loopback-connector-remote\n55697:@vuepress/core,vuepress-html-webpack-plugin\n55773:power-assert-formatter,power-assert-renderer-diagram\n55777:power-assert-formatter,power-assert-renderer-comparison\n55838:html2sketch,svgo-browser\n57188:docz-core,docz-utils\n57203:gatsby-theme-docz,gatsby\n57212:gatsby-theme-docz,rehype-docz\n57364:miniapp-compile-config,jsx2mp-loader\n57459:@umijs/preset-umi,@umijs/bundler-vite\n57469:@umijs/preset-umi,@umijs/bundler-utoopack\n65255:@iceworks/eslint-plugin-best-practices,@iceworks/spec\n70519:rehype-docz,docz-utils"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(react-scripts|semantic-release|newrelic|@stoplight/spectral-ruleset-migrator|unzip-stream|@ibm-cloud/openapi-ruleset|@vercel/og|@asyncapi/protobuf-schema-parser|@mintlify/common|@microsoft/rush-lib|dumi|docz|unzip|@alifd/build-plugin-lowcode|miniprogram-simulate|@beisen/storybook-react|@beisen/italent-thunder|expo-module-scripts|ganache-core|@vuepress/core|power-assert-formatter|html2sketch|docz-core|gatsby-theme-docz|miniapp-compile-config|@iceworks/eslint-plugin-best-practices)$",
+    "path": "dependencies.csv",
+    "output_mode": "content",
+    "head_limit": 800
+   },
+   "output": "18840:@stoplight/spectral-ruleset-bundler,@stoplight/spectral-ruleset-migrator\n20477:@stoplight/spectral-cli,@stoplight/spectral-ruleset-migrator\n21140:@microsoft/rush,@microsoft/rush-lib\n34342:@actions/artifact,unzip-stream\n43546:vuepress,@vuepress/core\n43728:power-assert,power-assert-formatter\n43785:dumi,html2sketch\n45675:docz,docz-core\n45685:docz,gatsby-theme-docz\n45736:build-plugin-component,miniapp-compile-config\n47666:aegir,semantic-release\n49149:docz-theme-default,docz\n49439:@iceworks/spec,@iceworks/eslint-plugin-best-practices\n67037:web3-react-task,react-scripts\n72983:tel-assistant,react-scripts\n73019:tailwind-animation-extension,react-scripts\n75487:code-solana-checker,react-scripts"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(got|log-symbols|update-notifier|emoji-npm|code-dheryldz-notepad|keyv|type-fest|chunk-data|byte-counter|responselike|lowercase-keys|@sindresorhus/is|cacheable-request|uint8array-extras|decompress-response|pupa|boxen|chalk|is-npm|semver|is-in-ci|configstore|xdg-basedir|latest-version|is-installed-globally|yoctocolors|is-unicode-supported),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "13:type-fest,tagged-tag\n249:keyv,hookified\n602:log-symbols,yoctocolors\n603:log-symbols,is-unicode-supported\n1911:decompress-response,mimic-response\n2447:got,keyv\n2448:got,type-fest\n2449:got,chunk-data\n2450:got,byte-counter\n2451:got,responselike\n2452:got,lowercase-keys\n2453:got,@sindresorhus/is\n2454:got,cacheable-request\n2455:got,uint8array-extras\n2456:got,decompress-response\n2852:cacheable-request,keyv\n2853:cacheable-request,get-stream\n2854:cacheable-request,responselike\n2855:cacheable-request,normalize-url\n2856:cacheable-request,mimic-response\n2857:cacheable-request,http-cache-semantics\n2858:cacheable-request,@types/http-cache-semantics\n3010:responselike,lowercase-keys\n3206:boxen,chalk\n3207:boxen,cli-boxes\n3208:boxen,type-fest\n3209:boxen,wrap-ansi\n3210:boxen,slice-ansi\n3211:boxen,widest-line\n3212:boxen,string-width\n3777:is-installed-globally,is-path-inside\n3778:is-installed-globally,global-directory\n4371:configstore,dot-prop\n4372:configstore,atomically\n4373:configstore,graceful-fs\n4374:configstore,xdg-basedir\n4375:configstore,is-safe-filename\n5589:latest-version,package-json\n5896:update-notifier,pupa\n5897:update-notifier,boxen\n5898:update-notifier,chalk\n5899:update-notifier,is-npm\n5900:update-notifier,semver\n5901:update-notifier,is-in-ci\n5902:update-notifier,configstore\n5903:update-notifier,xdg-basedir\n5904:update-notifier,latest-version\n5905:update-notifier,is-installed-globally\n6127:pupa,escape-goat\n72923:emoji-npm,code-dheryldz-notepad\n74762:code-dheryldz-notepad,emoji-npm\n74763:code-dheryldz-notepad,code-sbransyori\n74764:code-dheryldz-notepad,tumpah-dao-web3\n74765:code-dheryldz-notepad,code-sbransyori-to-do-list\n74766:code-dheryldz-notepad,code-mhammadiksan21-notepad"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(tumpah-dao-web3|code-sbransyori-to-do-list|code-mhammadiksan21-notepad|web3-react-task|tel-assistant|tailwind-animation-extension|code-solana-checker),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "67034:web3-react-task,react\n67035:web3-react-task,react-dom\n67036:web3-react-task,web3-eve-cli\n67037:web3-react-task,react-scripts\n67038:web3-react-task,tel-assistant\n67039:web3-react-task,kva-email-service\n67040:web3-react-task,telegram-assistant\n67041:web3-react-task,ssl-http-with-docker\n67042:web3-react-task,@testing-library/react\n67043:web3-react-task,@testing-library/jest-dom\n67044:web3-react-task,@testing-library/user-event\n67045:web3-react-task,tailwind-animation-extension\n72980:tel-assistant,react\n72981:tel-assistant,react-dom\n72982:tel-assistant,web-vitals\n72983:tel-assistant,react-scripts\n72984:tel-assistant,@testing-library/react\n72985:tel-assistant,@testing-library/jest-dom\n72986:tel-assistant,@testing-library/user-event\n72987:tel-assistant,react-random-number-generator\n73012:tailwind-animation-extension,i\n73013:tailwind-animation-extension,npm\n73014:tailwind-animation-extension,react\n73015:tailwind-animation-extension,react-dom\n73016:tailwind-animation-extension,web-vitals\n73017:tailwind-animation-extension,react-redux\n73018:tailwind-animation-extension,tailwindcss\n73019:tailwind-animation-extension,react-scripts\n73020:tailwind-animation-extension,@reduxjs/toolkit\n73021:tailwind-animation-extension,react-router-dom\n73022:tailwind-animation-extension,telegram-assistant\n73023:tailwind-animation-extension,@testing-library/react\n73024:tailwind-animation-extension,@testing-library/jest-dom\n73025:tailwind-animation-extension,@testing-library/user-event\n75170:tumpah-dao-web3,axios\n75171:tumpah-dao-web3,mocha\n75172:tumpah-dao-web3,readme\n75173:tumpah-dao-web3,notepad-pwa\n75174:code-sbransyori-to-do-list,code-dheryl\n75175:code-sbransyori-to-do-list,beta-project\n75176:code-sbransyori-to-do-list,tumpah-dao-web3\n75177:code-sbransyori-to-do-list,code-solana-checker\n75178:code-sbransyori-to-do-list,code-dheryldz-notepad\n75179:code-sbransyori-to-do-list,code-mhammadiksan21-notepad\n75180:code-mhammadiksan21-notepad,code-dheryl\n75181:code-mhammadiksan21-notepad,code-sbransyori\n75182:code-mhammadiksan21-notepad,code-dheryldz-notepad\n75183:code-mhammadiksan21-notepad,code-sbransyori-to-do-list\n75483:code-solana-checker,react\n75484:code-solana-checker,react-dom\n75485:code-solana-checker,web-vitals\n75486:code-solana-checker,@mui/material\n75487:code-solana-checker,react-scripts\n75488:code-solana-checker,@emotion/react\n75489:code-solana-checker,@emotion/styled\n75490:code-solana-checker,@solana/web3.js\n75491:code-solana-checker,react-router-dom\n75492:code-solana-checker,@mui/icons-material\n75493:code-solana-checker,@solana/buffer-layout\n75494:code-solana-checker,@testing-library/react\n75495:code-solana-checker,@testing-library/jest-dom\n75496:code-solana-checker,@testing-library/user-event"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(@microsoft/rush|@actions/artifact|vuepress|power-assert|docz-theme-default|web3-react-task|tel-assistant|tailwind-animation-extension|code-solana-checker)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "50366:add-local-binaries-path,web3-react-task\n67038:web3-react-task,tel-assistant\n67045:web3-react-task,tailwind-animation-extension\n72973:web3-eve-cli,web3-react-task\n72979:web3-eve-cli,tailwind-animation-extension\n73003:telegram-assistant,web3-react-task\n73006:telegram-assistant,tailwind-animation-extension\n74783:react-random-number-generator,web3-react-task\n75177:code-sbransyori-to-do-list,code-solana-checker\n75190:calculator-sim,web3-react-task\n75203:number-rand-cli,web3-react-task\n75217:round-number-cli,web3-react-task\n75241:number-extrarandom-cli,web3-react-task"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(add-local-binaries-path|web3-eve-cli|telegram-assistant|react-random-number-generator|code-sbransyori-to-do-list|calculator-sim|number-rand-cli|round-number-cli|number-extrarandom-cli)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "50367:add-local-binaries-path,add-local-binaries-path\n67036:web3-react-task,web3-eve-cli\n67040:web3-react-task,telegram-assistant\n72976:web3-eve-cli,telegram-assistant\n72987:tel-assistant,react-random-number-generator\n73002:telegram-assistant,web3-eve-cli\n73022:tailwind-animation-extension,telegram-assistant\n74765:code-dheryldz-notepad,code-sbransyori-to-do-list\n74780:react-random-number-generator,web3-eve-cli\n74781:react-random-number-generator,calculator-sim\n74782:react-random-number-generator,number-rand-cli\n74784:react-random-number-generator,round-number-cli\n74788:react-random-number-generator,number-extrarandom-cli\n74791:react-random-number-generator,react-random-number-generator\n75183:code-mhammadiksan21-notepad,code-sbransyori-to-do-list\n75187:calculator-sim,web3-eve-cli\n75188:calculator-sim,calculator-sim\n75189:calculator-sim,number-rand-cli\n75191:calculator-sim,round-number-cli\n75195:calculator-sim,number-extrarandom-cli\n75198:calculator-sim,react-random-number-generator\n75200:number-rand-cli,web3-eve-cli\n75201:number-rand-cli,calculator-sim\n75202:number-rand-cli,number-rand-cli\n75204:number-rand-cli,round-number-cli\n75208:number-rand-cli,number-extrarandom-cli\n75211:number-rand-cli,react-random-number-generator\n75214:round-number-cli,web3-eve-cli\n75215:round-number-cli,calculator-sim\n75216:round-number-cli,number-rand-cli\n75219:round-number-cli,round-number-cli\n75223:round-number-cli,number-extrarandom-cli\n75226:round-number-cli,react-random-number-generator\n75238:number-extrarandom-cli,web3-eve-cli\n75239:number-extrarandom-cli,calculator-sim\n75240:number-extrarandom-cli,number-rand-cli\n75242:number-extrarandom-cli,round-number-cli\n75246:number-extrarandom-cli,number-extrarandom-cli\n75249:number-extrarandom-cli,react-random-number-generator\n75254:solana-airdrop-checker,number-rand-cli\n75255:solana-airdrop-checker,telegram-assistant\n75482:beta-project,code-sbransyori-to-do-list\n75503:city-near-me,add-local-binaries-path"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": "^(react-scripts|eslint-config-react-app),",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "9585:eslint-config-react-app,@babel/core\n9586:eslint-config-react-app,eslint-plugin-jest\n9587:eslint-config-react-app,eslint-plugin-react\n9588:eslint-config-react-app,@babel/eslint-parser\n9589:eslint-config-react-app,eslint-plugin-import\n9590:eslint-config-react-app,babel-preset-react-app\n9591:eslint-config-react-app,eslint-plugin-flowtype\n9592:eslint-config-react-app,eslint-plugin-jsx-a11y\n9593:eslint-config-react-app,@rushstack/eslint-patch\n9594:eslint-config-react-app,@typescript-eslint/parser\n9595:eslint-config-react-app,confusing-browser-globals\n9596:eslint-config-react-app,eslint-plugin-react-hooks\n9597:eslint-config-react-app,eslint-plugin-testing-library\n9598:eslint-config-react-app,@typescript-eslint/eslint-plugin\n12022:react-scripts,bfj\n12023:react-scripts,jest\n12024:react-scripts,dotenv\n12025:react-scripts,eslint\n12026:react-scripts,semver\n12027:react-scripts,postcss\n12028:react-scripts,prompts\n12029:react-scripts,resolve\n12030:react-scripts,webpack\n12031:react-scripts,fs-extra\n12032:react-scripts,fsevents\n12033:react-scripts,camelcase\n12034:react-scripts,babel-jest\n12035:react-scripts,css-loader\n12036:react-scripts,@babel/core\n12037:react-scripts,file-loader\n12038:react-scripts,sass-loader\n12039:react-scripts,tailwindcss\n12040:react-scripts,babel-loader\n12041:react-scripts,browserslist\n12042:react-scripts,jest-resolve\n12043:react-scripts,style-loader\n12044:react-scripts,@svgr/webpack\n12045:react-scripts,dotenv-expand\n12046:react-scripts,react-refresh\n12047:react-scripts,postcss-loader\n12048:react-scripts,react-dev-utils\n12049:react-scripts,postcss-normalize\n12050:react-scripts,source-map-loader\n12051:react-scripts,identity-obj-proxy\n12052:react-scripts,postcss-preset-env\n12053:react-scripts,react-app-polyfill\n12054:react-scripts,resolve-url-loader\n12055:react-scripts,webpack-dev-server\n12056:react-scripts,html-webpack-plugin\n12057:react-scripts,jest-watch-typeahead\n12058:react-scripts,eslint-webpack-plugin\n12059:react-scripts,terser-webpack-plugin\n12060:react-scripts,babel-preset-react-app\n12061:react-scripts,postcss-flexbugs-fixes\n12062:react-scripts,workbox-webpack-plugin\n12063:react-scripts,eslint-config-react-app\n12064:react-scripts,mini-css-extract-plugin\n12065:react-scripts,webpack-manifest-plugin\n12066:react-scripts,css-minimizer-webpack-plugin\n12067:react-scripts,babel-plugin-named-asset-import\n12068:react-scripts,case-sensitive-paths-webpack-plugin\n12069:react-scripts,@pmmmwh/react-refresh-webpack-plugin"
+  },
+  {
+   "tool": "Grep",
+   "input": {
+    "pattern": ",(code-dheryldz-notepad|code-mhammadiksan21-notepad|solana-airdrop-checker|beta-project|city-near-me|emoji-npm|code-dheryl)$",
+    "path": "dependencies.csv",
+    "output_mode": "content"
+   },
+   "output": "49798:availnode,code-dheryl\n65707:code-dheryl,emoji-npm\n72923:emoji-npm,code-dheryldz-notepad\n72925:code-sbransyori,code-dheryl\n74762:code-dheryldz-notepad,emoji-npm\n74766:code-dheryldz-notepad,code-mhammadiksan21-notepad\n74789:react-random-number-generator,solana-airdrop-checker\n75174:code-sbransyori-to-do-list,code-dheryl\n75175:code-sbransyori-to-do-list,beta-project\n75178:code-sbransyori-to-do-list,code-dheryldz-notepad\n75179:code-sbransyori-to-do-list,code-mhammadiksan21-notepad\n75180:code-mhammadiksan21-notepad,code-dheryl\n75182:code-mhammadiksan21-notepad,code-dheryldz-notepad\n75196:calculator-sim,solana-airdrop-checker\n75209:number-rand-cli,solana-airdrop-checker\n75224:round-number-cli,solana-airdrop-checker\n75229:urlgithub-to-object,city-near-me\n75247:number-extrarandom-cli,solana-airdrop-checker\n75479:beta-project,code-dheryl\n75481:beta-project,code-dheryldz-notepad"
+  },
+  {
+   "text": "The shortest chain from `availnode` to `async-function` has 15 links, and there are 36 different chains of that length.\n\nI found this by tracing backwards from `async-function`, level by level, until the search reached `availnode`.\n\n**The fixed part of the chain.** Every shortest chain shares the same first eight links and the same last three:\n\n- Start: `availnode` → `code-dheryl` → `emoji-npm` → `code-dheryldz-notepad` → `code-sbransyori-to-do-list` → `code-solana-checker` → `react-scripts` → `eslint-config-react-app`\n- End: `reflect.getprototypeof` → `which-builtin-type` → `is-async-function` → `async-function`\n\n**Where the chains branch.** Between `eslint-config-react-app` and `reflect.getprototypeof` there are four links with three choices:\n\n1. `eslint-config-react-app` depends on three ESLint plugins that lead onward.\n2. Each plugin depends on several shim packages that depend on `es-abstract`:\n   - `eslint-plugin-import`: 6 (`array-includes`, `object.groupby`, `object.fromentries`, `array.prototype.flat`, `array.prototype.flatmap`, `array.prototype.findlastindex`)\n   - `eslint-plugin-react`: 8 (`array-includes`, `object.fromentries`, `es-iterator-helpers`, `array.prototype.flatmap`, `string.prototype.repeat`, `array.prototype.findlast`, `array.prototype.tosorted`, `string.prototype.matchall`)\n   - `eslint-plugin-jsx-a11y`: 4 (`array-includes`, `object.fromentries`, `array.prototype.flatmap`, `string.prototype.includes`)\n3. `es-abstract` reaches `reflect.getprototypeof` in two ways, through `typed-array-length` or `typed-array-byte-offset`.\n\nThat gives (6 + 8 + 4) × 2 = 36 chains.\n\n**Why nothing is shorter.** `async-function` can only be reached through `is-async-function`, then `which-builtin-type`, then `reflect.getprototypeof`. Working further back, the only packages near `availnode` that lead there at all are the ones in the chain above. Its other direct dependencies (`avail`, `lodash`, `v8flags`, `video-multi-uploader`) never appear in the backward trace within 14 links.\n\nANSWER: {\"links\": 15, \"chains\": 36}"
+  }
+ ]
+}

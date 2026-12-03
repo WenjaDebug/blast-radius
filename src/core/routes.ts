@@ -28,10 +28,14 @@ import { ROOT_KEY } from "./lockfile";
 import type { GraphDb } from "./graphdb";
 
 // For agents that write their own Cypher (the read_cypher tool description).
+// Corrected after eval sets D and E: the first version recommended a node
+// condition inside the repeated part, which is what runs out of memory on a
+// full lockfile (32 of the 39 stopped queries of set D had that form).
 export const PATH_TIPS =
   "Path tips for this engine. One chain per package: MATCH p = ANY SHORTEST (root)-[:DEPENDS_ON]->+(k). Every equally short chain: ALL SHORTEST; chains by length: SHORTEST 3 GROUPS. " +
-  "To walk without some packages, put the condition inside the repeated part: MATCH (root) ((a)-[:DEPENDS_ON]->(b) WHERE NOT b.key IN ['x@1.0.0'])+ (k) RETURN DISTINCT k.key. " +
-  "Avoid shortestPath(...) WHERE none(n IN nodes(p) ...) and -[:DEPENDS_ON*]-> without a selector: both try every chain. Do per-package work in CALL (x) { ... }.";
+  "Everything above a package (who depends on it): MATCH ANY SHORTEST (h)-[:DEPENDS_ON]->*(k) from the package's side, one walk. " +
+  "Do not ask what is left without some packages in Cypher: a condition on the nodes inside the repeated part, ((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+, works on a small production graph and runs out of memory on a full lockfile. Use the without_packages, chokepoints and account_routes tools for that; they take the links out, walk again and put them back. " +
+  "Also avoid shortestPath(...) WHERE none(n IN nodes(p) ...) and -[:DEPENDS_ON*]-> without a selector: both try every chain. Do per-package work in CALL (x) { ... }.";
 
 // The project without some packages: what is no longer installed, and which
 // accounts no longer hold a key (every package they can publish is gone).

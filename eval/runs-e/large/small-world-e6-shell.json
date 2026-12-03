@@ -1,0 +1,32 @@
+{
+ "id": "small-world-e6-shell",
+ "repo": "small-world",
+ "question": "e6",
+ "setup": "shell",
+ "seconds": 11,
+ "exitCode": 0,
+ "completed": true,
+ "turns": 2,
+ "toolCalls": 1,
+ "tokens": {
+  "input": 24319,
+  "output": 815
+ },
+ "cost": 0.0788594,
+ "answer": {
+  "accounts": 168
+ },
+ "final": "168 accounts each reach more than 500 high-impact packages.\n\nI computed this by walking the dependency links backwards from each account's publishable packages and counting the high-impact packages found (including the account's own). The data matched the stated counts (17,124 high-impact packages, 12,006 accounts), every dependency link pointed to a known package, and no account sits exactly at 500.\n\nANSWER: {\"accounts\": 168}",
+ "steps": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "head -3 *.csv && wc -l *.csv && cat > \"<path>\" <<'E'\nimport csv,sys\nfrom collections import defaultdict\npk={}\nfor r in csv.DictReader(open('packages.csv')): pk[r['name']]=r['high_impact']\nprint(set(pk.values()))\nrev=defaultdict(set); unk=0\nfor r in csv.DictReader(open('dependencies.csv')):\n    if r['from'] not in pk or r['to'] not in pk: unk+=1\n    rev[r['to']].add(r['from'])\nm=defaultdict(set)\nfor r in csv.DictReader(open('maintainers.csv')): m[r['account']].add(r['package'])\nprint(unk,len(m))\nhi={p for p,v in pk.items() if v.strip().lower() in('true','1','yes')}\nprint(len(hi))\n# SCC condensation via bitsets: simple per-account BFS\nn=0;res=[]\nfor a,ps in m.items():\n    seen=set(ps);st=list(ps)\n    while st:\n        x=st.pop()\n        for y in rev.get(x,()):\n            if y not in seen: seen.add(y);st.append(y)\n    c=len(seen&hi);res.append(c)\n    if c>500:n+=1\nprint(n,sorted(res)[-5:],sum(1 for c in res if c==500))\nE\npython3 -I \"<path>\""
+   },
+   "output": "==> dependencies.csv <==\nfrom,to\nminimatch,brace-expansion\nminimatch,@isaacs/nonrecursive-glob-match\n\n==> maintainers.csv <==\naccount,package\n__hai,coffee-loader\n__hai,compression-webpack-plugin\n\n==> packages.csv <==\nname,high_impact\n0x0lobersyko,true\n2-thenable,true\n  75634 dependencies.csv\n  72962 maintainers.csv\n  21927 packages.csv\n 170523 total\n{'false', 'true'}\n0 12006\n17124\n168 [1999, 2036, 2505, 3205, 3352] 0"
+  },
+  {
+   "text": "168 accounts each reach more than 500 high-impact packages.\n\nI computed this by walking the dependency links backwards from each account's publishable packages and counting the high-impact packages found (including the account's own). The data matched the stated counts (17,124 high-impact packages, 12,006 accounts), every dependency link pointed to a known package, and no account sits exactly at 500.\n\nANSWER: {\"accounts\": 168}"
+  }
+ ]
+}
