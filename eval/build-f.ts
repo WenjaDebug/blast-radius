@@ -3,7 +3,9 @@
 // the release history of the updated packages (who uploaded each version,
 // and when). Two setups hold the same rows:
 //   graph  a Relate store, queried with ./cypher (read-only Cypher, 30 s / 1 GB)
-//   shell  the same rows as four CSV files, with a shell
+//   shell  the same rows as three CSV files, with a shell
+//   npm    the graph rows as CSV files, the release history from the npm registry
+//          (prompts written by hand from the shell ones after the first run, see results-f.md)
 // The truth is computed here in plain TypeScript, without Relate.
 //
 //   npx tsx eval/build-f.ts fetch <id> <git clone> <commit>   reads npm once, writes eval/data/f-<id>.json

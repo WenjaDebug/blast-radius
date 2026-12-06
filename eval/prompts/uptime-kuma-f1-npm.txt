@@ -1,0 +1,13 @@
+Project: the npm project louislam/uptime-kuma, whose lockfile changed in commit e1371f40 (2026-09-14, "chore: Update dependencies (#7837)"): 1111 packages it installs on Linux x64 after that update (development tools included), the 2090 dependency links between them, which 130 of them are new versions this update brought, and the release history of the 129 packages that got a new version: 17451 releases up to the update, each with its time and the npm account that uploaded it (to be read from npm).
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A new version is a package the lockfile did not have before this update.
+- A release is one version of a package published on npm, installed or not. The uploader is the npm account that uploaded it; it is unknown for some releases.
+- "Earlier" and "previous" compare release times. 730 days means 730 × 24 hours.
+
+Data: two CSV files in the current folder, packages.csv (key,name,version,new; key is name@version, new is true for the new versions) and dependencies.csv (from,to; one row per dependency link, the project is <root>). The release history is not in the folder: get it from the public npm registry. https://registry.npmjs.org/<name> (scoped names with the slash encoded as %2f) returns the package's full document: `time` maps every version to its release time, and `versions[<version>]._npmUser.name` is the account that uploaded it. A version that was later removed from npm keeps its time but has no entry in `versions`: its uploader is unknown. Count only releases up to the update, 2026-09-14T15:17:02.000Z (later releases did not exist yet). You have a shell with Node.js, Python 3, curl and npm, and network access to registry.npmjs.org only. Work only with the files in the current folder.
+
+Question: Look at the new versions whose package had at least one earlier release. Which of them were uploaded by an account that had uploaded none of those earlier releases? For each of them, how many packages of the project run it: the package itself plus every package that depends on it directly or indirectly?
+
+End with exactly one line: ANSWER: {"<name@version>": <number>, ...}   (an empty object {} if there are none)
