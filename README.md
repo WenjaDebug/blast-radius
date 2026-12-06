@@ -12,15 +12,13 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 As a still image: [docs/first-screen.png](docs/first-screen.png).
 
-## For judges
+## In 60 seconds
 
-| Criterion | Where to look |
-| --- | --- |
-| Relate and connected context | Relate as WebAssembly in a worker, the native Node.js client, committed `.rl` stores, explicit transactions for a rolled-back takeover, `relate serve` over Bolt, HTTP and MCP. Accounts and packages are one graph. [How it uses Relate](#how-it-uses-relate) |
-| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
-| Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
-| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
-| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. And the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md), eight years after the data of Zimmermann et al., who measured it for all of npm. |
+1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A real project, Node-RED, loads by itself from a dated snapshot (385 production packages, 169 accounts), with the account that reaches furthest drawn as a graph.
+2. Tap another real project (Uptime Kuma, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or the made-up example web shop (175 production packages, 139 accounts), or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile (npm, pnpm, Yarn or Bun): it never leaves the browser.
+3. Click **Replay a real attack** to run the September 2025 npm phishing on that graph, pick an account in the **Accounts** or **Keys** tab to watch what a takeover would reach, open the **Cypher** tab for the queries behind the view, and use **Ask the graph** at the end of the page for your own Cypher (read-only, with `PROFILE`).
+
+If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
 
 ## What other tools see
 
@@ -34,19 +32,38 @@ On Node-RED, the project the demo opens with, and on 22 real npm takeovers since
 | Accounts whose key has not been used on this code in two years, or ever | not shown | not shown | 114 of the 169 |
 | Real takeovers flagged on the day of the malicious release | none | none (an advisory came later) | 7 of the 12 the guard was not built on, 8 of the 10 it was built on; every miss is named |
 
-The full comparison is [further down](#what-npm-ls-and-npm-audit-cannot-see).
+<details>
+<summary>The full comparison, question by question</summary>
 
-## Try it
+| Question | `npm ls` | `npm audit` | Keyholders |
+| --- | --- | --- | --- |
+| What is installed, and why? | yes | no | yes, as chains in a graph |
+| Known vulnerabilities in installed versions | no | yes | no (see Relate's [cookbook recipe](https://relatedb.ai/cookbook/dependency-blast-radius/)) |
+| Which accounts can publish code you run, and how far each reaches | no | no | yes |
+| Which dependencies to replace to cut the most accounts | no | no | yes |
+| Who uploaded the versions you run, with or without provenance | no | no | yes |
+| Whether a malicious release would reach you, through which request range | no | only after an advisory exists | yes, for any package and version |
+| Which accounts an update adds | no | no | yes (trust diff, CI gate) |
+| Which keys have not been used in years, and a new version released in an unusual way | no | no | yes (sleeping keys, release guard) |
 
-1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A real project, Node-RED, loads by itself from a dated snapshot (385 production packages, 169 accounts), with the account that reaches furthest drawn as a graph.
-2. Tap another real project (Uptime Kuma, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or the made-up example web shop (175 production packages, 139 accounts), or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
-3. Click **Replay a real attack** to run the September 2025 npm phishing on that graph, pick an account in the **Accounts** or **Keys** tab to watch what a takeover would reach, open the **Cypher** tab for the queries behind the view, and use **Ask the graph** at the end of the page for your own Cypher (read-only, with `PROFILE`).
+</details>
 
-If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
+## For judges
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context | Relate as WebAssembly in a worker, the native Node.js client, committed `.rl` stores, explicit transactions for a rolled-back takeover, `relate serve` over Bolt, HTTP and MCP. Accounts and packages are one graph. [How it uses Relate](#how-it-uses-relate) |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), a CLI that runs with one `npx` line, a GitHub Action, an MCP server for coding agents. npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
+| Usefulness | A [fix plan computed from the graph](#what-it-tells-you): which dependencies to replace to cut the most accounts, recounted by Relate after each step. A [CI gate](docs/cli.md) for updates that add accounts. [Seven real projects](#on-real-projects). |
+| Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
+| Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. And the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md), eight years after the data of Zimmermann et al., who measured it for all of npm. |
 
 ## What it tells you
 
-The demo opens on Node-RED: 169 accounts, one of which reaches 70 of 385 production packages; replacing `mqtt`, `node-red-admin` and `got` would cut 44 accounts; 114 keys are unused. The numbers below are from the made-up web shop, because its snapshot is small enough to check line by line in the tests (`npm run report acme-webshop`, production, Linux x64):
+The demo opens on Node-RED: 169 accounts, one of which reaches 70 of 385 production packages; replacing `mqtt`, `node-red-admin` and `got` would cut 44 accounts; 114 keys are unused. Every claim is also worked through on a made-up web shop whose snapshot is small enough to check line by line in the tests (`npm run report acme-webshop`, production, Linux x64):
+
+<details>
+<summary><b>The web shop, claim by claim</b> (one account reaches a quarter of production, the fix plan, the 2025 phishing, install scripts, provenance, sleeping keys and the release guard, the 2026 attacks)</summary>
 
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
 - **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Each step is chosen by one Cypher query over `FIX_VIA` edges (account to the direct dependency it comes in through) and recounted by Relate on the graph without the steps before ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
@@ -55,6 +72,8 @@ The demo opens on Node-RED: 169 accounts, one of which reaches 70 of 385 product
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
 - **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so, as one Cypher query over every release in the graph: on the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. The cost: it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
 - **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
+
+</details>
 
 **Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (a different population: in 2018, 20 maintainers reached more than half of all 676,539 package names, so the two are not a trend). [The study, the method and the caveats](docs/small-world.md).
 
@@ -130,32 +149,18 @@ The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native 
 | MCP server | A coding agent asks the graph before it adds a dependency | [in docs/relate.md](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
 | Explicit transactions (`begin` / `rollback`) in the native client | `--takeover` writes an attack into the graph, answers with Cypher, and rolls it back; the store is unchanged | [`src/core/takeover.ts`](src/core/takeover.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
 | Temporal types (`datetime`, `duration`) | Each account's last release as a Relate datetime; one statement marks every key `active`, `asleep` or `never` | [`src/core/keys.ts`](src/core/keys.ts) | [docs](https://relatedb.ai/docs/reference/cypher/) |
-| A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
 
 The graph model, the key queries, the Neo4j Browser and driver transcripts and why it runs in the browser: [docs/relate.md](docs/relate.md).
 
 ## Questions a judge might ask
 
-**Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here; see the table below.
+**Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here; see [what other tools see](#what-other-tools-see).
 
 **Why a graph database for a dependency tree?** Because the question is not about the tree. It joins accounts to packages along chains of any length, `(:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON]-+(project)`, and then changes the graph and asks again: the trust diff puts two lockfiles in one graph, the fix plan recounts after each removal, the replay follows version ranges, and a takeover is written into the graph and rolled back. One store answers the page, the CLI, CI, Neo4j Browser and coding agents. Plain reachability alone would not need it: that is a short loop in any language, and the [agent evaluation](eval/README.md) reports honestly where the graph helps a coding agent and where it does not.
 
 **Would it have caught the axios takeover?** It detects nothing, by design. On the update that mattered, the trust diff lists the facts: one new package, `plain-crypto-js`, and one new account that can publish it. With `max-new-accounts: 0` the pull request fails, and under npm 12 the new package's install script would not run unless approved.
 
 **Why can the page and the CLI show different numbers?** The example projects carry snapshots of npm's exact write-access lists, so they match the CLI. For a project you paste or drop, the browser can only read the maintainers listed on each package's latest release; the CLI reads npm's exact write-access list. Details in [docs/maintainer-sources.md](docs/maintainer-sources.md).
-
-## What npm ls and npm audit cannot see
-
-| Question | `npm ls` | `npm audit` | Keyholders |
-| --- | --- | --- | --- |
-| What is installed, and why? | yes | no | yes, as chains in a graph |
-| Known vulnerabilities in installed versions | no | yes | no (see Relate's [cookbook recipe](https://relatedb.ai/cookbook/dependency-blast-radius/)) |
-| Which accounts can publish code you run, and how far each reaches | no | no | yes |
-| Which dependencies to replace to cut the most accounts | no | no | yes |
-| Who uploaded the versions you run, with or without provenance | no | no | yes |
-| Whether a malicious release would reach you, through which request range | no | only after an advisory exists | yes, for any package and version |
-| Which accounts an update adds | no | no | yes (trust diff, CI gate) |
-| Which keys have not been used in years, and a new version released in an unusual way | no | no | yes (sleeping keys, release guard) |
 
 ## Setup
 

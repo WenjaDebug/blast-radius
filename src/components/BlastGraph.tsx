@@ -136,7 +136,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
       else acct.position({ x: bb.x2 + (tight ? 80 : 140), y: ys.reduce((a, b) => a + b, 0) / ys.length });
       cy.fit(undefined, 24);
     }
-    if (!full && !narrow) { cy.nodes(".direct").addClass("side"); cy.getElementById(ROOT_KEY).addClass("up"); }
+    if (!full && !narrow) { cy.nodes(".direct").addClass("side"); cy.getElementById(ROOT_KEY).addClass("side"); }
     // A row of four or more in the top-down view: every second dot steps down, so an edge along the row does not run through its neighbours.
     if (full && !narrow) {
       const rows = new Map<number, cytoscape.NodeSingular[]>();

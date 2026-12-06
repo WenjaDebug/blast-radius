@@ -108,7 +108,7 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
     <section className="ask" id="ask">
       <h2>Ask the graph yourself</h2>
       <p className="hint">
-        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
+        The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
         <code>(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code> and{" "}
         <code>(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>. Your project is the package with key <code>'&lt;root&gt;'</code>.
       </p>

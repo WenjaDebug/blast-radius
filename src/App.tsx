@@ -155,6 +155,7 @@ export default function App() {
   const [scope, setScope] = useState<Scope>("prod");
   // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
   const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
@@ -301,6 +302,7 @@ export default function App() {
   // including npm lookups it still runs in the background.
   const active = useRef<AbortController | null>(null);
   const startLoad = () => {
+    setTab("accounts");
     setHistoryId(null);
     active.current?.abort();
     const ctl = new AbortController();
@@ -741,11 +743,13 @@ export default function App() {
     () => (graph ? directDependencies(graph, scope === "all").size : 0),
     [graph, scope],
   );
+  // The project's own workspace packages are not on npm: counts of "packages" leave them out, like the rankings do.
+  const own = useMemo(() => new Set((graph?.packages ?? []).filter((p) => p.workspace).map((p) => p.key)), [graph]);
+  const packagesIn = (keys: string[]) => keys.filter((k) => k !== ROOT_KEY && !own.has(k)).length;
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
   const [moreProjects, setMoreProjects] = useState(false);
-  const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
   const [keySum, setKeySum] = useState<KeySummary | null>(null);
   const ka = keySum?.keys?.activity ?? null;
   // Accounts that publish none of the direct dependencies: found only by following the chains.
@@ -847,13 +851,12 @@ export default function App() {
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
                 </span>
               </p>
-              <p className="stage-note stage-proof">
-                {beyond !== null && beyond > 0 && directCount > 0 && <><strong>{beyond.toLocaleString("en")}</strong> of them publish none of your {directCount} direct dependencies: only the chains show them. </>}
-                <code>npm audit</code> lists none{beyond !== null && beyond > 0 ? "" : " of them"}: it reports known vulnerabilities, not who can publish.
-              </p>
+              {beyond !== null && beyond > 0 && directCount > 0
+                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> publish none of your {directCount} direct dependencies: only the chains show them.</p>
+                : <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>}
               {ka && ka.accounts > 0 && (
                 <p className="stage-note stage-keys">
-                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong> of them</button> have not released any of that code in two years, or ever. Their keys still work.
+                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong></button> have not released any of that code in two years, or ever.
                 </p>
               )}
               {source && (
@@ -882,7 +885,7 @@ export default function App() {
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
-                  <strong>{focus.affected.filter((k) => k !== ROOT_KEY).length} of {stats.packages} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                  <strong>{packagesIn(focus.affected)} of {stats.packages} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
                 </p>
               )}
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
@@ -1052,7 +1055,7 @@ export default function App() {
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
+              It can publish {focus.publishes} of your packages. {packagesIn(focus.affected)} packages
               would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
             </p>
           ) : (
@@ -1074,7 +1077,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={focus.affected.filter((k) => k !== ROOT_KEY).length} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
