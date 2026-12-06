@@ -69,7 +69,7 @@ Each malicious release is checked against the releases of its package *before* t
 
 ## Held-out: eight takeovers it was not built on
 
-To test it on cases it was not fitted to, eight more takeovers were listed, with sources, and the thresholds fixed in one commit (5b17922) **before** any of them was scored: `HELD_OUT` in [`src/data/takeovers.ts`](../src/data/takeovers.ts). Run: `npx tsx scripts/backtest.ts held-out`.
+To test it on cases it was not fitted to, eight more takeovers were listed with their sources, their histories fetched, and the three new signals and every threshold written down, all in one commit (5b17922), and only then scored for the first time: `HELD_OUT` in [`src/data/takeovers.ts`](../src/data/takeovers.ts). Git cannot prove that order, since list and guard landed together; what it does show is that no threshold changed between that commit and the table below. Run: `npx tsx scripts/backtest.ts held-out`.
 
 | Takeover | Date | Malicious releases | Flagged by the guard | Signals |
 |---|---|--:|--:|---|

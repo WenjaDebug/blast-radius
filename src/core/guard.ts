@@ -10,7 +10,7 @@
 //
 // Signals (facts, not a verdict). The first four are described in
 // src/core/history.ts; the last three were added on 6 Dec 2026, with the
-// thresholds fixed before the held-out takeovers were scored:
+// thresholds fixed in the same commit as the held-out list (5b17922):
 //   provenance-dropped, new-uploader, key-woke, dormant
 //   lines-at-once         another release line of the same package was released
 //                         in the three hours before (attackers spray every line

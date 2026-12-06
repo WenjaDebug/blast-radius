@@ -178,6 +178,10 @@ Ask the user before installing it.                                  (exit code 2
 
 It sees through `sudo`, `bash -c "..."`, flags before the verb and `npm:` aliases (checked as their target). It never blocks when Keyholders cannot answer (offline, no lockfile). A git, URL, tarball or path spec cannot be checked: with a limit set the hook blocks it for you to decide; without one it only says so. Without `KEYHOLDERS_MAX_NEW_ACCOUNTS` the hook is advisory.
 
+## Offline
+
+`--offline` makes no network request: who can publish each package, how each version was published and the release history come from `maintainers.json`, `releases.json` and `history.json` next to the lockfile, as every example in `public/examples/` has them. Example: `npm run keyholders -- public/examples/node-red/package-lock.json --offline`. The release guard (`--diff`) needs npm and is skipped offline.
+
 ## Sleeping keys and the release guard
 
 The CLI reads the full release history of every package (who released which version, and when; `--no-history` skips it) and writes it into the graph as `(:Person)-[:RELEASED {first, last, releases, attested}]->(:Package)`, with `Person.keyState` set by Cypher's temporal functions. It prints the **sleeping keys**: accounts that can publish a package you run but have not released any of your packages in two years, or never.

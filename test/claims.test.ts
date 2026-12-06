@@ -120,3 +120,18 @@ describe("docs/small-world.md", () => {
     s.half.steps.forEach((st: { account: string; covered: number }, i: number) => expect(doc).toContain(`| ${i + 1} | ${st.account} | ${n(st.covered)} |`));
   });
 });
+
+describe("README: measured replacements", () => {
+  it("states what the committed replacement snapshot measured", () => {
+    const alt = JSON.parse(readFileSync(new URL("../public/examples/acme-webshop/alternatives.json", import.meta.url), "utf8")).replacements;
+    expect(readme).toContain(`\`${alt.winston.to}\` instead of \`winston\` gives ${alt.winston.after}, but \`${alt.express.to}\` instead of \`express\` gives ${alt.express.after}`);
+  });
+});
+
+describe("README: the trust diff on Uptime Kuma's history", () => {
+  it("counts the lockfile changes that add an account", () => {
+    const rows = readFileSync(new URL("../docs/history-uptime-kuma.jsonl", import.meta.url), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const stopped = rows.filter((r) => r.added.length > 0).length;
+    expect(readme).toContain(`on Uptime Kuma's last ${rows.length} lockfile changes, it would have stopped ${stopped}`);
+  });
+});

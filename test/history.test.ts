@@ -144,3 +144,22 @@ describe("the guard in Cypher agrees with the reference in TypeScript", () => {
     }
   });
 });
+
+describe("README: the release guard's numbers", () => {
+  it("states the backtest, the held-out run, the noise and the per-update rate the data give", async () => {
+    const { HELD_OUT } = await import("../src/data/takeovers");
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const hits = (rows: ReturnType<typeof backtest>) => rows.filter((r) => r.flagged).length;
+    const train = backtest(TAKEOVERS, logs, newRelate);
+    const held = backtest(HELD_OUT, logs, newRelate);
+    expect(readme).toContain(`it flags ${hits(train)} of the ${train.length} real takeovers it was built on, and ${hits(held)} of ${held.length} it was not built on`);
+    const data = (f: string) => JSON.parse(readFileSync(new URL(`../data/backtest/${f}.json`, import.meta.url), "utf8"));
+    const rates = ["noise-node-red", "noise-acme-webshop"].map((f) => (100 * data(f).flagged) / data(f).releases);
+    expect(Math.floor(Math.min(...rates))).toBe(2);
+    expect(Math.ceil(Math.max(...rates))).toBe(5);
+    expect(readme).toContain("it flags 2 to 5 in 100 ordinary releases");
+    const prs = (f: string) => data(f).filter((o: { newVersions: number }) => o.newVersions > 0);
+    const withFlag = (f: string) => prs(f).filter((o: { flagged: unknown[] }) => o.flagged.length).length;
+    expect(readme).toContain(`a flag in ${withFlag("prs-uptime-kuma")} of ${prs("prs-uptime-kuma").length} update pull requests (Jellyfin Web: ${withFlag("prs-jellyfin-web")} of ${prs("prs-jellyfin-web").length})`);
+  });
+});

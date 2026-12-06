@@ -143,7 +143,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
             {held && <>, and <strong>{held.filter((r) => r.flagged).length} of {held.length}</strong> takeovers it was not built on</>}.{" "}
             <code>npm audit</code>: none, until an advisory existed.
           </p>
-          {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight more, listed before they were scored", rows: held }] : [])].map((t) => (
+          {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight it was not built on", rows: held }] : [])].map((t) => (
             <table className="kh-bt" key={t.title}>
               <caption>{t.title}</caption>
               <tbody>
