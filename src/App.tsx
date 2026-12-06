@@ -681,6 +681,7 @@ export default function App() {
     if (childOf.has(ROOT_KEY)) paths.push([ROOT_KEY, childOf.get(ROOT_KEY)!]);
     const drawn: Spread = { targets: [...new Set(edges.map(([, b]) => b))], paths, edges: [...spread.edges, ...edges] };
     setFocus({ kind: "incident", incident, replay: r, directFresh, directByName, spread: drawn });
+    setTab("attacks");
   })();
 
   // "What if?": suggest the next patch release when a known package is typed.
@@ -911,6 +912,7 @@ export default function App() {
           ) : focus && graph ? (
             // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
             <div className="stage-empty">
+              {focus.kind === "incident" && <div className="stage-empty-mark" aria-hidden="true">0</div>}
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
@@ -1125,7 +1127,7 @@ export default function App() {
                 </p>
               ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
                 <p className="headline">
-                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
+                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window.split(",")[0]} the bad versions were online would have put the malware</>}
                   {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
                   {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
                     ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
@@ -1133,7 +1135,7 @@ export default function App() {
                 </p>
               ) : (
                 <p className="headline">
-                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have pulled the malware
+                  A fresh <code>npm install</code> during the {focus.incident.window.split(",")[0]} the bad versions were online would have pulled the malware
                   into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
                 </p>
               )}
