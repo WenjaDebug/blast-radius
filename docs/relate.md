@@ -46,7 +46,7 @@ A lockfile is private, so the database runs where the file already is: in the us
 - `BUNDLES`: the lockfile marks the package `inBundle`, so it ships inside the bundler's tarball. A new release of it does not reach the project until the bundler publishes again, so a bundled package has no `MAINTAINS` edges: the bundler's accounts are the ones that can change it.
 - `provenance`: the installed version has a signed, public record of the repository and workflow that built it. `trusted`: it was published through trusted publishing. Both are facts, not verdicts.
 
-All Cypher lives in [`src/core/graphdb.ts`](../src/core/graphdb.ts). The graph answers come from Cypher queries; the steps outside Cypher are checking a version against a semver range (incident replay), and preparing two inputs of the release guard (the creation date of an added dependency, and whether another release line got a release in the three hours before). The blast radius of one package:
+All Cypher lives in [`src/core/graphdb.ts`](../src/core/graphdb.ts). The graph answers come from Cypher queries; the steps outside Cypher are checking a version against a semver range (incident replay), and fetching one input of the release guard (the creation date of an added dependency). Whether another release line got a release in the three hours before is Cypher too (`MULTI_QUERY` in [guard.ts](../src/core/guard.ts)). The blast radius of one package:
 
 ```cypher
 MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t:Package {key: $key})

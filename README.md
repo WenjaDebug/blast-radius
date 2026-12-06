@@ -120,7 +120,7 @@ Ask the user before installing it.                                  (exit code 2
 
 ## How it uses Relate
 
-The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. The graph answers are Cypher queries, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts), [`guard.ts`](src/core/guard.ts), [`fixes.ts`](src/core/fixes.ts) and [`keys.ts`](src/core/keys.ts), and in the **Cypher** tab on the page. A few inputs are prepared in TypeScript before they go in: semver range checks, release dates of added dependencies (young-dependency), and the per-release "another line in the last three hours" flag.
+The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. The graph answers are Cypher queries, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts), [`guard.ts`](src/core/guard.ts), [`fixes.ts`](src/core/fixes.ts) and [`keys.ts`](src/core/keys.ts), and in the **Cypher** tab on the page. Two inputs are prepared in TypeScript before they go in: semver range checks, and the creation dates of newly added dependencies (young-dependency).
 
 - **Mode.** Embedded twice and served once: in memory in the browser (WASM in a Web Worker), as a single-file `.rl` store written by the native Node.js client in the CLI and in CI, and that same file behind `relate serve` for Bolt, HTTP and MCP.
 - **Why this mode.** A lockfile is private, so the database runs where the file already is. Nothing is uploaded, there is no server, and a project's graph loads in under a second. The file store lets anyone query the same graph without running the app.

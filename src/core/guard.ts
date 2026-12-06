@@ -73,16 +73,6 @@ export function loadReleases(g: GraphDb, logs: Record<string, VersionLog>, candi
   const cand = new Map(candidates.map((c) => [`${c.name}@${c.version}`, c]));
   const rows: Array<Record<string, unknown>> = [];
   for (const [name, log] of Object.entries(logs)) {
-    // multi: another line got a release in the three hours before this one.
-    // Written as a property so the guard can ask, in Cypher, whether the
-    // package has done that before (a team that backports to old lines does).
-    const multi = new Set<string>();
-    const rel = log.filter((e) => !e.v.includes("-") && !bad.has(`${name}@${e.v}`));
-    for (let i = 0, j = 0; i < rel.length; i++) {
-      const t = Date.parse(rel[i].at);
-      while (Date.parse(rel[j].at) < t - 3 * 3_600_000) j++;
-      for (let k = j; k < i; k++) if (lineOf(rel[k].v) !== lineOf(rel[i].v)) { multi.add(rel[i].v); break; }
-    }
     for (const e of log) {
       const key = `${name}@${e.v}`;
       const c = cand.get(key);
@@ -93,7 +83,7 @@ export function loadReleases(g: GraphDb, logs: Record<string, VersionLog>, candi
         attested: f.attested ?? e.attested,
         script: f.script ?? !!e.script,
         youngDep: f.youngDep ?? null,
-        bad: bad.has(key), candidate: !!c, multi: multi.has(e.v),
+        bad: bad.has(key), candidate: !!c,
       });
     }
   }
@@ -102,14 +92,31 @@ export function loadReleases(g: GraphDb, logs: Record<string, VersionLog>, candi
     g.run(
       `UNWIND $rows AS r
        CREATE (x:Release {name: r.name, version: r.version, line: r.line, at: datetime(r.at), pre: r.pre, attested: r.attested,
-         script: r.script, youngDep: r.youngDep, bad: r.bad, candidate: r.candidate, multi: r.multi})
+         script: r.script, youngDep: r.youngDep, bad: r.bad, candidate: r.candidate})
        WITH x, r WHERE r.by IS NOT NULL
        MERGE (m:Person {name: r.by})
        CREATE (m)-[:UPLOADED]->(x)`,
       { rows: rows.slice(i, i + 5000) },
     );
   }
+  g.run(MULTI_QUERY);
 }
+
+// multi: another release line of the package got a release in the three
+// hours before this one. Written as a property so the guard can ask whether
+// the package has done that before (a team that backports to old lines does).
+// Prereleases and the attack's own releases do not count. Only the packages
+// with a release to check need it.
+export const MULTI_QUERY = `
+  MATCH (c:Release {candidate: true})
+  WITH DISTINCT c.name AS name
+  MATCH (r:Release {name: name}) WHERE NOT r.pre AND NOT r.bad
+  WITH name, r ORDER BY r.at
+  WITH name, collect(r) AS rs
+  UNWIND range(0, size(rs) - 1) AS i
+  WITH rs, i, rs[i].at - duration({hours: 3}) AS since
+  WITH rs[i] AS r, [j IN range(0, i - 1) WHERE rs[j].at >= since AND rs[j].at < rs[i].at AND rs[j].line <> rs[i].line] AS hits
+  SET r.multi = size(hits) > 0`;
 
 export const GUARD_QUERY = `
   MATCH (c:Release {candidate: true})
