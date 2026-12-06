@@ -426,7 +426,7 @@ async function main() {
       const world = smallWorld();
       for (const p of people) {
         const w = world?.accounts[p.person];
-        lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), publishes ${p.packages}${w ? `; across npm: ${n(w[0])} of ${n(world!.highImpact)} high-impact packages` : ""}`);
+        lines.push(`  ${p.person.padEnd(22)} reach ${String(p.reach).padStart(4)} (${String(Math.round(p.share * 100)).padStart(2)}%), can publish ${p.packages} installed ${p.packages === 1 ? "version" : "versions"}${w ? `; across npm: ${n(w[0])} of ${n(world!.highImpact)} high-impact packages` : ""}`);
       }
     }
     // One direct dependency (npm install <name>): "drop it" is not advice.
@@ -511,7 +511,7 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
   ];
   if (k.sleeping.length) {
     out.push("Sleeping keys with the widest reach:");
-    for (const s of k.sleeping) out.push(`  ${s.person.padEnd(22)} reach ${String(s.reach).padStart(4)}, can publish ${s.packages}, last release here: ${since(s.last)}`);
+    for (const s of k.sleeping) out.push(`  ${s.person.padEnd(22)} reach ${String(s.reach).padStart(4)}, can publish ${s.packages} ${s.packages === 1 ? "package" : "packages"} by name, last release here: ${since(s.last)}`);
   }
   if (k.unattended.length) {
     out.push("Packages with no release in two years whose every account is asleep too (the coa and rc pattern):");

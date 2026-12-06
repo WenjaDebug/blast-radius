@@ -191,7 +191,7 @@ The CLI reads the full release history of every package (who released which vers
 Sleeping keys: 114 of the 169 accounts have not released any of these packages in two years (78) or ever (36), and can still publish them.
 Code that one of them can publish runs in 207 of 385 packages. ...
 Sleeping keys with the widest reach:
-  dougwilson             reach   54, can publish 43, last release here: 2024-07-25
+  dougwilson             reach   54, can publish 43 packages by name, last release here: 2024-07-25
   rauchg                 reach   43, can publish 1, last release here: 2015-04-20
   ...
 Packages with no release in two years whose every account is asleep too (the coa and rc pattern):

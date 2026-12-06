@@ -112,7 +112,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           <p className="hint">
             A key nobody uses is a key nobody watches. The accounts behind <code>coa</code> and <code>rc</code>, silent for three years, were taken
             over in November 2021; in September 2025 the phished account released <code>chalk</code> for the first time since 2017. Asleep here means no
-            release of <em>this project's</em> packages in two years: the person may be active elsewhere, and this says nothing about them. As of {keys!.activity.asOf.slice(0, 10)}.
+            release of <em>this project's</em> packages in two years: the person may be active elsewhere, and this says nothing about them. Release history as of {keys!.activity.asOf.slice(0, 10)}; who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
           </p>
           {keys!.sleeping.length > 0 && (
             <table>
@@ -122,7 +122,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPerson(s.person); } }}
                     style={bar(s.reach, keys!.sleeping[0].reach)}>
                     <td>{s.person}<span className="sub">{s.state === "never" ? "never released any of these" : `last release here: ${year(s.last)}`}</span></td>
-                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages}</span></td>
+                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages} by name</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}

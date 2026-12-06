@@ -1074,7 +1074,7 @@ export default function App() {
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              It can publish {focus.publishes} of your packages. {packagesIn(focus.affected)} packages
+              It can publish {focus.publishes} of the package versions you install. {packagesIn(focus.affected)} packages
               would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
             </p>
           ) : (
@@ -1332,14 +1332,14 @@ export default function App() {
             </div>
             <div>
               <Fold title="Accounts your project trusts most">
-              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Publishes" counts the packages it can publish today; the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
+              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Can publish" counts the installed versions it could replace today (a package installed in two versions counts twice); the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
                 {" "}Across all of npm, 9 accounts can publish into half of its 17,124 most-used packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
                 <tbody>
                   {people.slice(0, 10).map((p) => (
                     <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">publishes {p.packages}, through {p.direct} of your direct deps</span></td>
+                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}, through {p.direct} of your direct deps</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
