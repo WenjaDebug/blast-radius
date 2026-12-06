@@ -111,6 +111,9 @@ describe("the page's copy of the backtest", () => {
     const { HELD_OUT } = await import("../src/data/takeovers");
     const page = JSON.parse(readFileSync(new URL("../public/examples/backtest-held-out.json", import.meta.url), "utf8"));
     expect(page).toEqual(backtestSummary(backtest(HELD_OUT, logs, newRelate)));
+    const { HELD_OUT_2 } = await import("../src/data/takeovers");
+    const page2 = JSON.parse(readFileSync(new URL("../public/examples/backtest-held-out-2.json", import.meta.url), "utf8"));
+    expect(page2).toEqual(backtestSummary(backtest(HELD_OUT_2, logs, newRelate)));
   });
 });
 
@@ -151,7 +154,8 @@ describe("README: the release guard's numbers", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     const hits = (rows: ReturnType<typeof backtest>) => rows.filter((r) => r.flagged).length;
     const train = backtest(TAKEOVERS, logs, newRelate);
-    const held = backtest(HELD_OUT, logs, newRelate);
+    const { HELD_OUT_2 } = await import("../src/data/takeovers");
+    const held = [...backtest(HELD_OUT, logs, newRelate), ...backtest(HELD_OUT_2, logs, newRelate)];
     expect(readme).toContain(`it flags ${hits(train)} of the ${train.length} real takeovers it was built on, and ${hits(held)} of ${held.length} it was not built on`);
     const data = (f: string) => JSON.parse(readFileSync(new URL(`../data/backtest/${f}.json`, import.meta.url), "utf8"));
     const rates = ["noise-node-red", "noise-acme-webshop"].map((f) => (100 * data(f).flagged) / data(f).releases);

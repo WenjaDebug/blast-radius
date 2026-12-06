@@ -84,19 +84,32 @@ To test it on cases it was not fitted to, eight more takeovers were listed with 
 
 **5 of 8 held-out takeovers flagged, 19 of their 36 malicious releases.** One change came after this run, and it only removes flags: `lines-at-once` now needs "the package had never done that before" (v3), because without it the signal flagged one ordinary release in ten (307 of 3,118 on Node-RED). With the change, both tables above are unchanged and noise fell to the numbers below.
 
+## Second held-out set: after the guard was frozen
+
+The first held-out set and the guard landed in one commit, so git cannot show which came first. For a cleaner test the guard was frozen at commit 5e0adf3, and only then four more takeovers were listed (`HELD_OUT_2`, commit 4cc0183) and their histories fetched; the next run was the first on them. The reports name the packages and the day; the versions are the ones npm removed that were released in that window (npm keeps their time), which we looked up in npm's record before the run. Run: `npx tsx scripts/backtest.ts held-out-2`.
+
+| Takeover | Date | Malicious releases | Flagged by the guard | Signals |
+|---|---|--:|--:|---|
+| @ledgerhq/connect-kit | 2023-12-14 | 3 | 0 | none |
+| posthog, Postman, Zapier, ENS (Shai-Hulud 2.0) | 2025-11-24 | 11 | 11 | provenance-dropped 1, install-script-added 11, lines-at-once 1 |
+| node-ipc | 2026-05-14 | 3 | 0 | none |
+| @antv/g2, g6, x6 and 5 more (Mini Shai-Hulud) | 2026-05-19 | 16 | 10 | provenance-dropped 2, new-uploader 10 |
+
+**2 of 4 takeovers flagged, 21 of 33 releases.** Together with the first held-out set: **7 of 12 takeovers it was not built on, 40 of 69 releases.** The misses are instructive: node-ipc's last release was 21 months earlier, under the two-year threshold, and the package had released several lines at once before (2022), so neither `dormant` nor `lines-at-once` fires; Ledger's three releases came from an account whose name no report gives, on a package that released often. On @antv, the guard flags the five packages `atool` had never released and misses the three it released regularly.
+
 What it misses, and why:
 
-- **eslint-scope, lottie-player, @solana/web3.js, gluestack**: a stolen token of an account that releases the package regularly, used the way that account always did (no build record before either, no new install script). Nothing in the history is unusual. A release-age delay is the defence here.
+- **eslint-scope, lottie-player, @solana/web3.js, gluestack, Ledger**: a stolen token of an account that releases the package regularly, used the way that account always did (no build record before either, no new install script). Nothing in the history is unusual. A release-age delay is the defence here.
 - **ChainDrop** (2026): built and published by the project's own workflow, with valid provenance. No history-based check can see it; only reach and a release-age delay help (see [findings](findings.md#the-2026-attacks-and-what-each-kind-of-check-sees)).
 - **rand-user-agent, duckdb**: only the first release of the attack is flagged; the others came on lines or packages with no history of their own to compare with.
 
-For comparison, on the day each release appeared, out of all 18 takeovers:
+For comparison, on the day each release appeared, out of all 22 takeovers:
 
 | Check | Takeovers it would have flagged on the day |
 |---|---|
-| `npm audit` | 0 of 18: an advisory comes after someone notices |
+| `npm audit` | 0 of 22: an advisory comes after someone notices |
 | Trust diff alone (the update adds an account) | axios, event-stream: the attacker's new package brought a new account |
-| Release guard | 13 of 18 |
+| Release guard | 15 of 22 (7 of the 12 it was not built on) |
 | A release-age delay of 7 days (`min-release-age`, pnpm `minimumReleaseAge`) | most: the reports say most of these releases were removed within hours or days (event-stream's stayed for two months). It does not tell you *why* a release is unusual |
 
 The guard and a delay are complementary: the delay keeps fresh releases out, the guard tells you which updates to read before you let them in.
@@ -125,7 +138,7 @@ Results: `data/backtest/prs-*.json`. So a project that takes large batched updat
 
 ## Limits
 
-- The training ten shaped the signals; only the held-out eight are a test, and eight is a small sample. The noise and per-PR measurements are the honest counterweight.
+- The training ten shaped the signals; only the twelve held-out cases are a test, and twelve is a small sample. The noise and per-PR measurements are the honest counterweight.
 - Uploader names, build records and install scripts of removed versions come from reports, not from npm.
 - npm does not publish when an account gained publish rights, so "new hands" is measured by the first release, not by the grant.
 - A flag is a fact about a release, never about the person behind the account.

@@ -35,11 +35,13 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
   const [state, setState] = useState<"idle" | "loading" | "none" | "ready">("idle");
   const [bt, setBt] = useState<BacktestSummary[] | null>(null);
   const [held, setHeld] = useState<BacktestSummary[] | null>(null);
+  const [held2, setHeld2] = useState<BacktestSummary[] | null>(null);
 
   useEffect(() => {
     const get = (f: string) => fetch(`${import.meta.env.BASE_URL}examples/${f}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     get("backtest.json").then(setBt);
     get("backtest-held-out.json").then(setHeld);
+    get("backtest-held-out-2.json").then(setHeld2);
   }, []);
 
   useEffect(() => {
@@ -140,10 +142,10 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
             Cypher query compares the new one with the history before it: a build record that disappeared, an account new to the package, a key or a
             package silent for two years, every release line at once, a new install script, a dependency only days old. On the day of each attack that
             flags <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases)
-            {held && <>, and <strong>{held.filter((r) => r.flagged).length} of {held.length}</strong> takeovers it was not built on</>}.{" "}
+            {held && held2 && <>, and <strong>{[...held, ...held2].filter((r) => r.flagged).length} of {held.length + held2.length}</strong> takeovers it was not built on</>}.{" "}
             <code>npm audit</code>: none, until an advisory existed.
           </p>
-          {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight it was not built on", rows: held }] : [])].map((t) => (
+          {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight it was not built on", rows: held }] : []), ...(held2 ? [{ title: "Four more, scored after the guard was frozen", rows: held2 }] : [])].map((t) => (
             <table className="kh-bt" key={t.title}>
               <caption>{t.title}</caption>
               <tbody>
@@ -160,7 +162,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
             </table>
           ))}
           <p className="hint">
-            Misses: a maintainer's own account publishing the way it always did (eslint-scope, lottie-player, solana, gluestack), and ChainDrop, built by the
+            Misses: an account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the
             project's own workflow with valid provenance. The guard flags 2 to 5 in 100 ordinary releases; in the last 30 update pull requests of Uptime Kuma
             and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.
             Facts to look at, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and every number:{" "}
