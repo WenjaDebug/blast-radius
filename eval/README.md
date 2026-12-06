@@ -21,6 +21,8 @@ Set E repeated it on registry data (21,926 packages), where we expected a shell 
 
 Set F (6 Dec 2026, [results-f.md](results-f.md)) joined three sources: the dependency graph, one real lockfile update and the release history of the updated packages (who uploaded each version, and when). The small model answered 6 of 6 with the graph and 6 of 6 with a shell on the same rows as CSV files; the shell was about a third faster. A third setup that had to fetch the history from npm itself was about as fast; its two differences come from our data's reading of trusted publishing, which the prompt did not state. Same conclusion.
 
+Set G (6 Dec 2026, [results-g.md](results-g.md)) asked three questions across 29 projects in one store (the `keyholders org` graph). The small model answered 3 of 3 with the graph and 2 of 2 with a shell (one shell run ended without a report); time and tokens were about the same. Same conclusion at this scale.
+
 ## What we found
 
 | | Graph | Baseline |
