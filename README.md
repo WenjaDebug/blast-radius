@@ -61,7 +61,7 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 ## In CI and before an install
 
 ```sh
-K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/4ea99cf89208b85101e07ae274c3f27e29085864   # one pinned commit of this repository
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad   # one pinned commit of this repository
 npx -y $K package-lock.json        # or owner/name, or a package name such as express
 npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```

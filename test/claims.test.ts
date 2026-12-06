@@ -146,6 +146,7 @@ describe("docs: the pinned commit has what the docs describe", () => {
     const has = (path: string) => { try { execFileSync("git", ["cat-file", "-e", `${pin}:${path}`], { stdio: "ignore" }); return true; } catch { return false; } };
     try { execFileSync("git", ["cat-file", "-e", pin], { stdio: "ignore" }); } catch { return; } // a shallow clone does not have it
     expect(has("src/core/guard.ts")).toBe(true);
-    expect(execFileSync("git", ["show", `${pin}:src/cli/main.ts`], { encoding: "utf8" })).toContain("--max-flagged-releases");
+    const main = execFileSync("git", ["show", `${pin}:src/cli/main.ts`], { encoding: "utf8" });
+    for (const flag of ["--max-flagged-releases", "--offline", "--flag-age"]) expect(main).toContain(flag);
   });
 });
