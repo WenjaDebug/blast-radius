@@ -592,3 +592,6 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 }
 .stage-empty { display: flex; flex-direction: column; gap: 8px; min-height: 240px; }
 .fix-plan .fix-applied { display: block; margin-top: 6px; width: fit-content; max-width: 100%; }
+.stage-empty { align-items: flex-start; justify-content: center; min-height: 380px; padding: 0 6%; }
+.stage-empty-mark { font-size: 6rem; font-weight: 800; line-height: 1; color: var(--green); text-shadow: 0 0 40px rgba(92, 201, 143, 0.35); letter-spacing: -0.04em; }
+.stage-empty .stage-foot { margin: 14px 0 0; width: 100%; }

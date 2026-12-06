@@ -213,9 +213,21 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
       const step = full ? 140 : 380;
       const lead = owned.length ? 650 : 100;
       const at = (n: cytoscape.NodeSingular) => (n.id() === ACCOUNT ? 0 : targets.has(n.id()) ? (owned.length ? 380 : 0) : lead + (level.get(n.id()) ?? 1) * step);
+      // Each element arrives with a flash that settles: the red reads as moving along the chain.
       const show = (el: cytoscape.NodeSingular | cytoscape.EdgeSingular, when: number) => {
         el.style("opacity", 0);
-        timers.push(window.setTimeout(() => el.animate({ style: { opacity: 1 } }, { duration: 320, easing: "ease-out", complete: () => { el.removeStyle("opacity"); } }), when));
+        const edge = el.isEdge();
+        const gold = el.hasClass("maintains") || el.id() === ACCOUNT;
+        const flash = edge
+          ? { opacity: 1, width: full ? 2.4 : 4.2, "line-color": gold ? "#ffd98a" : "#ff9d8f" }
+          : { opacity: 1, "underlay-opacity": 0.55 };
+        timers.push(window.setTimeout(() => {
+          el.animate({ style: flash }, { duration: 240, easing: "ease-out" })
+            .animate({ style: edge ? { width: el.hasClass("maintains") ? 1.5 : full ? 1 : 1.8, "line-color": gold ? "#e3b04b" : "#b4433f" } : { "underlay-opacity": 0.15 } }, {
+              duration: 520, easing: "ease-in-out",
+              complete: () => { el.removeStyle("opacity width line-color underlay-opacity"); },
+            });
+        }, when));
       };
       let last = 0;
       cy.nodes().forEach((n) => { const t = at(n); last = Math.max(last, t); show(n, t); });
