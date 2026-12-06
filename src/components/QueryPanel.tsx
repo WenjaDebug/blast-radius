@@ -11,9 +11,9 @@ const tidy = (q: string) => {
   return lines.map((l) => l.slice(indent)).join("\n").trim();
 };
 
-export function QueryPanel({ names, note, title = "Show the Cypher behind this" }: { names: QueryName[]; note?: string; title?: string }) {
+export function QueryPanel({ names, note, title = "Show the Cypher behind this", open }: { names: QueryName[]; note?: string; title?: string; open?: boolean }) {
   return (
-    <details className="cypher">
+    <details className="cypher" open={open}>
       <summary>{title}</summary>
       {note && <p className="hint">{note}</p>}
       {names.map((n) => (

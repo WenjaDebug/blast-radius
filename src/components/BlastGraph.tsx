@@ -34,13 +34,17 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
   maxHeight?: number; // the hero keeps the chains short enough to fit beside the headline
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // On a phone the chains run top to bottom; on a wide screen left to right.
+  const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
+  // A phone row holds about six names: the chain view draws the six shortest chains there.
+  const drawnPaths = useMemo(() => (narrow && spread.paths.length > 6 ? [...spread.paths].sort((a, b) => a.length - b.length).slice(0, 6) : spread.paths), [spread, narrow]);
   const chainEdges = useMemo(() => {
     const seen = new Map<string, [string, string]>();
-    for (const path of spread.paths) {
+    for (const path of drawnPaths) {
       for (let i = 1; i < path.length; i++) seen.set(path[i - 1] + ">" + path[i], [path[i - 1], path[i]]);
     }
     return [...seen.values()];
-  }, [spread]);
+  }, [drawnPaths]);
   const allCount = useMemo(() => [...nodesOf(spread.edges, spread.targets)].filter((k) => k !== ROOT_KEY).length, [spread]);
   const chainCount = useMemo(() => [...nodesOf(chainEdges, [])].filter((k) => k !== ROOT_KEY).length, [chainEdges]);
   // Small blasts start in full; a user's choice holds until the next blast.
@@ -51,8 +55,6 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
   const setFull = (v: boolean) => setChoice({ spread, full: v });
 
   const edges = full ? spread.edges : chainEdges;
-  // On a phone the chains run top to bottom; on a wide screen left to right.
-  const narrow = typeof window !== "undefined" && window.innerWidth < 700;
   const depth = Math.max(0, ...spread.paths.map((p) => p.length)) + (spread.account ? 1 : 0);
   const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(300, Math.min(maxHeight, 90 + spread.paths.length * 56));
 
@@ -72,7 +74,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
     // The account, when there is one, publishes every target on screen.
     // In the full view only the packages the chains end at get a publish
     // link; the other packages it can publish are marked by their colour.
-    const ends = new Set(spread.paths.map((p) => p[p.length - 1]));
+    const ends = new Set((full ? spread.paths : drawnPaths).map((p) => p[p.length - 1]));
     const owned = spread.account ? [...keys].filter((k) => targets.has(k) && (!full || ends.has(k) || ends.size === 0)) : [];
     // The project's own direct dependencies: what the reader can change.
     const direct = new Set(edges.filter(([a]) => a === ROOT_KEY).map(([, b]) => b));
@@ -91,6 +93,11 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
       maxZoom: 1.7,
       style: [
         { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
+        // A soft glow under every dot, so the chains read as light on a dark stage.
+        { selector: "node", style: { "underlay-color": "#ef4444", "underlay-opacity": 0.13, "underlay-padding": 8, "underlay-shape": "ellipse" } },
+        { selector: "node.target", style: { "underlay-color": "#fb8c3c", "underlay-opacity": 0.16, "underlay-padding": 11 } },
+        { selector: "node.root", style: { "underlay-color": "#f43f5e", "underlay-opacity": 0.16, "underlay-padding": 12, "underlay-shape": "round-rectangle" } },
+        { selector: "node.account", style: { "underlay-color": "#e3b04b", "underlay-opacity": 0.18, "underlay-padding": 14 } },
         { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fb8c3c", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
         { selector: "node.direct", style: { width: full ? 14 : 18, height: full ? 14 : 18, "font-size": full || narrow ? 10.5 : 12.5, "font-weight": "bold" } },
@@ -165,16 +172,17 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
     cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit"); });
     cy.on("tap", "node", (e) => { if (e.target.id() !== ACCOUNT) onSelect?.(e.target.id()); });
     return () => cy.destroy();
-  }, [edges, full, narrow, spread, projectName, onSelect]);
+  }, [edges, full, narrow, spread, drawnPaths, projectName, onSelect]);
 
   const hidden = allCount - chainCount;
   return (
     <div>
+      <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow ? undefined : { height: full ? Math.max(chainHeight, 320) : chainHeight }} />
       <p className="hint graph-caption">
         {full
           ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>
           : hidden > 0
-            ? <>Showing {chainCount} of the {allCount} affected packages: the shortest chain through each direct dependency. </>
+            ? <>{chainCount} of the {allCount} affected packages shown, on the {drawnPaths.length < spread.paths.length ? `${drawnPaths.length} shortest chains` : "shortest chains"}. </>
             : <>The shortest chain through each direct dependency. </>}
         {allCount > chainCount && (
           <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the shortest chains" : `Show all ${allCount} packages`}</button>
@@ -188,7 +196,6 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
         </span>
         <span className="graph-tip">Point at a package to light up its chains to {projectName}.</span>
       </p>
-      <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow ? undefined : { height: full ? Math.max(chainHeight, 320) : chainHeight }} />
     </div>
   );
 }

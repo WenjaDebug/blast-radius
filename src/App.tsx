@@ -182,7 +182,7 @@ export default function App() {
   // reader's own click scrolls to it.
   const autoFocus = useRef(false);
   useEffect(() => {
-    if (focus && !autoFocus.current) (document.querySelector(".hero-graph") ?? focusBox.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focus && !autoFocus.current) (document.querySelector(".stage") ?? focusBox.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
     autoFocus.current = false;
   }, [focus]);
 
@@ -469,7 +469,7 @@ export default function App() {
   const loadSnapshot = (p: RealProject) => guard(async () => {
     const ctl = startLoad();
     try {
-      setRepoInput(p.repo);
+      setRepoInput(p.repo === DEFAULT_REPO ? "" : p.repo);
       setStatus(`Loading ${p.title}…`);
       const get = async (file: string) => {
         const res = await fetch(`${import.meta.env.BASE_URL}examples/${p.id}/${file}`, { signal: ctl.signal });
@@ -708,8 +708,9 @@ export default function App() {
   );
   const prod = scope === "prod";
   const top = people[0];
-  const focusRepo = () => { setTimeout(() => document.getElementById("repo")?.focus({ preventScroll: true }), 0); };
   const [todoOpen, setTodoOpen] = useState(false);
+  const [moreProjects, setMoreProjects] = useState(false);
+  const [tab, setTab] = useState<"accounts" | "attacks" | "fix" | "cypher">("accounts");
   const worldLine = (
     <p className="lede-world">
             Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
@@ -718,7 +719,7 @@ export default function App() {
   );
   // The graph in the hero: whatever the reader opened last, or the account the headline names.
   const heroGraph: { title: string; spread: Spread } | null =
-    focus?.kind === "person" && focus.publishes > 0 ? { title: `If ${focus.person} were taken over`, spread: focus.spread }
+    focus?.kind === "person" && focus.publishes > 0 ? { title: `If the npm account ${focus.person} were taken over`, spread: focus.spread }
     : focus?.kind === "package" ? { title: `If ${bare(focus.key)} were compromised`, spread: focus.spread }
     : focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 ? { title: focus.incident.title, spread: focus.spread }
     : null;
@@ -738,6 +739,7 @@ export default function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
           Keyholders
         </a>
+        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer">runs on Relate by Neo4j</a>
         <nav aria-label="Project links">
           <a href="#attacks">Attacks</a>
           <a href="#accounts">Accounts</a>
@@ -745,51 +747,70 @@ export default function App() {
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
-      <section className={heroGraph && graph ? "hero has-graph" : "hero"} aria-live="polite">
-        <div className="hero-text">
+      <div className="loader scope-bar">
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
+          <label htmlFor="repo">Check your own project</label>
+          <div className="repo-row">
+            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="owner/name or an npm package" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <button type="submit">Check</button>
+            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
+          </div>
+          <div className="try">
+            <span className="hint">Or open one:</span>
+            {REPOS.filter((r) => r.chip !== false && r.repo !== DEFAULT_REPO).slice(0, moreProjects ? 99 : 3).map((r) => (
+              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
+            ))}
+            {moreProjects && <button type="button" className="chip" title={DEFAULT_REPO} onClick={() => void loadRepo(DEFAULT_REPO)}>Node-RED</button>}
+            {moreProjects && <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>}
+            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>more, or a lockfile</button>}
+          </div>
+          <p className="hint drop" hidden={!moreProjects}>
+            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
+            Your file never leaves the browser.
+          </p>
+        </form>
+        {!engine.ready && (
+          <p className={status ? "status engine" : "hint engine"}>
+            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
+            (about 3 MB):{" "}
+            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
+          </p>
+        )}
+        {status && (
+          <p className="status" role="status">
+            {status}
+            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
+          </p>
+        )}
+        {error && <p className="error">{error}</p>}
+        {warning && <p className="error">{warning}</p>}
+      </div>
+      <section className="stage" aria-live="polite">
+        <div className="stage-info">
           <h1>Who can ship code into your app?</h1>
           {stats && graph && top && !noAccounts ? (
             <>
-              {source && (
-                <p className="showing">
-                  <span className="showing-tag">{source.kind === "file" ? "Your file" : source.kind === "repo" && !source.snapshot ? "Live from npm" : "Example"}</span>{" "}
-                  {source.kind === "example" ? <>A made-up web shop, to show the idea.</>
-                    : source.snapshot ? <><a href={source.home} target="_blank" rel="noreferrer">{REPOS.find((r) => r.repo === source.snapshot!.repo)?.title.replace(/ \(.*\)$/, "") ?? source.label}</a>, a real open-source project, as it stood on {new Date(source.snapshot.takenAt + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.</>
-                    : <>{source.label}</>}
-                  {" "}<a href="#repo" onClick={focusRepo}>Check your own</a>
-                </p>
-              )}
               <p className="count">
                 <span className="big">{stats.people.toLocaleString("en")}</span>
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
-                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package it installs. <code>npm audit</code> lists none of them.</span>
                 </span>
               </p>
-              <p className="headline">
-                {stats.people === 1 ? <>If that account, </> : <>The account that reaches furthest here is </>}
-                <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>{stats.people === 1 ? ", were taken over, " : ". If it were taken over, "}
-                <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-                {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of its {directCount}{" "}
-                {prod ? "production" : "direct"} dependencies</> : null}.
-                {loner && directCount > 1 && (
-                  <span className="second">
-                    {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
-                    brings in <strong>{loner.only.length} accounts</strong> that none of the other dependencies does.
-                  </span>
-                )}
-              </p>
-              <p className="hero-actions">
-                <button onClick={() => void replay(PHISHING)}>Replay a real attack on it</button>
-                <a className="button-link" href="#repo" onClick={focusRepo}>Check your own project</a>
-              </p>
-              {allStats && loadMs !== null && (
-                <p className="relate-proof">
-                  Every number here is a Cypher query on <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a>, Neo4j's embedded graph database, running in this browser tab:
-                  {" "}{allStats.all.packages.toLocaleString("en")} packages and their accounts became a graph in {Math.round(loadMs).toLocaleString("en")} ms. <a href="#ask">Ask it yourself</a>
+              <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>
+              {source && (
+                <p className="showing">
+                  <span className="showing-tag">{source.kind === "file" ? "Your file" : source.kind === "repo" && !source.snapshot ? "Live from npm" : "Example"}</span>{" "}
+                  {source.kind === "example" ? <>a made-up web shop</>
+                    : source.snapshot ? <><a href={source.home} target="_blank" rel="noreferrer">{REPOS.find((r) => r.repo === source.snapshot!.repo)?.title.replace(/ \(.*\)$/, "") ?? source.label}</a>, a real open-source project</>
+                    : <>{source.label}</>}
                 </p>
               )}
+              <p className="hero-actions">
+                <button onClick={() => { setTab("attacks"); void replay(PHISHING); }}>Replay a real attack</button>
+                {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Reset</button>}
+              </p>
             </>
           ) : (
             <p className="lede">
@@ -798,22 +819,96 @@ export default function App() {
             </p>
           )}
         </div>
-        {heroGraph && graph ? (
-          <div className="hero-graph">
-            <h2 className="hero-graph-title">{heroGraph.title}</h2>
-            <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={440} /></Suspense>
-            {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
-              <p className="graph-result">
-                {focus.replay.fresh.affected.includes(ROOT_KEY)
-                  ? <>A fresh install while the bad versions were online would have put the malware into {prod ? "production" : "the project"} through <strong>{list(focus.directFresh.map(bare))}</strong>: {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would have run it. With the lockfile and <code>npm ci</code>: none.</>
-                  : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
+        <div className="stage-graph">
+          {heroGraph && graph ? (
+            <>
+              <h2 className="hero-graph-title">{heroGraph.title}</h2>
+              {focus?.kind === "person" && stats && (
+                <p className="hero-graph-sub">
+                  <strong>{focus.affected.filter((k) => k !== ROOT_KEY).length} of {stats.packages} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                </p>
+              )}
+              {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
+                <p className="hero-graph-sub">
+                  {focus.replay.fresh.affected.includes(ROOT_KEY)
+                    ? <><strong>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages</strong> would have run the malware after a fresh install, through {list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
+                </p>
+              )}
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(430, window.innerHeight - 520))} /></Suspense>
+              <p className="stage-foot">
+                <a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
+                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.all.packages.toLocaleString("en")} packages loaded in {Math.round(loadMs).toLocaleString("en")} ms · every number is a Cypher query</span>}
               </p>
+            </>
+          ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
+        </div>
+        {stats && graph && top && !noAccounts && (
+          <aside className="stage-panel">
+            <div className="tabs" role="tablist">
+              {(["accounts", "attacks", "fix", "cypher"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "fix" ? "Fix" : "Cypher"}</button>
+              ))}
+            </div>
+            {tab === "accounts" && (
+              <div className="tab-body">
+                <p className="hint">The accounts that reach furthest into {graph.projectName}. Pick one to draw what a takeover would reach.</p>
+                <ol className="pick-list">
+                  {people.slice(0, 7).map((r, i) => (
+                    <li key={r.person}>
+                      <button className={focus?.kind === "person" && focus.person === r.person ? "pick on" : "pick"} style={barStyle(r.reach, people[0].reach)} onClick={() => void showPerson(r.person)}>
+                        <span className="pick-rank">#{i + 1}</span><span className="pick-name">{r.person}</span><span className="pick-num">{r.reach} packages</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="hint"><a href="#keyring">All {stats.people.toLocaleString("en")} accounts ↓</a></p>
+              </div>
             )}
-            <p className="hint graph-more"><a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a></p>
-          </div>
-        ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
+            {tab === "attacks" && (
+              <div className="tab-body">
+                <p className="hint">Three real npm takeovers, replayed on this project's graph.</p>
+                <ol className="pick-list">
+                  {INCIDENTS.map((inc) => (
+                    <li key={inc.id}>
+                      <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
+                        <span className="pick-name">{inc.title}</span>
+                        <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages`}, online for {inc.window}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="hint"><a href="#attacks">Or test your own what-if ↓</a></p>
+              </div>
+            )}
+            {tab === "fix" && (
+              <div className="tab-body">
+                {fix && fix.steps.length > 0 && directCount > 1 ? (
+                  <>
+                    <p className="hint">The changes that cut the most accounts, recounted by Relate after each step.</p>
+                    <ol className="fix-mini">
+                      {fix.steps.map((st, i) => (
+                        <li key={st.key}><span>Replace or drop <code>{st.name}</code></span><strong>{i === 0 ? fix.accountsBefore : fix.steps[i - 1].accountsAfter} → {st.accountsAfter}</strong></li>
+                      ))}
+                    </ol>
+                  </>
+                ) : <p className="hint">No single dependency stands out here.</p>}
+                {loner && directCount > 1 && <p className="hint"><button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone brings in {loner.only.length} accounts that no other dependency does.</p>}
+                <p className="hint">Against any account: let new releases wait a few days, and install from the lockfile. <a href="#defences">All defences ↓</a></p>
+              </div>
+            )}
+            {tab === "cypher" && (
+              <div className="tab-body cypher-tab">
+                <p className="hint">The statements behind this graph, as sent to Relate. <a href="#ask">Write your own ↓</a></p>
+                <QueryPanel open title="Queries" names={focus?.kind === "incident" ? ["requestsFor", "upstreamOf"] : focus?.kind === "package" ? ["blastCount", "spreadPaths"] : ["personBlast", "spreadPaths"]} />
+              </div>
+            )}
+          </aside>
+        )}
       </section>
       {stats && graph && top && !noAccounts && (
+        <>
+        <div className="part" id="keyring"><span className="part-kicker">The accounts</span><span className="part-sub">Every account that can publish into this project, and what one of them could reach</span></div>
         <section className="ring-band">
           <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
           <div className="ring-text">
@@ -822,6 +917,7 @@ export default function App() {
             {worldLine}
           </div>
         </section>
+        </>
       )}
 
       <div ref={focusBox} id="focus" />
@@ -973,45 +1069,10 @@ export default function App() {
         </section>
       )}
 
-      <section className="loader">
-        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
-          <label htmlFor="repo">Check your own project: a public GitHub repository or an npm package</label>
-          <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="github.com/owner/name or express" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
-            <button type="submit">Check</button>
-            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
-          </div>
-          <div className="try">
-            <span className="hint">Or open one:</span>
-            {REPOS.filter((r) => r.chip !== false).map((r) => (
-              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
-            ))}
-            <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
-          </div>
-          <p className="hint drop">
-            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
-            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
-            Your file never leaves the browser.
-          </p>
-        </form>
-        {!engine.ready && (
-          <p className={status ? "status engine" : "hint engine"}>
-            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
-            (about 3 MB):{" "}
-            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
-          </p>
-        )}
-        {status && (
-          <p className="status" role="status">
-            {status}
-            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
-          </p>
-        )}
-        {error && <p className="error">{error}</p>}
-        {warning && <p className="error">{warning}</p>}
-      </section>
 
       {stats && graph && (
+        <>
+        <div className="part" id="defences"><span className="part-kicker">What you can do about it</span><span className="part-sub">Defences worked out from this project's graph</span></div>
         <section className="answer">
           {source && (
             <p className="source">
@@ -1045,7 +1106,6 @@ export default function App() {
           </div>}
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
-              <h2>What you can do about it</h2>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
               {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} />}
@@ -1075,6 +1135,7 @@ export default function App() {
             </div>
           )}
         </section>
+        </>
       )}
 
 
