@@ -27,3 +27,4 @@ dist-ssr
 *.auth-token
 eval/out/
 small-world-2026.rl*
+/*.rl
