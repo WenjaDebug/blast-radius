@@ -23,7 +23,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-const PINNED = "npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
+const PINNED = "npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/4ea99cf89208b85101e07ae274c3f27e29085864";
 const NPM_NAME = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(@[\w.^~<>=| -]+)?$/i;
 
 // What a shell command would add: registry packages Keyholders can check,

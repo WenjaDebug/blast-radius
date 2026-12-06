@@ -214,7 +214,7 @@ export const HELD_OUT: Takeover[] = [
   },
 ];
 
-// A second held-out set, added on 7 Dec 2026 after the guard was frozen at
+// A second held-out set, added on 6 Dec 2026 (UTC) after the guard was frozen at
 // commit 5e0adf3 (signals and thresholds unchanged since). Committed before the
 // first run on them. Rule for the versions: the reports name the packages and
 // the day; the versions are the ones npm removed that were released in that

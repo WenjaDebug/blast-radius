@@ -35,7 +35,7 @@ On the example (from `npm run report acme-webshop`, production, Linux x64):
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under [npm 12](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/). On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
-- **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so, as one Cypher query over every release in the graph: on the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. The cost: it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
+- **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so, as one Cypher query over every release in the graph: on the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. The cost: it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. So by default the gate counts only versions less than a week old: then 1 of those 50 updates gets a flag. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
 - **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
 
 **Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (a different population: in 2018, 20 maintainers reached more than half of all 676,539 package names, so the two are not a trend). [The study, the method and the caveats](docs/small-world.md).
@@ -61,7 +61,7 @@ Measured with the CLI on 2 Dec 2026 (production, Linux x64, npm's exact write-ac
 ## In CI and before an install
 
 ```sh
-K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5   # one pinned commit of this repository
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/4ea99cf89208b85101e07ae274c3f27e29085864   # one pinned commit of this repository
 npx -y $K package-lock.json        # or owner/name, or a package name such as express
 npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
@@ -72,7 +72,7 @@ The first line prints the answers and the fix plan and writes the graph to a `.r
 
 ## How it uses Relate
 
-The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. Every number on the page is a Cypher query, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts) and behind **Show the Cypher** on the page.
+The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. The graph answers are Cypher queries, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts), [`guard.ts`](src/core/guard.ts), [`fixes.ts`](src/core/fixes.ts) and [`keys.ts`](src/core/keys.ts), and behind **Show the Cypher** on the page. A few inputs are prepared in TypeScript before they go in: semver range checks, release dates of added dependencies (young-dependency), and the per-release "another line in the last three hours" flag.
 
 ```
 (:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON {range, kind}]-(:Package)   // can publish the next version

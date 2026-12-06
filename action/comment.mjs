@@ -58,8 +58,12 @@ const SIGNALS = {
 // guard: the CLI's releaseGuard ({ checked, flagged }), or undefined.
 export function guardLines(guard) {
   if (!guard || !Number(guard.checked)) return [];
-  const flagged = (guard.flagged ?? []).filter((f) => (f.signals ?? []).some((s) => s in SIGNALS));
-  if (!flagged.length) return [`Release guard: all ${plural(Number(guard.checked), "new version")} were released the way their packages usually are.`, ""];
+  const known = (guard.flagged ?? []).filter((f) => (f.signals ?? []).some((s) => s in SIGNALS));
+  // Flags on versions that have been on npm for a week or more (recent: false) get one line.
+  const flagged = known.filter((f) => f.recent !== false);
+  const older = known.length - flagged.length;
+  const olderLine = older ? [`${plural(older, "more flag")} on versions on npm for ${Number(guard.flagAge) || 7} days or more; the job log lists them.`, ""] : [];
+  if (!flagged.length) return [known.length ? `Release guard: none of the recent new versions was released in an unusual way.` : `Release guard: all ${plural(Number(guard.checked), "new version")} were released the way their packages usually are.`, "", ...olderLine];
   const lines = [`#### Release guard: ${flagged.length} of ${plural(Number(guard.checked), "new version")} released in an unusual way`, "", "Facts from npm's record of each package, not a verdict. Worth a look before merging.", "", "| Release | Uploaded by | What is unusual | Packages that run it |", "| --- | --- | --- | --: |"];
   for (const f of flagged.slice(0, ROWS)) {
     const what = f.signals.filter((s) => s in SIGNALS).map((s) => SIGNALS[s]).join("; ");
@@ -67,7 +71,7 @@ export function guardLines(guard) {
     lines.push(`| ${npmLink(f.name)} ${code(f.version)} | ${by} | ${what} | ${Number(f.reach) || 0} |`);
   }
   if (flagged.length > ROWS) lines.push("", `And ${flagged.length - ROWS} more; the job log has the full list.`);
-  lines.push("");
+  lines.push("", ...olderLine);
   return lines;
 }
 
@@ -99,7 +103,7 @@ export function formatComment({ diff: d, scope, lockfile, base, max, guard, maxF
   const over = max !== undefined && n > max;
   if (max !== undefined) lines.push(over ? `**This is more than the ${plural(max, "new account")} this repository allows.**` : `Within the limit of ${plural(max, "new account")}.`, "");
   lines.push(...guardLines(guard));
-  const flags = (guard?.flagged ?? []).length;
+  const flags = (guard?.flagged ?? []).filter((f) => f.recent !== false).length;
   const tooMany = maxFlagged !== undefined && flags > maxFlagged;
   if (maxFlagged !== undefined && guard) lines.push(tooMany ? `**${plural(flags, "flagged release")}, more than the ${maxFlagged} this repository allows.**` : `Within the limit of ${plural(maxFlagged, "flagged release")}.`, "");
   lines.push("<sub>An account in this list can publish a package your project would run. It is not a finding about the person. [Keyholders](https://github.com/WenjaDebug/blast-radius)</sub>");

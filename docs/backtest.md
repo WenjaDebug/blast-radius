@@ -86,7 +86,7 @@ To test it on cases it was not fitted to, eight more takeovers were listed with 
 
 ## Second held-out set: after the guard was frozen
 
-The first held-out set and the guard landed in one commit, so git cannot show which came first. For a cleaner test the guard was frozen at commit 5e0adf3, and only then four more takeovers were listed (`HELD_OUT_2`, commit 4cc0183) and their histories fetched; the next run was the first on them. The reports name the packages and the day; the versions are the ones npm removed that were released in that window (npm keeps their time), which we looked up in npm's record before the run. Run: `npx tsx scripts/backtest.ts held-out-2`.
+The first held-out set and the guard landed in one commit, so git cannot show which came first. For a cleaner test the guard was frozen at commit 5e0adf3, and only then four more takeovers were listed (`HELD_OUT_2`, commit 4cc0183) and their histories fetched; the next run was the first on them. Honestly: all of this happened within an hour, so the commit times prove the order only as far as you trust us; the list, its sources and the frozen guard are all in the history for anyone to rerun. The reports name the packages and the day; the versions are the ones npm removed that were released in that window (npm keeps their time), which we looked up in npm's record before the run. Run: `npx tsx scripts/backtest.ts held-out-2`.
 
 | Takeover | Date | Malicious releases | Flagged by the guard | Signals |
 |---|---|--:|--:|---|
@@ -134,7 +134,7 @@ The question a team asks is "how many of my update pull requests get a flag?". `
 | Uptime Kuma (Sep to Dec 2026) | 21 | 12 | 45 / 944 | 1 |
 | Jellyfin Web (Oct to Nov 2026) | 29 | 7 | 30 / 333 | 0 |
 
-Results: `data/backtest/prs-*.json`. So a project that takes large batched updates sees a flag in about half of them, one that takes Renovate's one-package updates in about a quarter. Almost every flag (74 of 75) is on a version that had already been on npm for a week or more, past the hours to days in which attacks are live and removed. In practice: read the flags on young versions first, and pair the guard with a release-age delay.
+Results: `data/backtest/prs-*.json`. So a project that takes large batched updates sees a flag in about half of them, one that takes Renovate's one-package updates in about a quarter. Almost every flag (74 of 75) is on a version that had already been on npm for a week or more, past the hours to days in which attacks are live and removed. That is why the CLI and the Action count and detail only flags on versions released in the last 7 days (`--flag-age`, default 7; `--flag-age 0` counts all) and list older ones in one line each: on these 50 updates, 1 would then have shown a flag. Every attack in the backtest is checked on its own day, so this default changes none of the tables above; it does mean a malicious version that stays undetected on npm for more than a week (event-stream's did) is only listed, not counted. Pair the guard with a release-age delay.
 
 ## Limits
 

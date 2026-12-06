@@ -70,7 +70,11 @@ Options:
                           were released in an unusual way (the release guard: a build record
                           gone, an account new to the package, a key or a package silent for
                           two years, all release lines at once, a new install script, a
-                          dependency less than 30 days old)
+                          dependency less than 30 days old). Counts only versions released in
+                          the last --flag-age days
+  --flag-age <days>       the release guard counts and details flags on versions younger than
+                          this (default 7: attacks are found and removed within hours to days;
+                          older flags are listed in one line each). 0 counts every flag
   --offline        no network: read who can publish each package (maintainers.json), how each
                    version was published (releases.json) and the release history (history.json)
                    from the lockfile's folder, as the bundled examples in public/examples carry
@@ -89,10 +93,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; why: string[]; without: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; maxFlagged?: number; history: boolean; offline: boolean; json: boolean; mcp: boolean; policy?: string }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; why: string[]; without: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; maxFlagged?: number; flagAge: number; history: boolean; offline: boolean; json: boolean; mcp: boolean; policy?: string }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], why: [], without: [], add: [], replace: [], json: false, mcp: false, history: true, offline: false };
+  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], why: [], without: [], add: [], replace: [], json: false, mcp: false, history: true, offline: false, flagAge: 7 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -118,6 +122,7 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
     else if (a === "--max-new-reach") o.maxReach = Number(value());
     else if (a === "--max-flagged-releases") o.maxFlagged = Number(value());
+    else if (a === "--flag-age") o.flagAge = Number(value());
     else if (a === "--no-history") o.history = false;
     else if (a === "--offline") o.offline = true;
     else if (a === "--json") o.json = true;
@@ -131,6 +136,7 @@ function parseArgs(argv: string[]): Options {
   if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
   if (o.maxReach !== undefined && (!Number.isInteger(o.maxReach) || o.maxReach < 0)) fail("--max-new-reach needs a whole number");
   if (o.maxFlagged !== undefined && (!Number.isInteger(o.maxFlagged) || o.maxFlagged < 0)) fail("--max-flagged-releases needs a whole number");
+  if (!Number.isInteger(o.flagAge) || o.flagAge < 0) fail("--flag-age needs a whole number of days");
   if ((o.add.length || o.replace.length) && o.diff) fail("use --add or --replace, or --diff, not both");
   if ((o.add.length || o.replace.length) && !o.out) o.store = false; // a what-if: no store unless asked for
   return o;
@@ -363,7 +369,15 @@ async function main() {
       // In Relate (src/core/guard.ts), on a database with this project's graph,
       // so each flag says how many packages in the project run the release.
       const r = await guardUpdate(new GraphDb(openNativeStore(":memory:")), scoped, fresh, logs);
-      guard = { checked: r.checked, flagged: r.flagged.map((f) => ({ ...f, reasons: reasons(f) })) };
+      const now = Date.now();
+      guard = {
+        checked: r.checked,
+        flagAge: o.flagAge,
+        flagged: r.flagged.map((f) => {
+          const ageDays = f.at ? Math.floor((now - Date.parse(f.at)) / 86_400_000) : null;
+          return { ...f, reasons: reasons(f), ageDays, recent: !o.flagAge || ageDays === null || ageDays < o.flagAge };
+        }),
+      };
     }
   }
 
@@ -469,8 +483,9 @@ async function main() {
     console.error(`\nkeyholders: ${wide.map((a) => `${a.person} (reach ${a.reach})`).join(", ")} ${wide.length === 1 ? "is a new account" : "are new accounts"} with a reach over the allowed ${o.maxReach}.`);
     refused = true;
   }
-  if (guard && o.maxFlagged !== undefined && guard.flagged.length > o.maxFlagged) {
-    console.error(`\nkeyholders: ${guard.flagged.length} new ${guard.flagged.length === 1 ? "version was" : "versions were"} released in an unusual way, more than the allowed ${o.maxFlagged}.`);
+  const recentFlags = guard?.flagged.filter((f) => f.recent).length ?? 0;
+  if (guard && o.maxFlagged !== undefined && recentFlags > o.maxFlagged) {
+    console.error(`\nkeyholders: ${recentFlags} recent new ${recentFlags === 1 ? "version was" : "versions were"} released in an unusual way, more than the allowed ${o.maxFlagged}.`);
     refused = true;
   }
   if (refused) process.exit(1);
@@ -500,15 +515,23 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
 }
 
 // The release guard, as lines.
-export type GuardResult = { checked: number; flagged: Array<GuardFlag & { reasons: string[] }> };
+export type GuardResult = { checked: number; flagAge: number; flagged: Array<GuardFlag & { reasons: string[]; ageDays: number | null; recent: boolean }> };
 export function formatGuard(g: GuardResult): string[] {
   if (!g.checked) return ["Release guard: no new versions in this update."];
   if (!g.flagged.length) return [`Release guard: all ${n(g.checked)} new versions were released the way their packages usually are.`];
-  const out = [`Release guard: ${n(g.flagged.length)} of ${n(g.checked)} new versions were released in an unusual way. Facts, not a verdict; look before you merge:`];
-  for (const c of g.flagged) {
+  const recent = g.flagged.filter((f) => f.recent);
+  const older = g.flagged.filter((f) => !f.recent);
+  const out = [recent.length
+    ? `Release guard: ${n(recent.length)} of ${n(g.checked)} new versions ${g.flagAge ? `released in the last ${g.flagAge} days ` : ""}were released in an unusual way. Facts, not a verdict; look before you merge:`
+    : `Release guard: ${n(g.checked)} new versions; none of those released in the last ${g.flagAge} days was released in an unusual way.`];
+  for (const c of recent) {
     const reach = c.reach ? `, runs in ${n(c.reach)} ${c.reach === 1 ? "package" : "packages"} of the project` : "";
     out.push(`  ${c.name}@${c.version}${c.by ? ` (uploaded by ${c.by}, ${since(c.at ?? null)}${reach})` : reach ? ` (${reach.slice(2)})` : ""}: ${c.signals.map((s) => GUARD_TEXT[s]).join("; ")}`);
     for (const r of c.reasons) out.push(`    ${r}`);
+  }
+  if (older.length) {
+    out.push(`Flags on versions that have been on npm for ${g.flagAge} days or more (an attack is usually found by then; --flag-age 0 counts them):`);
+    for (const c of older) out.push(`  ${c.name}@${c.version} (${c.ageDays} days): ${c.signals.join(", ")}`);
   }
   return out;
 }

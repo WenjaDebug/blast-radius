@@ -164,6 +164,8 @@ describe("README: the release guard's numbers", () => {
     expect(readme).toContain("it flags 2 to 5 in 100 ordinary releases");
     const prs = (f: string) => data(f).filter((o: { newVersions: number }) => o.newVersions > 0);
     const withFlag = (f: string) => prs(f).filter((o: { flagged: unknown[] }) => o.flagged.length).length;
+    const young = (f: string) => prs(f).filter((o: { flagged: Array<{ ageDays: number }> }) => o.flagged.some((x) => x.ageDays >= 0 && x.ageDays < 7)).length;
+    expect(readme).toContain(`then ${young("prs-uptime-kuma") + young("prs-jellyfin-web")} of those ${prs("prs-uptime-kuma").length + prs("prs-jellyfin-web").length} updates gets a flag`);
     expect(readme).toContain(`a flag in ${withFlag("prs-uptime-kuma")} of ${prs("prs-uptime-kuma").length} update pull requests (Jellyfin Web: ${withFlag("prs-jellyfin-web")} of ${prs("prs-jellyfin-web").length})`);
   });
 });
