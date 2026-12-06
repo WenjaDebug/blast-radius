@@ -5,6 +5,7 @@
 // the HTTP API or a coding agent over MCP can query.
 //
 //   keyholders <lockfile | owner/name | GitHub URL> [options]
+//   keyholders org <lockfile> <lockfile> ... [--offline] [--json]
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,11 +34,14 @@ import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended, type Key
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
 import { installScripts } from "../core/install";
 import { policy as makePolicy } from "../core/policy";
+import { loadOrg, orgReport, type OrgProject } from "../core/org";
 
 const HELP = `keyholders: who can ship code into your app?
 
 Usage:
   keyholders <lockfile | owner/name | GitHub URL> [options]
+  keyholders org <lockfile> <lockfile> ... [--offline] [--json] [--out org.rl]
+                   many projects in one graph: which accounts can ship code into how many of them
 
   <lockfile>       a package-lock.json, pnpm-lock.yaml, bun.lock or yarn.lock (the package.json files
                    next to a yarn.lock are read too), or git:<rev> for the one in a git revision
@@ -243,6 +247,7 @@ function memoryDb(graph: DependencyGraph, maintainers: Maintainers): GraphDb {
 }
 
 async function main() {
+  if (process.argv[2] === "org") return runOrg(process.argv.slice(3));
   const o = parseArgs(process.argv.slice(2));
   let { text, label, manifests, graph: resolved, workspace: linkedFolder } = await readLockfile(o.target!);
   if (o.add.length || o.replace.length) {
@@ -639,6 +644,71 @@ export function formatDiff(d: TrustDiff): string[] {
   if (d.newSingle.length) out.push(`New packages only one account can publish: ${d.newSingle.map((s) => `${s.name} (${s.account})`).join(", ")}.`);
   if (!d.added.length && !d.removed.length) out.push("No account was added or removed.");
   return out;
+}
+
+// Many projects in one graph (src/core/org.ts).
+async function runOrg(argv: string[]) {
+  const offline = argv.includes("--offline");
+  const json = argv.includes("--json");
+  const outAt = argv.indexOf("--out");
+  const outFile = outAt >= 0 ? argv[outAt + 1] : undefined;
+  if (outAt >= 0 && !outFile?.endsWith(".rl")) fail("--out needs a file name ending in .rl");
+  const files = argv.filter((a, i) => !a.startsWith("--") && (outAt < 0 || i !== outAt + 1));
+  if (files.length < 2) fail("org needs at least two lockfiles");
+  const projects: OrgProject[] = [];
+  for (const file of files) {
+    if (!existsSync(file)) fail(`no such file: ${file}`);
+    const dir = dirname(resolve(file));
+    const read = (f: string) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8")) : undefined);
+    // The bundled examples carry their yarn package.json files as manifests.json.
+    const saved = read("manifests.json");
+    const { text, manifests } = saved ? { text: readFileSync(file, "utf8"), manifests: saved } : await readLockfile(file);
+    const graph = productionOnly(forPlatform(parseLockfile(text, basename(dir), manifests), DEFAULT_PLATFORM));
+    let maintainers: Maintainers;
+    let history: OrgProject["history"];
+    if (offline) {
+      maintainers = read("maintainers.json");
+      if (!maintainers) fail(`--offline needs a maintainers.json next to ${file}`);
+      history = read("history.json");
+    } else {
+      log(`${basename(dir)}: asking npm who can publish ${n(graph.packages.length - 1)} packages…`);
+      maintainers = await maintainersFor(graph);
+    }
+    projects.push({ name: basename(dir), graph, maintainers, history });
+  }
+  if (!offline) {
+    const names = [...new Set(projects.flatMap((p) => p.graph.packages.filter((k) => onRegistry(k) && k.version).map((k) => k.name)))];
+    log(`Reading the release history of ${n(names.length)} packages…`);
+    const h = { asOf: new Date().toISOString(), names: historyFromLogs(await fetchLogs(names)) };
+    for (const p of projects) p.history = h;
+  }
+  if (outFile && existsSync(outFile)) rmSync(outFile);
+  const store = openNativeStore(outFile ?? ":memory:");
+  const g = new GraphDb(store);
+  const t0 = performance.now();
+  loadOrg(g, projects);
+  if (outFile) { store.checkpoint(); log(`Wrote the graph to ${outFile}: open it with the relate CLI or relate serve.`); }
+  const t1 = performance.now();
+  const r = orgReport(g, 10);
+  const t2 = performance.now();
+  if (json) { console.log(JSON.stringify({ ...r, ms: { load: Math.round(t1 - t0), queries: Math.round(t2 - t1) } }, null, 2)); return; }
+  const s = r.summary;
+  const out = [
+    `${s.projects} projects in one Relate graph: ${n(s.names)} production packages (${n(s.packages)} versions), ${n(s.accounts)} npm accounts can publish one of them.`,
+    `${n(r.everywhere)} ${r.everywhere === 1 ? "account" : "accounts"} can ship code into every one of the ${s.projects} projects. ${r.cover.length} ${r.cover.length === 1 ? "account reaches" : "accounts together reach"} all of them: ${r.cover.map((c) => c.person).join(", ")}.`,
+    "",
+    "Accounts by the number of projects they can ship code into:",
+    ...r.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} of ${s.projects} projects, through ${a.packages} ${a.packages === 1 ? "package" : "packages"} (${a.names.slice(0, 3).join(", ")}${a.names.length > 3 ? ", …" : ""})`),
+    "",
+    "Packages most of the projects install, and how many accounts can publish each:",
+    ...r.shared.map((x) => `  ${x.name.padEnd(30)} ${String(x.projects).padStart(3)} projects, ${x.accounts} ${x.accounts === 1 ? "account" : "accounts"}`),
+  ];
+  if (r.sleeping) out.push("", `Sleeping keys (no release of any of these packages in two years, or never; history as of ${r.asOf!.slice(0, 10)}): ${n(r.sleeping.accounts)} accounts. Widest:`,
+    ...r.sleeping.reachProjects.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} projects, ${a.packages} ${a.packages === 1 ? "package" : "packages"}, ${a.state === "never" ? "never released one" : "asleep"}`));
+  if (r.silent) out.push("", `Where a stolen key would go unnoticed by the release guard (recent releases, never a build record): ${n(r.silent.accounts)} accounts. Widest:`,
+    ...r.silent.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} projects, through ${a.packages.slice(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}`));
+  out.push("", `Built in ${n(Math.round(t1 - t0))} ms, answered in ${n(Math.round(t2 - t1))} ms (Cypher in src/core/org.ts).`);
+  console.log(out.join("\n"));
 }
 
 main().catch((e) => fail((e as Error).message));

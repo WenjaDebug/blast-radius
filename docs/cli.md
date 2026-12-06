@@ -183,6 +183,10 @@ It sees through `sudo`, `bash -c "..."`, flags before the verb and `npm:` aliase
 
 `--offline` makes no network request: who can publish each package, how each version was published and the release history come from `maintainers.json`, `releases.json` and `history.json` next to the lockfile, as every example in `public/examples/` has them. Example: `npm run keyholders -- public/examples/node-red/package-lock.json --offline`. The release guard (`--diff`) needs npm and is skipped offline.
 
+## Many projects at once
+
+`keyholders org <lockfile> <lockfile> ...` puts several projects into one Relate graph and ranks accounts by how many of them they can ship code into, with the fewest accounts that reach all of them, the packages most projects share, and sleeping and blind-spot keys across all of them. `--out org.rl` keeps the store, `--offline` and `--json` work as above. On the 29 bundled real projects: no account reaches all 29, six reach 28, and the widest of them has released none of its packages in two years ([docs/org.md](org.md)).
+
 ## Sleeping keys and the release guard
 
 The CLI reads the full release history of every package (who released which version, and when; `--no-history` skips it) and writes it into the graph as `(:Person)-[:RELEASED {first, last, releases, attested}]->(:Package)`, with `Person.keyState` set by Cypher's temporal functions. It prints the **sleeping keys**: accounts that can publish a package you run but have not released any of your packages in two years, or never.
