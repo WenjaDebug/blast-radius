@@ -26,9 +26,13 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
     <div className="policy">
       <h3>First: commit a policy</h3>
       <p>
-        Updates of <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> wait {days.slow} days after each release before your update bot (Renovate) offers them, every other dependency {days.all} days: the ones that bring in code from
+        <strong>Make new releases wait.</strong> The three attacks replayed on this page had their malicious releases online for about one to three hours.
+        A wait of a few days before your update bot (Renovate) offers a new release is well outside that.
+      </p>
+      <p>
+        From the graph: <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> get the longer wait of {days.slow} days, the ones that bring in code from
         {" "}{wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or that one account alone can publish ({n(lone)})</> : null}.
-        {" "}The three attacks replayed below had their malicious releases online for about one to three hours, well inside that wait. A pull request that adds an account fails CI{scripts.length ? <>, and only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script</> : null}.
+        {" "}Every other dependency waits {days.all} days. A pull request that adds an account fails CI{scripts.length ? <>, and only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script</> : null}.
       </p>
       <div className="policy-files">
         <p className="policy-slow">{slow.map((s, i) => <span key={s.name}>{i ? ", " : ""}<code>{s.name}</code></span>)}</p>

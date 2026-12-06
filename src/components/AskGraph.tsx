@@ -79,7 +79,8 @@ function Plan({ step }: { step: PlanStep }) {
     <li>
       <code>{step.op}</code>
       {step.details && <span className="plan-details"> {step.details}</span>}
-      <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>
+      {/* Relate reports no numbers for some operators; three zeros would read as a bug. */}
+      {(step.rows > 0 || step.hits > 0 || step.ms > 0) && <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>}
       {step.children.length > 0 && <ul>{step.children.map((c, i) => <Plan key={i} step={c} />)}</ul>}
     </li>
   );
@@ -107,7 +108,7 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
     <section className="ask" id="ask">
       <h2>Ask the graph yourself</h2>
       <p className="hint">
-        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
+        The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
         <code>(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code> and{" "}
         <code>(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>. Your project is the package with key <code>'&lt;root&gt;'</code>.
       </p>

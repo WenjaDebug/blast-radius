@@ -8,7 +8,7 @@ import type { HistorySnapshot, KeyActivity, SilentKey, SilentSummary, SleepingKe
 import type { BacktestSummary } from "../core/backtest";
 import { QueryPanel } from "./QueryPanel";
 
-type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent?: { summary: SilentSummary; top: SilentKey[] } };
+export type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent?: { summary: SilentSummary; top: SilentKey[] } };
 
 const year = (iso: string | null) => (iso ? iso.slice(0, 4) : "never");
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
@@ -24,12 +24,15 @@ const SIGNAL_SHORT: Record<string, string> = {
   "young-dependency": "brand-new dependency",
 };
 
-export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }: {
+export interface KeySummary { keys: Keys | null; hit: number; takeovers: number }
+
+export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, onSummary }: {
   client: RelateClient;
   historyId: string | null; // the example whose snapshot holds the history; null: none
   scope: string; // re-asks when the graph switches between production and everything
   loadCount: number; // re-applies the history after each load of the graph
   onPerson: (person: string) => void;
+  onSummary?: (s: KeySummary) => void; // the first screen shows the same numbers
 }) {
   const [keys, setKeys] = useState<Keys | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "none" | "ready">("idle");
@@ -71,6 +74,12 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope]);
 
+  // The first screen quotes the takeovers the guard was not built on: the honest number.
+  useEffect(() => {
+    const out = held && held2 ? [...held, ...held2] : null;
+    onSummary?.({ keys, hit: out?.filter((r) => r.flagged).length ?? 0, takeovers: out?.length ?? 0 });
+  }, [keys, held, held2, onSummary]);
+
   const a = keys?.activity;
   const idle = a ? a.asleep + a.never : 0;
   const hit = bt?.filter((r) => r.flagged).length ?? 0;
@@ -78,7 +87,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
   const flagged = bt?.reduce((s, r) => s + r.flagged, 0) ?? 0;
 
   return (
-    <section className="keyhealth">
+    <section className="keyhealth" id="keys">
       <h2>Sleeping keys</h2>
       {state === "loading" && <p className="hint">Reading who released each package, and when…</p>}
       {state === "none" && (
@@ -158,6 +167,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
             {held && held2 && <>, and <strong>{[...held, ...held2].filter((r) => r.flagged).length} of {held.length + held2.length}</strong> takeovers it was not built on</>}.{" "}
             <code>npm audit</code>: none, until an advisory existed.
           </p>
+          <details className="kh-more">
+          <summary>The takeovers one by one, with the misses</summary>
           {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight it was not built on", rows: held }] : []), ...(held2 ? [{ title: "Four more, scored after the guard was frozen", rows: held2 }] : [])].map((t) => (
             <table className="kh-bt" key={t.title}>
               <caption>{t.title}</caption>
@@ -181,6 +192,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
             Facts to look at, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and every number:{" "}
             <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>.
           </p>
+          </details>
         </div>
       )}
     </section>

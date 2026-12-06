@@ -263,6 +263,16 @@ export const QUERIES = {
     OPTIONAL MATCH (:Package)-[r:DEPENDS_ON]->() WITH packages, bundled, count(r) AS dependencies
     OPTIONAL MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
     RETURN packages, dependencies, count(m) AS people, bundled`,
+  // The accounts a look at your own dependency list does not show: they can
+  // publish none of the packages you ask for by name, only packages further
+  // down the chains.
+  beyondDirect: `
+    MATCH (m:Person) WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
+    RETURN count(m) AS accounts,
+           count(CASE WHEN NOT EXISTS {
+             (m)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON]-(r:Package)
+             WHERE r.key = '${ROOT_KEY}' OR coalesce(r.workspace, false)
+           } THEN 1 END) AS beyond`,
   // How the versions you run reached npm. The project's own workspaces are not on npm.
   // Bundled copies are left out: they come from the bundler's tarball.
   publishing: `

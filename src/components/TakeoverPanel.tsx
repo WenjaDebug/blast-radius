@@ -6,7 +6,7 @@ import type { Takeover } from "../core/takeover";
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function TakeoverPanel({ account, run }: { account: string; run: (accounts: string[]) => Promise<Takeover | null> }) {
+export function TakeoverPanel({ account, run, reach, publishes }: { account: string; run: (accounts: string[]) => Promise<Takeover | null>; publishes?: number /* what the line above this box says the account can publish */; reach?: number /* the packages the graph above counts for this account */ }) {
   const [state, setState] = useState<{ for: string; t: Takeover | null; busy: boolean } | null>(null);
   const mine = state?.for === account ? state : null;
   const go = async () => {
@@ -30,23 +30,31 @@ export function TakeoverPanel({ account, run }: { account: string; run: (account
   if (!t || !t.releases.length) return <p className="hint">This account can publish none of your packages, so there is nothing to play out.</p>;
   const p = t.production;
   const packages = new Set(t.releases.map((r) => r.name)).size;
+  const hit = p.replaced + p.dependents;
+  const added = { nodes: t.after.nodes - t.before.nodes, relationships: t.after.relationships - t.before.relationships };
   return (
     <div className="takeover">
-      <p>
-        The attacker publishes <strong>{n(t.releases.length)} new patch releases</strong>, one per release line of the {n(packages)} packages you have that {account} can publish.
-        With your lockfile and <code>npm ci</code>, none of them would be installed.
-      </p>
-      <p>
-        A fresh install or an update would take <strong>{n(p.replaced)}</strong> of them into production, and {n(p.dependents)} more production packages depend on those
-        {p.direct.length ? <>, through {p.direct.length === 1 ? "your direct dependency" : `${p.direct.length} of your direct dependencies`}: {p.direct.join(", ")}.</> : "."}
-        {" "}{t.installTime > p.replaced ? `Counting dev tools, ${n(t.installTime)} would be installed on developer machines and in CI, where they could run at install time if the attacker adds an install script.` : "On developer machines and in CI, the same releases could run at install time if the attacker adds an install script."}
-      </p>
-      {p.chains.length > 0 && (
-        <ul className="takeover-chains">
-          {p.chains.map((c) => <li key={c.join(">")}><code>{c.join(" → ")}</code></li>)}
-        </ul>
+      <ol className="takeover-steps">
+        <li><span className="step-num">{n(t.releases.length)}</span><span className="step-text">new releases the attacker could publish, in {n(packages)} packages of this project that {account} can publish{publishes !== undefined && packages > publishes ? ", dev tools included" : ""}</span></li>
+        <li><span className="step-num">{n(p.replaced)}</span><span className="step-text">of them a fresh install or an update would take into production</span></li>
+        <li><span className="step-num">{n(hit)}</span><span className="step-text">production packages would then run the attacker's code{p.direct.length ? `, through ${p.direct.length === 1 ? "1 direct dependency" : `${p.direct.length} direct dependencies`}` : ""}</span></li>
+        <li className="safe"><span className="step-num">{n(t.locked)}</span><span className="step-text">if you install from the lockfile with <code>npm ci</code>: it only installs the versions written down</span></li>
+      </ol>
+      {reach !== undefined && hit < reach && (
+        <p className="hint">Why {n(hit)} and not the {n(reach)} in the graph: the graph counts every package that runs code {account} can publish. This counts where a new release would really arrive: only requests whose version range accepts it, and a package installed in two versions once.</p>
       )}
-      <p className="hint">Each new release is a <code>(:Package {"{malicious: true}"})</code> node with a <code>DEPENDS_ON</code> edge from every request whose range accepts it; then plain Cypher. The CLI (<code>--takeover</code>) does the same inside a Relate transaction and rolls it back.</p>
+      {p.chains.length > 0 && (
+        <>
+          <p className="hint">Where the new releases come in:</p>
+          <ul className="takeover-chains">
+            {p.chains.map((c) => <li key={c.join(">")}><code>{c.join(" → ")}</code></li>)}
+          </ul>
+        </>
+      )}
+      {p.direct.length > 0 && <p className="hint">Direct dependencies they come through: {p.direct.join(", ")}.{" "}{t.installTime > p.replaced ? `Counting dev tools, ${n(t.installTime)} of the new releases would be installed on developer machines and in CI, where they could run at install time if the attacker adds an install script.` : "On developer machines and in CI, the same releases could run at install time if the attacker adds an install script."}</p>}
+      <p className="hint relate-note">
+        How Relate answered this: the page wrote {n(added.nodes)} new nodes and {n(added.relationships)} relationships into a copy of the graph (each new release, linked from every request whose version range accepts it), asked with Cypher what now reaches production, and threw the copy away.
+      </p>
     </div>
   );
 }
