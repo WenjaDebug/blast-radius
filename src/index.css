@@ -591,3 +591,4 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
   .stage-graph .hero-graph-sub { font-size: 0.9rem; }
 }
 .stage-empty { display: flex; flex-direction: column; gap: 8px; min-height: 240px; }
+.fix-plan .fix-applied { display: block; margin-top: 6px; width: fit-content; max-width: 100%; }
