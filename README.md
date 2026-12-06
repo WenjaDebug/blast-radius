@@ -107,6 +107,8 @@ No network needed to try it on a clone: `npm run keyholders -- public/examples/n
 
 The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
 
+**Many projects at once.** `keyholders org <lockfile> <lockfile> …` puts several projects into one Relate graph, where a shared package is one node. On 29 open-source projects, no account can publish into all of them and six reach 28. [docs/org.md](docs/org.md)
+
 **For coding agents: a hook, not a hint.** [`hooks/pre-install.mjs`](hooks/pre-install.mjs) runs before an agent's shell command. When the command adds a package, it asks the graph first and can stop the install ([setup and details](docs/cli.md)):
 
 ```text
