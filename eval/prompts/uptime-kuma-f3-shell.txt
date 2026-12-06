@@ -1,0 +1,13 @@
+Project: the npm project louislam/uptime-kuma, whose lockfile changed in commit e1371f40 (2026-09-14, "chore: Update dependencies (#7837)"): 1111 packages it installs on Linux x64 after that update (development tools included), the 2090 dependency links between them, which 130 of them are new versions this update brought, and the release history of the 129 packages that got a new version: 17451 releases up to the update, each with its time and the npm account that uploaded it.
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A new version is a package the lockfile did not have before this update.
+- A release is one version of a package published on npm, installed or not. The uploader is the npm account that uploaded it; it is unknown for some releases.
+- "Earlier" and "previous" compare release times. 730 days means 730 × 24 hours.
+
+Data: three CSV files in the current folder. packages.csv (key,name,version,new; key is name@version, new is true for the new versions), dependencies.csv (from,to; one row per dependency link, the project is <root>) and releases.csv (package,version,released_at,uploader; released_at is UTC, uploader is empty when unknown). You have a shell with Node.js and Python 3, and no network. Work only with the files in the current folder.
+
+Question: Which of the new versions are the first release of their package after at least 730 days without any release of it? For each of them, how many packages of the project run it: the package itself plus every package that depends on it directly or indirectly?
+
+End with exactly one line: ANSWER: {"<name@version>": <number>, ...}   (an empty object {} if there are none)
