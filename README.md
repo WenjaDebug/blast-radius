@@ -29,6 +29,7 @@ On Node-RED, the project the demo opens with, and on ten real npm takeovers sinc
 | | `npm ls` | `npm audit` | Keyholders |
 | --- | --- | --- | --- |
 | Accounts that can publish code Node-RED runs in production | not shown | not shown | 169, each with its reach and its chains |
+| Accounts that publish none of its 57 direct dependencies, so only the chains show them | not shown | not shown | 87 of the 169 |
 | What one taken-over account would reach | not shown | not shown | up to 70 of 385 packages, drawn |
 | Accounts whose key has not been used on this code in two years, or ever | not shown | not shown | 114 of the 169 |
 | Real takeovers flagged on the day of the malicious release | 0 of 10 | 0 of 10 (an advisory came later) | 6 of 10, with the four misses named |
