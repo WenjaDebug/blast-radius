@@ -1,0 +1,55 @@
+[
+ {
+  "id": "ledger-connect-kit-2023",
+  "title": "@ledgerhq/connect-kit",
+  "date": "2023-12-14",
+  "releases": 3,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "shai-hulud-2-2025",
+  "title": "posthog, Postman, Zapier, ENS (Shai-Hulud 2.0)",
+  "date": "2025-11-24",
+  "releases": 11,
+  "flagged": 11,
+  "signals": [
+   "install-script-added",
+   "lines-at-once",
+   "provenance-dropped"
+  ],
+  "example": {
+   "release": "@ensdomains/ensjs@4.0.3",
+   "reasons": [
+    "4.2.0 came with a build record; 4.0.3 did not.",
+    "4.0.3 runs a script at install; 4.2.0 did not."
+   ]
+  }
+ },
+ {
+  "id": "node-ipc-2026",
+  "title": "node-ipc",
+  "date": "2026-05-14",
+  "releases": 3,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "antv-2026",
+  "title": "@antv/g2, g6, x6 and 5 more (Mini Shai-Hulud)",
+  "date": "2026-05-19",
+  "releases": 16,
+  "flagged": 10,
+  "signals": [
+   "new-uploader",
+   "provenance-dropped"
+  ],
+  "example": {
+   "release": "@antv/s2@2.8.1",
+   "reasons": [
+    "2.7.1 came with a build record; 2.8.1 did not.",
+    "atool had never released @antv/s2 before."
+   ]
+  }
+ }
+]

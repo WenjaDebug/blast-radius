@@ -56,10 +56,10 @@ describe("release guard on real takeovers", () => {
     expect(checkRelease("keyv", log("keyv"), "6.0.0", { attested: true }).signals).toEqual([]);
   });
   it("the table in docs/backtest.md", () => {
-    const rows = backtest(TAKEOVERS, logs);
-    const all = rows.flatMap((r) => r.checks);
+    const rows = backtest(TAKEOVERS, logs, newRelate);
+    const all = rows.flatMap((r) => r.flags);
     const doc = readFileSync(new URL("../docs/backtest.md", import.meta.url), "utf8");
-    const flagged = all.filter((c) => c.signals.length).length;
+    const flagged = all.filter((f) => f.signals.length).length;
     const hit = rows.filter((r) => r.flagged).length;
     expect(doc).toContain(`${hit} of the ${rows.length} takeovers`);
     expect(doc).toContain(`${flagged} of their ${all.length} malicious releases`);
@@ -104,7 +104,16 @@ describe("the page's copy of the backtest", () => {
   it("matches the computed backtest", async () => {
     const { backtestSummary } = await import("../src/core/backtest");
     const page = JSON.parse(readFileSync(new URL("../public/examples/backtest.json", import.meta.url), "utf8"));
-    expect(page).toEqual(backtestSummary(backtest(TAKEOVERS, logs)));
+    expect(page).toEqual(backtestSummary(backtest(TAKEOVERS, logs, newRelate)));
+  });
+  it("matches the computed held-out backtest", async () => {
+    const { backtestSummary } = await import("../src/core/backtest");
+    const { HELD_OUT } = await import("../src/data/takeovers");
+    const page = JSON.parse(readFileSync(new URL("../public/examples/backtest-held-out.json", import.meta.url), "utf8"));
+    expect(page).toEqual(backtestSummary(backtest(HELD_OUT, logs, newRelate)));
+    const { HELD_OUT_2 } = await import("../src/data/takeovers");
+    const page2 = JSON.parse(readFileSync(new URL("../public/examples/backtest-held-out-2.json", import.meta.url), "utf8"));
+    expect(page2).toEqual(backtestSummary(backtest(HELD_OUT_2, logs, newRelate)));
   });
 });
 
@@ -120,5 +129,41 @@ describe("README: sleeping keys on the example", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     expect(readme).toContain(`${a.asleep + a.never} of the ${a.accounts} accounts have not released any of the shop's packages in two years`);
     expect(readme).toContain(`runs in ${a.sleepingReach} of the ${a.packages} packages`);
+  });
+});
+
+describe("the guard in Cypher agrees with the reference in TypeScript", () => {
+  it("on the four history signals, for every malicious release of the backtest", () => {
+    const four = new Set(["provenance-dropped", "new-uploader", "key-woke", "dormant"]);
+    for (const t of TAKEOVERS) {
+      const row = backtest([t], logs, newRelate)[0];
+      const bad = new Set(t.releases.map((r) => `${r.name}@${r.version}`));
+      for (const f of row.flags) {
+        const r = t.releases.find((x) => x.name === f.name && x.version === f.version)!;
+        const l = log(f.name).filter((e) => e.v === f.version || !bad.has(`${f.name}@${e.v}`));
+        const ts = checkRelease(f.name, l, f.version, { by: r.by, attested: r.attested ?? false }).signals;
+        expect([...f.signals].filter((s) => four.has(s)).sort(), `${f.name}@${f.version}`).toEqual([...ts].sort());
+      }
+    }
+  });
+});
+
+describe("README: the release guard's numbers", () => {
+  it("states the backtest, the held-out run, the noise and the per-update rate the data give", async () => {
+    const { HELD_OUT } = await import("../src/data/takeovers");
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const hits = (rows: ReturnType<typeof backtest>) => rows.filter((r) => r.flagged).length;
+    const train = backtest(TAKEOVERS, logs, newRelate);
+    const { HELD_OUT_2 } = await import("../src/data/takeovers");
+    const held = [...backtest(HELD_OUT, logs, newRelate), ...backtest(HELD_OUT_2, logs, newRelate)];
+    expect(readme).toContain(`it flags ${hits(train)} of the ${train.length} real takeovers it was built on, and ${hits(held)} of ${held.length} it was not built on`);
+    const data = (f: string) => JSON.parse(readFileSync(new URL(`../data/backtest/${f}.json`, import.meta.url), "utf8"));
+    const rates = ["noise-node-red", "noise-acme-webshop"].map((f) => (100 * data(f).flagged) / data(f).releases);
+    expect(Math.floor(Math.min(...rates))).toBe(2);
+    expect(Math.ceil(Math.max(...rates))).toBe(5);
+    expect(readme).toContain("it flags 2 to 5 in 100 ordinary releases");
+    const prs = (f: string) => data(f).filter((o: { newVersions: number }) => o.newVersions > 0);
+    const withFlag = (f: string) => prs(f).filter((o: { flagged: unknown[] }) => o.flagged.length).length;
+    expect(readme).toContain(`a flag in ${withFlag("prs-uptime-kuma")} of ${prs("prs-uptime-kuma").length} update pull requests (Jellyfin Web: ${withFlag("prs-jellyfin-web")} of ${prs("prs-jellyfin-web").length})`);
   });
 });

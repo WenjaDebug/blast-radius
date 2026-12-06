@@ -1,0 +1,549 @@
+[
+ {
+  "commit": "d9203aaf8",
+  "date": "2026-11-19",
+  "subject": "Merge pull request #8819 from jellyfin/renovate/jellyfin-sdk-0.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "2e7ae22ee",
+  "date": "2026-11-09",
+  "subject": "Merge pull request #8768 from heyhippari/feat/typescript-castsenderapi",
+  "newVersions": 2,
+  "flagged": []
+ },
+ {
+  "commit": "e6c991763",
+  "date": "2026-11-09",
+  "subject": "Merge pull request #8793 from jellyfin/renovate/caniuse-lite-1.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "67bd43978",
+  "date": "2026-11-09",
+  "subject": "Update dependency vitest to v4 [SECURITY] (#8454)",
+  "newVersions": 21,
+  "flagged": []
+ },
+ {
+  "commit": "802085cf9",
+  "date": "2026-11-06",
+  "subject": "Merge pull request #8529 from heyhippari/feat/add-testing-library",
+  "newVersions": 33,
+  "flagged": [
+   {
+    "release": "lz-string@1.5.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "pieroxy last released lz-string on 2015-05-25.",
+     "lz-string had no release since 2015-05-25."
+    ],
+    "ageDays": 1343
+   },
+   {
+    "release": "min-indent@1.0.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "thejameskyle last released min-indent on 2017-10-27.",
+     "min-indent had no release since 2017-10-27."
+    ],
+    "ageDays": 2352
+   },
+   {
+    "release": "strip-indent@3.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released strip-indent on 2016-04-22.",
+     "strip-indent had no release since 2016-04-22."
+    ],
+    "ageDays": 2760
+   },
+   {
+    "release": "redent@3.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released redent on 2016-07-10.",
+     "redent had no release since 2016-07-10."
+    ],
+    "ageDays": 2751
+   },
+   {
+    "release": "cookie@0.7.2",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "blakeembrey first released cookie less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 760
+   }
+  ]
+ },
+ {
+  "commit": "4c5dd2227",
+  "date": "2026-11-05",
+  "subject": "Merge pull request #8778 from jellyfin/renovate/webpack",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "b46c9a8e7",
+  "date": "2026-11-05",
+  "subject": "Merge pull request #8777 from jellyfin/renovate/axios-1.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "962370b30",
+  "date": "2026-11-05",
+  "subject": "Merge pull request #8775 from jellyfin/renovate/postcss",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "27efa66ee",
+  "date": "2026-11-05",
+  "subject": "Merge pull request #8774 from jellyfin/renovate/autoprefixer-10.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "84fe622d4",
+  "date": "2026-11-05",
+  "subject": "Merge pull request #8772 from jellyfin/renovate/hls.js-1.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "c26b9b4d3",
+  "date": "2026-11-04",
+  "subject": "Merge pull request #8744 from jellyfin/renovate/sass",
+  "newVersions": 4,
+  "flagged": []
+ },
+ {
+  "commit": "89f8ba7bc",
+  "date": "2026-11-04",
+  "subject": "Merge pull request #8743 from jellyfin/renovate/linters",
+  "newVersions": 15,
+  "flagged": []
+ },
+ {
+  "commit": "f59064ee8",
+  "date": "2026-11-02",
+  "subject": "Merge pull request #8547 from heyhippari/feat/typescript-aliases",
+  "newVersions": 9,
+  "flagged": []
+ },
+ {
+  "commit": "fb34d1c6f",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8742 from jellyfin/renovate/libbitsub-1.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "7d554e22e",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8741 from jellyfin/renovate/globals-17.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "8df909926",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8740 from jellyfin/renovate/es-check-9.x",
+  "newVersions": 3,
+  "flagged": []
+ },
+ {
+  "commit": "3652d55a8",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8739 from jellyfin/renovate/core-js-3.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "cf579b74e",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8738 from jellyfin/renovate/autoprefixer-10.x",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "b62e6c530",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8737 from jellyfin/renovate/markdown-it-14.x",
+  "newVersions": 1,
+  "flagged": [
+   {
+    "release": "@types/markdown-it@14.2.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "types last released @types/markdown-it on 2024-07-25.",
+     "@types/markdown-it had no release since 2024-07-25."
+    ],
+    "ageDays": 75
+   }
+  ]
+ },
+ {
+  "commit": "d331b62af",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8736 from jellyfin/renovate/major-webpack",
+  "newVersions": 76,
+  "flagged": [
+   {
+    "release": "statuses@2.0.2",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "ulisesgascon had never released statuses before.",
+     "statuses had no release since 2021-01-03."
+    ],
+    "ageDays": 512
+   },
+   {
+    "release": "http-errors@2.0.1",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "ulisesgascon had never released http-errors before.",
+     "http-errors had no release since 2021-12-18."
+    ],
+    "ageDays": 345
+   },
+   {
+    "release": "range-parser@1.3.0",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "blakeembrey had never released range-parser before.",
+     "range-parser had no release since 2019-05-11."
+    ],
+    "ageDays": 128
+   },
+   {
+    "release": "fresh@2.0.0",
+    "signals": [
+     "new-uploader",
+     "lines-at-once"
+    ],
+    "reasons": [
+     "jonchurch first released fresh less than 90 days before, on a package older than two years.",
+     "Line 1 got a release in the three hours before."
+    ],
+    "ageDays": 787
+   },
+   {
+    "release": "bundle-name@4.1.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released bundle-name on 2023-12-18.",
+     "bundle-name had no release since 2023-12-18."
+    ],
+    "ageDays": 36
+   },
+   {
+    "release": "is-wsl@3.1.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released is-wsl on 2023-09-25.",
+     "is-wsl had no release since 2023-09-25."
+    ],
+    "ageDays": 258
+   },
+   {
+    "release": "accepts@2.0.0",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "wesleytodd had never released accepts before.",
+     "accepts had no release since 2022-02-02."
+    ],
+    "ageDays": 791
+   },
+   {
+    "release": "merge-descriptors@2.0.0",
+    "signals": [
+     "new-uploader",
+     "lines-at-once"
+    ],
+    "reasons": [
+     "sindresorhus first released merge-descriptors less than 90 days before, on a package older than two years.",
+     "Line 1 got a release in the three hours before."
+    ],
+    "ageDays": 1080
+   },
+   {
+    "release": "serve-index@1.9.2",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "ulisesgascon had never released serve-index before.",
+     "serve-index had no release since 2017-09-29."
+    ],
+    "ageDays": 282
+   },
+   {
+    "release": "@jsonjoy.com/util@1.9.0",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds @jsonjoy.com/codegen, a package less than 30 days old."
+    ],
+    "ageDays": 455
+   },
+   {
+    "release": "@jsonjoy.com/json-pointer@1.0.2",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds @jsonjoy.com/codegen, a package less than 30 days old."
+    ],
+    "ageDays": 433
+   },
+   {
+    "release": "media-typer@1.1.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "blakeembrey first released media-typer less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 100
+   },
+   {
+    "release": "is-promise@4.0.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "then-bot first released is-promise less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 2378
+   },
+   {
+    "release": "raw-body@3.0.2",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "bsebas first released raw-body less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 344
+   },
+   {
+    "release": "type-is@2.1.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "blakeembrey had never released type-is before."
+    ],
+    "ageDays": 171
+   },
+   {
+    "release": "body-parser@2.4.0",
+    "signals": [
+     "lines-at-once"
+    ],
+    "reasons": [
+     "Line 1 got a release in the three hours before."
+    ],
+    "ageDays": 9
+   },
+   {
+    "release": "content-disposition@2.0.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "blakeembrey first released content-disposition less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 157
+   },
+   {
+    "release": "finalhandler@2.1.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "ulisesgascon first released finalhandler less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 334
+   },
+   {
+    "release": "router@2.2.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "ulisesgascon had never released router before."
+    ],
+    "ageDays": 584
+   }
+  ]
+ },
+ {
+  "commit": "eff035ee6",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8733 from jellyfin/renovate/jellyfin-sdk-0.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "578d49953",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8734 from jellyfin/renovate/webpack",
+  "newVersions": 15,
+  "flagged": [
+   {
+    "release": "ajv-formats@3.0.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "jason-green first released ajv-formats less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 945
+   }
+  ]
+ },
+ {
+  "commit": "a6a7b2f1e",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8312 from jellyfin/renovate/tanstack-query-monorepo",
+  "newVersions": 37,
+  "flagged": [
+   {
+    "release": "@solid-primitives/static-store@0.1.4",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "davedbase first released @solid-primitives/static-store less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 119
+   },
+   {
+    "release": "@solid-primitives/trigger@1.2.4",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "davedbase first released @solid-primitives/trigger less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 119
+   }
+  ]
+ },
+ {
+  "commit": "a8d5c32dc",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8663 from jellyfin/renovate/postcss",
+  "newVersions": 3,
+  "flagged": [
+   {
+    "release": "source-map-js@1.2.2",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "7rulnik last released source-map-js on 2024-09-08.",
+     "source-map-js had no release since 2024-09-08."
+    ],
+    "ageDays": 31
+   }
+  ]
+ },
+ {
+  "commit": "4ba96fa5e",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8434 from jellyfin/renovate/npm-react-router-dom-vulnerability",
+  "newVersions": 3,
+  "flagged": []
+ },
+ {
+  "commit": "4add8c8a3",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8731 from jellyfin/renovate/caniuse-lite-1.x",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "6a04fecde",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #7726 from jellyfin/renovate/major-postcss",
+  "newVersions": 92,
+  "flagged": [
+   {
+    "release": "postcss-selector-parser@7.1.6",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "moox first released postcss-selector-parser less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 58
+   }
+  ]
+ },
+ {
+  "commit": "75f47f6df",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8583 from jellyfin/renovate/npm-axios-vulnerability",
+  "newVersions": 5,
+  "flagged": []
+ },
+ {
+  "commit": "baa8e9ec5",
+  "date": "2026-11-01",
+  "subject": "Merge pull request #8582 from jellyfin/renovate/npm-markdown-it-vulnerability",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "5ab0379f5",
+  "date": "2026-10-23",
+  "subject": "Merge pull request #8665 from jellyfin/renovate/jellyfin-sdk-0.x",
+  "newVersions": 1,
+  "flagged": []
+ }
+]

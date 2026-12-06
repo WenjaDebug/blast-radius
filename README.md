@@ -24,7 +24,7 @@ As a still image: [docs/first-screen.png](docs/first-screen.png).
 
 ## What other tools see
 
-On Node-RED, the project the demo opens with, and on ten real npm takeovers since 2018 ([backtest](docs/backtest.md)):
+On Node-RED, the project the demo opens with, and on 22 real npm takeovers since 2018 ([backtest](docs/backtest.md)):
 
 | | `npm ls` | `npm audit` | Keyholders |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ On Node-RED, the project the demo opens with, and on ten real npm takeovers sinc
 | Accounts that publish none of its 57 direct dependencies, so only the chains show them | not shown | not shown | 87 of the 169 |
 | What one taken-over account would reach | not shown | not shown | up to 70 of 385 packages, drawn |
 | Accounts whose key has not been used on this code in two years, or ever | not shown | not shown | 114 of the 169 |
-| Real takeovers flagged on the day of the malicious release | 0 of 10 | 0 of 10 (an advisory came later) | 6 of 10, with the four misses named |
+| Real takeovers flagged on the day of the malicious release | none | none (an advisory came later) | 7 of the 12 the guard was not built on, 8 of the 10 it was built on; every miss is named |
 
 The full comparison is [further down](#what-npm-ls-and-npm-audit-cannot-see).
 
@@ -49,11 +49,11 @@ If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, re
 The demo opens on Node-RED: 169 accounts, one of which reaches 70 of 385 production packages; replacing `mqtt`, `node-red-admin` and `got` would cut 44 accounts; 114 keys are unused. The numbers below are from the made-up web shop, because its snapshot is small enough to check line by line in the tests (`npm run report acme-webshop`, production, Linux x64):
 
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
-- **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Relate recounts the graph without them after each step ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
+- **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Each step is chosen by one Cypher query over `FIX_VIA` edges (account to the direct dependency it comes in through) and recounted by Relate on the graph without the steps before ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under [npm 12](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/). On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
-- **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so: on ten real takeovers since 2018 it would have flagged six on the day (axios, nx, coa and rc, chalk and debug, event-stream, eslint-config-prettier), where `npm audit` flagged none. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
+- **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so, as one Cypher query over every release in the graph: on the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. The cost: it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
 - **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
 
 **Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (a different population: in 2018, 20 maintainers reached more than half of all 676,539 package names, so the two are not a trend). [The study, the method and the caveats](docs/small-world.md).
@@ -83,6 +83,8 @@ K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b
 npx -y $K package-lock.json        # or owner/name, or a package name such as express
 npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
+
+No network needed to try it on a clone: `npm run keyholders -- public/examples/node-red/package-lock.json --offline` reads the accounts, publish facts and release history from the snapshot next to the lockfile.
 
 The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
 

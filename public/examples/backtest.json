@@ -14,12 +14,14 @@
   "releases": 1,
   "flagged": 1,
   "signals": [
-   "new-uploader"
+   "new-uploader",
+   "young-dependency"
   ],
   "example": {
    "release": "event-stream@3.3.6",
    "reasons": [
-    "right9ctrl first released event-stream on 2018-09-05, 4 days earlier; the package is 6.9 years old."
+    "right9ctrl first released event-stream less than 90 days before, on a package older than two years.",
+    "It adds flatmap-stream, a package less than 30 days old."
    ]
   }
  },
@@ -28,8 +30,18 @@
   "title": "ua-parser-js",
   "date": "2021-10-22",
   "releases": 3,
-  "flagged": 0,
-  "signals": []
+  "flagged": 3,
+  "signals": [
+   "install-script-added",
+   "lines-at-once"
+  ],
+  "example": {
+   "release": "ua-parser-js@0.8.0",
+   "reasons": [
+    "Line 0.7 got a release in the three hours before.",
+    "0.8.0 runs a script at install; 0.7.28 did not."
+   ]
+  }
  },
  {
   "id": "coa-rc-2021",
@@ -38,12 +50,16 @@
   "releases": 9,
   "flagged": 9,
   "signals": [
-   "dormant"
+   "dormant",
+   "install-script-added",
+   "lines-at-once"
   ],
   "example": {
-   "release": "coa@2.0.3",
+   "release": "rc@2.3.9",
    "reasons": [
-    "coa had no release for 2.9 years (last: 2.0.2, 2018-12-11)."
+    "rc had no release since 2018-05-26.",
+    "Line 1 got a release in the three hours before.",
+    "2.3.9 runs a script at install; 1.2.8 did not."
    ]
   }
  },
@@ -52,15 +68,17 @@
   "title": "eslint-config-prettier and is",
   "date": "2025-07-18",
   "releases": 11,
-  "flagged": 7,
+  "flagged": 9,
   "signals": [
-   "provenance-dropped",
-   "dormant"
+   "dormant",
+   "install-script-added",
+   "provenance-dropped"
   ],
   "example": {
    "release": "eslint-config-prettier@10.1.6",
    "reasons": [
-    "10.1.5 (2025-05-09) came with a build record; 10.1.6 did not."
+    "10.1.5 came with a build record; 10.1.6 did not.",
+    "10.1.6 runs a script at install; 10.1.5 did not."
    ]
   }
  },
@@ -74,9 +92,9 @@
    "provenance-dropped"
   ],
   "example": {
-   "release": "nx@20.9.0",
+   "release": "nx@20.10.0",
    "reasons": [
-    "20.8.2 (2025-05-16) came with a build record; 20.9.0 did not."
+    "20.8.2 came with a build record; 20.10.0 did not."
    ]
   }
  },
@@ -87,14 +105,15 @@
   "releases": 19,
   "flagged": 15,
   "signals": [
-   "key-woke",
    "dormant",
+   "key-woke",
    "new-uploader"
   ],
   "example": {
-   "release": "ansi-regex@6.2.1",
+   "release": "ansi-styles@6.2.2",
    "reasons": [
-    "qix last released ansi-regex on 2022-03-27, 3.5 years earlier."
+    "qix last released ansi-styles on 2017-06-12.",
+    "ansi-styles had no release since 2022-10-12."
    ]
   }
  },
@@ -103,22 +122,33 @@
   "title": "@ctrl/tinycolor (Shai-Hulud)",
   "date": "2025-09-15",
   "releases": 2,
-  "flagged": 0,
-  "signals": []
+  "flagged": 2,
+  "signals": [
+   "install-script-added"
+  ],
+  "example": {
+   "release": "@ctrl/tinycolor@4.1.1",
+   "reasons": [
+    "4.1.1 runs a script at install; 4.1.0 did not."
+   ]
+  }
  },
  {
   "id": "axios-2026",
   "title": "axios",
   "date": "2026-03-31",
   "releases": 2,
-  "flagged": 1,
+  "flagged": 2,
   "signals": [
-   "provenance-dropped"
+   "lines-at-once",
+   "provenance-dropped",
+   "young-dependency"
   ],
   "example": {
-   "release": "axios@1.14.1",
+   "release": "axios@0.30.4",
    "reasons": [
-    "1.14.0 (2026-03-27) came with a build record; 1.14.1 did not."
+    "Line 1 got a release in the three hours before.",
+    "It adds plain-crypto-js, a package less than 30 days old."
    ]
   }
  },

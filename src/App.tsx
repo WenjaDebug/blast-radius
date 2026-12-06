@@ -955,7 +955,7 @@ export default function App() {
                     </li>
                   ))}
                 </ol>
-                {keySum.takeovers > 0 && <p className="hint">When a silent key releases again, the release guard notices: it would have flagged <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers on the day. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
+                {keySum.takeovers > 0 && <p className="hint">When a silent key releases again, the release guard notices: on the day of the attack it flags <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers it was not built on. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
               </div>
             )}
             {tab === "fix" && (

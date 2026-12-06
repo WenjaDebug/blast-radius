@@ -19,7 +19,8 @@ import type { GuardedQueries } from "./guarded";
 import { fixPlan } from "../core/fixes";
 import { simulateTakeover, type Transactional } from "../core/takeover";
 import { accountRoutes, chokepoints, PATH_TIPS, without } from "../core/routes";
-import { checkRelease, fetchLogs, historyFromLogs, SIGNAL_TEXT, type VersionLog } from "../core/history";
+import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
+import { GUARD_TEXT, guardUpdate, reasons } from "../core/guard";
 import { addHistory, keyActivity, sleepingKeys, unattended } from "../core/keys";
 
 export interface McpContext {
@@ -162,8 +163,11 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     if (!log?.length) throw new Error(`npm has no release history for ${pkg}`);
     const version = args.version ? String(args.version) : [...log].reverse().find((e) => !e.removed && !e.v.includes("-"))?.v ?? log[log.length - 1].v;
     if (!log.some((e) => e.v === version)) throw new Error(`npm has no record of ${pkg}@${version}`);
-    const c = checkRelease(pkg, log, version);
-    return { ...c, meaning: c.signals.map((x) => SIGNAL_TEXT[x]), note: "Facts from npm's record of this package's releases, not a verdict. A flagged release is worth a look before you take it; most flagged releases are harmless." };
+    // In Relate (src/core/guard.ts), next to this project's graph: reach says
+    // how many of its packages run the release when this version is installed.
+    const r = await guardUpdate(new GraphDb(openNativeStore(":memory:")), productionOnly(ctx.graph), [{ key: `${pkg}@${version}`, name: pkg, version }], { [pkg]: log });
+    const c = r.flagged[0] ?? { name: pkg, version, signals: [] };
+    return { ...c, reasons: r.flagged[0] ? reasons(r.flagged[0]) : [], meaning: c.signals.map((x) => GUARD_TEXT[x]), note: "Facts from npm's record of this package's releases, not a verdict. A flagged release is worth a look before you take it; most flagged releases are harmless." };
   }
   if (name === "sleeping_keys") {
     const g = scopedDb(ctx, !!args.dev);
@@ -227,8 +231,8 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const d = trustDiff(both);
     const was = new Set(scope(ctx.graph).packages.map((p) => p.key));
     const fresh = scope(after).packages.filter((p) => !was.has(p.key) && onRegistry(p) && p.version && !p.workspace);
-    const logs = await fetchLogs([...new Set(fresh.map((p) => p.name))]);
-    const flagged = fresh.map((p) => checkRelease(p.name, logs[p.name] ?? [], p.version)).filter((c) => c.signals.length);
+    const guard = await guardUpdate(new GraphDb(openNativeStore(":memory:")), scope(after), fresh, {});
+    const flagged = guard.flagged.map((f) => ({ ...f, reasons: reasons(f) }));
     return {
       install: specs,
       ...(remove.length ? { uninstall: remove } : {}),

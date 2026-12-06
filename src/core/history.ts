@@ -32,6 +32,8 @@ export interface VersionEvent {
   by?: string; // npm account that uploaded it; absent under trusted publishing or when unknown
   attested: boolean; // provenance or trusted publishing
   removed?: boolean; // npm keeps the time of a removed version, nothing else
+  script?: boolean; // has a preinstall, install or postinstall script
+  deps?: string[]; // names of its dependencies
 }
 export type VersionLog = VersionEvent[]; // sorted by time
 
@@ -57,7 +59,7 @@ export function logFromPackument(doc: unknown): VersionLog {
   if (!doc || typeof doc !== "object") return [];
   const d = doc as {
     time?: Record<string, string>;
-    versions?: Record<string, { _npmUser?: { name?: string; trustedPublisher?: unknown }; dist?: { attestations?: unknown } }>;
+    versions?: Record<string, { _npmUser?: { name?: string; trustedPublisher?: unknown }; dist?: { attestations?: unknown }; scripts?: Record<string, unknown>; dependencies?: Record<string, unknown> }>;
   };
   const out: VersionLog = [];
   for (const [v, at] of Object.entries(d.time ?? {})) {
@@ -65,7 +67,13 @@ export function logFromPackument(doc: unknown): VersionLog {
     const doc = d.versions?.[v];
     const trusted = !!doc?._npmUser?.trustedPublisher;
     const by = !trusted && typeof doc?._npmUser?.name === "string" ? doc._npmUser.name : undefined;
-    out.push({ v, at, ...(by ? { by } : {}), attested: trusted || !!doc?.dist?.attestations, ...(doc ? {} : { removed: true }) });
+    const sc = doc?.scripts ?? {};
+    const script = ["preinstall", "install", "postinstall"].some((k) => typeof sc[k] === "string");
+    const deps = doc?.dependencies ? Object.keys(doc.dependencies).sort() : [];
+    out.push({
+      v, at, ...(by ? { by } : {}), attested: trusted || !!doc?.dist?.attestations,
+      ...(doc ? {} : { removed: true }), ...(script ? { script: true } : {}), ...(deps.length ? { deps } : {}),
+    });
   }
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }

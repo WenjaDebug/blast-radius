@@ -29,7 +29,7 @@ Read against the Relate 1.5.0 documentation (the [index](https://relatedb.ai/doc
 | Geospatial, `LOAD CSV`, `CALL { } IN TRANSACTIONS` | no | No places; the graph is loaded with `UNWIND $rows` (a few thousand rows). |
 | Graph types, the ontology procedures (preview) | no | Preview features that need an environment switch; not something a judge's clone should depend on. |
 
-Relate ships no graph-algorithm library (`gds.*` procedures are refused), so reach, narrow points and the fix plan are written as Cypher walks plus a loop over candidates, not as a call to a centrality procedure.
+Relate ships no graph-algorithm library (`gds.*` procedures are refused), so reach, narrow points and the fix plan are written as Cypher walks, not as a call to a procedure. The fix plan is a greedy set cover in the graph: one walk writes a temporary `(:Person)-[:FIX_VIA]->(:Package)` edge from each account to every direct dependency that brings it, each step is one query (accounts with a single remaining `FIX_VIA` edge, grouped by that dependency, biggest group first), and the edges are deleted at the end.
 
 ## Engines and stores
 

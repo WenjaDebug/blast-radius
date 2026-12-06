@@ -541,6 +541,7 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .kh-unattended { margin: 6px 0 12px; padding-left: 20px; line-height: 1.7; }
 .kh-backtest { margin-top: 28px; }
 .kh-backtest > p strong { color: var(--brass); }
+.kh-bt caption { text-align: left; font-weight: 600; font-size: 0.85rem; color: var(--muted); padding: 10px 0 4px; }
 .kh-bt td { vertical-align: top; }
 .kh-bt td .sub { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 .kh-bt tr.miss td { color: var(--muted); }
