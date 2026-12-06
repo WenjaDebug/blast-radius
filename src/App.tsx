@@ -804,7 +804,7 @@ export default function App() {
         <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
           <label htmlFor="repo">Check your own project</label>
           <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="owner/name or an npm package" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder={typeof window !== "undefined" && window.innerWidth < 760 ? "Your repo or an npm package" : "owner/name or an npm package"} value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
             <button type="submit">Check</button>
             <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
           </div>

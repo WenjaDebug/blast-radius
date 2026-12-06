@@ -101,6 +101,8 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
         { selector: "node.target", style: { "underlay-color": "#fb8c3c", "underlay-opacity": 0.16, "underlay-padding": 11 } },
         { selector: "node.root", style: { "underlay-color": "#f43f5e", "underlay-opacity": 0.16, "underlay-padding": 12, "underlay-shape": "round-rectangle" } },
         { selector: "node.account", style: { "underlay-color": "#e3b04b", "underlay-opacity": 0.18, "underlay-padding": 14 } },
+        // On a phone the dots sit close: smaller halos, so they do not merge.
+        ...(narrow ? [{ selector: "node", style: { "underlay-padding": 4 } }, { selector: "node.account, node.root", style: { "underlay-padding": 8 } }] : []),
         { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fb8c3c", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
         { selector: "node.direct", style: { width: full ? 14 : 18, height: full ? 14 : 18, "font-size": full || narrow ? 10.5 : fill ? 13.5 : 12.5, "font-weight": "bold" } },

@@ -575,3 +575,18 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
   .fold-title.always button span { display: inline; }
 }
 .kh-more > summary { cursor: pointer; color: var(--brass); margin: 6px 0; }
+/* Phones: the graph should start on the first screen. */
+@media (max-width: 760px) {
+  .scope-bar form.repo > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scope-bar #repo::placeholder { font-size: 0.9rem; }
+  .scope-bar .try { margin-top: 2px; font-size: 0.85rem; }
+  .stage-info { padding: 14px 16px 6px; }
+  .stage-info h1 { font-size: 1.15rem; margin-bottom: 8px; }
+  .stage-info .big { font-size: 3.2rem; }
+  .stage-info .stage-keys { display: none; }
+  .stage-info .stage-note { margin-bottom: 6px; font-size: 0.82rem; }
+  .stage-info .hero-actions { padding-top: 6px; }
+  .stage-info .hero-actions button { padding: 9px 14px; }
+  .stage-graph .hero-graph-title { font-size: 1rem; }
+  .stage-graph .hero-graph-sub { font-size: 0.9rem; }
+}
