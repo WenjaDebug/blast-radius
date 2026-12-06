@@ -27,11 +27,12 @@ function nodesOf(edges: Array<[string, string]>, targets: string[]): Set<string>
   return keys;
 }
 
-export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fill = false }: {
+export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fill = false, own }: {
   spread: Spread;
   projectName: string;
   onSelect?: (key: string) => void;
   maxHeight?: number; // the hero keeps the chains short enough to fit beside the headline
+  own?: Set<string>; // the project's own workspace packages: drawn, but not counted as packages
   fill?: boolean; // the first screen: the box keeps one height and the chains stretch to its width
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -48,8 +49,8 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
     }
     return [...seen.values()];
   }, [drawnPaths]);
-  const allCount = useMemo(() => [...nodesOf(spread.edges, spread.targets)].filter((k) => k !== ROOT_KEY).length, [spread]);
-  const chainCount = useMemo(() => [...nodesOf(chainEdges, [])].filter((k) => k !== ROOT_KEY).length, [chainEdges]);
+  const allCount = useMemo(() => [...nodesOf(spread.edges, spread.targets)].filter((k) => k !== ROOT_KEY && !own?.has(k)).length, [spread, own]);
+  const chainCount = useMemo(() => [...nodesOf(chainEdges, [])].filter((k) => k !== ROOT_KEY && !own?.has(k)).length, [chainEdges, own]);
   // Small blasts start in full; a user's choice holds until the next blast.
   const [choice, setChoice] = useState<{ spread: Spread; full: boolean } | null>(null);
   // An account's reach starts with its chains: drawn in full, its publish
@@ -81,12 +82,26 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
     const owned = spread.account ? [...keys].filter((k) => targets.has(k) && (!full || ends.has(k) || ends.size === 0)) : [];
     // The project's own direct dependencies: what the reader can change.
     const direct = new Set(edges.filter(([a]) => a === ROOT_KEY).map(([, b]) => b));
+    // A big blast in full: rings around the project, one ring per step away
+    // from it, and names only on the packages you chose and the ones the
+    // danger starts in. The rest show their name on hover.
+    const radial = full && keys.size > 30 && keys.has(ROOT_KEY);
+    const depthOf = new Map<string, number>([[ROOT_KEY, 0]]);
+    if (radial) {
+      let frontier = [ROOT_KEY];
+      while (frontier.length) {
+        const next: string[] = [];
+        for (const [a, b] of edges) if (frontier.includes(a) && !depthOf.has(b)) { depthOf.set(b, depthOf.get(a)! + 1); next.push(b); }
+        frontier = next;
+      }
+    }
+    const deepest = Math.max(1, ...depthOf.values());
     const cy = cytoscape({
       container: box.current,
       elements: [
         ...[...keys].map((k) => ({
           data: { id: k, label: label(k) },
-          classes: (targets.has(k) ? "target" : k === ROOT_KEY ? "root" : "hit") + (direct.has(k) ? " direct" : ""),
+          classes: (targets.has(k) ? "target" : k === ROOT_KEY ? "root" : "hit") + (direct.has(k) ? " direct" : "") + (radial && k !== ROOT_KEY && !direct.has(k) ? " quiet" : ""),
         })),
         ...edges.map(([a, b]) => ({ data: { id: a + ">" + b, source: a, target: b } })),
         ...(owned.length ? [{ data: { id: ACCOUNT, label: spread.account! }, classes: "account" }] : []),
@@ -116,12 +131,17 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
         // Left to right, the first column is the busiest: its names go beside the dots, towards the project.
         { selector: "node.side", style: { "text-valign": "center", "text-halign": "left", "text-margin-x": -5, "text-margin-y": 0 } },
         // Hovering a package lights up how it reaches the project.
+        { selector: "node.quiet", style: { "text-opacity": 0, "text-background-opacity": 0 } },
+        { selector: "node.quiet.named", style: { "text-opacity": 1, "text-background-opacity": 0.85, "z-index": 20 } },
         { selector: ".dim", style: { opacity: 0.12 } },
         { selector: "edge.lit", style: { "line-color": "#f2665e", "target-arrow-color": "#f2665e", "line-opacity": 1, width: 2.4, "z-index": 5 } },
         { selector: "edge.maintains.lit", style: { "line-color": "#e3b04b", "target-arrow-color": "#e3b04b" } },
       ],
       // The chain view reads left to right, so long package names have room.
-      layout: {
+      layout: radial ? {
+        name: "concentric", concentric: (n: cytoscape.NodeSingular) => deepest + 1 - (depthOf.get(n.id()) ?? deepest + 1), levelWidth: () => 1,
+        minNodeSpacing: 14, avoidOverlap: true, startAngle: -Math.PI / 2, padding: 26,
+      } as cytoscape.LayoutOptions : {
         name: "breadthfirst", directed: true, roots: keys.has(ROOT_KEY) ? [ROOT_KEY] : undefined, spacingFactor: full ? 0.9 : 1,
         transform: full || narrow ? undefined : (_node: unknown, pos: { x: number; y: number }) => ({ x: pos.y * (tight ? 2.3 : 3.2), y: pos.x * (tight ? 0.7 : 0.45) }),
       } as cytoscape.LayoutOptions,
@@ -140,7 +160,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
     }
     if (!full && !narrow) { cy.nodes(".direct").addClass("side"); cy.getElementById(ROOT_KEY).addClass("side"); }
     // A row of four or more in the top-down view: every second dot steps down, so an edge along the row does not run through its neighbours.
-    if (full && !narrow) {
+    if (full && !narrow && !radial) {
       const rows = new Map<number, cytoscape.NodeSingular[]>();
       cy.nodes().not(`[id = "${ACCOUNT}"]`).forEach((n) => { const y = Math.round(n.position("y")); rows.set(y, [...(rows.get(y) ?? []), n]); });
       for (const row of rows.values()) {
@@ -163,7 +183,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
     }
     // In the full view a busy row would print names on top of each other:
     // every second name in a row goes above its dot instead of below.
-    if (full || narrow) {
+    if ((full || narrow) && !radial) {
       const rows = new Map<number, cytoscape.NodeSingular[]>();
       cy.nodes().not(`[id = "${ACCOUNT}"]`).forEach((n) => {
         const y = Math.round(n.position("y"));
@@ -175,7 +195,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
           if (i % 2) n.addClass("up");
           // On a phone a busy row has about 70px per name: long names are cut, a tap shows the package.
           const l = String(n.data("label"));
-          if (narrow && l.length > 13) n.data("label", l.slice(0, 12) + "\u2026");
+          if (window.innerWidth < 600 && l.length > 13) n.data("label", l.slice(0, 12) + "\u2026");
         });
       }
     }
@@ -217,8 +237,9 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
       const lit = n.id() === ACCOUNT ? cy.elements() : up.union(n.connectedEdges(".maintains")).union(n.connectedEdges(".maintains").connectedNodes());
       cy.elements().not(lit).addClass("dim");
       lit.edges().addClass("lit");
+      lit.nodes().addClass("named");
     });
-    cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit"); });
+    cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit named"); });
     cy.on("tap", "node", (e) => { if (e.target.id() !== ACCOUNT) onSelect?.(e.target.id()); });
     return () => { timers.forEach((t) => window.clearTimeout(t)); cy.destroy(); };
   }, [edges, full, narrow, fill, spread, drawnPaths, projectName, onSelect]);
@@ -229,7 +250,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
       <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow && !fill ? undefined : { height: full && !fill ? Math.max(chainHeight, 320) : chainHeight }} />
       <p className="hint graph-caption">
         {full
-          ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>
+          ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code.{allCount > 30 ? " Point at a dot for its name." : ""} </>
           : hidden > 0
             ? <>{chainCount} of the {allCount} affected packages shown, on the {drawnPaths.length < spread.paths.length ? `${drawnPaths.length} shortest chains` : "shortest chains"}. </>
             : <>The shortest chain through each direct dependency. </>}

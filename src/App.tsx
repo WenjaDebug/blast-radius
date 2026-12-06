@@ -113,6 +113,8 @@ function Fold({ title, children, closed = false }: { title: string; children: Re
   );
 }
 
+const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+
 // A row's bar: its value as a share of the largest in the table.
 const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((100 * v) / max) : 0}%` }) as CSSProperties;
 
@@ -194,6 +196,7 @@ export default function App() {
   const [warning, setWarning] = useState("");
   const [search, setSearch] = useState("");
   const [wiName, setWiName] = useState("");
+  const [wiNote, setWiNote] = useState<string | null>(null);
   const [wiVersion, setWiVersion] = useState("");
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [source, setSource] = useState<Source | null>(null);
@@ -688,9 +691,13 @@ export default function App() {
   };
   const runWhatIf = () => {
     const name = wiName.trim();
-    const version = wiVersion.trim();
     if (!name) return;
-    if (!semver.valid(version)) { setError(`"${version}" is not a version npm could publish, such as 4.4.4.`); return; }
+    setWiNote(null);
+    const known = graph ? suggestVersion(graph.packages, name) : null;
+    if (!known) { setWiNote(`${name} is not among this project's packages, so no release of it could reach you.`); return; }
+    const version = wiVersion.trim() || known;
+    if (!semver.valid(version)) { setWiNote(`"${version}" is not a version npm could publish, such as ${known}.`); return; }
+    if (!wiVersion.trim()) setWiVersion(version);
     void replay(whatIfIncident(name, version));
   };
   const packageNames = useMemo(() => [...new Set(graph?.packages.map((p) => p.name) ?? [])].sort(), [graph]);
@@ -891,16 +898,28 @@ export default function App() {
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
                 <p className="hero-graph-sub">
                   {focus.replay.fresh.affected.includes(ROOT_KEY)
-                    ? <><strong>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages</strong> would have run the malware after a fresh install, through {list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "run" : "have run"} the malware after a fresh install, through {list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(520, window.innerHeight - 420))} fill /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph own={own} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(520, window.innerHeight - 420))} fill /></Suspense>
               <p className="stage-foot">
                 <a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
                 {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.prod.packages.toLocaleString("en")} production + {(allStats.all.packages - allStats.prod.packages).toLocaleString("en")} dev packages · loaded in {Math.round(loadMs).toLocaleString("en")} ms</span>}
               </p>
             </>
+          ) : focus && graph ? (
+            // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
+            <div className="stage-empty">
+              <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
+              <p className="hero-graph-sub">
+                {focus.kind === "incident"
+                  ? <>No request in {graph.projectName} accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so there is no chain to draw: a fresh install would not pull it in.</>
+                  : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
+                  : <>The accounts it brings in are listed below.</>}
+              </p>
+              <p className="stage-foot"><a href="#focus">The details ↓</a> <button className="link" onClick={() => { setTab("accounts"); if (top) void showPerson(top.person); }}>Back to the account that reaches furthest</button></p>
+            </div>
           ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
         </div>
         {stats && graph && top && !noAccounts && (
@@ -1109,7 +1128,7 @@ export default function App() {
                   {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
                   {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
                   {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
-                    ? <>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                    ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
                     : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
                 </p>
               ) : (
@@ -1261,6 +1280,7 @@ export default function App() {
               <button className="secondary" type="submit" disabled={!wiName.trim()}>Check</button>
               <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
             </form>
+            {wiNote && <p className="hint" role="status">{wiNote}</p>}
           </section>
           <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
           {publishing && publishing.checked > 0 && (

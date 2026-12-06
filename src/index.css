@@ -564,7 +564,7 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .stage-graph .graph-legend { margin: 0; }
 .cypher-tab pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 @media (min-width: 1101px) { .stage { min-height: min(680px, calc(100vh - 190px)); } }
-@media (max-width: 760px) { .scope-bar .try:not(.open) .chip { display: none; } }
+@media (max-width: 760px) { .scope-bar .try:not(.open) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .scope-bar .try:not(.open) > * { flex: 0 0 auto; } .scope-bar .try:not(.open) .chip { padding: 4px 10px; font-size: 0.8rem; } .scope-bar .try .hint { display: none; } }
 .stage-proof strong { color: var(--text); }
 .scope-bar #repo { min-width: 16.5rem; }
 @media (max-width: 760px) { .scope-bar #repo { min-width: 0; } }
@@ -590,3 +590,4 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
   .stage-graph .hero-graph-title { font-size: 1rem; }
   .stage-graph .hero-graph-sub { font-size: 0.9rem; }
 }
+.stage-empty { display: flex; flex-direction: column; gap: 8px; min-height: 240px; }
