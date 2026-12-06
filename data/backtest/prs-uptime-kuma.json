@@ -1,0 +1,722 @@
+[
+ {
+  "commit": "2f591150",
+  "date": "2026-12-04",
+  "subject": "chore: Update dependencies (#8292)",
+  "newVersions": 54,
+  "flagged": [
+   {
+    "release": "string_decoder@1.4.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "matteo.collina last released string_decoder on 2019-08-07.",
+     "string_decoder had no release since 2019-08-07."
+    ],
+    "ageDays": 7
+   }
+  ]
+ },
+ {
+  "commit": "4226a7c4",
+  "date": "2026-12-01",
+  "subject": "Update to 3.0.0-beta.4",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "1414ba95",
+  "date": "2026-11-28",
+  "subject": "chore: Update dependencies (#8238)",
+  "newVersions": 55,
+  "flagged": []
+ },
+ {
+  "commit": "485a6734",
+  "date": "2026-11-26",
+  "subject": "Update to 3.0.0-beta.3",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "1cc2fa7b",
+  "date": "2026-11-23",
+  "subject": "chore: Update dependencies (#8225)",
+  "newVersions": 27,
+  "flagged": [
+   {
+    "release": "@jridgewell/resolve-uri@3.1.3",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "jridgewell last released @jridgewell/resolve-uri on 2024-02-14.",
+     "@jridgewell/resolve-uri had no release since 2024-02-14."
+    ],
+    "ageDays": 10
+   }
+  ]
+ },
+ {
+  "commit": "fefb019d",
+  "date": "2026-11-22",
+  "subject": "Update to 3.0.0-beta.2",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "196c4032",
+  "date": "2026-11-20",
+  "subject": "chore: Update dependencies (#8215)",
+  "newVersions": 56,
+  "flagged": [
+   {
+    "release": "async-lock@1.5.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "rogierschouten last released async-lock on 2023-12-22.",
+     "async-lock had no release since 2023-12-22."
+    ],
+    "ageDays": 11
+   }
+  ]
+ },
+ {
+  "commit": "52a68bce",
+  "date": "2026-11-17",
+  "subject": "Update to 3.0.0-beta.1",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "e6ea9509",
+  "date": "2026-11-16",
+  "subject": "chore: Merge 2.5.X changes (#8189)",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "1e3e2eee",
+  "date": "2026-11-16",
+  "subject": "chore: Merge 2.5.X changes (#8185)",
+  "newVersions": 1,
+  "flagged": []
+ },
+ {
+  "commit": "bf3a6493",
+  "date": "2026-11-14",
+  "subject": "chore: bump sass-embedded to 1.108.2 (#8176)",
+  "newVersions": 4,
+  "flagged": []
+ },
+ {
+  "commit": "3f47480b",
+  "date": "2026-11-14",
+  "subject": "chore: Update dependencies (#8137)",
+  "newVersions": 53,
+  "flagged": []
+ },
+ {
+  "commit": "a004449f",
+  "date": "2026-11-08",
+  "subject": "fix: better-auth 1.7.x and promisify-child-process regessions  (#8136)",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "b92de594",
+  "date": "2026-11-08",
+  "subject": "chore: Update dependencies (#8101)",
+  "newVersions": 50,
+  "flagged": [
+   {
+    "release": "encodeurl@2.0.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "blakeembrey last released encodeurl on 2024-03-29.",
+     "encodeurl had no release since 2024-03-29."
+    ],
+    "ageDays": 9
+   },
+   {
+    "release": "tslib@2.9.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "microsoft1es had never released tslib before."
+    ],
+    "ageDays": 7
+   }
+  ]
+ },
+ {
+  "commit": "5915ab38",
+  "date": "2026-11-07",
+  "subject": "chore: replace sass with sass-embedded for faster frontend builds (#8128)",
+  "newVersions": 6,
+  "flagged": []
+ },
+ {
+  "commit": "a7664195",
+  "date": "2026-10-31",
+  "subject": "chore: Update dependencies (#8088)",
+  "newVersions": 28,
+  "flagged": []
+ },
+ {
+  "commit": "153f9d1d",
+  "date": "2026-10-31",
+  "subject": "chore: Merge 2.5.X changes to master (#8086)",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "736fa63b",
+  "date": "2026-10-31",
+  "subject": "chore: Update dependencies (#8065)",
+  "newVersions": 29,
+  "flagged": [
+   {
+    "release": "@azure/abort-controller@2.1.2",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "microsoft1es first released @azure/abort-controller less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 932
+   }
+  ]
+ },
+ {
+  "commit": "2e8bf7da",
+  "date": "2026-10-28",
+  "subject": "feat: api & mcp skeleton (as alpha) (#8072)",
+  "newVersions": 15,
+  "flagged": []
+ },
+ {
+  "commit": "1e810c41",
+  "date": "2026-10-27",
+  "subject": "chore: combine modifed node-ping and make monitor standalone (#8060)",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "df591b01",
+  "date": "2026-10-26",
+  "subject": "chore: Update dependencies (#8058)",
+  "newVersions": 53,
+  "flagged": [
+   {
+    "release": "chownr@3.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "isaacs last released chownr on 2020-02-12.",
+     "chownr had no release since 2020-02-12."
+    ],
+    "ageDays": 932
+   },
+   {
+    "release": "yallist@5.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "isaacs last released yallist on 2019-09-30.",
+     "yallist had no release since 2019-09-30."
+    ],
+    "ageDays": 929
+   }
+  ]
+ },
+ {
+  "commit": "3c793b0a",
+  "date": "2026-10-26",
+  "subject": "chore: Update dependencies (#7900)",
+  "newVersions": 100,
+  "flagged": [
+   {
+    "release": "source-map-js@1.2.2",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "7rulnik last released source-map-js on 2024-09-08.",
+     "source-map-js had no release since 2024-09-08."
+    ],
+    "ageDays": 25
+   },
+   {
+    "release": "postcss-resolve-nested-selector@0.1.7",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "romainmenke last released postcss-resolve-nested-selector on 2024-08-12.",
+     "postcss-resolve-nested-selector had no release since 2024-08-12."
+    ],
+    "ageDays": 15
+   },
+   {
+    "release": "bundle-name@4.1.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released bundle-name on 2023-12-18.",
+     "bundle-name had no release since 2023-12-18."
+    ],
+    "ageDays": 30
+   },
+   {
+    "release": "@babel/parser@7.29.9",
+    "signals": [
+     "lines-at-once"
+    ],
+    "reasons": [
+     "Line 8 got a release in the three hours before."
+    ],
+    "ageDays": 37
+   }
+  ]
+ },
+ {
+  "commit": "540f2303",
+  "date": "2026-10-25",
+  "subject": "fix: reduce cpu usage, disable the /metrics endpoint by default (#8041)",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "696942c1",
+  "date": "2026-10-25",
+  "subject": "chore: bump Playwright to 1.64.1 and warn about Browserless version compatibility (#8039)",
+  "newVersions": 3,
+  "flagged": []
+ },
+ {
+  "commit": "9ced9ccd",
+  "date": "2026-10-25",
+  "subject": "chore: improve dashboard performance + add more tests (#8030)",
+  "newVersions": 15,
+  "flagged": [
+   {
+    "release": "make-dir@4.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "sindresorhus last released make-dir on 2020-04-22.",
+     "make-dir had no release since 2020-04-22."
+    ],
+    "ageDays": 1219
+   },
+   {
+    "release": "istanbul-lib-report@3.0.1",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "oss-bot had never released istanbul-lib-report before.",
+     "istanbul-lib-report had no release since 2019-12-20."
+    ],
+    "ageDays": 1187
+   }
+  ]
+ },
+ {
+  "commit": "b6adc19d",
+  "date": "2026-09-23",
+  "subject": "chore: Update dependencies (#7845)",
+  "newVersions": 40,
+  "flagged": [
+   {
+    "release": "redbean-node@0.4.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "louislam last released redbean-node on 2023-11-18.",
+     "redbean-node had no release since 2023-11-18."
+    ],
+    "ageDays": 0
+   }
+  ]
+ },
+ {
+  "commit": "e1371f40",
+  "date": "2026-09-14",
+  "subject": "chore: Update dependencies (#7837)",
+  "newVersions": 130,
+  "flagged": [
+   {
+    "release": "teex@1.0.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "mafintosh last released teex on 2020-07-03.",
+     "teex had no release since 2020-07-03."
+    ],
+    "ageDays": 1463
+   },
+   {
+    "release": "pgpass@1.0.6",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "hoegaarden last released pgpass on 2021-12-19.",
+     "pgpass had no release since 2021-12-19."
+    ],
+    "ageDays": 85
+   },
+   {
+    "release": "@types/http-cache-semantics@4.2.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "types last released @types/http-cache-semantics on 2023-11-07.",
+     "@types/http-cache-semantics had no release since 2023-11-07."
+    ],
+    "ageDays": 230
+   },
+   {
+    "release": "tdigest@0.1.3",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "welch last released tdigest on 2022-05-27.",
+     "tdigest had no release since 2022-05-27."
+    ],
+    "ageDays": 19
+   },
+   {
+    "release": "yargs@17.7.3",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "shadowspawn first released yargs less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 87
+   },
+   {
+    "release": "function.prototype.name@1.2.0",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds is-document.all, a package less than 30 days old."
+    ],
+    "ageDays": 94
+   },
+   {
+    "release": "@mongodb-js/saslprep@1.5.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "devtools-npm-user first released @mongodb-js/saslprep less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 26
+   },
+   {
+    "release": "tarn@3.1.2",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "tgriesser first released tarn less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 68
+   },
+   {
+    "release": "@types/koa@2.15.2",
+    "signals": [
+     "lines-at-once"
+    ],
+    "reasons": [
+     "Line 3 got a release in the three hours before."
+    ],
+    "ageDays": 117
+   },
+   {
+    "release": "finalhandler@1.3.2",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "ulisesgascon had never released finalhandler before."
+    ],
+    "ageDays": 286
+   },
+   {
+    "release": "yargs@18.1.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "shadowspawn first released yargs less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 50
+   }
+  ]
+ },
+ {
+  "commit": "3afdc9ca",
+  "date": "2026-09-12",
+  "subject": "chore: Merge 3.0.X to master (#7604)",
+  "newVersions": 223,
+  "flagged": [
+   {
+    "release": "es-to-primitive@1.3.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "ljharb last released es-to-primitive on 2019-11-09.",
+     "es-to-primitive had no release since 2019-11-09."
+    ],
+    "ageDays": 654
+   },
+   {
+    "release": "simple-concat@1.0.1",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "feross last released simple-concat on 2016-04-21.",
+     "simple-concat had no release since 2016-04-21."
+    ],
+    "ageDays": 2248
+   },
+   {
+    "release": "before-after-hook@4.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "gr2m last released before-after-hook on 2022-10-06.",
+     "before-after-hook had no release since 2022-10-06."
+    ],
+    "ageDays": 487
+   },
+   {
+    "release": "file-uri-to-path@1.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "tootallnate last released file-uri-to-path on 2014-01-27.",
+     "file-uri-to-path had no release since 2014-01-27."
+    ],
+    "ageDays": 3354
+   },
+   {
+    "release": "napi-build-utils@2.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "inspiredware last released napi-build-utils on 2020-03-05.",
+     "napi-build-utils had no release since 2020-03-05."
+    ],
+    "ageDays": 603
+   },
+   {
+    "release": "tarn@3.1.0",
+    "signals": [
+     "new-uploader",
+     "dormant"
+    ],
+    "reasons": [
+     "tgriesser had never released tarn before.",
+     "tarn had no release since 2021-11-28."
+    ],
+    "ageDays": 77
+   },
+   {
+    "release": "jsonfile@6.2.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "ryanzim last released jsonfile on 2020-10-31.",
+     "jsonfile had no release since 2020-10-31."
+    ],
+    "ageDays": 395
+   },
+   {
+    "release": "yargs-parser@22.0.0",
+    "signals": [
+     "key-woke",
+     "dormant"
+    ],
+    "reasons": [
+     "oss-bot last released yargs-parser on 2022-08-04.",
+     "yargs-parser had no release since 2022-08-04."
+    ],
+    "ageDays": 473
+   },
+   {
+    "release": "call-bind@1.0.8",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds call-bind-apply-helpers, a package less than 30 days old."
+    ],
+    "ageDays": 644
+   },
+   {
+    "release": "strip-ansi@7.1.2",
+    "signals": [
+     "key-woke"
+    ],
+    "reasons": [
+     "sindresorhus last released strip-ansi on 2023-05-28."
+    ],
+    "ageDays": 368
+   },
+   {
+    "release": "streamx@2.23.0",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds events-universal, a package less than 30 days old."
+    ],
+    "ageDays": 354
+   },
+   {
+    "release": "picomatch@4.0.4",
+    "signals": [
+     "lines-at-once"
+    ],
+    "reasons": [
+     "Lines 2, 3 got a release in the three hours before."
+    ],
+    "ageDays": 172
+   },
+   {
+    "release": "prebuild-install@7.1.3",
+    "signals": [
+     "key-woke"
+    ],
+    "reasons": [
+     "vweevers last released prebuild-install on 2022-01-28."
+    ],
+    "ageDays": 598
+   },
+   {
+    "release": "send@0.19.0",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "ulisesgascon had never released send before."
+    ],
+    "ageDays": 732
+   },
+   {
+    "release": "cookie@0.7.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "blakeembrey first released cookie less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 708
+   },
+   {
+    "release": "finalhandler@1.3.1",
+    "signals": [
+     "new-uploader"
+    ],
+    "reasons": [
+     "wesleytodd first released finalhandler less than 90 days before, on a package older than two years."
+    ],
+    "ageDays": 730
+   },
+   {
+    "release": "open@11.0.0",
+    "signals": [
+     "young-dependency"
+    ],
+    "reasons": [
+     "It adds powershell-utils, a package less than 30 days old."
+    ],
+    "ageDays": 300
+   },
+   {
+    "release": "yargs@18.0.0",
+    "signals": [
+     "key-woke"
+    ],
+    "reasons": [
+     "oss-bot last released yargs on 2023-04-27."
+    ],
+    "ageDays": 472
+   }
+  ]
+ },
+ {
+  "commit": "ed828eac",
+  "date": "2026-09-11",
+  "subject": "Update to 2.5.4",
+  "newVersions": 0,
+  "flagged": []
+ },
+ {
+  "commit": "c0fedd8c",
+  "date": "2026-09-10",
+  "subject": "fix: bump jsonata to 2.2.2 (#7838)",
+  "newVersions": 1,
+  "flagged": [
+   {
+    "release": "jsonata@2.2.2",
+    "signals": [
+     "lines-at-once"
+    ],
+    "reasons": [
+     "Line 1 got a release in the three hours before."
+    ],
+    "ageDays": 55
+   }
+  ]
+ }
+]

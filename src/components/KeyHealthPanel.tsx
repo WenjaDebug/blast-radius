@@ -19,6 +19,9 @@ const SIGNAL_SHORT: Record<string, string> = {
   "new-uploader": "new uploader",
   "key-woke": "key woke up",
   dormant: "years of silence",
+  "lines-at-once": "all lines at once",
+  "install-script-added": "new install script",
+  "young-dependency": "brand-new dependency",
 };
 
 export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }: {
@@ -31,9 +34,12 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
   const [keys, setKeys] = useState<Keys | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "none" | "ready">("idle");
   const [bt, setBt] = useState<BacktestSummary[] | null>(null);
+  const [held, setHeld] = useState<BacktestSummary[] | null>(null);
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}examples/backtest.json`).then((r) => (r.ok ? r.json() : null)).then(setBt).catch(() => setBt(null));
+    const get = (f: string) => fetch(`${import.meta.env.BASE_URL}examples/${f}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    get("backtest.json").then(setBt);
+    get("backtest-held-out.json").then(setHeld);
   }, []);
 
   useEffect(() => {
@@ -130,27 +136,34 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
         <div className="kh-backtest">
           <h3>When a key wakes up: the release guard, on real takeovers</h3>
           <p>
-            When an update brings a new version, Keyholders compares it with the package's own history: a build record that disappeared, an account
-            releasing it for the first time, a key or a package silent for two years. On the day of each attack, that would have flagged{" "}
-            <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases). <code>npm audit</code>: none, until an advisory existed.
+            When an update brings a new version, Keyholders puts every release of that package into Relate, as a node uploaded by an account, and one
+            Cypher query compares the new one with the history before it: a build record that disappeared, an account new to the package, a key or a
+            package silent for two years, every release line at once, a new install script, a dependency only days old. On the day of each attack that
+            flags <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases)
+            {held && <>, and <strong>{held.filter((r) => r.flagged).length} of {held.length}</strong> takeovers it was not built on</>}.{" "}
+            <code>npm audit</code>: none, until an advisory existed.
           </p>
-          <table className="kh-bt">
-            <tbody>
-              {bt.map((r) => (
-                <tr key={r.id} className={r.flagged ? "hit" : "miss"}>
-                  <td><span className="kh-mark" aria-hidden>{r.flagged ? "✓" : "✗"}</span> {r.title}<span className="sub">{r.date.slice(0, 7)}</span></td>
-                  <td>
-                    {r.flagged ? `${r.flagged} of ${r.releases} releases: ${r.signals.map((s) => SIGNAL_SHORT[s] ?? s).join(", ")}` : `0 of ${r.releases}: nothing unusual in the history`}
-                    {r.example && <span className="sub">{r.example.release}: {r.example.reasons[0]}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight more, listed before they were scored", rows: held }] : [])].map((t) => (
+            <table className="kh-bt" key={t.title}>
+              <caption>{t.title}</caption>
+              <tbody>
+                {t.rows.map((r) => (
+                  <tr key={r.id} className={r.flagged ? "hit" : "miss"}>
+                    <td><span className="kh-mark" aria-hidden>{r.flagged ? "✓" : "✗"}</span> {r.title}<span className="sub">{r.date.slice(0, 7)}</span></td>
+                    <td>
+                      {r.flagged ? `${r.flagged} of ${r.releases} releases: ${r.signals.map((s) => SIGNAL_SHORT[s] ?? s).join(", ")}` : `0 of ${r.releases}: nothing unusual in the history`}
+                      {r.example && <span className="sub">{r.example.release}: {r.example.reasons[0]}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
           <p className="hint">
-            Misses: an active maintainer's own account publishing as usual (ua-parser-js, eslint-scope), a package quiet for 17 months (tinycolor),
-            and ChainDrop, built by the project's own workflow with valid provenance. On ordinary releases of 2026 it flags 1.6 to 3.6 in 100, so it is a
-            reason to look, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and the noise measurement:{" "}
+            Misses: a maintainer's own account publishing the way it always did (eslint-scope, lottie-player, solana, gluestack), and ChainDrop, built by the
+            project's own workflow with valid provenance. The guard flags 2 to 5 in 100 ordinary releases; in the last 30 update pull requests of Uptime Kuma
+            and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.
+            Facts to look at, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and every number:{" "}
             <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>.
           </p>
         </div>

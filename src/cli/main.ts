@@ -25,7 +25,8 @@ import { accountRoutes, chokepoints, without, type AccountRoutes, type Chokepoin
 import { fixPlan, type FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 import { resolveManifest } from "../core/resolve";
-import { checkRelease, fetchLogs, historyFromLogs, SIGNAL_TEXT, type ReleaseCheck, type VersionLog } from "../core/history";
+import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
+import { GUARD_TEXT, guardUpdate, reasons, type GuardFlag } from "../core/guard";
 import { addHistory, keyActivity, sleepingKeys, unattended, type KeyActivity, type SleepingKey, type Unattended } from "../core/keys";
 
 // An npm package name, optionally with a version or range: express, @scope/pkg@^2.
@@ -331,7 +332,7 @@ async function main() {
   const direct = directDependencies(scoped, o.dev).size;
 
   let diff: TrustDiff | undefined;
-  let guard: { checked: number; flagged: ReleaseCheck[] } | undefined;
+  let guard: GuardResult | undefined;
   if (o.diff) {
     const before = await readLockfile(o.diff, o.target);
     const bFull = focus(forPlatform(parseLockfile(before.text, nameHint, before.manifests), DEFAULT_PLATFORM));
@@ -345,10 +346,10 @@ async function main() {
     if (o.history) {
       const was = new Set(bFull.packages.map((p) => p.key));
       const fresh = scoped.packages.filter((p) => !was.has(p.key) && onRegistry(p) && p.version && !p.workspace);
-      const need = [...new Set(fresh.map((p) => p.name))].filter((x) => !logs[x]);
-      if (need.length) Object.assign(logs, await fetchLogs(need));
-      const checked = fresh.map((p) => checkRelease(p.name, logs[p.name] ?? [], p.version));
-      guard = { checked: checked.length, flagged: checked.filter((c) => c.signals.length) };
+      // In Relate (src/core/guard.ts), on a database with this project's graph,
+      // so each flag says how many packages in the project run the release.
+      const r = await guardUpdate(new GraphDb(openNativeStore(":memory:")), scoped, fresh, logs);
+      guard = { checked: r.checked, flagged: r.flagged.map((f) => ({ ...f, reasons: reasons(f) })) };
     }
   }
 
@@ -485,12 +486,14 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
 }
 
 // The release guard, as lines.
-export function formatGuard(g: { checked: number; flagged: ReleaseCheck[] }): string[] {
+export type GuardResult = { checked: number; flagged: Array<GuardFlag & { reasons: string[] }> };
+export function formatGuard(g: GuardResult): string[] {
   if (!g.checked) return ["Release guard: no new versions in this update."];
   if (!g.flagged.length) return [`Release guard: all ${n(g.checked)} new versions were released the way their packages usually are.`];
   const out = [`Release guard: ${n(g.flagged.length)} of ${n(g.checked)} new versions were released in an unusual way. Facts, not a verdict; look before you merge:`];
   for (const c of g.flagged) {
-    out.push(`  ${c.name}@${c.version}${c.by ? ` (uploaded by ${c.by}, ${since(c.at ?? null)})` : ""}: ${c.signals.map((s) => SIGNAL_TEXT[s]).join("; ")}`);
+    const reach = c.reach ? `, runs in ${n(c.reach)} ${c.reach === 1 ? "package" : "packages"} of the project` : "";
+    out.push(`  ${c.name}@${c.version}${c.by ? ` (uploaded by ${c.by}, ${since(c.at ?? null)}${reach})` : reach ? ` (${reach.slice(2)})` : ""}: ${c.signals.map((s) => GUARD_TEXT[s]).join("; ")}`);
     for (const r of c.reasons) out.push(`    ${r}`);
   }
   return out;

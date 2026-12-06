@@ -1,0 +1,110 @@
+[
+ {
+  "id": "lottie-player-2024",
+  "title": "@lottiefiles/lottie-player",
+  "date": "2024-10-30",
+  "releases": 3,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "solana-web3-2024",
+  "title": "@solana/web3.js",
+  "date": "2024-12-03",
+  "releases": 2,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "rspack-2024",
+  "title": "@rspack/core and @rspack/cli",
+  "date": "2024-12-19",
+  "releases": 2,
+  "flagged": 2,
+  "signals": [
+   "install-script-added",
+   "provenance-dropped"
+  ],
+  "example": {
+   "release": "@rspack/cli@1.1.7",
+   "reasons": [
+    "1.1.6 came with a build record; 1.1.7 did not.",
+    "1.1.7 runs a script at install; 1.1.6 did not."
+   ]
+  }
+ },
+ {
+  "id": "vant-2024",
+  "title": "vant",
+  "date": "2024-12-19",
+  "releases": 10,
+  "flagged": 10,
+  "signals": [
+   "install-script-added",
+   "new-uploader"
+  ],
+  "example": {
+   "release": "vant@2.13.3",
+   "reasons": [
+    "landluck had never released vant before.",
+    "2.13.3 runs a script at install; 2.13.2 did not."
+   ]
+  }
+ },
+ {
+  "id": "xrpl-2025",
+  "title": "xrpl",
+  "date": "2025-04-21",
+  "releases": 5,
+  "flagged": 5,
+  "signals": [
+   "key-woke"
+  ],
+  "example": {
+   "release": "xrpl@2.14.2",
+   "reasons": [
+    "mukulljangid last released xrpl on 2021-12-24."
+   ]
+  }
+ },
+ {
+  "id": "rand-user-agent-2025",
+  "title": "rand-user-agent",
+  "date": "2025-05-05",
+  "releases": 3,
+  "flagged": 1,
+  "signals": [
+   "lines-at-once"
+  ],
+  "example": {
+   "release": "rand-user-agent@2.0.84",
+   "reasons": [
+    "Line 1 got a release in the three hours before."
+   ]
+  }
+ },
+ {
+  "id": "gluestack-2025",
+  "title": "@react-native-aria (gluestack)",
+  "date": "2025-06-06",
+  "releases": 7,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "duckdb-2025",
+  "title": "duckdb",
+  "date": "2025-09-09",
+  "releases": 4,
+  "flagged": 1,
+  "signals": [
+   "new-uploader"
+  ],
+  "example": {
+   "release": "@duckdb/duckdb-wasm@1.29.2",
+   "reasons": [
+    "duckdb_admin had never released @duckdb/duckdb-wasm before."
+   ]
+  }
+ }
+]

@@ -14,14 +14,17 @@
 //   provenance-dropped, new-uploader, key-woke, dormant
 //   lines-at-once         another release line of the same package was released
 //                         in the three hours before (attackers spray every line
-//                         so every version range picks one up: ua-parser-js, vant)
+//                         so every version range picks one up: ua-parser-js, vant),
+//                         and the package had never done that before (v3, see
+//                         docs/backtest.md: without that condition, one release
+//                         in ten was flagged)
 //   install-script-added  it runs a script at install that the release before it
 //                         on the line did not (rspack, nx, coa)
 //   young-dependency      it adds a dependency whose package is less than 30 days
 //                         old (axios: plain-crypto-js, a day old)
-import { ROOT_KEY } from "./lockfile";
+import { ROOT_KEY, type DependencyGraph } from "./lockfile";
 import type { GraphDb } from "./graphdb";
-import type { VersionLog } from "./history";
+import { fetchLogs, type VersionLog } from "./history";
 
 export type GuardSignal =
   | "provenance-dropped" | "new-uploader" | "key-woke" | "dormant"
@@ -32,7 +35,7 @@ export const GUARD_TEXT: Record<GuardSignal, string> = {
   "new-uploader": "uploaded by an account that never released this package before, or only in the last 90 days",
   "key-woke": "uploaded by an account that had not released this package for two years or more",
   dormant: "the first release after two years or more of silence",
-  "lines-at-once": "released within three hours of a release on another line of the same package",
+  "lines-at-once": "released within three hours of a release on another line of the same package, which it had never done before",
   "install-script-added": "runs a script at install time that the release before it did not",
   "young-dependency": "adds a dependency whose package is less than 30 days old",
 };
@@ -70,6 +73,16 @@ export function loadReleases(g: GraphDb, logs: Record<string, VersionLog>, candi
   const cand = new Map(candidates.map((c) => [`${c.name}@${c.version}`, c]));
   const rows: Array<Record<string, unknown>> = [];
   for (const [name, log] of Object.entries(logs)) {
+    // multi: another line got a release in the three hours before this one.
+    // Written as a property so the guard can ask, in Cypher, whether the
+    // package has done that before (a team that backports to old lines does).
+    const multi = new Set<string>();
+    const rel = log.filter((e) => !e.v.includes("-") && !bad.has(`${name}@${e.v}`));
+    for (let i = 0, j = 0; i < rel.length; i++) {
+      const t = Date.parse(rel[i].at);
+      while (Date.parse(rel[j].at) < t - 3 * 3_600_000) j++;
+      for (let k = j; k < i; k++) if (lineOf(rel[k].v) !== lineOf(rel[i].v)) { multi.add(rel[i].v); break; }
+    }
     for (const e of log) {
       const key = `${name}@${e.v}`;
       const c = cand.get(key);
@@ -80,19 +93,22 @@ export function loadReleases(g: GraphDb, logs: Record<string, VersionLog>, candi
         attested: f.attested ?? e.attested,
         script: f.script ?? !!e.script,
         youngDep: f.youngDep ?? null,
-        bad: bad.has(key), candidate: !!c,
+        bad: bad.has(key), candidate: !!c, multi: multi.has(e.v),
       });
     }
   }
-  g.run(
-    `UNWIND $rows AS r
-     CREATE (x:Release {name: r.name, version: r.version, line: r.line, at: datetime(r.at), pre: r.pre, attested: r.attested,
-       script: r.script, youngDep: r.youngDep, bad: r.bad, candidate: r.candidate})
-     WITH x, r WHERE r.by IS NOT NULL
-     MERGE (m:Person {name: r.by})
-     CREATE (m)-[:UPLOADED]->(x)`,
-    { rows },
-  );
+  // In batches: Relate's native client caps the parameters of one statement at 16 MB.
+  for (let i = 0; i < rows.length; i += 5000) {
+    g.run(
+      `UNWIND $rows AS r
+       CREATE (x:Release {name: r.name, version: r.version, line: r.line, at: datetime(r.at), pre: r.pre, attested: r.attested,
+         script: r.script, youngDep: r.youngDep, bad: r.bad, candidate: r.candidate, multi: r.multi})
+       WITH x, r WHERE r.by IS NOT NULL
+       MERGE (m:Person {name: r.by})
+       CREATE (m)-[:UPLOADED]->(x)`,
+      { rows: rows.slice(i, i + 5000) },
+    );
+  }
 }
 
 export const GUARD_QUERY = `
@@ -132,7 +148,9 @@ export const GUARD_QUERY = `
     )) THEN 'new-uploader' END,
     CASE WHEN prior > 0 AND manual AND mine > 0 AND lastMine < c.at - duration({years: 2}) THEN 'key-woke' END,
     CASE WHEN prior > 0 AND NOT c.attested AND lastAny < c.at - duration({years: 2}) THEN 'dormant' END,
-    CASE WHEN prior > 0 AND size(otherLines) > 0 THEN 'lines-at-once' END,
+    CASE WHEN prior > 0 AND size(otherLines) > 0 AND NOT EXISTS {
+      MATCH (q:Release {name: c.name}) WHERE q.multi AND NOT q.bad AND q.at < c.at - duration({hours: 3})
+    } THEN 'lines-at-once' END,
     CASE WHEN prior > 0 AND c.script AND NOT coalesce(prevScript, false) THEN 'install-script-added' END,
     CASE WHEN c.youngDep IS NOT NULL THEN 'young-dependency' END
   ] WHERE s IS NOT NULL] AS signals
@@ -160,4 +178,47 @@ export function reasons(f: GuardFlag): string[] {
       case "young-dependency": return `It adds ${f.youngDep}, a package less than 30 days old.`;
     }
   });
+}
+
+// The dependencies a version adds over the release before it on its line.
+export function addedDeps(log: VersionLog, version: string): string[] {
+  const i = log.findIndex((e) => e.v === version);
+  if (i < 0) return [];
+  const line = (v: string) => (v.startsWith("0.") ? v.split(".").slice(0, 2).join(".") : v.split(".")[0]);
+  const prev = [...log.slice(0, i)].reverse().find((e) => !e.v.includes("-") && line(e.v) === line(version)) ?? log[i - 1];
+  if (!prev) return [];
+  const had = new Set(prev.deps ?? []);
+  return (log[i].deps ?? []).filter((d) => !had.has(d));
+}
+
+// The guard on an update: `fresh` are the versions the update brings, `g` an
+// empty database. The project graph goes in first, so the uploaders meet the
+// keyholders and every flag carries its reach. Fills `logs` (and fetches the
+// creation date of each added dependency for young-dependency).
+export async function guardUpdate(
+  g: GraphDb,
+  project: DependencyGraph,
+  fresh: Array<{ key: string; name: string; version: string }>,
+  logs: Record<string, VersionLog>,
+  fetch: (names: string[]) => Promise<Record<string, VersionLog>> = fetchLogs,
+): Promise<{ checked: number; flagged: GuardFlag[] }> {
+  const need = [...new Set(fresh.map((p) => p.name))].filter((n) => !logs[n]);
+  if (need.length) Object.assign(logs, await fetch(need));
+  const adds = fresh.flatMap((p) => addedDeps(logs[p.name] ?? [], p.version).map((d) => [p, d] as const));
+  const born: Record<string, string> = {};
+  const unknown = [...new Set(adds.map(([, d]) => d))].filter((d) => !logs[d]);
+  const got = unknown.length ? await fetch(unknown) : {};
+  for (const d of new Set(adds.map(([, d]) => d))) {
+    const l = logs[d] ?? got[d];
+    if (l?.length) born[d] = l[0].at;
+  }
+  const young: Record<string, string> = {};
+  for (const [p, d] of adds) {
+    const at = logs[p.name]?.find((e) => e.v === p.version)?.at;
+    if (at && born[d] && Date.parse(at) - Date.parse(born[d]) < 30 * 86_400_000) young[p.key] = d;
+  }
+  g.load(project);
+  const names = [...new Set(fresh.map((p) => p.name))];
+  loadReleases(g, Object.fromEntries(names.map((n) => [n, logs[n] ?? []])), fresh.map((p) => ({ name: p.name, version: p.version, ...(young[p.key] ? { facts: { youngDep: young[p.key] } } : {}) })));
+  return { checked: fresh.length, flagged: runGuard(g).filter((f) => f.signals.length) };
 }

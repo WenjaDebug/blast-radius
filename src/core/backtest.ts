@@ -5,8 +5,9 @@
 // the docs give the same numbers offline.
 import { GraphDb } from "./graphdb";
 import type { VersionLog } from "./history";
-import { loadReleases, reasons, runGuard, type Candidate, type GuardFlag, type GuardSignal } from "./guard";
+import { addedDeps, loadReleases, reasons, runGuard, type Candidate, type GuardFlag, type GuardSignal } from "./guard";
 import type { Takeover } from "../data/takeovers";
+export { addedDeps };
 
 // [version, time, uploader, attested, install script, dependencies]
 export type CompactLog = Array<[v: string, at: string, by: string | null, attested: boolean, script?: 0 | 1, deps?: string[]]>;
@@ -74,15 +75,6 @@ export function noise(logs: Record<string, VersionLog>, from: string, to: string
 }
 
 // Dependencies a release adds compared with the release before it on its line.
-export function addedDeps(log: VersionLog, version: string): string[] {
-  const i = log.findIndex((e) => e.v === version);
-  if (i < 0) return [];
-  const line = (v: string) => (v.startsWith("0.") ? v.split(".").slice(0, 2).join(".") : v.split(".")[0]);
-  const prev = [...log.slice(0, i)].reverse().find((e) => !e.v.includes("-") && line(e.v) === line(version)) ?? log[i - 1];
-  if (!prev) return [];
-  const had = new Set(prev.deps ?? []);
-  return (log[i].deps ?? []).filter((d) => !had.has(d));
-}
 
 // What the page shows per takeover: counts, the signals, and one example.
 export interface BacktestSummary {

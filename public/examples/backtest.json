@@ -55,11 +55,11 @@
    "lines-at-once"
   ],
   "example": {
-   "release": "coa@2.0.4",
+   "release": "rc@2.3.9",
    "reasons": [
-    "coa had no release since 2018-12-11.",
-    "Line 3 got a release in the three hours before.",
-    "2.0.4 runs a script at install; 2.0.2 did not."
+    "rc had no release since 2018-05-26.",
+    "Line 1 got a release in the three hours before.",
+    "2.3.9 runs a script at install; 1.2.8 did not."
    ]
   }
  },
@@ -72,14 +72,12 @@
   "signals": [
    "dormant",
    "install-script-added",
-   "lines-at-once",
    "provenance-dropped"
   ],
   "example": {
    "release": "eslint-config-prettier@10.1.6",
    "reasons": [
     "10.1.5 came with a build record; 10.1.6 did not.",
-    "Lines 9, 8 got a release in the three hours before.",
     "10.1.6 runs a script at install; 10.1.5 did not."
    ]
   }
@@ -91,14 +89,12 @@
   "releases": 8,
   "flagged": 8,
   "signals": [
-   "lines-at-once",
    "provenance-dropped"
   ],
   "example": {
    "release": "nx@20.10.0",
    "reasons": [
-    "20.8.2 came with a build record; 20.10.0 did not.",
-    "Line 21 got a release in the three hours before."
+    "20.8.2 came with a build record; 20.10.0 did not."
    ]
   }
  },

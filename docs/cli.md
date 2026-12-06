@@ -193,7 +193,7 @@ Packages with no release in two years whose every account is asleep too (the coa
   safer-buffer@2.1.2             last release 2018-04-08, 29 packages depend on it; chalker
 ```
 
-With `--diff`, every version the update brings is checked against its package's own history (the **release guard**): a build record the release before had and this one lacks, an account that never released the package before (or only in the last 90 days), a key or a package silent for two years. `--max-flagged-releases 0` fails the run when one is found. On ten real takeovers since 2018 it would have flagged six on the day; on ordinary releases it flags 1.6 to 3.6 in 100. Method and table: [backtest.md](backtest.md). MCP: `check_release` for one version, `sleeping_keys` for the project, and `trust_diff_install` includes the guard.
+With `--diff`, every version the update brings is checked against its package's own history (the **release guard**, one Cypher query in Relate next to the project's graph): a build record the release before had and this one lacks, an account new to the package, a key or a package silent for two years, every release line at once, a new install script, a dependency only days old. Each flag says how many of the project's packages run the release. `--max-flagged-releases 0` fails the run when one is found (the GitHub Action has the same input). On real takeovers since 2018 it flags 8 of the 10 it was built on and 5 of 8 held-out ones on the day; on ordinary releases it flags 2 to 5 in 100. Method and table: [backtest.md](backtest.md). MCP: `check_release` for one version, `sleeping_keys` for the project, and `trust_diff_install` includes the guard.
 
 ## Play out a takeover, then roll it back
 

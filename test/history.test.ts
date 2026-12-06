@@ -106,6 +106,12 @@ describe("the page's copy of the backtest", () => {
     const page = JSON.parse(readFileSync(new URL("../public/examples/backtest.json", import.meta.url), "utf8"));
     expect(page).toEqual(backtestSummary(backtest(TAKEOVERS, logs, newRelate)));
   });
+  it("matches the computed held-out backtest", async () => {
+    const { backtestSummary } = await import("../src/core/backtest");
+    const { HELD_OUT } = await import("../src/data/takeovers");
+    const page = JSON.parse(readFileSync(new URL("../public/examples/backtest-held-out.json", import.meta.url), "utf8"));
+    expect(page).toEqual(backtestSummary(backtest(HELD_OUT, logs, newRelate)));
+  });
 });
 
 describe("README: sleeping keys on the example", () => {
