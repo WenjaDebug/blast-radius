@@ -56,10 +56,10 @@ describe("release guard on real takeovers", () => {
     expect(checkRelease("keyv", log("keyv"), "6.0.0", { attested: true }).signals).toEqual([]);
   });
   it("the table in docs/backtest.md", () => {
-    const rows = backtest(TAKEOVERS, logs);
-    const all = rows.flatMap((r) => r.checks);
+    const rows = backtest(TAKEOVERS, logs, newRelate);
+    const all = rows.flatMap((r) => r.flags);
     const doc = readFileSync(new URL("../docs/backtest.md", import.meta.url), "utf8");
-    const flagged = all.filter((c) => c.signals.length).length;
+    const flagged = all.filter((f) => f.signals.length).length;
     const hit = rows.filter((r) => r.flagged).length;
     expect(doc).toContain(`${hit} of the ${rows.length} takeovers`);
     expect(doc).toContain(`${flagged} of their ${all.length} malicious releases`);
@@ -104,7 +104,7 @@ describe("the page's copy of the backtest", () => {
   it("matches the computed backtest", async () => {
     const { backtestSummary } = await import("../src/core/backtest");
     const page = JSON.parse(readFileSync(new URL("../public/examples/backtest.json", import.meta.url), "utf8"));
-    expect(page).toEqual(backtestSummary(backtest(TAKEOVERS, logs)));
+    expect(page).toEqual(backtestSummary(backtest(TAKEOVERS, logs, newRelate)));
   });
 });
 
@@ -120,5 +120,21 @@ describe("README: sleeping keys on the example", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     expect(readme).toContain(`${a.asleep + a.never} of the ${a.accounts} accounts have not released any of the shop's packages in two years`);
     expect(readme).toContain(`runs in ${a.sleepingReach} of the ${a.packages} packages`);
+  });
+});
+
+describe("the guard in Cypher agrees with the reference in TypeScript", () => {
+  it("on the four history signals, for every malicious release of the backtest", () => {
+    const four = new Set(["provenance-dropped", "new-uploader", "key-woke", "dormant"]);
+    for (const t of TAKEOVERS) {
+      const row = backtest([t], logs, newRelate)[0];
+      const bad = new Set(t.releases.map((r) => `${r.name}@${r.version}`));
+      for (const f of row.flags) {
+        const r = t.releases.find((x) => x.name === f.name && x.version === f.version)!;
+        const l = log(f.name).filter((e) => e.v === f.version || !bad.has(`${f.name}@${e.v}`));
+        const ts = checkRelease(f.name, l, f.version, { by: r.by, attested: r.attested ?? false }).signals;
+        expect([...f.signals].filter((s) => four.has(s)).sort(), `${f.name}@${f.version}`).toEqual([...ts].sort());
+      }
+    }
   });
 });

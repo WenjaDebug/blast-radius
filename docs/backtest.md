@@ -42,17 +42,17 @@ Each malicious release is checked against the releases of its package *before* t
 | Takeover | Date | Malicious releases | Flagged by the guard | Signals |
 |---|---|--:|--:|---|
 | eslint-scope | 2018-07-12 | 2 | 0 | none |
-| event-stream | 2018-09-09 | 1 | 1 | new-uploader 1 |
-| ua-parser-js | 2021-10-22 | 3 | 0 | none |
-| coa and rc | 2021-11-04 | 9 | 9 | dormant 9 |
-| eslint-config-prettier and is | 2025-07-18 | 11 | 7 | provenance-dropped 5, dormant 2 |
-| nx (s1ngularity) | 2025-08-26 | 8 | 8 | provenance-dropped 8 |
+| event-stream | 2018-09-09 | 1 | 1 | new-uploader 1, young-dependency 1 |
+| ua-parser-js | 2021-10-22 | 3 | 3 | lines-at-once 2, install-script-added 3 |
+| coa and rc | 2021-11-04 | 9 | 9 | dormant 9, lines-at-once 5, install-script-added 9 |
+| eslint-config-prettier and is | 2025-07-18 | 11 | 9 | provenance-dropped 5, lines-at-once 3, install-script-added 4, dormant 2 |
+| nx (s1ngularity) | 2025-08-26 | 8 | 8 | provenance-dropped 8, lines-at-once 7 |
 | chalk, debug and 18 more | 2025-09-08 | 19 | 15 | key-woke 9, dormant 8, new-uploader 6 (1 more release with no time on npm left out) |
-| @ctrl/tinycolor (Shai-Hulud) | 2025-09-15 | 2 | 0 | none |
-| axios | 2026-03-31 | 2 | 1 | provenance-dropped 1 |
+| @ctrl/tinycolor (Shai-Hulud) | 2025-09-15 | 2 | 2 | install-script-added 2 |
+| axios | 2026-03-31 | 2 | 2 | lines-at-once 1, young-dependency 2, provenance-dropped 1 |
 | keyv, cacheable and 28 more (ChainDrop) | 2026-08-04 | 30 | 0 | none |
 
-**The guard would have flagged at least one malicious release in 6 of the 10 takeovers, and 41 of their 87 malicious releases.** For comparison, on the day each release appeared:
+**The guard would have flagged at least one malicious release in 8 of the 10 takeovers, and 49 of their 87 malicious releases.** For comparison, on the day each release appeared:
 
 | Check | Takeovers it would have flagged on the day |
 |---|---|

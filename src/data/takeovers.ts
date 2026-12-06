@@ -13,13 +13,14 @@ export interface Takeover {
   date: string;
   title: string;
   how: string;
-  releases: Array<{ name: string; version: string; by?: string; attested?: boolean }>;
+  // by, attested, script (runs an install script), youngDep (adds a package
+  // less than 30 days old): what npm no longer shows, from the reports.
+  releases: Array<{ name: string; version: string; by?: string; attested?: boolean; script?: boolean; youngDep?: string }>;
   sources: Array<{ title: string; url: string }>;
 }
 
 import { INCIDENTS } from "./incidents";
 
-const each = (names: string[], version: string, extra: { by?: string; attested?: boolean } = {}) => names.map((name) => ({ name, version, ...extra }));
 
 export const TAKEOVERS: Takeover[] = [
   {
@@ -35,7 +36,7 @@ export const TAKEOVERS: Takeover[] = [
     date: "2018-09-09",
     title: "event-stream",
     how: "The original author handed the package to a stranger who asked to help; the new owner added a dependency that stole bitcoin wallets.",
-    releases: [{ name: "event-stream", version: "3.3.6", by: "right9ctrl" }],
+    releases: [{ name: "event-stream", version: "3.3.6", by: "right9ctrl", youngDep: "flatmap-stream" }],
     sources: [
       { title: "GitHub issue dominictarr/event-stream#116", url: "https://github.com/dominictarr/event-stream/issues/116" },
       { title: "npm blog: details about the event-stream incident", url: "https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident" },
@@ -46,7 +47,7 @@ export const TAKEOVERS: Takeover[] = [
     date: "2021-10-22",
     title: "ua-parser-js",
     how: "The maintainer's npm account was taken over; three releases installed a crypto miner and a password stealer.",
-    releases: each(["ua-parser-js"], "0.7.29", { by: "faisalman" }).concat(each(["ua-parser-js"], "0.8.0", { by: "faisalman" }), each(["ua-parser-js"], "1.0.0", { by: "faisalman" })),
+    releases: ["0.7.29", "0.8.0", "1.0.0"].map((version) => ({ name: "ua-parser-js", version, by: "faisalman", script: true })),
     sources: [{ title: "GitHub advisory GHSA-pjwm-rvh2-c87w", url: "https://github.com/advisories/GHSA-pjwm-rvh2-c87w" }],
   },
   {
@@ -55,8 +56,8 @@ export const TAKEOVERS: Takeover[] = [
     title: "coa and rc",
     how: "The accounts behind two packages with no release in three years were taken over; the releases installed a password stealer on Windows.",
     releases: [
-      ...["2.0.3", "2.0.4", "2.1.1", "2.1.3", "3.0.1", "3.1.3"].map((version) => ({ name: "coa", version })),
-      ...["1.2.9", "1.3.9", "2.3.9"].map((version) => ({ name: "rc", version })),
+      ...["2.0.3", "2.0.4", "2.1.1", "2.1.3", "3.0.1", "3.1.3"].map((version) => ({ name: "coa", version, script: true })),
+      ...["1.2.9", "1.3.9", "2.3.9"].map((version) => ({ name: "rc", version, script: true })),
     ],
     sources: [
       { title: "CERT-EU advisory 2021-062", url: "https://www.cert.europa.eu/publications/security-advisories/2021-062/" },
@@ -69,7 +70,7 @@ export const TAKEOVERS: Takeover[] = [
     title: "eslint-config-prettier and is",
     how: "A phishing e-mail took a maintainer's npm token; another phished account published is.",
     releases: [
-      ...["8.10.1", "9.1.1", "10.1.6", "10.1.7"].map((version) => ({ name: "eslint-config-prettier", version, by: "jounqin" })),
+      ...["8.10.1", "9.1.1", "10.1.6", "10.1.7"].map((version) => ({ name: "eslint-config-prettier", version, by: "jounqin", script: true })),
       ...["4.2.2", "4.2.3"].map((version) => ({ name: "eslint-plugin-prettier", version, by: "jounqin" })),
       { name: "synckit", version: "0.11.9", by: "jounqin" },
       { name: "@pkgr/core", version: "0.2.8", by: "jounqin" },
@@ -88,7 +89,7 @@ export const TAKEOVERS: Takeover[] = [
     title: "nx (s1ngularity)",
     how: "An injectable GitHub workflow leaked the project's npm token; the releases had no provenance, which is how the team noticed.",
     releases: [
-      ...["20.9.0", "20.10.0", "20.11.0", "20.12.0", "21.5.0", "21.6.0", "21.7.0", "21.8.0"].map((version) => ({ name: "nx", version, attested: false })),
+      ...["20.9.0", "20.10.0", "20.11.0", "20.12.0", "21.5.0", "21.6.0", "21.7.0", "21.8.0"].map((version) => ({ name: "nx", version, attested: false, script: true })),
     ],
     sources: [{ title: "Nx postmortem", url: "https://nx.dev/blog/s1ngularity-postmortem" }],
   },
@@ -113,7 +114,7 @@ export const TAKEOVERS: Takeover[] = [
     date: "2025-09-15",
     title: "@ctrl/tinycolor (Shai-Hulud)",
     how: "A worm stole npm tokens from machines that installed it and published from the victims' accounts.",
-    releases: [{ name: "@ctrl/tinycolor", version: "4.1.1", by: "scttcper" }, { name: "@ctrl/tinycolor", version: "4.1.2", by: "scttcper" }],
+    releases: [{ name: "@ctrl/tinycolor", version: "4.1.1", by: "scttcper", script: true }, { name: "@ctrl/tinycolor", version: "4.1.2", by: "scttcper", script: true }],
     sources: [{ title: "Socket", url: "https://socket.dev/blog/tinycolor-supply-chain-attack-affects-40-packages" }],
   },
   {
@@ -121,7 +122,10 @@ export const TAKEOVERS: Takeover[] = [
     date: "2026-03-31",
     title: "axios",
     how: "The lead maintainer's account was taken over; the releases added a new dependency with a remote-access trojan.",
-    releases: [{ name: "axios", version: "1.14.1", by: "jasonsaayman", attested: false }, { name: "axios", version: "0.30.4", by: "jasonsaayman", attested: false }],
+    releases: [
+      { name: "axios", version: "1.14.1", by: "jasonsaayman", attested: false, youngDep: "plain-crypto-js" },
+      { name: "axios", version: "0.30.4", by: "jasonsaayman", attested: false, youngDep: "plain-crypto-js" },
+    ],
     sources: [
       { title: "Datadog Security Labs", url: "https://securitylabs.datadoghq.com/articles/axios-npm-supply-chain-compromise/" },
       { title: "GitHub advisory GHSA-fw8c-xr5c-95f9", url: "https://github.com/advisories/GHSA-fw8c-xr5c-95f9" },
@@ -138,5 +142,74 @@ export const TAKEOVERS: Takeover[] = [
       { title: "Microsoft Security", url: "https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/" },
       { title: "Datadog Security Labs", url: "https://securitylabs.datadoghq.com/articles/npm-worm-compromises-popular-npm-packages/" },
     ],
+  },
+];
+
+// Held out: takeovers that played no part in designing the signals or
+// choosing the thresholds. The list and the guard were committed before the
+// guard was run on them (scripts/backtest.ts held-out). Install scripts and
+// uploaders only where a report says so.
+export const HELD_OUT: Takeover[] = [
+  {
+    id: "lottie-player-2024", date: "2024-10-30", title: "@lottiefiles/lottie-player",
+    how: "A developer's npm automation token was used to publish three releases within an hour that asked users to connect crypto wallets.",
+    releases: ["2.0.5", "2.0.6", "2.0.7"].map((version) => ({ name: "@lottiefiles/lottie-player", version })),
+    sources: [{ title: "Snyk", url: "https://snyk.io/blog/lottie-player-npm-package-compromised-crypto-wallet-theft/" }],
+  },
+  {
+    id: "solana-web3-2024", date: "2024-12-03", title: "@solana/web3.js",
+    how: "A publish-access account was phished; two releases stole private keys.",
+    releases: ["1.95.6", "1.95.7"].map((version) => ({ name: "@solana/web3.js", version })),
+    sources: [{ title: "GitHub advisory GHSA-jcxm-7wvp-g6p5", url: "https://github.com/advisories/GHSA-jcxm-7wvp-g6p5" }],
+  },
+  {
+    id: "rspack-2024", date: "2024-12-19", title: "@rspack/core and @rspack/cli",
+    how: "A stolen npm token published releases with a postinstall script that installed a crypto miner.",
+    releases: ["@rspack/core", "@rspack/cli"].map((name) => ({ name, version: "1.1.7", script: true })),
+    sources: [{ title: "Socket", url: "https://socket.dev/blog/rspack-supply-chain-attack" }],
+  },
+  {
+    id: "vant-2024", date: "2024-12-19", title: "vant",
+    how: "A stolen npm token published ten releases on three release lines with a crypto miner.",
+    releases: ["2.13.3", "2.13.4", "2.13.5", "3.6.13", "3.6.14", "3.6.15", "4.9.11", "4.9.12", "4.9.13", "4.9.14"].map((version) => ({ name: "vant", version })),
+    sources: [{ title: "Sonatype", url: "https://www.sonatype.com/blog/npm-packages-rspack-vant-compromised-blocked-by-sonatype" }],
+  },
+  {
+    id: "xrpl-2025", date: "2025-04-21", title: "xrpl",
+    how: "An employee's npm token was used to publish five releases that sent private keys to a new domain.",
+    releases: ["4.2.1", "4.2.2", "4.2.3", "4.2.4", "2.14.2"].map((version) => ({ name: "xrpl", version, by: "mukulljangid" })),
+    sources: [{ title: "GitHub advisory GHSA-33qr-m49q-rxfx", url: "https://github.com/advisories/GHSA-33qr-m49q-rxfx" }],
+  },
+  {
+    id: "rand-user-agent-2025", date: "2025-05-05", title: "rand-user-agent",
+    how: "Releases with a remote-access trojan appeared on npm with no matching release in the repository; the last real release was seven months old.",
+    releases: ["2.0.83", "2.0.84", "1.0.110"].map((version) => ({ name: "rand-user-agent", version })),
+    sources: [{ title: "BleepingComputer", url: "https://www.bleepingcomputer.com/news/security/supply-chain-attack-hits-npm-package-with-45-000-weekly-downloads/" }],
+  },
+  {
+    id: "gluestack-2025", date: "2025-06-06", title: "@react-native-aria (gluestack)",
+    how: "A contributor's token published a remote-access trojan into more than a dozen packages.",
+    releases: [
+      { name: "@react-native-aria/interactions", version: "0.2.17" },
+      { name: "@react-native-aria/overlays", version: "0.3.16" },
+      { name: "@react-native-aria/radio", version: "0.2.14" },
+      { name: "@react-native-aria/toggle", version: "0.2.12" },
+      { name: "@react-native-aria/tabs", version: "0.2.14" },
+      { name: "@gluestack-ui/utils", version: "0.1.16" },
+      { name: "@gluestack-ui/utils", version: "0.1.17" },
+    ],
+    sources: [
+      { title: "OSV MAL-2025-4782", url: "https://osv.dev/vulnerability/MAL-2025-4782" },
+      { title: "Snyk (@gluestack-ui/utils)", url: "https://security.snyk.io/vuln/SNYK-JS-GLUESTACKUIUTILS-10336056" },
+    ],
+  },
+  {
+    id: "duckdb-2025", date: "2025-09-09", title: "duckdb",
+    how: "The same phishing as the chalk and debug takeover hit the project's shared npm account.",
+    releases: [
+      ...["duckdb", "@duckdb/node-api", "@duckdb/node-bindings"].map((name) => ({ name, version: "1.3.3", by: "duckdb_admin" })),
+      { name: "@duckdb/duckdb-wasm", version: "1.29.2", by: "duckdb_admin" },
+    ],
+    sources: [{ title: "DuckDB / Aikido", url: "https://www.aikido.dev/blog/duckdb-npm-packages-compromised" }],
   },
 ];
