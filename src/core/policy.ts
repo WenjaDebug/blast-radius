@@ -12,6 +12,7 @@
 import { FIX_QUERIES, FIX_QUERIES_SCOPED } from "./fixes";
 import type { GraphDb } from "./graphdb";
 import { installScripts } from "./install";
+import type { Unattended } from "./keys";
 
 export interface SlowLane { name: string; wide: string[]; lone?: string }
 export interface Policy {
@@ -20,7 +21,11 @@ export interface Policy {
   direct: number;
   scripts: string[];
   days: { all: number; slow: number };
-  files: { renovate: string; npmrc: string; ci: string };
+  // Packages nobody released in two years whose every key is asleep (needs the
+  // release history): pinned, so a woken key's next release only comes in by a
+  // deliberate change. Names installed in more than one version, and direct dependencies, are not pinned here.
+  frozen: Array<{ name: string; version: string; accounts: string[] }>;
+  files: { renovate: string; npmrc: string; ci: string; overrides: string };
 }
 
 const OWNERS = `
@@ -28,7 +33,7 @@ const OWNERS = `
   OPTIONAL MATCH (o:Person)-[:MAINTAINS]->(d)
   RETURN d.key AS key, collect(o.name) AS owners`;
 
-export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCount = 5, days = { all: 3, slow: 7 } }: { prod?: boolean; cli?: string; wideCount?: number; days?: { all: number; slow: number } } = {}): Policy {
+export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCount = 5, days = { all: 3, slow: 7 }, unattended = [] }: { prod?: boolean; cli?: string; wideCount?: number; days?: { all: number; slow: number }; unattended?: Unattended[] } = {}): Policy {
   const q = prod ? FIX_QUERIES : FIX_QUERIES_SCOPED;
   const rows = db.run<{ key: string; name: string; accounts: string[] }>(q.reach, { prod });
   const wide = db.rankPeople(wideCount).filter((p) => p.reach > 1).map((p) => p.person);
@@ -46,6 +51,14 @@ export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCoun
   }
   const slow = [...byName.values()].sort((a, b) => b.wide.length - a.wide.length || a.name.localeCompare(b.name));
   const scripts = [...new Set(installScripts(db).packages.map((p) => p.name))].sort();
+  const versions = new Map<string, Set<string>>();
+  for (const u of unattended) versions.set(u.name, (versions.get(u.name) ?? new Set()).add(u.version));
+  // A direct dependency is pinned in package.json's own dependencies, not in overrides.
+  const directNames = new Set(rows.map((r) => r.name));
+  const frozen = unattended.filter((u) => versions.get(u.name)!.size === 1 && !directNames.has(u.name))
+    .filter((u, i, a) => a.findIndex((x) => x.name === u.name) === i)
+    .map((u) => ({ name: u.name, version: u.version, accounts: u.accounts }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const renovate = {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
     minimumReleaseAge: `${days.all} days`,
@@ -58,14 +71,20 @@ export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCoun
         }]
       : [],
   };
+  if (frozen.length) renovate.packageRules.push({
+    description: "Keyholders: nobody released these in two years and every account that can is asleep; a new release needs a person's approval",
+    matchPackageNames: frozen.map((f) => f.name),
+    dependencyDashboardApproval: true,
+  } as never);
   const npmrc = [
     `# Keyholders: skip versions younger than ${days.all} days (npm 11.10 or newer)`,
     `min-release-age=${days.all}`,
   ].join("\n");
   const ci = [
     "# Keyholders: fail a pull request that adds an account that can publish code you run",
-    `- run: npx --yes ${cli} package-lock.json --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --no-store`,
+    `- run: npx --yes ${cli} package-lock.json --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --max-flagged-releases 0 --no-store`,
     ...(scripts.length ? ["# npm 12: allow only these install scripts", `- run: npm approve-scripts ${scripts.join(" ")}`] : []),
   ].join("\n");
-  return { wide, slow, direct: rows.length, scripts, days, files: { renovate: JSON.stringify(renovate, null, 2), npmrc, ci } };
+  const overrides = JSON.stringify({ overrides: Object.fromEntries(frozen.map((f) => [f.name, f.version])) }, null, 2);
+  return { wide, slow, direct: rows.length, scripts, days, frozen, files: { renovate: JSON.stringify(renovate, null, 2), npmrc, ci, overrides } };
 }

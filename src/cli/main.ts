@@ -339,11 +339,12 @@ async function main() {
   const routes = o.why.map((account) => accountRoutes(g, account) ?? { person: account, packages: [], shortest: [], groups: [], through: [], gatekeepers: [] });
   const removal = o.without.length ? { asked: o.without, ...without(g, o.without) } : undefined;
   // In CI the command is the pinned npx URL from docs/cli.md, set once as KEYHOLDERS.
-  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"' });
+  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"', unattended: history ? unattended(g, asOf, 1000) : [] });
   if (o.policy) {
     mkdirSync(o.policy, { recursive: true });
     writeFileSync(join(o.policy, "renovate.json"), pol.files.renovate + "\n");
     writeFileSync(join(o.policy, "npmrc"), pol.files.npmrc + "\n");
+    if (pol.frozen.length) writeFileSync(join(o.policy, "overrides.json"), pol.files.overrides + "\n");
     writeFileSync(join(o.policy, "ci-steps.yml"), "# env: KEYHOLDERS: the pinned npx URL from docs/cli.md\n" + pol.files.ci + "\n");
   }
   const single = g.singlePublisher(5);
@@ -434,6 +435,12 @@ async function main() {
         `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
         `  ${pol.slow.map((x) => x.name).join(", ")}`,
         o.policy ? `  Wrote renovate.json, npmrc and ci-steps.yml to ${o.policy}/.` : "  --policy <folder> writes the renovate.json, .npmrc and CI steps for it.");
+    }
+    if (pol.frozen.length) {
+      lines.push("", `Pin what nobody tends: ${pol.frozen.length} ${pol.frozen.length === 1 ? "package has" : "packages have"} had no release in two years, and every account that can publish ${pol.frozen.length === 1 ? "it" : "them"} is asleep (the coa and rc pattern).`,
+        "An exact version in package.json `overrides` means a woken key's next release only comes in when someone changes it:",
+        `  ${pol.frozen.slice(0, 12).map((f) => `${f.name}@${f.version}`).join(", ")}${pol.frozen.length > 12 ? ` and ${pol.frozen.length - 12} more` : ""}`,
+        o.policy ? `  Wrote overrides.json (and a renovate rule that asks for approval) to ${o.policy}/.` : "  --policy <folder> writes the overrides block and a renovate rule that asks for approval.");
     }
     if (direct > 1) lines.push("", ...formatFix(fix, where));
     if (scripts.known && scripts.packages.length) {
