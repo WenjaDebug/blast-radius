@@ -6,9 +6,9 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 **Live demo: https://wenjadebug.github.io/blast-radius/** · Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
-<img src="docs/first-screen.png" width="900" alt="The first screen on Node-RED: 169 npm accounts can publish code that it runs in production; the graph shows the account isaacs, the packages it can publish (amber) and the 70 packages that would run its code (red); tabs for accounts, attacks, keys, fix plan and Cypher.">
+<img src="docs/demo.gif" width="900" alt="The first screen on Node-RED, in motion: 169 npm accounts can publish code that it runs in production. The graph plays out the takeover of one account (the packages it can publish in amber, the 70 packages that would run its code in red), then the replay of the September 2025 phishing, an unused key, the fix plan and the Cypher behind the view.">
 
-In motion (40 seconds: an account is taken over, a real attack is replayed, an unused key, the fix plan, the Cypher): [docs/demo.gif](docs/demo.gif).
+As a still image: [docs/first-screen.png](docs/first-screen.png).
 
 ## For judges
 
