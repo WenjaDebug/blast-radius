@@ -358,3 +358,22 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 .part-sub { font-size: 0.9rem; color: var(--muted); }
 .brand nav a { white-space: nowrap; }
 @media (max-width: 420px) { .brand nav { gap: 12px; font-size: 0.82rem; } .brand .nav-long { display: none; } }
+
+/* ---- First screen says what it shows, who computed it and what to do next ---- */
+.showing { margin: 0 0 12px; font-size: 0.9rem; color: var(--muted); line-height: 1.5; max-width: 46ch; }
+.showing a { color: var(--text); }
+.showing-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bg, #0b1120); background: var(--brass); border-radius: 4px; padding: 1px 6px; margin-right: 4px; vertical-align: 1px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+a.button-link { display: inline-block; border: 1px solid #3a4766; border-radius: 8px; padding: 9px 14px; font-size: 0.95rem; font-weight: 500; color: var(--text); text-decoration: none; }
+a.button-link:hover { border-color: var(--brass); }
+.relate-proof { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.85rem; line-height: 1.5; color: var(--muted); max-width: 52ch; }
+.relate-proof a { color: var(--text); }
+.graph-more { margin: 6px 0 0; }
+.graph-more a { color: var(--muted); }
+.takeover-steps { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.takeover-steps li { background: rgba(242, 102, 94, 0.1); border: 1px solid rgba(242, 102, 94, 0.35); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.takeover-steps .step-num { font-size: 2rem; font-weight: 800; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; }
+.takeover-steps .step-text { font-size: 0.85rem; line-height: 1.4; color: var(--text); }
+.takeover-steps li.safe { background: rgba(74, 222, 128, 0.08); border-color: rgba(74, 222, 128, 0.4); }
+.takeover-steps li.safe .step-num { color: var(--green, #4ade80); }
+@media (max-width: 760px) { .takeover-steps { grid-template-columns: 1fr 1fr; } }

@@ -133,12 +133,12 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
         rows.set(y, [...(rows.get(y) ?? []), n]);
       });
       for (const row of rows.values()) {
-        if (row.length < (full ? 8 : 4)) continue;
+        if (row.length < (narrow ? 3 : 8)) continue;
         row.sort((a, b) => a.position("x") - b.position("x")).forEach((n, i) => {
           if (i % 2) n.addClass("up");
           // On a phone a busy row has about 70px per name: long names are cut, a tap shows the package.
           const l = String(n.data("label"));
-          if (narrow && !full && l.length > 13) n.data("label", l.slice(0, 12) + "\u2026");
+          if (narrow && l.length > 13) n.data("label", l.slice(0, 12) + "\u2026");
         });
       }
     }
@@ -173,20 +173,22 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
       <p className="hint graph-caption">
         {full
           ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>
-          : <>The shortest chain through each of your direct dependencies{hidden > 0 ? <>, {hidden} more affected packages hidden</> : null}. </>}
+          : hidden > 0
+            ? <>Showing {chainCount} of the {allCount} affected packages: the shortest chain through each direct dependency. </>
+            : <>The shortest chain through each direct dependency. </>}
         {allCount > chainCount && (
-          <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the chains" : `Show all ${allCount}`}</button>
+          <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the shortest chains" : `Show all ${allCount} packages`}</button>
         )}
       </p>
       <p className="hint graph-legend">
         <span className="legend">
           {spread.account && <><i className="dot violet" /> the account </>}
           <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code
-          <span className="legend-direct"><b>bold</b> your direct dependencies</span>
+          <span className="legend-direct"><b>bold name</b>: a direct dependency</span>
         </span>
         <span className="graph-tip">Point at a package to light up its chains to {projectName}.</span>
       </p>
-      <div ref={box} className={full ? "graph" : "graph compact"} style={full ? undefined : { height: chainHeight }} />
+      <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow ? undefined : { height: full ? Math.max(chainHeight, 320) : chainHeight }} />
     </div>
   );
 }

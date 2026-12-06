@@ -35,6 +35,8 @@ import { suggestVersion, whatIfIncident } from "./core/whatif";
 import semver from "semver";
 
 const EXAMPLE = { id: "acme-webshop", title: "the example web shop" };
+// What a first visit shows: a real project from its dated snapshot.
+const DEFAULT_REPO = "node-red/node-red";
 
 // The five real projects: chips and ?repo= links load their dated snapshot
 // (pinned commit, npm's exact write-access lists), so the page matches the
@@ -103,7 +105,7 @@ const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((10
 // Keep the address shareable: ?repo=owner/name reopens the same project.
 function setUrlRepo(repo: string | null) {
   const url = new URL(location.href);
-  if (repo) url.searchParams.set("repo", repo);
+  if (repo && repo !== DEFAULT_REPO) url.searchParams.set("repo", repo);
   else url.searchParams.delete("repo");
   history.replaceState(null, "", url);
 }
@@ -531,7 +533,7 @@ export default function App() {
     }
   })();
 
-  // First visit: show the example right away, or the repository in the link
+  // First visit: show a real project right away, or the repository in the link
   // (?repo=owner/name), so there is something to read before any click.
   const started = useRef(false);
   useEffect(() => {
@@ -539,7 +541,7 @@ export default function App() {
     started.current = true;
     const repo = new URLSearchParams(location.search).get("repo");
     if (repo && (parseRepoInput(repo) || NPM_NAME.test(repo))) void loadRepo(repo);
-    else void loadExample(EXAMPLE.id);
+    else void loadRepo(DEFAULT_REPO);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -694,6 +696,7 @@ export default function App() {
   );
   const prod = scope === "prod";
   const top = people[0];
+  const focusRepo = () => { setTimeout(() => document.getElementById("repo")?.focus({ preventScroll: true }), 0); };
   const [todoOpen, setTodoOpen] = useState(false);
   const worldLine = (
     <p className="lede-world">
@@ -735,27 +738,46 @@ export default function App() {
           <h1>Who can ship code into your app?</h1>
           {stats && graph && top && !noAccounts ? (
             <>
+              {source && (
+                <p className="showing">
+                  <span className="showing-tag">{source.kind === "file" ? "Your file" : source.kind === "repo" && !source.snapshot ? "Live from npm" : "Example"}</span>{" "}
+                  {source.kind === "example" ? <>A made-up web shop, to show the idea.</>
+                    : source.snapshot ? <><a href={source.home} target="_blank" rel="noreferrer">{REPOS.find((r) => r.repo === source.snapshot!.repo)?.title.replace(/ \(.*\)$/, "") ?? source.label}</a>, a real open-source project, as it stood on {new Date(source.snapshot.takenAt + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.</>
+                    : <>{source.label}</>}
+                  {" "}<a href="#repo" onClick={focusRepo}>Check your own</a>
+                </p>
+              )}
               <p className="count">
                 <span className="big">{stats.people.toLocaleString("en")}</span>
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
-                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package you install.</span>
+                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package it installs.</span>
                 </span>
               </p>
               <p className="headline">
-                {stats.people === 1 ? "If it" : "If just one of them"},{" "}
-                <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
+                {stats.people === 1 ? <>If that account, </> : <>The account that reaches furthest here is </>}
+                <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>{stats.people === 1 ? ", were taken over, " : ". If it were taken over, "}
                 <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-                {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
+                {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of its {directCount}{" "}
                 {prod ? "production" : "direct"} dependencies</> : null}.
                 {loner && directCount > 1 && (
                   <span className="second">
                     {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
-                    brings in <strong>{loner.only.length} accounts</strong> that none of your other dependencies does.
+                    brings in <strong>{loner.only.length} accounts</strong> that none of the other dependencies does.
                   </span>
                 )}
               </p>
+              <p className="hero-actions">
+                <button onClick={() => void replay(PHISHING)}>Replay a real attack on it</button>
+                <a className="button-link" href="#repo" onClick={focusRepo}>Check your own project</a>
+              </p>
+              {allStats && loadMs !== null && (
+                <p className="relate-proof">
+                  Every number here is a Cypher query on <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a>, Neo4j's embedded graph database, running in this browser tab:
+                  {" "}{allStats.all.packages.toLocaleString("en")} packages and their accounts became a graph in {Math.round(loadMs).toLocaleString("en")} ms. <a href="#ask">Ask it yourself</a>
+                </p>
+              )}
             </>
           ) : (
             <p className="lede">
@@ -768,6 +790,7 @@ export default function App() {
           <div className="hero-graph">
             <h2 className="hero-graph-title">{heroGraph.title}</h2>
             <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={440} /></Suspense>
+            <p className="hint graph-more"><a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a></p>
           </div>
         ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
       </section>
@@ -782,7 +805,7 @@ export default function App() {
         </section>
       )}
 
-      <div ref={focusBox} />
+      <div ref={focusBox} id="focus" />
       {focus?.kind === "package" && graph && (
         <section className="focus">
           <h2>If <code>{focus.key}</code> is compromised</h2>
