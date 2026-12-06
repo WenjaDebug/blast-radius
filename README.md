@@ -112,9 +112,12 @@ The first line prints the answers and the fix plan and writes the graph to a `.r
 **For coding agents: a hook, not a hint.** [`hooks/pre-install.mjs`](hooks/pre-install.mjs) runs before an agent's shell command. When the command adds a package, it asks the graph first and can stop the install ([setup and details](docs/cli.md)):
 
 ```text
-$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node hooks/pre-install.mjs
+$ cd public/examples/acme-webshop
+$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node ../../../hooks/pre-install.mjs
 Keyholders blocked this install: left-pad would add more than 0 npm accounts that can publish code this project runs.
+Keyholders: what npm install left-pad would change for acme-webshop (in production)
 Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
+New accounts that can publish code you run:
   + stevemao               can publish left-pad; reach 1
   + westlac                can publish left-pad; reach 1
 Ask the user before installing it.                                  (exit code 2)

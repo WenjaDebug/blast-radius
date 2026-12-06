@@ -169,9 +169,12 @@ One line in the project's agent instructions (`AGENTS.md` or similar) makes it p
 **A pre-install hook.** Instructions can be skipped; a hook cannot. [`hooks/pre-install.mjs`](../hooks/pre-install.mjs) is a command hook for agents that run one before each shell command and pass it as JSON on stdin (`{"tool_input": {"command": "..."}}`, the common format). When the command adds a registry package (`npm install x`, `npm i`, `pnpm add`, `yarn add`, `bun add`), it runs `--add` on the project's lockfile and hands the answer to the agent; with `KEYHOLDERS_MAX_NEW_ACCOUNTS` set it blocks the command (exit code 2) when the package brings more accounts than that, and the agent is told to ask you first. On the example:
 
 ```text
-$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node hooks/pre-install.mjs
+$ cd public/examples/acme-webshop
+$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node ../../../hooks/pre-install.mjs
 Keyholders blocked this install: left-pad would add more than 0 npm accounts that can publish code this project runs.
+Keyholders: what npm install left-pad would change for acme-webshop (in production)
 Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
+New accounts that can publish code you run:
   + stevemao               can publish left-pad; reach 1
   + westlac                can publish left-pad; reach 1
 Ask the user before installing it.                                  (exit code 2)
