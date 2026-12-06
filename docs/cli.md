@@ -178,6 +178,23 @@ Ask the user before installing it.                                  (exit code 2
 
 It sees through `sudo`, `bash -c "..."`, flags before the verb and `npm:` aliases (checked as their target). It never blocks when Keyholders cannot answer (offline, no lockfile). A git, URL, tarball or path spec cannot be checked: with a limit set the hook blocks it for you to decide; without one it only says so. Without `KEYHOLDERS_MAX_NEW_ACCOUNTS` the hook is advisory.
 
+## Sleeping keys and the release guard
+
+The CLI reads the full release history of every package (who released which version, and when; `--no-history` skips it) and writes it into the graph as `(:Person)-[:RELEASED {first, last, releases, attested}]->(:Package)`, with `Person.keyState` set by Cypher's temporal functions. It prints the **sleeping keys**: accounts that can publish a package you run but have not released any of your packages in two years, or never.
+
+```text
+Sleeping keys: 114 of the 169 accounts have not released any of these packages in two years (78) or ever (36), and can still publish them.
+Code that one of them can publish runs in 207 of 385 packages. ...
+Sleeping keys with the widest reach:
+  dougwilson             reach   54, can publish 43, last release here: 2024-07-25
+  rauchg                 reach   43, can publish 1, last release here: 2015-04-20
+  ...
+Packages with no release in two years whose every account is asleep too (the coa and rc pattern):
+  safer-buffer@2.1.2             last release 2018-04-08, 29 packages depend on it; chalker
+```
+
+With `--diff`, every version the update brings is checked against its package's own history (the **release guard**): a build record the release before had and this one lacks, an account that never released the package before (or only in the last 90 days), a key or a package silent for two years. `--max-flagged-releases 0` fails the run when one is found. On ten real takeovers since 2018 it would have flagged six on the day; on ordinary releases it flags 1.6 to 3.6 in 100. Method and table: [backtest.md](backtest.md). MCP: `check_release` for one version, `sleeping_keys` for the project, and `trust_diff_install` includes the guard.
+
 ## Play out a takeover, then roll it back
 
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:

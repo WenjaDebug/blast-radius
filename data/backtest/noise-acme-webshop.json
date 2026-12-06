@@ -1,0 +1,440 @@
+{
+ "example": "acme-webshop",
+ "from": "2026-01-01T00:00:00.000Z",
+ "to": "2026-12-01T00:00:00.000Z",
+ "packages": 699,
+ "releases": 3646,
+ "flagged": 57,
+ "bySignal": {
+  "key-woke": 23,
+  "dormant": 25,
+  "provenance-dropped": 6,
+  "new-uploader": 28
+ },
+ "list": [
+  {
+   "name": "@colors/colors",
+   "version": "1.6.1",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "@jridgewell/resolve-uri",
+   "version": "3.1.3",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "argparse",
+   "version": "3.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "babel-plugin-istanbul",
+   "version": "8.0.1",
+   "signals": [
+    "key-woke"
+   ]
+  },
+  {
+   "name": "axios",
+   "version": "1.13.3",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "axios",
+   "version": "1.14.1",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "balanced-match",
+   "version": "4.0.2",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "body-parser",
+   "version": "1.20.5",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "bser",
+   "version": "2.1.2",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "content-type",
+   "version": "2.0.0",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "content-disposition",
+   "version": "1.1.0",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "content-disposition",
+   "version": "2.0.0",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "content-disposition",
+   "version": "2.0.1",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "cross-spawn",
+   "version": "7.1.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "cors",
+   "version": "2.8.6",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "encodeurl",
+   "version": "2.0.1",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "eslint-import-resolver-node",
+   "version": "0.3.10",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "fb-watchman",
+   "version": "2.0.3",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "fb-watchman",
+   "version": "2.0.4",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "fastq",
+   "version": "1.20.2",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "file-entry-cache",
+   "version": "11.1.6",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "flat-cache",
+   "version": "6.1.24",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "glob-parent",
+   "version": "7.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "hasown",
+   "version": "2.0.3",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "isexe",
+   "version": "3.1.2",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "keyv",
+   "version": "6.0.0",
+   "signals": [
+    "provenance-dropped"
+   ]
+  },
+  {
+   "name": "lodash",
+   "version": "4.17.23",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "media-typer",
+   "version": "2.0.0",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "media-typer",
+   "version": "1.1.1",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "next-auth",
+   "version": "4.24.14",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "onetime",
+   "version": "8.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "p-locate",
+   "version": "7.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "path-to-regexp",
+   "version": "0.1.13",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "picomatch",
+   "version": "2.3.2",
+   "signals": [
+    "key-woke"
+   ]
+  },
+  {
+   "name": "picomatch",
+   "version": "4.0.5",
+   "signals": [
+    "key-woke"
+   ]
+  },
+  {
+   "name": "postcss-import",
+   "version": "16.2.0",
+   "signals": [
+    "key-woke"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "7.1.2",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "6.1.3",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "7.1.3",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "6.1.4",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "7.1.4",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "7.1.5",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "postcss-selector-parser",
+   "version": "7.1.6",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "proxy-from-env",
+   "version": "2.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "range-parser",
+   "version": "1.3.0",
+   "signals": [
+    "new-uploader",
+    "dormant"
+   ]
+  },
+  {
+   "name": "safe-stable-stringify",
+   "version": "3.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "stack-trace",
+   "version": "1.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "source-map-js",
+   "version": "1.2.2",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "source-map",
+   "version": "0.8.0",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "string_decoder",
+   "version": "1.4.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "string-length",
+   "version": "7.0.0",
+   "signals": [
+    "key-woke",
+    "dormant"
+   ]
+  },
+  {
+   "name": "tslib",
+   "version": "2.9.1",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "type-is",
+   "version": "2.1.0",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "yargs",
+   "version": "16.2.2",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "yargs",
+   "version": "17.7.3",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "yargs",
+   "version": "18.1.0",
+   "signals": [
+    "new-uploader"
+   ]
+  },
+  {
+   "name": "typescript",
+   "version": "7.0.2",
+   "signals": [
+    "new-uploader"
+   ]
+  }
+ ]
+}

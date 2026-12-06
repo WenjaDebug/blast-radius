@@ -34,6 +34,8 @@ So: a judge must be able to open the demo link, click one button and see it work
 | `src/core/takeover.ts` | `--takeover` / `simulate_takeover`: an account takeover written into the graph in an explicit transaction, answered with Cypher, rolled back. Native client only (the WASM build has no explicit transactions). |
 | `src/core/graphdb.ts` | Every Cypher query. Pure (takes anything with `execute`), tested in Node. |
 | `src/core/npmMeta.ts` | Maintainers, licenses and publish facts from registry.npmjs.org. |
+| `src/core/history.ts`, `src/core/keys.ts` | Release history per account (from npm's full package documents), the release guard (`checkRelease`), and sleeping keys in the graph (`RELEASED` edges, `Person.keyState`). Snapshots: `public/examples/<name>/history.json` (`scripts/snapshot-history.ts`). |
+| `src/core/backtest.ts`, `src/data/takeovers.ts` | The backtest on real takeovers; `scripts/backtest.ts` (offline from `data/backtest/logs.json`) writes the page's `public/examples/backtest.json`. |
 | `src/core/diff.ts` | Trust diff: two lockfiles in one graph (`before`/`after` flags), new accounts with their chain. |
 | `src/cli/` | The `keyholders` CLI (`main.ts`), `--add` what-if installs (`whatif.ts`), the `--mcp` server (`mcp.ts`), the native Relate adapter. |
 | `src/worker/` | Relate runs in a Web Worker; `client.ts` is the promise API. |

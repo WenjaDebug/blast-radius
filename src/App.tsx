@@ -25,6 +25,7 @@ import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
 import { KeyRing } from "./components/KeyRing";
 import { QueryPanel } from "./components/QueryPanel";
+import { KeyHealthPanel } from "./components/KeyHealthPanel";
 import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
@@ -117,6 +118,9 @@ export default function App() {
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
   const [scope, setScope] = useState<Scope>("prod");
+  // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
   const stats = allStats?.[scope] ?? null;
@@ -184,6 +188,7 @@ export default function App() {
     }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    setGraphLoads((x) => x + 1);
     setLoadMs(client.lastMs);
     loadedMaint.current = maintainers;
     setDiff(null);
@@ -256,6 +261,7 @@ export default function App() {
   // including npm lookups it still runs in the background.
   const active = useRef<AbortController | null>(null);
   const startLoad = () => {
+    setHistoryId(null);
     active.current?.abort();
     const ctl = new AbortController();
     active.current = ctl;
@@ -285,6 +291,7 @@ export default function App() {
       // Replacements measured with the CLI (scripts/measure-alternatives.ts).
       setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
+      setHistoryId(id);
       setUrlRepo(null);
     } finally {
       endLoad(ctl);
@@ -407,6 +414,7 @@ export default function App() {
           if (ctl.signal.aborted) return;
           loadedMaint.current = { ...first.maint, ...second.maint };
           setAllStats(await client.load(mine, loadedMaint.current));
+          setGraphLoads((x) => x + 1);
           if (loadedReleases.current) await client.releases(loadedReleases.current);
           setDiff(null);
           await client.scope(scopeRef.current);
@@ -473,6 +481,7 @@ export default function App() {
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
       });
       await applyReleases(JSON.parse(rel));
+      setHistoryId(p.id);
       setUrlRepo(p.repo);
     } finally {
       endLoad(ctl);
@@ -1110,6 +1119,7 @@ export default function App() {
             </section>
           )}
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
+          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} />
           <section className="columns">
             <div>
               <h2>Packages with the biggest blast radius</h2>

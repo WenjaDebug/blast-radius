@@ -22,6 +22,8 @@ Priority order. Done items move to the bottom with the date.
 
 ## Done
 
+- 2026-12-06: Sleeping keys and the release guard. The release history of every package goes into the graph (`(:Person)-[:RELEASED {first, last}]->(:Package)`, Relate datetimes; `Person.keyState` set in Cypher): accounts that can publish but have not released here in two years or ever, with their reach, and packages where every key is asleep. The guard checks each version an update brings against its package's history (build record gone, first-time uploader, key or package silent for two years); backtest on 10 real takeovers 2018 to 2026 (6 flagged, misses explained) and its noise on ordinary 2026 releases (`docs/backtest.md`). Page panel, CLI (`--max-flagged-releases`, `--no-history`), MCP (`check_release`, `sleeping_keys`), history snapshots for the examples.
+
 - 2026-12-03: Small world 2026 (`docs/small-world.md`): Zimmermann et al.'s measurement repeated on npm's 17,124 high-impact packages in one Relate store; 9 accounts reach half of them, 47% can be published by one account alone. Each account's reach across npm shows on the page and in the CLI.
 - 2026-12-03: ChainDrop replay (30 releases of 4 Aug 2026), and the axios release as a pull request with its trust diff. Fixed: pnpm lockfiles record no ranges below the project, and an empty range read as `*`, so replays on pnpm projects counted every request.
 - 2026-12-03: Fix plan on the page: "Try without it" recounts live, and the naive cut is shown for comparison. `test/claims.test.ts` recomputes every number in the README, the findings and the small-world page. `hooks/pre-install.mjs` for coding agents. pnpm 11 `allowBuilds` next to `npm approve-scripts`. Footer: Relate version and measured load time.

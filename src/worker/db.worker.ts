@@ -5,6 +5,7 @@ import init, { RelateDb, renderResult } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
+import { addHistory, keyActivity, sleepingKeys, unattended, type HistorySnapshot } from "../core/keys";
 import type { Releases } from "../core/npmMeta";
 import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
@@ -54,7 +55,9 @@ export type Request =
   | { op: "rankUploaders"; limit?: number }
   | { op: "uploadedBy"; person: string }
   | { op: "loadBefore"; graph: DependencyGraph; maintainers: Maintainers }
-  | { op: "diff" };
+  | { op: "diff" }
+  | { op: "history"; snap: HistorySnapshot }
+  | { op: "keys"; limit?: number };
 
 // "Ask the graph yourself": any statement, as Relate returns it, ready to draw.
 export interface PlanStep { op: string; details: string; rows: number; hits: number; ms: number; children: PlanStep[] }
@@ -149,6 +152,8 @@ type Lockfile = { graph: DependencyGraph; maintainers: Maintainers };
 let current: Lockfile | null = null;
 let earlier: Lockfile | null = null;
 let diffDbs: Record<Scope, GraphDb> | null = null;
+// The date the loaded release history was taken (sleeping keys are as of then).
+let historyAsOf: string | null = null;
 
 function buildDiff(): void {
   if (!current || !earlier) return;
@@ -170,6 +175,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
       // diff with the new answers; another project drops the earlier lockfile.
       const same = current?.graph.projectName === req.graph.projectName;
       current = { graph: req.graph, maintainers: req.maintainers };
+      historyAsOf = null;
       if (same) buildDiff();
       else earlier = null;
       dbs.all.load(req.graph, req.maintainers);
@@ -230,6 +236,8 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "cypher": return g.run(req.query, req.params);
     case "console": return runConsole(g, req.query, req.profile);
     case "find": return g.findPackages(req.text);
+    case "history": addHistory(dbs.all, req.snap); addHistory(dbs.prod, req.snap); historyAsOf = req.snap.asOf; return null;
+    case "keys": return historyAsOf ? { activity: keyActivity(g, historyAsOf), sleeping: sleepingKeys(g, req.limit ?? 8), unattended: unattended(g, historyAsOf, 6) } : null;
     case "releases": dbs.all.addReleases(req.releases); dbs.prod.addReleases(req.releases); return g.publishing();
     case "publishing": return g.publishing();
     case "rankUploaders": return g.rankUploaders(req.limit);

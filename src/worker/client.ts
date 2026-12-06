@@ -2,6 +2,7 @@
 import type { ConsoleResult, EngineState, Request, Scope } from "./db.worker";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "../core/graphdb";
 import type { Releases } from "../core/npmMeta";
+import type { HistorySnapshot, KeyActivity, SleepingKey, Unattended } from "../core/keys";
 import type { FixPlan } from "../core/fixes";
 import type { InstallScripts } from "../core/install";
 import type { Policy } from "../core/policy";
@@ -24,6 +25,7 @@ export class RelateClient {
   // What the worker holds, so a stopped worker can be replaced with the same graph.
   private loaded: { graph: DependencyGraph; maintainers: Maintainers } | null = null;
   private loadedReleases: Releases | null = null;
+  private loadedHistory: HistorySnapshot | null = null;
   private currentScope: Scope = "prod";
   private seq = 0;
   private pending = new Map<number, Pending>();
@@ -67,6 +69,7 @@ export class RelateClient {
     if (this.loaded) {
       await this.call({ op: "load", ...this.loaded });
       if (this.loadedReleases) await this.call({ op: "releases", releases: this.loadedReleases });
+      if (this.loadedHistory) await this.call({ op: "history", snap: this.loadedHistory });
       await this.call({ op: "scope", scope: this.currentScope });
     }
   }
@@ -82,6 +85,7 @@ export class RelateClient {
   load(graph: DependencyGraph, maintainers: Maintainers) {
     this.loaded = { graph, maintainers };
     this.loadedReleases = null;
+    this.loadedHistory = null;
     return this.call<Record<Scope, Stats>>({ op: "load", graph, maintainers });
   }
   // Which graph the following questions go to.
@@ -129,6 +133,9 @@ export class RelateClient {
       rows: 0, ms: CONSOLE_LIMIT_MS, wrote: false,
     };
   }
+  // The release history (sleeping keys): written into both graphs.
+  history(snap: HistorySnapshot) { this.loadedHistory = snap; return this.call<null>({ op: "history", snap }); }
+  keys(limit = 8) { return this.call<{ activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] } | null>({ op: "keys", limit }); }
   releases(releases: Releases) { this.loadedReleases = releases; return this.call<Publishing>({ op: "releases", releases }); }
   publishing() { return this.call<Publishing>({ op: "publishing" }); }
   rankUploaders(limit = 8) { return this.call<Uploader[]>({ op: "rankUploaders", limit }); }
