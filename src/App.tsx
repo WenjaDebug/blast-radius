@@ -786,14 +786,14 @@ export default function App() {
             <button type="submit">Check</button>
             <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
           </div>
-          <div className="try">
+          <div className={moreProjects ? "try open" : "try"}>
             <span className="hint">Or open one:</span>
             {REPOS.filter((r) => r.chip !== false && r.repo !== DEFAULT_REPO).slice(0, moreProjects ? 99 : 3).map((r) => (
               <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
             ))}
             {moreProjects && <button type="button" className="chip" title={DEFAULT_REPO} onClick={() => void loadRepo(DEFAULT_REPO)}>Node-RED</button>}
             {moreProjects && <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>}
-            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>more, or a lockfile</button>}
+            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>more examples, or a lockfile</button>}
           </div>
           <p className="hint drop" hidden={!moreProjects}>
             Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
@@ -871,10 +871,10 @@ export default function App() {
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(430, window.innerHeight - 520))} /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(520, window.innerHeight - 420))} fill /></Suspense>
               <p className="stage-foot">
                 <a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
-                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.all.packages.toLocaleString("en")} packages loaded in {Math.round(loadMs).toLocaleString("en")} ms · every number is a Cypher query</span>}
+                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.prod.packages.toLocaleString("en")} production + {(allStats.all.packages - allStats.prod.packages).toLocaleString("en")} dev packages · loaded in {Math.round(loadMs).toLocaleString("en")} ms</span>}
               </p>
             </>
           ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
@@ -1053,7 +1053,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={focus.affected.filter((k) => k !== ROOT_KEY).length} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}

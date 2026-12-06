@@ -6,7 +6,7 @@ import type { Takeover } from "../core/takeover";
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function TakeoverPanel({ account, run }: { account: string; run: (accounts: string[]) => Promise<Takeover | null> }) {
+export function TakeoverPanel({ account, run, reach }: { account: string; run: (accounts: string[]) => Promise<Takeover | null>; reach?: number /* the packages the graph above counts for this account */ }) {
   const [state, setState] = useState<{ for: string; t: Takeover | null; busy: boolean } | null>(null);
   const mine = state?.for === account ? state : null;
   const go = async () => {
@@ -40,6 +40,9 @@ export function TakeoverPanel({ account, run }: { account: string; run: (account
         <li><span className="step-num">{n(hit)}</span><span className="step-text">production packages would then run the attacker's code{p.direct.length ? `, through ${p.direct.length === 1 ? "1 direct dependency" : `${p.direct.length} direct dependencies`}` : ""}</span></li>
         <li className="safe"><span className="step-num">{n(t.locked)}</span><span className="step-text">if you install from the lockfile with <code>npm ci</code>: it only installs the versions written down</span></li>
       </ol>
+      {reach !== undefined && hit < reach && (
+        <p className="hint">Why {n(hit)} and not the {n(reach)} in the graph: the graph counts every package that runs code {account} can publish. This counts where a new release would really arrive: only requests whose version range accepts it, and a package installed in two versions once.</p>
+      )}
       {p.chains.length > 0 && (
         <>
           <p className="hint">Where the new releases come in:</p>

@@ -6,7 +6,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 **Live demo: https://wenjadebug.github.io/blast-radius/** · Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
-<img src="docs/replay.png" width="800" alt="Replay of the September 2025 npm phishing on the example web shop: three direct dependencies (axios, sharp, winston) carry the malware from four compromised packages (amber) into 13 packages that run it (red).">
+<img src="docs/first-screen.png" width="900" alt="The first screen on Node-RED: 169 npm accounts can publish code that it runs in production; the graph shows the account isaacs, the packages it can publish (amber) and the 70 packages that would run its code (red); tabs for accounts, attacks, keys, fix plan and Cypher.">
 
 ## For judges
 
@@ -18,17 +18,30 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 | Documentation | This page, then [docs/](docs/): [CLI, CI and agents](docs/cli.md), [Relate in depth](docs/relate.md), [findings](docs/findings.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md). Every number on this page is recomputed from the committed snapshots on each push ([`test/claims.test.ts`](test/claims.test.ts)). |
 | Creativity | The people layer on top of the package graph: who can publish, who actually uploaded, which dependency alone brings which accounts, and what a takeover would do, played out in a transaction and rolled back. And the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md), eight years after the data of Zimmermann et al., who measured it for all of npm. |
 
+## What other tools see
+
+On Node-RED, the project the demo opens with, and on ten real npm takeovers since 2018 ([backtest](docs/backtest.md)):
+
+| | `npm ls` | `npm audit` | Keyholders |
+| --- | --- | --- | --- |
+| Accounts that can publish code Node-RED runs in production | not shown | not shown | 169, each with its reach and its chains |
+| What one taken-over account would reach | not shown | not shown | up to 70 of 385 packages, drawn |
+| Accounts whose key has not been used on this code in two years, or ever | not shown | not shown | 114 of the 169 |
+| Real takeovers flagged on the day of the malicious release | 0 of 10 | 0 of 10 (an advisory came later) | 6 of 10, with the four misses named |
+
+The full comparison is [further down](#what-npm-ls-and-npm-audit-cannot-see).
+
 ## Try it
 
 1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A real project, Node-RED, loads by itself from a dated snapshot (385 production packages, 169 accounts), with the account that reaches furthest drawn as a graph.
 2. Tap another real project (Uptime Kuma, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or the made-up example web shop (175 production packages, 139 accounts), or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
-3. Click **Replay a real attack on it** to run the September 2025 npm phishing on that graph, click an account or a package to see what would run its code, and use **Ask the graph yourself** for your own Cypher (read-only, with `PROFILE`).
+3. Click **Replay a real attack** to run the September 2025 npm phishing on that graph, pick an account in the **Accounts** or **Keys** tab to watch what a takeover would reach, open the **Cypher** tab for the queries behind the view, and use **Ask the graph** at the end of the page for your own Cypher (read-only, with `PROFILE`).
 
 If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
 
 ## What it tells you
 
-On the example (from `npm run report acme-webshop`, production, Linux x64):
+The demo opens on Node-RED: 169 accounts, one of which reaches 70 of 385 production packages; replacing `mqtt`, `node-red-admin` and `got` would cut 44 accounts; 114 keys are unused. The numbers below are from the made-up web shop, because its snapshot is small enough to check line by line in the tests (`npm run report acme-webshop`, production, Linux x64):
 
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
 - **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Relate recounts the graph without them after each step ([`src/core/fixes.ts`](src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
@@ -70,11 +83,16 @@ The first line prints the answers and the fix plan and writes the graph to a `.r
 
 ## How it uses Relate
 
-The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. Every number on the page is a Cypher query, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts) and behind **Show the Cypher** on the page.
+The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native client and writes single-file stores that `relate serve` puts behind Bolt, HTTP and MCP. The counts and rankings on the page are Cypher queries, listed in [`src/core/graphdb.ts`](src/core/graphdb.ts) and shown in the **Cypher** tab; one step is not Cypher: whether a version range accepts a version (semver).
+
+- **Mode.** Embedded twice and served once: in memory in the browser (WASM in a Web Worker), as a single-file `.rl` store written by the native Node.js client in the CLI and in CI, and that same file behind `relate serve` for Bolt, HTTP and MCP.
+- **Why this mode.** A lockfile is private, so the database runs where the file already is. Nothing is uploaded, there is no server, and a project's graph loads in under a second. The file store lets anyone query the same graph without running the app.
+- **What the graph models.** Packages, the requests between them with their version ranges, and the npm accounts: who can publish the next version, who uploaded the one you run, and when each account last released it.
 
 ```
 (:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON {range, kind}]-(:Package)   // can publish the next version
 (:Person)-[:PUBLISHED]->(:Package)                                         // uploaded the version you run
+(:Person)-[:RELEASED {first, last, releases, attested}]->(:Package)        // release history: is the key in use?
 ```
 
 | Relate feature | What Keyholders uses it for | Where | Docs |

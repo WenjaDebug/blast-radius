@@ -27,11 +27,12 @@ function nodesOf(edges: Array<[string, string]>, targets: string[]): Set<string>
   return keys;
 }
 
-export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
+export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fill = false }: {
   spread: Spread;
   projectName: string;
   onSelect?: (key: string) => void;
   maxHeight?: number; // the hero keeps the chains short enough to fit beside the headline
+  fill?: boolean; // the first screen: the box keeps one height and the chains stretch to its width
 }) {
   const box = useRef<HTMLDivElement>(null);
   // On a phone the chains run top to bottom; on a wide screen left to right.
@@ -58,7 +59,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
 
   const edges = full ? spread.edges : chainEdges;
   const depth = Math.max(0, ...spread.paths.map((p) => p.length)) + (spread.account ? 1 : 0);
-  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : Math.max(300, Math.min(maxHeight, 90 + spread.paths.length * 56));
+  const chainHeight = narrow ? Math.max(260, Math.min(620, 40 + depth * 80)) : fill ? maxHeight : Math.max(300, Math.min(maxHeight, 90 + spread.paths.length * 56));
 
   useEffect(() => {
     if (!box.current) return;
@@ -94,7 +95,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
       minZoom: 0.2,
       maxZoom: 1.7,
       style: [
-        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : 11, color: "#e5e7eb", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
+        { selector: "node", style: { label: "data(label)", "font-size": full ? 9 : fill && !narrow ? 12.5 : 11, color: "#e5e7eb", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, width: full ? 10 : 14, height: full ? 10 : 14, "background-color": "#ef4444", "text-background-color": "#0c1220", "text-background-opacity": 0.85, "text-background-padding": "1px", "text-background-shape": "roundrectangle" } },
         // A soft glow under every dot, so the chains read as light on a dark stage.
         { selector: "node", style: { "underlay-color": "#ef4444", "underlay-opacity": 0.13, "underlay-padding": 8, "underlay-shape": "ellipse" } },
         { selector: "node.target", style: { "underlay-color": "#fb8c3c", "underlay-opacity": 0.16, "underlay-padding": 11 } },
@@ -102,7 +103,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
         { selector: "node.account", style: { "underlay-color": "#e3b04b", "underlay-opacity": 0.18, "underlay-padding": 14 } },
         { selector: "node.target", style: { width: 20, height: 20, "background-color": "#fb8c3c", "font-weight": "bold" } },
         { selector: "node.root", style: { width: 24, height: 24, "background-color": "#f43f5e", shape: "round-rectangle", "font-size": 12, "font-weight": "bold" } },
-        { selector: "node.direct", style: { width: full ? 14 : 18, height: full ? 14 : 18, "font-size": full || narrow ? 10.5 : 12.5, "font-weight": "bold" } },
+        { selector: "node.direct", style: { width: full ? 14 : 18, height: full ? 14 : 18, "font-size": full || narrow ? 10.5 : fill ? 13.5 : 12.5, "font-weight": "bold" } },
         { selector: "node.target.direct", style: { width: 22, height: 22 } },
         { selector: "edge", style: { width: full ? 1 : 1.8, "line-color": "#b4433f", "line-opacity": full ? 0.55 : 0.85, "target-arrow-color": "#b4433f", "target-arrow-shape": "triangle", "arrow-scale": 0.7, "curve-style": "bezier" } },
         { selector: "node.account", style: { width: 26, height: 26, shape: "diamond", "background-color": "#e3b04b", "font-size": 12, "font-weight": "bold", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-margin-x": 0 } },
@@ -132,6 +133,18 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
       if (full || narrow) acct.position({ x: xs.reduce((a, b) => a + b, 0) / xs.length, y: bb.y2 + (narrow ? 90 : 70) });
       else acct.position({ x: bb.x2 + (tight ? 80 : 140), y: ys.reduce((a, b) => a + b, 0) / ys.length });
       cy.fit(undefined, 24);
+    }
+    // On the first screen the chains use the whole box: stretch them sideways
+    // until the drawing has the box's shape, so names get room and size.
+    if (fill && !full && !narrow) {
+      const bb = cy.nodes().boundingBox({ includeLabels: false });
+      const w = box.current.clientWidth - 90, h = box.current.clientHeight - 80;
+      if (bb.w > 0 && bb.h > 0 && w > 0 && h > 0) {
+        const k = Math.max(0.5, Math.min(3, (w / h) / (bb.w / bb.h)));
+        const mid = (bb.x1 + bb.x2) / 2;
+        cy.nodes().forEach((n) => { n.position("x", mid + (n.position("x") - mid) * k); });
+      }
+      cy.fit(undefined, 34);
     }
     // In the full view a busy row would print names on top of each other:
     // every second name in a row goes above its dot instead of below.
@@ -193,12 +206,12 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
     cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit"); });
     cy.on("tap", "node", (e) => { if (e.target.id() !== ACCOUNT) onSelect?.(e.target.id()); });
     return () => { timers.forEach((t) => window.clearTimeout(t)); cy.destroy(); };
-  }, [edges, full, narrow, spread, drawnPaths, projectName, onSelect]);
+  }, [edges, full, narrow, fill, spread, drawnPaths, projectName, onSelect]);
 
   const hidden = allCount - chainCount;
   return (
     <div>
-      <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow ? undefined : { height: full ? Math.max(chainHeight, 320) : chainHeight }} />
+      <div ref={box} className={full ? "graph" : "graph compact"} style={full && !narrow && !fill ? undefined : { height: full && !fill ? Math.max(chainHeight, 320) : chainHeight }} />
       <p className="hint graph-caption">
         {full
           ? <>{allCount === 1 ? "The one package" : `All ${allCount} packages`} involved: the compromised ones and every package that runs their code. </>

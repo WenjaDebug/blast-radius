@@ -556,3 +556,11 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .stage-panel .tabs { gap: 0; }
 .stage-panel .tab { padding-left: 8px; padding-right: 8px; font-size: 0.86rem; }
 .pick.tall.key.on { border-color: var(--brass); background: rgba(227, 176, 75, 0.08); }
+
+/* One quiet caption row under the first screen's graph; the Cypher tab wraps. */
+.stage-graph .graph-tip, .stage-graph .legend-direct { display: none; }
+.stage-graph .graph-caption { margin: 6px 0 0; }
+.stage-graph .graph-legend { margin: 0; }
+.cypher-tab pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
+@media (min-width: 1101px) { .stage { min-height: min(680px, calc(100vh - 190px)); } }
+@media (max-width: 760px) { .scope-bar .try:not(.open) .chip { display: none; } }
