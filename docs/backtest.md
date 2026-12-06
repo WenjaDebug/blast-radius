@@ -114,6 +114,14 @@ For comparison, on the day each release appeared, out of all 22 takeovers:
 
 The guard and a delay are complementary: the delay keeps fresh releases out, the guard tells you which updates to read before you let them in.
 
+## The guard's blind spot, mapped in advance
+
+The guard flags a release that breaks a package's history. So it cannot see a stolen key used the way its owner uses it: an account that released the package in the last two years, on a package that is in use and never had a build record to lose. That is a property of the graph you have today, so Keyholders lists it before anything happens (`silentSummary` and `silent` in [`src/core/keys.ts`](../src/core/keys.ts), one Cypher statement each; the CLI prints it under the sleeping keys, the page under "Where a stolen key would go unnoticed").
+
+On Node-RED (production, history as of 6 Dec 2026): of the **527** pairs of an account and a package it can publish, **104** are silent in this sense, held by 38 accounts; code from those 99 packages runs in **166 of 385** packages. `qix` leads, through `debug` and `color-convert`.
+
+The real case: in September 2025 the guard flags 15 of the phished `qix` account's 19 releases, and misses exactly `debug`, `color`, `color-convert` and `color-string`: the packages that account had released within two years. They were silent pairs on the day. For those, the defence is a release-age delay and a person reading the update, and this list says which packages and accounts need it.
+
 ## Noise: how often it flags ordinary releases
 
 Every non-prerelease version released between 1 Jan and 1 Dec 2026 of every package in the example lockfiles (dev tools included), checked the same way (`npx tsx scripts/backtest.ts noise <example>`, results in `data/backtest/`):

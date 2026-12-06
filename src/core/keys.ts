@@ -75,6 +75,48 @@ export const KEY_QUERIES = {
       CASE WHEN m.lastRelease IS NULL THEN null ELSE toString(m.lastRelease) END AS last
     ORDER BY reach DESC, person
     LIMIT $limit`,
+  // Where a stolen key would go unnoticed. For every account and package it
+  // can publish: would the release guard flag a new release by this account
+  // today? It would when the account never released the package
+  // (new-uploader), last did two years ago or more (key-woke), when the
+  // package has been silent that long (dormant), or when the package has
+  // releases with a build record, so a release from a laptop lacks one
+  // (provenance-dropped; an approximation: the guard compares with the release
+  // before it on its line). Otherwise the release looks like every other:
+  // "silent". A careful attacker adds no install script, no new dependency and
+  // releases one line, so the other three signals are left out.
+  silentSummary: `
+    MATCH (m:Person)-[:MAINTAINS]->(k:Package) WHERE ${COUNTED("k")}
+    OPTIONAL MATCH (m)-[r:RELEASED]->(k)
+    WITH m, k, r.last IS NOT NULL AND r.last >= datetime($asOf) - duration({years: $years})
+      AND k.lastRelease >= datetime($asOf) - duration({years: $years})
+      AND coalesce(k.attested, 0) = 0 AS silent
+    WITH count(*) AS pairs, count(CASE WHEN silent THEN 1 END) AS silentPairs,
+      collect(DISTINCT CASE WHEN silent THEN m.name END) AS silentAccounts,
+      collect(DISTINCT CASE WHEN silent THEN k END) AS silentPackages
+    CALL (silentPackages) {
+      UNWIND silentPackages AS k
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+      WHERE ${COUNTED("x")}
+      RETURN count(DISTINCT x) AS silentReach
+    }
+    RETURN pairs, silentPairs, size(silentAccounts) AS accounts, size(silentPackages) AS packages, silentReach`,
+  silent: `
+    MATCH (m:Person)-[:MAINTAINS]->(k:Package) WHERE ${COUNTED("k")}
+    MATCH (m)-[r:RELEASED]->(k)
+    WHERE r.last >= datetime($asOf) - duration({years: $years})
+      AND k.lastRelease >= datetime($asOf) - duration({years: $years})
+      AND coalesce(k.attested, 0) = 0
+    WITH m, collect(DISTINCT k) AS ks, collect(DISTINCT k.name) AS names
+    CALL (ks) {
+      UNWIND ks AS k
+      MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k)
+      WHERE ${COUNTED("x")}
+      RETURN count(DISTINCT x) AS reach
+    }
+    RETURN m.name AS person, names AS packages, reach
+    ORDER BY reach DESC, person
+    LIMIT $limit`,
   // Packages nobody has released for two years, where every account that
   // could release them is asleep too: the coa and rc pattern.
   unattended: `
@@ -108,11 +150,11 @@ export function addHistory(g: GraphDb, snap: HistorySnapshot): void {
   const keys: Array<Record<string, unknown>> = [];
   for (const [name, h] of Object.entries(snap.names)) {
     if (!h.lastRelease) continue;
-    names.push({ name, created: h.created, last: h.lastRelease, releases: h.releases });
+    names.push({ name, created: h.created, last: h.lastRelease, releases: h.releases, attested: h.attested });
     for (const [person, u] of Object.entries(h.keys)) keys.push({ person, name, first: u.first, last: u.last, releases: u.releases, attested: u.attested });
   }
   g.run(
-    "UNWIND $rows AS r MATCH (k:Package {name: r.name}) SET k.created = datetime(r.created), k.lastRelease = datetime(r.last), k.releases = r.releases",
+    "UNWIND $rows AS r MATCH (k:Package {name: r.name}) SET k.created = datetime(r.created), k.lastRelease = datetime(r.last), k.releases = r.releases, k.attested = r.attested",
     { rows: names },
   );
   // Only accounts that released a package that is installed here; former
@@ -135,6 +177,14 @@ export function sleepingKeys(g: GraphDb, limit = 10): SleepingKey[] {
 }
 export function unattended(g: GraphDb, asOf: string, limit = 10): Unattended[] {
   return g.run<Unattended>(KEY_QUERIES.unattended, { asOf, years: SLEEP_YEARS, limit });
+}
+export interface SilentSummary { pairs: number; silentPairs: number; accounts: number; packages: number; silentReach: number }
+export interface SilentKey { person: string; packages: string[]; reach: number }
+export function silentKeys(g: GraphDb, asOf: string, limit = 10): { summary: SilentSummary; top: SilentKey[] } {
+  return {
+    summary: g.run<SilentSummary>(KEY_QUERIES.silentSummary, { asOf, years: SLEEP_YEARS })[0],
+    top: g.run<SilentKey>(KEY_QUERIES.silent, { asOf, years: SLEEP_YEARS, limit }),
+  };
 }
 export function personKey(g: GraphDb, person: string): { state: string | null; last: string | null; released: string[] } | undefined {
   return g.run<{ state: string | null; last: string | null; released: string[] }>(KEY_QUERIES.personKey, { person })[0];

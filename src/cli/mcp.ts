@@ -21,7 +21,7 @@ import { simulateTakeover, type Transactional } from "../core/takeover";
 import { accountRoutes, chokepoints, PATH_TIPS, without } from "../core/routes";
 import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
 import { GUARD_TEXT, guardUpdate, reasons } from "../core/guard";
-import { addHistory, keyActivity, sleepingKeys, unattended } from "../core/keys";
+import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended } from "../core/keys";
 
 export interface McpContext {
   lockfile: string;
@@ -177,7 +177,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
       withHistory.add(g);
     }
     const limit = Math.max(1, Math.min(30, Number(args.limit ?? 10) || 10));
-    return { ...keyActivity(g, asOf), sleeping: sleepingKeys(g, limit), unattended: unattended(g, asOf, limit), note: "Asleep means no release of this project's packages in two years; the account may be active elsewhere. It is not a finding about the person." };
+    return { ...keyActivity(g, asOf), sleeping: sleepingKeys(g, limit), unattended: unattended(g, asOf, limit), silent: silentKeys(g, asOf, limit), note: "Asleep means no release of this project's packages in two years; the account may be active elsewhere. Silent means a new release by this account would raise none of the release guard's history signals, so a stolen key there is the hardest to notice. Neither is a finding about the person." };
   }
   if (name === "get_schema") {
     return {

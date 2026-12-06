@@ -4,11 +4,11 @@
 // large npm request per package.
 import { useEffect, useState, type CSSProperties } from "react";
 import type { RelateClient } from "../worker/client";
-import type { HistorySnapshot, KeyActivity, SleepingKey, Unattended } from "../core/keys";
+import type { HistorySnapshot, KeyActivity, SilentKey, SilentSummary, SleepingKey, Unattended } from "../core/keys";
 import type { BacktestSummary } from "../core/backtest";
 import { QueryPanel } from "./QueryPanel";
 
-type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] };
+type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent?: { summary: SilentSummary; top: SilentKey[] } };
 
 const year = (iso: string | null) => (iso ? iso.slice(0, 4) : "never");
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
@@ -131,7 +131,20 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson }
               </ul>
             </>
           )}
-          <QueryPanel names={["classify", "activity", "sleeping", "unattended"]} note="The release history is stored as (:Person)-[:RELEASED {first, last, releases, attested}]->(:Package); `classify` sets Person.keyState with Relate's temporal functions, so the console can ask MATCH (m:Person {keyState: 'asleep'}) directly." />
+          {keys!.silent && keys!.silent.summary.pairs > 0 && (
+            <>
+              <h3>Where a stolen key would go unnoticed</h3>
+              <p className="hint">
+                The other side of sleeping keys. Of the {keys!.silent.summary.pairs} pairs of an account and a package it can publish here,{" "}
+                <strong>{keys!.silent.summary.silentPairs}</strong> would release without any history signal of the release guard below: the account
+                released the package in the last two years and it never had a build record to lose. Code from those {keys!.silent.summary.packages} packages
+                runs in {keys!.silent.summary.silentReach} of {a.packages}. In September 2025 the guard flagged 15 of the phished account's 19 releases and
+                missed exactly four of this kind (<code>debug</code>, <code>color</code>, <code>color-convert</code>, <code>color-string</code>). Here a
+                release-age delay is the defence. Most reach: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.
+              </p>
+            </>
+          )}
+          <QueryPanel names={["classify", "activity", "sleeping", "unattended", "silent"]} note="The release history is stored as (:Person)-[:RELEASED {first, last, releases, attested}]->(:Package); `classify` sets Person.keyState with Relate's temporal functions, so the console can ask MATCH (m:Person {keyState: 'asleep'}) directly." />
         </>
       )}
       {bt && (

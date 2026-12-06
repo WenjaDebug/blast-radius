@@ -16,6 +16,10 @@ describe("keyholders --offline", () => {
     expect(out.keys.activity.asleep + out.keys.activity.never).toBe(114);
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     expect(readme).toContain("public/examples/node-red/package-lock.json --offline");
+    // The guard's blind spot, as docs/backtest.md states it.
+    const bt = readFileSync(new URL("../docs/backtest.md", import.meta.url), "utf8");
+    const sil = out.keys.silent.summary;
+    expect(bt).toContain(`of the **${sil.pairs}** pairs of an account and a package it can publish, **${sil.silentPairs}** are silent in this sense, held by ${sil.accounts} accounts; code from those ${sil.packages} packages runs in **${sil.silentReach} of ${out.keys.activity.packages}** packages`);
     // The pins for packages nobody tends, as docs/cli.md states them.
     const cli = readFileSync(new URL("../docs/cli.md", import.meta.url), "utf8");
     expect(cli).toContain(`Node-RED: ${out.policy.frozen.length} such packages`);

@@ -27,7 +27,7 @@ import { ALTERNATIVES } from "../data/alternatives";
 import { resolveManifest } from "../core/resolve";
 import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
 import { GUARD_TEXT, guardUpdate, reasons, type GuardFlag } from "../core/guard";
-import { addHistory, keyActivity, sleepingKeys, unattended, type KeyActivity, type SleepingKey, type Unattended } from "../core/keys";
+import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended, type KeyActivity, type SilentKey, type SilentSummary, type SleepingKey, type Unattended } from "../core/keys";
 
 // An npm package name, optionally with a version or range: express, @scope/pkg@^2.
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
@@ -325,8 +325,8 @@ async function main() {
   }
   const history = historyWanted ? { asOf, names: historyFromLogs(logs) } : o.history ? snapshot?.history : undefined;
   if (history) addHistory(g, history);
-  const keys: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] } | undefined = history
-    ? { activity: keyActivity(g, asOf), sleeping: sleepingKeys(g, 8), unattended: unattended(g, asOf, 5) }
+  const keys: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent: { summary: SilentSummary; top: SilentKey[] } } | undefined = history
+    ? { activity: keyActivity(g, asOf), sleeping: sleepingKeys(g, 8), unattended: unattended(g, asOf, 5), silent: silentKeys(g, asOf, 5) }
     : undefined;
 
   const stats = g.stats();
@@ -501,7 +501,7 @@ async function main() {
 const since = (iso: string | null) => (iso ? iso.slice(0, 10) : "never");
 
 // Sleeping keys, as lines.
-export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] }): string[] {
+export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent?: { summary: SilentSummary; top: SilentKey[] } }): string[] {
   const a = k.activity;
   if (!a.accounts) return [];
   const idle = a.asleep + a.never;
@@ -518,6 +518,13 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
     for (const u of k.unattended) out.push(`  ${`${u.name}@${u.version}`.padEnd(30)} last release ${since(u.last)}, ${u.dependents} ${u.dependents === 1 ? "package depends" : "packages depend"} on it; ${u.accounts.join(", ")}`);
   }
   out.push("Asleep here does not mean inactive on npm: an account may release other packages. Your lockfile is what holds a sleeping key's next release back; the release guard (--diff) flags it when one wakes up.");
+  const s = k.silent?.summary;
+  if (s?.pairs) {
+    out.push("", `Where a stolen key would go unnoticed: of the ${n(s.pairs)} pairs of an account and a package it can publish, ${n(s.silentPairs)} would release without any history signal of the release guard`,
+      `(the account released the package in the last two years, the package is in use, and it never had a build record to lose). ${n(s.accounts)} accounts, ${n(s.packages)} packages; their code runs in ${n(s.silentReach)} of ${n(a.packages)} packages.`,
+      "For these, only a release-age delay and a careful look at each update help. Accounts with the most such reach:");
+    for (const t of k.silent!.top) out.push(`  ${t.person.padEnd(22)} reach ${String(t.reach).padStart(4)}, through ${t.packages.slice(0, 4).join(", ")}${t.packages.length > 4 ? ` and ${t.packages.length - 4} more` : ""}`);
+  }
   return out;
 }
 

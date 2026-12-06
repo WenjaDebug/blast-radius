@@ -5,7 +5,7 @@ import init, { RelateDb, renderResult } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
 import { GraphDb, type Maintainers } from "../core/graphdb";
-import { addHistory, keyActivity, sleepingKeys, unattended, type HistorySnapshot } from "../core/keys";
+import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended, type HistorySnapshot } from "../core/keys";
 import type { Releases } from "../core/npmMeta";
 import { loadDiff, trustDiff } from "../core/diff";
 import { productionOnly, type DependencyGraph } from "../core/lockfile";
@@ -237,7 +237,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "console": return runConsole(g, req.query, req.profile);
     case "find": return g.findPackages(req.text);
     case "history": addHistory(dbs.all, req.snap); addHistory(dbs.prod, req.snap); historyAsOf = req.snap.asOf; return null;
-    case "keys": return historyAsOf ? { activity: keyActivity(g, historyAsOf), sleeping: sleepingKeys(g, req.limit ?? 8), unattended: unattended(g, historyAsOf, 6) } : null;
+    case "keys": return historyAsOf ? { activity: keyActivity(g, historyAsOf), sleeping: sleepingKeys(g, req.limit ?? 8), unattended: unattended(g, historyAsOf, 6), silent: silentKeys(g, historyAsOf, 5) } : null;
     case "releases": dbs.all.addReleases(req.releases); dbs.prod.addReleases(req.releases); return g.publishing();
     case "publishing": return g.publishing();
     case "rankUploaders": return g.rankUploaders(req.limit);
