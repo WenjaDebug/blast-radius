@@ -213,3 +213,54 @@ export const HELD_OUT: Takeover[] = [
     sources: [{ title: "DuckDB / Aikido", url: "https://www.aikido.dev/blog/duckdb-npm-packages-compromised" }],
   },
 ];
+
+// A second held-out set, added on 7 Dec 2026 after the guard was frozen at
+// commit 5e0adf3 (signals and thresholds unchanged since). Committed before the
+// first run on them. Rule for the versions: the reports name the packages and
+// the day; the versions are the ones npm removed that were released in that
+// window (npm keeps their time). Uploader and build record are unknown unless
+// a report names them; install scripts only where a report says so.
+const windowed = (names: string[], versions: Record<string, string[]>, extra: { by?: string; script?: boolean } = {}) =>
+  names.flatMap((name) => versions[name].map((version) => ({ name, version, ...extra })));
+export const HELD_OUT_2: Takeover[] = [
+  {
+    id: "ledger-connect-kit-2023", date: "2023-12-14", title: "@ledgerhq/connect-kit",
+    how: "A former employee's npm access had not been revoked; after a phishing attack, three releases loaded a wallet drainer.",
+    releases: ["1.1.5", "1.1.6", "1.1.7"].map((version) => ({ name: "@ledgerhq/connect-kit", version })),
+    sources: [
+      { title: "Ledger incident report", url: "https://ledger.com/blog/security-incident-report" },
+      { title: "Socket", url: "https://socket.dev/blog/ledger-connect-kit-supply-chain-attack-wallet-drainer" },
+    ],
+  },
+  {
+    id: "shai-hulud-2-2025", date: "2025-11-24", title: "posthog, Postman, Zapier, ENS (Shai-Hulud 2.0)",
+    how: "The second wave of the worm republished hundreds of packages with stolen tokens; each new release ran its payload in a preinstall script.",
+    releases: windowed(["posthog-node", "posthog-js", "@postman/tunnel-agent", "@zapier/zapier-sdk", "@ensdomains/ensjs"], {
+      "posthog-node": ["5.11.3", "5.13.3", "4.18.1"],
+      "posthog-js": ["1.297.3"],
+      "@postman/tunnel-agent": ["0.6.5", "0.6.6", "0.6.7"],
+      "@zapier/zapier-sdk": ["0.15.5", "0.15.6", "0.15.7"],
+      "@ensdomains/ensjs": ["4.0.3"],
+    }, { script: true }),
+    sources: [
+      { title: "Zscaler", url: "https://www.zscaler.com/blogs/security-research/shai-hulud-v2-poses-risk-npm-supply-chain" },
+      { title: "Check Point", url: "https://blog.checkpoint.com/research/shai-hulud-2-0-inside-the-second-coming-the-most-aggressive-npm-supply-chain-attack-of-2025/" },
+      { title: "IBTimes (Zapier, PostHog, Postman)", url: "https://www.ibtimes.co.uk/shai-hulud-20-credential-leak-hits-zapier-posthog-postman-user-data-risk-1759925" },
+    ],
+  },
+  {
+    id: "node-ipc-2026", date: "2026-05-14", title: "node-ipc",
+    how: "A dormant maintainer account published three releases on three lines within two minutes.",
+    releases: ["12.0.1", "9.2.3", "9.1.6"].map((version) => ({ name: "node-ipc", version })),
+    sources: [{ title: "threat.wiki", url: "https://threat.wiki/ops/node-ipc-2026-npm-maintainer-compromise/" }],
+  },
+  {
+    id: "antv-2026", date: "2026-05-19", title: "@antv/g2, g6, x6 and 5 more (Mini Shai-Hulud)",
+    how: "The maintainer account atool published malicious versions of hundreds of @antv packages in about an hour; the eight most used are here.",
+    releases: windowed(["@antv/g2", "@antv/g6", "@antv/x6", "@antv/l7", "@antv/f2", "@antv/util", "@antv/g2plot", "@antv/s2"], {
+      "@antv/g2": ["5.5.8", "5.6.8"], "@antv/g6": ["5.2.1", "5.3.1"], "@antv/x6": ["3.2.7", "3.3.7"], "@antv/l7": ["2.26.10", "2.27.10"],
+      "@antv/f2": ["5.15.0", "5.16.0"], "@antv/util": ["3.4.11", "3.5.11"], "@antv/g2plot": ["2.5.35", "2.6.35"], "@antv/s2": ["2.8.1", "2.9.1"],
+    }, { by: "atool" }),
+    sources: [{ title: "Unit 42", url: "https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/" }],
+  },
+];

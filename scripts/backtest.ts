@@ -3,6 +3,8 @@
 //   npx tsx scripts/backtest.ts fetch            refresh data/backtest/logs.json from npm
 //   npx tsx scripts/backtest.ts [-v]             the takeovers the signals were designed on (offline)
 //   npx tsx scripts/backtest.ts held-out [-v]    the takeovers held out until the guard was fixed (offline)
+//   npx tsx scripts/backtest.ts held-out-2 [-v]  the second held-out set, added after the guard was frozen
+//   (fetch adds only names that are not in logs.json yet; fetch --all refreshes every one)
 //   npx tsx scripts/backtest.ts noise <example> [from] [to]
 //                                                every release of the example's packages in a period,
 //                                                writes data/backtest/noise-<example>.json
@@ -10,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fetchLogs, type VersionLog } from "../src/core/history";
 import { addedDeps, backtest, backtestSummary, noise, toCompact, type BacktestRow, type CompactLog } from "../src/core/backtest";
 import { reasons } from "../src/core/guard";
-import { HELD_OUT, TAKEOVERS } from "../src/data/takeovers";
+import { HELD_OUT, HELD_OUT_2, TAKEOVERS } from "../src/data/takeovers";
 import { openNativeStore } from "../src/cli/relate-node";
 
 const LOGS = new URL("../data/backtest/logs.json", import.meta.url);
@@ -56,10 +58,10 @@ async function youngOf(logs: Record<string, VersionLog>, from: string, to: strin
 }
 
 if (cmd === "fetch") {
-  const all = [...TAKEOVERS, ...HELD_OUT];
-  const names = [...new Set(all.flatMap((t) => t.releases.map((r) => r.name)))].sort();
+  const all = [...TAKEOVERS, ...HELD_OUT, ...HELD_OUT_2];
+  const out: Record<string, CompactLog> = args.includes("--all") ? {} : JSON.parse(readFileSync(LOGS, "utf8"));
+  const names = [...new Set(all.flatMap((t) => t.releases.map((r) => r.name)))].filter((n) => !out[n]).sort();
   const logs = await fetchLogs(names);
-  const out: Record<string, CompactLog> = {};
   for (const name of names) {
     // Keep the history up to the last malicious release of this name: later
     // releases are not what the guard could have known.
@@ -67,7 +69,7 @@ if (cmd === "fetch") {
     out[name] = toCompact((logs[name] ?? []).filter((e) => e.at <= last));
   }
   writeFileSync(LOGS, JSON.stringify(out) + "\n");
-  console.log(`wrote ${names.length} package histories`);
+  console.log(`added ${names.length} package histories`);
 } else if (cmd === "noise") {
   const [, example, from = "2026-01-01T00:00:00.000Z", to = "2026-12-01T00:00:00.000Z"] = args.filter((a) => !a.startsWith("-"));
   const maint: Record<string, unknown> = JSON.parse(readFileSync(new URL(`../public/examples/${example}/maintainers.json`, import.meta.url), "utf8"));
@@ -80,9 +82,10 @@ if (cmd === "fetch") {
   console.log(`${example}: ${r.flagged.length} of ${r.releases} releases flagged (${((100 * r.flagged.length) / r.releases).toFixed(1)}%)`, by);
 } else {
   const logs: Record<string, CompactLog> = JSON.parse(readFileSync(LOGS, "utf8"));
-  const held = cmd === "held-out";
-  const rows = backtest(held ? HELD_OUT : TAKEOVERS, logs, relate);
+  const sets = { "held-out": HELD_OUT, "held-out-2": HELD_OUT_2 } as Record<string, typeof TAKEOVERS>;
+  const held = sets[cmd] ? `-${cmd}` : "";
+  const rows = backtest(sets[cmd] ?? TAKEOVERS, logs, relate);
   table(rows);
   // The page's copy: one line per takeover and the first flagged release's reasons.
-  writeFileSync(new URL(`../public/examples/backtest${held ? "-held-out" : ""}.json`, import.meta.url), JSON.stringify(backtestSummary(rows), null, 1) + "\n");
+  writeFileSync(new URL(`../public/examples/backtest${held}.json`, import.meta.url), JSON.stringify(backtestSummary(rows), null, 1) + "\n");
 }
