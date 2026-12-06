@@ -38,8 +38,8 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
   // On a phone the chains run top to bottom; on a wide screen left to right.
   const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
   // A phone row holds about six names: the chain view draws the six shortest chains there.
-  // A wide box has room for one chain every 34px of height.
-  const cap = narrow ? 6 : Math.max(8, Math.floor(maxHeight / 34));
+  // A wide box has room for one chain every 44px of height.
+  const cap = narrow ? 6 : Math.max(7, Math.floor(maxHeight / 44));
   const drawnPaths = useMemo(() => (spread.paths.length > cap ? [...spread.paths].sort((a, b) => a.length - b.length).slice(0, cap) : spread.paths), [spread, cap]);
   const chainEdges = useMemo(() => {
     const seen = new Map<string, [string, string]>();
@@ -111,6 +111,8 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
         { selector: "edge.maintains", style: { width: 1.5, "line-color": "#e3b04b", "line-style": "dashed", "line-opacity": 0.55, "target-arrow-color": "#e3b04b", "curve-style": "straight", "z-index": 0 } },
         { selector: "node", style: { "z-index": 10 } },
         { selector: "node.up", style: { "text-valign": "top", "text-margin-y": -3 } },
+        // Left to right, the first column is the busiest: its names go beside the dots, towards the project.
+        { selector: "node.side", style: { "text-valign": "center", "text-halign": "left", "text-margin-x": -5, "text-margin-y": 0 } },
         // Hovering a package lights up how it reaches the project.
         { selector: ".dim", style: { opacity: 0.12 } },
         { selector: "edge.lit", style: { "line-color": "#f2665e", "target-arrow-color": "#f2665e", "line-opacity": 1, width: 2.4, "z-index": 5 } },
@@ -133,6 +135,17 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
       if (full || narrow) acct.position({ x: xs.reduce((a, b) => a + b, 0) / xs.length, y: bb.y2 + (narrow ? 90 : 70) });
       else acct.position({ x: bb.x2 + (tight ? 80 : 140), y: ys.reduce((a, b) => a + b, 0) / ys.length });
       cy.fit(undefined, 24);
+    }
+    if (!full && !narrow) { cy.nodes(".direct").addClass("side"); cy.getElementById(ROOT_KEY).addClass("up"); }
+    // A row of four or more in the top-down view: every second dot steps down, so an edge along the row does not run through its neighbours.
+    if (full && !narrow) {
+      const rows = new Map<number, cytoscape.NodeSingular[]>();
+      cy.nodes().not(`[id = "${ACCOUNT}"]`).forEach((n) => { const y = Math.round(n.position("y")); rows.set(y, [...(rows.get(y) ?? []), n]); });
+      for (const row of rows.values()) {
+        if (row.length < 4 || row.length >= 8) continue;
+        row.sort((x, y) => x.position("x") - y.position("x")).forEach((n, i) => { if (i % 2) n.position("y", n.position("y") + 46); });
+      }
+      cy.fit(undefined, 30);
     }
     // On the first screen the chains use the whole box: stretch them sideways
     // until the drawing has the box's shape, so names get room and size.

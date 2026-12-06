@@ -1,5 +1,7 @@
 # Keyholders
 
+[![CI](https://github.com/WenjaDebug/blast-radius/actions/workflows/ci.yml/badge.svg)](https://github.com/WenjaDebug/blast-radius/actions/workflows/ci.yml)
+
 **Who can ship code into your app?** Every npm package you install comes with the accounts that can publish its next version. If one of them is taken over tomorrow, what in your project runs the attacker's code, through which chain, and which change would cut the most of that trust?
 
 Keyholders turns a lockfile into one graph of packages *and the npm accounts that can publish them*, stores it in [Relate](https://relatedb.ai) (Neo4j's embedded graph database, compiled to WebAssembly), and answers with Cypher, entirely in your browser. No account, no API key, no server.
@@ -133,11 +135,11 @@ The graph model, the key queries, the Neo4j Browser and driver transcripts and w
 
 **Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here; see the table below.
 
-**Why a graph database for a dependency tree?** Because the question is not about the tree. It joins accounts to packages along chains of any length, `(:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON]-+(project)`, and then changes the graph and asks again: the trust diff puts two lockfiles in one graph, the fix plan recounts after each removal, the replay follows version ranges, and a takeover is written into the graph and rolled back. One store answers the page, the CLI, CI, Neo4j Browser and coding agents. What it is not: plain reachability is a short loop in any language, and our own [agent evaluation](eval/README.md) found a shell agent about as accurate on such questions.
+**Why a graph database for a dependency tree?** Because the question is not about the tree. It joins accounts to packages along chains of any length, `(:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON]-+(project)`, and then changes the graph and asks again: the trust diff puts two lockfiles in one graph, the fix plan recounts after each removal, the replay follows version ranges, and a takeover is written into the graph and rolled back. One store answers the page, the CLI, CI, Neo4j Browser and coding agents. Plain reachability alone would not need it: that is a short loop in any language, and the [agent evaluation](eval/README.md) reports honestly where the graph helps a coding agent and where it does not.
 
 **Would it have caught the axios takeover?** It detects nothing, by design. On the update that mattered, the trust diff lists the facts: one new package, `plain-crypto-js`, and one new account that can publish it. With `max-new-accounts: 0` the pull request fails, and under npm 12 the new package's install script would not run unless approved.
 
-**Why do the page and the CLI show different numbers?** The browser can only read the maintainers listed on each package's latest release; the CLI reads npm's exact write-access list. Details in [docs/maintainer-sources.md](docs/maintainer-sources.md).
+**Why can the page and the CLI show different numbers?** The example projects carry snapshots of npm's exact write-access lists, so they match the CLI. For a project you paste or drop, the browser can only read the maintainers listed on each package's latest release; the CLI reads npm's exact write-access list. Details in [docs/maintainer-sources.md](docs/maintainer-sources.md).
 
 ## What npm ls and npm audit cannot see
 
@@ -167,7 +169,7 @@ Other scripts are in [AGENTS.md](AGENTS.md).
 
 ## Limitations, in short
 
-The browser counts the maintainers listed on each package's latest release, the CLI npm's exact write-access list (the browser cannot reach it), so the page usually shows more accounts. Everything is resolved for one machine (Linux x64). The blast radius is structural: who *would* run a package's code, not whether a version is vulnerable. All of it: [docs/limitations.md](docs/limitations.md).
+For a project you bring yourself, the browser counts the maintainers listed on each package's latest release, the CLI npm's exact write-access list (the browser cannot reach it), so the page can show more accounts than the CLI; the bundled examples use the exact lists. Everything is resolved for one machine (Linux x64). The blast radius is structural: who *would* run a package's code, not whether a version is vulnerable. All of it: [docs/limitations.md](docs/limitations.md).
 
 ## Tools and AI use
 

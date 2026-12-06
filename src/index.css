@@ -564,3 +564,13 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .cypher-tab pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 @media (min-width: 1101px) { .stage { min-height: min(680px, calc(100vh - 190px)); } }
 @media (max-width: 760px) { .scope-bar .try:not(.open) .chip { display: none; } }
+.stage-proof strong { color: var(--text); }
+.scope-bar #repo { min-width: 16.5rem; }
+@media (max-width: 760px) { .scope-bar #repo { min-width: 0; } }
+/* Folds that start closed on every screen keep their plus sign and a rule above. */
+@media (min-width: 700px) {
+  .fold-title.always { border-top: 1px solid var(--line); padding: 6px 0; }
+  .fold-title.always button { cursor: pointer; pointer-events: auto; }
+  .fold-title.always button span { display: inline; }
+}
+.kh-more > summary { cursor: pointer; color: var(--brass); margin: 6px 0; }

@@ -139,6 +139,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             releasing it for the first time, a key or a package silent for two years. On the day of each attack, that would have flagged{" "}
             <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases). <code>npm audit</code>: none, until an advisory existed.
           </p>
+          <details className="kh-more">
+          <summary>The {bt.length} takeovers one by one, with the misses</summary>
           <table className="kh-bt">
             <tbody>
               {bt.map((r) => (
@@ -158,6 +160,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             reason to look, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and the noise measurement:{" "}
             <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>.
           </p>
+          </details>
         </div>
       )}
     </section>

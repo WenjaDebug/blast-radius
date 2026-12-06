@@ -20,6 +20,7 @@ import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
+import { QUERIES } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
@@ -102,11 +103,11 @@ const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // A long section under its heading: open on a wide screen, folded on a phone
 // (one tap opens it), so the page is short enough to see what is there.
-function Fold({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 700);
+function Fold({ title, children, closed = false }: { title: string; children: ReactNode; closed?: boolean /* starts folded on every screen, not only on phones */ }) {
+  const [open, setOpen] = useState(() => !closed && (typeof window === "undefined" || window.innerWidth >= 700));
   return (
     <>
-      <h2 className="fold-title"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<span aria-hidden="true">{open ? "\u2212" : "+"}</span></button></h2>
+      <h2 className={closed ? "fold-title always" : "fold-title"}><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<span aria-hidden="true">{open ? "\u2212" : "+"}</span></button></h2>
       <div hidden={!open}>{children}</div>
     </>
   );
@@ -206,7 +207,12 @@ export default function App() {
   // reader's own click scrolls to it.
   const autoFocus = useRef(false);
   useEffect(() => {
-    if (focus && !autoFocus.current) (document.querySelector(".stage") ?? focusBox.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focus && !autoFocus.current) {
+      // Only when the first screen is out of sight; a pick inside it must not move the page.
+      const el = document.querySelector(".stage") ?? focusBox.current;
+      const r = el?.getBoundingClientRect();
+      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120)) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     autoFocus.current = false;
   }, [focus]);
 
@@ -742,6 +748,18 @@ export default function App() {
   const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
   const [keySum, setKeySum] = useState<KeySummary | null>(null);
   const ka = keySum?.keys?.activity ?? null;
+  // Accounts that publish none of the direct dependencies: found only by following the chains.
+  const [beyondFor, setBeyondFor] = useState<{ stats: unknown; n: number } | null>(null);
+  const beyond = beyondFor && beyondFor.stats === stats ? beyondFor.n : null;
+  useEffect(() => {
+    let live = true;
+    if (!stats) return;
+    void client.console(QUERIES.beyondDirect, false).then((r) => {
+      const n = Number(r.table?.rows[0]?.[1]);
+      if (live && Number.isFinite(n)) setBeyondFor({ stats, n });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [client, stats]);
   const worldLine = (
     <p className="lede-world">
             Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
@@ -793,7 +811,7 @@ export default function App() {
             ))}
             {moreProjects && <button type="button" className="chip" title={DEFAULT_REPO} onClick={() => void loadRepo(DEFAULT_REPO)}>Node-RED</button>}
             {moreProjects && <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>}
-            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>more examples, or a lockfile</button>}
+            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>more, or a lockfile</button>}
           </div>
           <p className="hint drop" hidden={!moreProjects}>
             Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
@@ -829,7 +847,10 @@ export default function App() {
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
                 </span>
               </p>
-              <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>
+              <p className="stage-note stage-proof">
+                {beyond !== null && beyond > 0 && directCount > 0 && <><strong>{beyond.toLocaleString("en")}</strong> of them publish none of your {directCount} direct dependencies: only the chains show them. </>}
+                <code>npm audit</code> lists none{beyond !== null && beyond > 0 ? "" : " of them"}: it reports known vulnerabilities, not who can publish.
+              </p>
               {ka && ka.accounts > 0 && (
                 <p className="stage-note stage-keys">
                   <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong> of them</button> have not released any of that code in two years, or ever. Their keys still work.
@@ -1199,7 +1220,7 @@ export default function App() {
         <>
           <p className="stats">
             <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " in production" : ", dev tools included"},{" "}
-            {stats.dependencies} dependency links, {stats.people} npm accounts. Every number on this page is a Cypher query on Relate in your
+            {stats.dependencies} dependency links, {stats.people} npm accounts. The counts and rankings on this page are Cypher queries on Relate in your
             browser; <a href="#ask">ask your own</a>.
           </p>
           <details className="counting">
@@ -1241,7 +1262,7 @@ export default function App() {
           <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
-              <Fold title="How the versions you run reached npm">
+              <Fold title="How the versions you run reached npm" closed>
               <p className="headline">
                 Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
@@ -1305,7 +1326,7 @@ export default function App() {
             </div>
           </section>
           <section>
-            <Fold title="Which dependency makes you trust the most accounts?">
+            <Fold title="Which dependency makes you trust the most accounts?" closed>
             <p className="hint">
               Each direct dependency brings its own packages, and with them every npm account that can publish one of them.
               "Only through it" counts the accounts that no other dependency brings in. Tap one to see who.
@@ -1323,6 +1344,25 @@ export default function App() {
             </table>
             </Fold>
           </section>
+          <section>
+            <Fold title="Packages only one account can publish" closed>
+            <p className="hint">
+              No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
+            </p>
+            <table>
+              <tbody>
+                {single.map((r) => (
+                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
+                    <td>{r.name}</td>
+                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
+                    <td className="go" aria-hidden>›</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </Fold>
+          </section>
+          <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
           <div className="part" id="compare"><span className="part-kicker">Compare two versions</span><span className="part-sub">What an update changed in who can publish</span></div>
           <section className="diff" id="diff">
             <h2>What did an update change?</h2>
@@ -1381,25 +1421,6 @@ export default function App() {
               </div>
             )}
           </section>
-          <section>
-            <Fold title="Packages only one account can publish">
-            <p className="hint">
-              No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
-            </p>
-            <table>
-              <tbody>
-                {single.map((r) => (
-                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
-                    <td>{r.name}</td>
-                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
-                    <td className="go" aria-hidden>›</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </Fold>
-          </section>
-          <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
         </>
       )}
 
