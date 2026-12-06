@@ -1,0 +1,165 @@
+// Sleeping keys and the release guard on the page. The release history comes
+// from a snapshot (public/examples/<id>/history.json) for the example
+// projects; for any other project it is in the CLI, because it needs one
+// large npm request per package.
+import { useEffect, useState, type CSSProperties } from "react";
+import type { RelateClient } from "../worker/client";
+import type { HistorySnapshot, KeyActivity, SleepingKey, Unattended } from "../core/keys";
+import type { BacktestSummary } from "../core/backtest";
+import { QueryPanel } from "./QueryPanel";
+
+export type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] };
+
+const year = (iso: string | null) => (iso ? iso.slice(0, 4) : "never");
+const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
+const bar = (v: number, max: number) => ({ "--bar": `${pct(v, max)}%` }) as CSSProperties;
+
+const SIGNAL_SHORT: Record<string, string> = {
+  "provenance-dropped": "build record gone",
+  "new-uploader": "new uploader",
+  "key-woke": "key woke up",
+  dormant: "years of silence",
+};
+
+export interface KeySummary { keys: Keys | null; hit: number; takeovers: number }
+
+export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, onSummary }: {
+  client: RelateClient;
+  historyId: string | null; // the example whose snapshot holds the history; null: none
+  scope: string; // re-asks when the graph switches between production and everything
+  loadCount: number; // re-applies the history after each load of the graph
+  onPerson: (person: string) => void;
+  onSummary?: (s: KeySummary) => void; // the first screen shows the same numbers
+}) {
+  const [keys, setKeys] = useState<Keys | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "none" | "ready">("idle");
+  const [bt, setBt] = useState<BacktestSummary[] | null>(null);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}examples/backtest.json`).then((r) => (r.ok ? r.json() : null)).then(setBt).catch(() => setBt(null));
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    setKeys(null);
+    if (!historyId) { setState("none"); return; }
+    setState("loading");
+    fetch(`${import.meta.env.BASE_URL}examples/${historyId}/history.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<HistorySnapshot>) : null))
+      .then(async (snap) => {
+        if (!live) return;
+        if (!snap) { setState("none"); return; }
+        await client.history(snap);
+        const k = await client.keys(8);
+        if (live) { setKeys(k); setState(k ? "ready" : "none"); }
+      })
+      .catch(() => live && setState("none"));
+    return () => { live = false; };
+  }, [client, historyId, loadCount]);
+
+  // The other graph (production / everything) already holds the history.
+  useEffect(() => {
+    if (state !== "ready") return;
+    let live = true;
+    void client.keys(8).then((k) => { if (live && k) setKeys(k); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
+
+  useEffect(() => { onSummary?.({ keys, hit: bt?.filter((r) => r.flagged).length ?? 0, takeovers: bt?.length ?? 0 }); }, [keys, bt, onSummary]);
+
+  const a = keys?.activity;
+  const idle = a ? a.asleep + a.never : 0;
+  const hit = bt?.filter((r) => r.flagged).length ?? 0;
+  const releases = bt?.reduce((s, r) => s + r.releases, 0) ?? 0;
+  const flagged = bt?.reduce((s, r) => s + r.flagged, 0) ?? 0;
+
+  return (
+    <section className="keyhealth" id="keys">
+      <h2>Sleeping keys</h2>
+      {state === "loading" && <p className="hint">Reading who released each package, and when…</p>}
+      {state === "none" && (
+        <p className="hint">
+          Which of these accounts still use their key needs the full release history of every package, one large npm request each. The example projects
+          above carry a snapshot of it; for this project, run the CLI: <code>keyholders package-lock.json</code> prints the sleeping keys, and
+          <code> --diff git:origin/main</code> adds the release guard.
+        </p>
+      )}
+      {a && a.accounts > 0 && (
+        <>
+          <p className="headline">
+            <strong>{idle}</strong> of the {a.accounts} accounts that can publish code here have not released any of it in two years
+            {" "}({a.asleep}) or ever ({a.never}). Their keys still work. Code one of them can publish runs in{" "}
+            <strong>{a.sleepingReach}</strong> of {a.packages} packages ({pct(a.sleepingReach, a.packages)}%).
+          </p>
+          <div className="kh-split" role="img" aria-label={`${a.active} accounts released here in the last two years, ${a.asleep} not in two years, ${a.never} never`}>
+            <span className="kh-active" style={{ flexGrow: a.active }}>{a.active} in use</span>
+            <span className="kh-asleep" style={{ flexGrow: a.asleep }}>{a.asleep} asleep</span>
+            <span className="kh-never" style={{ flexGrow: a.never }}>{a.never} never used</span>
+          </div>
+          <p className="hint">
+            A key nobody uses is a key nobody watches. The accounts behind <code>coa</code> and <code>rc</code>, silent for three years, were taken
+            over in November 2021; in September 2025 the phished account released <code>chalk</code> for the first time since 2017. Asleep here means no
+            release of <em>this project's</em> packages in two years: the person may be active elsewhere, and this says nothing about them. As of {keys!.activity.asOf.slice(0, 10)}.
+          </p>
+          {keys!.sleeping.length > 0 && (
+            <table>
+              <tbody>
+                {keys!.sleeping.map((s) => (
+                  <tr key={s.person} role="button" tabIndex={0} aria-label={`Show the account ${s.person}`} onClick={() => onPerson(s.person)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPerson(s.person); } }}
+                    style={bar(s.reach, keys!.sleeping[0].reach)}>
+                    <td>{s.person}<span className="sub">{s.state === "never" ? "never released any of these" : `last release here: ${year(s.last)}`}</span></td>
+                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages}</span></td>
+                    <td className="go" aria-hidden>›</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {keys!.unattended.length > 0 && (
+            <>
+              <h3>Nobody home</h3>
+              <p className="hint">No release for two years, and every account that could release one is asleep too: the coa and rc pattern. A new version of one of these is worth a look.</p>
+              <ul className="kh-unattended">
+                {keys!.unattended.map((u) => (
+                  <li key={u.key}><code>{u.name}</code> last release {year(u.last)}, {u.dependents} {u.dependents === 1 ? "package depends" : "packages depend"} on it <span className="hint">({u.accounts.join(", ")})</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+          <QueryPanel names={["classify", "activity", "sleeping", "unattended"]} note="The release history is stored as (:Person)-[:RELEASED {first, last, releases, attested}]->(:Package); `classify` sets Person.keyState with Relate's temporal functions, so the console can ask MATCH (m:Person {keyState: 'asleep'}) directly." />
+        </>
+      )}
+      {bt && (
+        <div className="kh-backtest">
+          <h3>When a key wakes up: the release guard, on real takeovers</h3>
+          <p>
+            When an update brings a new version, Keyholders compares it with the package's own history: a build record that disappeared, an account
+            releasing it for the first time, a key or a package silent for two years. On the day of each attack, that would have flagged{" "}
+            <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases). <code>npm audit</code>: none, until an advisory existed.
+          </p>
+          <table className="kh-bt">
+            <tbody>
+              {bt.map((r) => (
+                <tr key={r.id} className={r.flagged ? "hit" : "miss"}>
+                  <td><span className="kh-mark" aria-hidden>{r.flagged ? "✓" : "✗"}</span> {r.title}<span className="sub">{r.date.slice(0, 7)}</span></td>
+                  <td>
+                    {r.flagged ? `${r.flagged} of ${r.releases} releases: ${r.signals.map((s) => SIGNAL_SHORT[s] ?? s).join(", ")}` : `0 of ${r.releases}: nothing unusual in the history`}
+                    {r.example && <span className="sub">{r.example.release}: {r.example.reasons[0]}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="hint">
+            Misses: an active maintainer's own account publishing as usual (ua-parser-js, eslint-scope), a package quiet for 17 months (tinycolor),
+            and ChainDrop, built by the project's own workflow with valid provenance. On ordinary releases of 2026 it flags 1.6 to 3.6 in 100, so it is a
+            reason to look, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and the noise measurement:{" "}
+            <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

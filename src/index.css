@@ -529,3 +529,30 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .scope-bar .try { flex: 1 1 320px; }
 .scope-bar .try .hint { display: none; }
 @media (max-width: 760px) { .scope-bar .repo-row { flex: 1 1 100%; } .loader.scope-bar { margin-top: -14px; } }
+/* Sleeping keys (KeyHealthPanel): brass = keys in use, dimmed brass = asleep, outline = never used. */
+.keyhealth .headline { font-size: 1.1rem; max-width: 62ch; line-height: 1.5; }
+.keyhealth .headline strong { color: var(--brass); }
+.keyhealth td .sub { display: block; font-size: 0.8rem; color: var(--muted); }
+.kh-split { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 12px 0 8px; font-size: 0.8rem; font-weight: 600; }
+.kh-split span { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.kh-active { background: var(--brass); color: var(--button-text); }
+.kh-asleep { background: rgba(227, 176, 75, 0.28); color: var(--text); }
+.kh-never { background: transparent; color: var(--muted); border: 1px dashed rgba(227, 176, 75, 0.55); border-left: 0; border-radius: 0 8px 8px 0; }
+.kh-unattended { margin: 6px 0 12px; padding-left: 20px; line-height: 1.7; }
+.kh-backtest { margin-top: 28px; }
+.kh-backtest > p strong { color: var(--brass); }
+.kh-bt td { vertical-align: top; }
+.kh-bt td .sub { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+.kh-bt tr.miss td { color: var(--muted); }
+.kh-mark { display: inline-block; width: 1.2em; font-weight: 800; }
+.kh-bt tr.hit .kh-mark { color: var(--green); }
+.kh-bt tr.miss .kh-mark { color: var(--muted); }
+.kh-backtest > p.hint, .keyhealth > p.hint { margin-top: 10px; }
+
+/* The first screen's line and tab on sleeping keys. */
+.stage-keys { margin-top: 6px; }
+.stage-keys strong { color: var(--brass); }
+.stage-panel .kh-split { margin: 10px 0 12px; font-size: 0.72rem; }
+.stage-panel .tabs { gap: 0; }
+.stage-panel .tab { padding-left: 8px; padding-right: 8px; font-size: 0.86rem; }
+.pick.tall.key.on { border-color: var(--brass); background: rgba(227, 176, 75, 0.08); }

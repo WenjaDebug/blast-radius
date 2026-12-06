@@ -25,6 +25,7 @@ import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
 import { KeyRing } from "./components/KeyRing";
 import { QueryPanel } from "./components/QueryPanel";
+import { KeyHealthPanel, type KeySummary } from "./components/KeyHealthPanel";
 import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
@@ -122,6 +123,26 @@ function setUrlRepo(repo: string | null) {
   history.replaceState(null, "", url);
 }
 
+// A number that counts up to its value when it first appears or changes.
+function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(0);
+  const still = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (still) return;
+    const start = performance.now(), a = from.current, ms = 900;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      setShown(Math.round(a + (value - a) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick); else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, still]);
+  return <>{(still ? value : shown).toLocaleString("en")}</>;
+}
+
 export default function App() {
   const client = useMemo(() => new RelateClient(), []);
   const loadNarrow = useCallback(() => client.chokepoints(12), [client]);
@@ -131,6 +152,9 @@ export default function App() {
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
   const [scope, setScope] = useState<Scope>("prod");
+  // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
   const stats = allStats?.[scope] ?? null;
@@ -198,6 +222,7 @@ export default function App() {
     }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    setGraphLoads((x) => x + 1);
     setLoadMs(client.lastMs);
     loadedMaint.current = maintainers;
     setDiff(null);
@@ -270,6 +295,7 @@ export default function App() {
   // including npm lookups it still runs in the background.
   const active = useRef<AbortController | null>(null);
   const startLoad = () => {
+    setHistoryId(null);
     active.current?.abort();
     const ctl = new AbortController();
     active.current = ctl;
@@ -299,6 +325,7 @@ export default function App() {
       // Replacements measured with the CLI (scripts/measure-alternatives.ts).
       setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
+      setHistoryId(id);
       setUrlRepo(null);
     } finally {
       endLoad(ctl);
@@ -421,6 +448,7 @@ export default function App() {
           if (ctl.signal.aborted) return;
           loadedMaint.current = { ...first.maint, ...second.maint };
           setAllStats(await client.load(mine, loadedMaint.current));
+          setGraphLoads((x) => x + 1);
           if (loadedReleases.current) await client.releases(loadedReleases.current);
           setDiff(null);
           await client.scope(scopeRef.current);
@@ -487,6 +515,7 @@ export default function App() {
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
       });
       await applyReleases(JSON.parse(rel));
+      setHistoryId(p.id);
       setUrlRepo(p.repo);
     } finally {
       endLoad(ctl);
@@ -710,7 +739,9 @@ export default function App() {
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
   const [moreProjects, setMoreProjects] = useState(false);
-  const [tab, setTab] = useState<"accounts" | "attacks" | "fix" | "cypher">("accounts");
+  const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
+  const [keySum, setKeySum] = useState<KeySummary | null>(null);
+  const ka = keySum?.keys?.activity ?? null;
   const worldLine = (
     <p className="lede-world">
             Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
@@ -792,13 +823,18 @@ export default function App() {
           {stats && graph && top && !noAccounts ? (
             <>
               <p className="count">
-                <span className="big">{stats.people.toLocaleString("en")}</span>
+                <span className="big"><CountUp value={stats.people} /></span>
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
                 </span>
               </p>
               <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>
+              {ka && ka.accounts > 0 && (
+                <p className="stage-note stage-keys">
+                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong> of them</button> have not released any of that code in two years, or ever. Their keys still work.
+                </p>
+              )}
               {source && (
                 <p className="showing">
                   <span className="showing-tag">{source.kind === "file" ? "Your file" : source.kind === "repo" && !source.snapshot ? "Live from npm" : "Example"}</span>{" "}
@@ -846,8 +882,8 @@ export default function App() {
         {stats && graph && top && !noAccounts && (
           <aside className="stage-panel">
             <div className="tabs" role="tablist">
-              {(["accounts", "attacks", "fix", "cypher"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "fix" ? "Fix" : "Cypher"}</button>
+              {(["accounts", "attacks", ...(ka && ka.accounts > 0 ? (["keys"] as const) : []), "fix", "cypher"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
               ))}
             </div>
             {tab === "accounts" && (
@@ -879,6 +915,26 @@ export default function App() {
                   ))}
                 </ol>
                 <p className="hint"><a href="#attacks">Or test your own what-if ↓</a></p>
+              </div>
+            )}
+            {tab === "keys" && ka && keySum?.keys && (
+              <div className="tab-body">
+                <p className="hint">Which of the {ka.accounts} accounts still use their key for this code. An unused key is an unwatched one.</p>
+                <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
+                  <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
+                  <span className="kh-asleep" style={{ flexGrow: ka.asleep }}>{ka.asleep} asleep</span>
+                  <span className="kh-never" style={{ flexGrow: ka.never }}>{ka.never} never</span>
+                </div>
+                <ol className="pick-list">
+                  {keySum.keys.sleeping.slice(0, 4).map((k) => (
+                    <li key={k.person}>
+                      <button className={focus?.kind === "person" && focus.person === k.person ? "pick tall on key" : "pick tall key"} onClick={() => void showPerson(k.person)}>
+                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released any of this code" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {k.reach} packages</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                {keySum.takeovers > 0 && <p className="hint">When a silent key releases again, the release guard notices: it would have flagged <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers on the day. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
               </div>
             )}
             {tab === "fix" && (
@@ -1214,6 +1270,7 @@ export default function App() {
             </section>
           )}
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
+          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} />
           <section className="columns">
             <div>
               <Fold title="Packages with the biggest blast radius">

@@ -1,0 +1,133 @@
+[
+ {
+  "id": "eslint-scope-2018",
+  "title": "eslint-scope",
+  "date": "2018-07-12",
+  "releases": 2,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "event-stream-2018",
+  "title": "event-stream",
+  "date": "2018-09-09",
+  "releases": 1,
+  "flagged": 1,
+  "signals": [
+   "new-uploader"
+  ],
+  "example": {
+   "release": "event-stream@3.3.6",
+   "reasons": [
+    "right9ctrl first released event-stream on 2018-09-05, 4 days earlier; the package is 6.9 years old."
+   ]
+  }
+ },
+ {
+  "id": "ua-parser-js-2021",
+  "title": "ua-parser-js",
+  "date": "2021-10-22",
+  "releases": 3,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "coa-rc-2021",
+  "title": "coa and rc",
+  "date": "2021-11-04",
+  "releases": 9,
+  "flagged": 9,
+  "signals": [
+   "dormant"
+  ],
+  "example": {
+   "release": "coa@2.0.3",
+   "reasons": [
+    "coa had no release for 2.9 years (last: 2.0.2, 2018-12-11)."
+   ]
+  }
+ },
+ {
+  "id": "prettier-phishing-2025",
+  "title": "eslint-config-prettier and is",
+  "date": "2025-07-18",
+  "releases": 11,
+  "flagged": 7,
+  "signals": [
+   "provenance-dropped",
+   "dormant"
+  ],
+  "example": {
+   "release": "eslint-config-prettier@10.1.6",
+   "reasons": [
+    "10.1.5 (2025-05-09) came with a build record; 10.1.6 did not."
+   ]
+  }
+ },
+ {
+  "id": "nx-2025",
+  "title": "nx (s1ngularity)",
+  "date": "2025-08-26",
+  "releases": 8,
+  "flagged": 8,
+  "signals": [
+   "provenance-dropped"
+  ],
+  "example": {
+   "release": "nx@20.9.0",
+   "reasons": [
+    "20.8.2 (2025-05-16) came with a build record; 20.9.0 did not."
+   ]
+  }
+ },
+ {
+  "id": "qix-2025",
+  "title": "chalk, debug and 18 more",
+  "date": "2025-09-08",
+  "releases": 19,
+  "flagged": 15,
+  "signals": [
+   "key-woke",
+   "dormant",
+   "new-uploader"
+  ],
+  "example": {
+   "release": "ansi-regex@6.2.1",
+   "reasons": [
+    "qix last released ansi-regex on 2022-03-27, 3.5 years earlier."
+   ]
+  }
+ },
+ {
+  "id": "shai-hulud-2025",
+  "title": "@ctrl/tinycolor (Shai-Hulud)",
+  "date": "2025-09-15",
+  "releases": 2,
+  "flagged": 0,
+  "signals": []
+ },
+ {
+  "id": "axios-2026",
+  "title": "axios",
+  "date": "2026-03-31",
+  "releases": 2,
+  "flagged": 1,
+  "signals": [
+   "provenance-dropped"
+  ],
+  "example": {
+   "release": "axios@1.14.1",
+   "reasons": [
+    "1.14.0 (2026-03-27) came with a build record; 1.14.1 did not."
+   ]
+  }
+ },
+ {
+  "id": "chaindrop-2026",
+  "title": "keyv, cacheable and 28 more (ChainDrop)",
+  "date": "2026-08-04",
+  "releases": 30,
+  "flagged": 0,
+  "signals": []
+ }
+]

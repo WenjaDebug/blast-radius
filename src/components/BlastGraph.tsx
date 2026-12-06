@@ -37,7 +37,9 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
   // On a phone the chains run top to bottom; on a wide screen left to right.
   const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
   // A phone row holds about six names: the chain view draws the six shortest chains there.
-  const drawnPaths = useMemo(() => (narrow && spread.paths.length > 6 ? [...spread.paths].sort((a, b) => a.length - b.length).slice(0, 6) : spread.paths), [spread, narrow]);
+  // A wide box has room for one chain every 34px of height.
+  const cap = narrow ? 6 : Math.max(8, Math.floor(maxHeight / 34));
+  const drawnPaths = useMemo(() => (spread.paths.length > cap ? [...spread.paths].sort((a, b) => a.length - b.length).slice(0, cap) : spread.paths), [spread, cap]);
   const chainEdges = useMemo(() => {
     const seen = new Map<string, [string, string]>();
     for (const path of drawnPaths) {
@@ -149,16 +151,35 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
         });
       }
     }
-    // Red spreads outwards from the compromised packages, one hop at a time.
+    // The takeover plays out: the account, the packages it can publish, then
+    // red spreads one hop at a time until it reaches the project.
+    const timers: number[] = [];
+    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const start = cy.nodes(".target");
-    if (start.nonempty()) {
-      const byDistance = cy.elements().bfs({ roots: start, directed: false });
-      let delay = 0;
-      byDistance.path.nodes().forEach((n) => {
-        if (targets.has(n.id()) || n.id() === ACCOUNT) return;
-        n.style("opacity", 0.15);
-        setTimeout(() => n.animate({ style: { opacity: 1 } }, { duration: 250, complete: () => { n.removeStyle("opacity"); } }), (delay += full ? 15 : 60));
+    if (start.nonempty() && !still) {
+      const level = new Map<string, number>();
+      cy.elements().not(".maintains").not(`[id = "${ACCOUNT}"]`).bfs({
+        roots: start, directed: false,
+        visit: (n, _e, _u, _i, d) => { level.set(n.id(), d); },
       });
+      const step = full ? 140 : 380;
+      const lead = owned.length ? 650 : 100;
+      const at = (n: cytoscape.NodeSingular) => (n.id() === ACCOUNT ? 0 : targets.has(n.id()) ? (owned.length ? 380 : 0) : lead + (level.get(n.id()) ?? 1) * step);
+      const show = (el: cytoscape.NodeSingular | cytoscape.EdgeSingular, when: number) => {
+        el.style("opacity", 0);
+        timers.push(window.setTimeout(() => el.animate({ style: { opacity: 1 } }, { duration: 320, easing: "ease-out", complete: () => { el.removeStyle("opacity"); } }), when));
+      };
+      let last = 0;
+      cy.nodes().forEach((n) => { const t = at(n); last = Math.max(last, t); show(n, t); });
+      cy.edges().forEach((e) => show(e, e.hasClass("maintains") ? 150 : Math.max(at(e.source()), at(e.target())) - 120));
+      // The project lights up when the red arrives.
+      const root = cy.getElementById(ROOT_KEY);
+      if (root.nonempty()) {
+        timers.push(window.setTimeout(() => {
+          root.animate({ style: { "underlay-padding": 30, "underlay-opacity": 0.4 } }, { duration: 380, easing: "ease-out" })
+            .animate({ style: { "underlay-padding": 12, "underlay-opacity": 0.16 } }, { duration: 700, easing: "ease-in-out", complete: () => { root.removeStyle("underlay-padding underlay-opacity"); } });
+        }, last + 300));
+      }
     }
     // Hover (or a first touch on a phone shows the same through tap): the
     // package, every chain from the project down to it, and the account's link.
@@ -171,7 +192,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560 }: {
     });
     cy.on("mouseout", "node", () => { cy.elements().removeClass("dim lit"); });
     cy.on("tap", "node", (e) => { if (e.target.id() !== ACCOUNT) onSelect?.(e.target.id()); });
-    return () => cy.destroy();
+    return () => { timers.forEach((t) => window.clearTimeout(t)); cy.destroy(); };
   }, [edges, full, narrow, spread, drawnPaths, projectName, onSelect]);
 
   const hidden = allCount - chainCount;

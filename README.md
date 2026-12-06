@@ -35,6 +35,7 @@ On the example (from `npm run report acme-webshop`, production, Linux x64):
 - **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under [npm 12](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/). On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
+- **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages. When such a key wakes up, the **release guard** says so: on ten real takeovers since 2018 it would have flagged six on the day (axios, nx, coa and rc, chalk and debug, event-stream, eslint-config-prettier), where `npm audit` flagged none. [The backtest, the misses and the false-alarm rate](docs/backtest.md).
 - **2026 attacks, replayed.** axios (March) and ChainDrop (August) on all eight projects: a trust diff would have stopped the axios update; for ChainDrop, built with valid provenance, it stays silent, and only reach is left. [What each kind of check would have said](docs/findings.md#the-2026-attacks-and-what-each-kind-of-check-sees).
 
 **Beyond one project: the small world in 2026.** Repeating the 2019 measurement of Zimmermann et al. on npm's 17,124 high-impact packages, in one Relate store: **9 accounts can publish into half of them** (a different population: in 2018, 20 maintainers reached more than half of all 676,539 package names, so the two are not a trend). [The study, the method and the caveats](docs/small-world.md).
@@ -92,6 +93,7 @@ The browser runs `@relate/relate-wasm` in a Web Worker; the CLI uses the native 
 | HTTP Query API | The store from `curl` or any HTTP client | [in docs/relate.md](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
 | MCP server | A coding agent asks the graph before it adds a dependency | [in docs/relate.md](docs/relate.md#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
 | Explicit transactions (`begin` / `rollback`) in the native client | `--takeover` writes an attack into the graph, answers with Cypher, and rolls it back; the store is unchanged | [`src/core/takeover.ts`](src/core/takeover.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
+| Temporal types (`datetime`, `duration`) | Each account's last release as a Relate datetime; one statement marks every key `active`, `asleep` or `never` | [`src/core/keys.ts`](src/core/keys.ts) | [docs](https://relatedb.ai/docs/reference/cypher/) |
 | A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
 
 The graph model, the key queries, the Neo4j Browser and driver transcripts and why it runs in the browser: [docs/relate.md](docs/relate.md).
@@ -117,6 +119,7 @@ The graph model, the key queries, the Neo4j Browser and driver transcripts and w
 | Who uploaded the versions you run, with or without provenance | no | no | yes |
 | Whether a malicious release would reach you, through which request range | no | only after an advisory exists | yes, for any package and version |
 | Which accounts an update adds | no | no | yes (trust diff, CI gate) |
+| Which keys have not been used in years, and a new version released in an unusual way | no | no | yes (sleeping keys, release guard) |
 
 ## Setup
 

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
-import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, onRegistry, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers } from "../core/npmMeta";
 import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
@@ -25,6 +25,8 @@ import { accountRoutes, chokepoints, without, type AccountRoutes, type Chokepoin
 import { fixPlan, type FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
 import { resolveManifest } from "../core/resolve";
+import { checkRelease, fetchLogs, historyFromLogs, SIGNAL_TEXT, type ReleaseCheck, type VersionLog } from "../core/history";
+import { addHistory, keyActivity, sleepingKeys, unattended, type KeyActivity, type SleepingKey, type Unattended } from "../core/keys";
 
 // An npm package name, optionally with a version or range: express, @scope/pkg@^2.
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.^~<>=|*+ -]+)?$/;
@@ -63,6 +65,12 @@ Options:
   --max-new-accounts <n>  with --diff or --add: exit with code 1 if more than n accounts are added
   --max-new-reach <n>     with --diff or --add: exit with code 1 if a new account could put
                           its code into more than n packages
+  --max-flagged-releases <n>  with --diff: exit with code 1 if more than n of the new versions
+                          were released in an unusual way (the release guard: no build record
+                          where the one before had one, a first-time uploader, a key or a
+                          package silent for two years)
+  --no-history     skip the release history (sleeping keys, the release guard); it needs
+                   one larger npm request per package
   --json           print the answers as JSON
   --policy <dir>   write renovate.json, npmrc and ci-steps.yml: slower updates for the
                    dependencies that bring wide-reaching or lone accounts, the CI rule
@@ -76,10 +84,10 @@ Examples:
   keyholders package-lock.json --diff git:origin/main --max-new-accounts 0
   keyholders package-lock.json --add left-pad --max-new-accounts 0`;
 
-interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; why: string[]; without: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; json: boolean; mcp: boolean; policy?: string }
+interface Options { target?: string; out?: string; store: boolean; dev: boolean; workspaces: string[]; takeover: string[]; why: string[]; without: string[]; diff?: string; add: string[]; replace: Array<{ from: string; to: string }>; maxNew?: number; maxReach?: number; maxFlagged?: number; history: boolean; json: boolean; mcp: boolean; policy?: string }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], why: [], without: [], add: [], replace: [], json: false, mcp: false };
+  const o: Options = { store: true, dev: false, workspaces: [], takeover: [], why: [], without: [], add: [], replace: [], json: false, mcp: false, history: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -104,6 +112,8 @@ function parseArgs(argv: string[]): Options {
     }
     else if (a === "--max-new-accounts") o.maxNew = Number(value());
     else if (a === "--max-new-reach") o.maxReach = Number(value());
+    else if (a === "--max-flagged-releases") o.maxFlagged = Number(value());
+    else if (a === "--no-history") o.history = false;
     else if (a === "--json") o.json = true;
     else if (a === "--mcp") o.mcp = true;
     else if (a === "--policy") o.policy = value();
@@ -114,6 +124,7 @@ function parseArgs(argv: string[]): Options {
   if (!o.target) { console.log(HELP); process.exit(2); }
   if (o.maxNew !== undefined && (!Number.isInteger(o.maxNew) || o.maxNew < 0)) fail("--max-new-accounts needs a whole number");
   if (o.maxReach !== undefined && (!Number.isInteger(o.maxReach) || o.maxReach < 0)) fail("--max-new-reach needs a whole number");
+  if (o.maxFlagged !== undefined && (!Number.isInteger(o.maxFlagged) || o.maxFlagged < 0)) fail("--max-flagged-releases needs a whole number");
   if ((o.add.length || o.replace.length) && o.diff) fail("use --add or --replace, or --diff, not both");
   if ((o.add.length || o.replace.length) && !o.out) o.store = false; // a what-if: no store unless asked for
   return o;
@@ -273,7 +284,7 @@ async function main() {
     process.on("exit", cleanup);
     for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
     serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store });
-    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, simulate_takeover, fix_plan, chokepoints, account_routes, without_packages.");
+    log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, check_release, sleeping_keys, simulate_takeover, fix_plan, chokepoints, account_routes, without_packages.");
     return;
   }
   const g = memoryDb(scoped, maintainers);
@@ -281,6 +292,21 @@ async function main() {
   if (!o.add.length && !o.replace.length) log("Asking npm how each installed version was published…");
   const releases = o.add.length || o.replace.length ? {} : await fetchReleases(full.packages);
   g.addReleases(releases);
+  // The release history of every package: who released it, first and last.
+  // Not for a what-if install (only the accounts matter there).
+  const historyWanted = o.history && !o.add.length && !o.replace.length;
+  const asOf = new Date().toISOString();
+  let logs: Record<string, VersionLog> = {};
+  if (historyWanted) {
+    const names = [...new Set(full.packages.filter((p) => onRegistry(p) && p.version).map((p) => p.name))];
+    log(`Reading the release history of ${n(names.length)} packages (--no-history skips it)…`);
+    logs = await fetchLogs(names);
+  }
+  const history = historyWanted ? { asOf, names: historyFromLogs(logs) } : undefined;
+  if (history) addHistory(g, history);
+  const keys: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] } | undefined = history
+    ? { activity: keyActivity(g, asOf), sleeping: sleepingKeys(g, 8), unattended: unattended(g, asOf, 5) }
+    : undefined;
 
   const stats = g.stats();
   const people = g.rankPeople(5);
@@ -305,6 +331,7 @@ async function main() {
   const direct = directDependencies(scoped, o.dev).size;
 
   let diff: TrustDiff | undefined;
+  let guard: { checked: number; flagged: ReleaseCheck[] } | undefined;
   if (o.diff) {
     const before = await readLockfile(o.diff, o.target);
     const bFull = focus(forPlatform(parseLockfile(before.text, nameHint, before.manifests), DEFAULT_PLATFORM));
@@ -313,6 +340,16 @@ async function main() {
     const both = new GraphDb(openNativeStore(":memory:"));
     loadDiff(both, bScoped, scoped, await maintainersFor(bFull), maintainers);
     diff = trustDiff(both);
+    // The release guard: every version that is new in this update, checked
+    // against its package's own history.
+    if (o.history) {
+      const was = new Set(bFull.packages.map((p) => p.key));
+      const fresh = scoped.packages.filter((p) => !was.has(p.key) && onRegistry(p) && p.version && !p.workspace);
+      const need = [...new Set(fresh.map((p) => p.name))].filter((x) => !logs[x]);
+      if (need.length) Object.assign(logs, await fetchLogs(need));
+      const checked = fresh.map((p) => checkRelease(p.name, logs[p.name] ?? [], p.version));
+      guard = { checked: checked.length, flagged: checked.filter((c) => c.signals.length) };
+    }
   }
 
   let storeFile: string | undefined;
@@ -326,6 +363,7 @@ async function main() {
     const sg = new GraphDb(store);
     sg.load(full, maintainers); // the whole lockfile; Package.dev tells production from dev tools
     sg.addReleases(releases);
+    if (history) addHistory(sg, history);
     store.checkpoint();
     // On the written store itself, so "unchanged" is about the file you get.
     if (o.takeover.length) takeover = simulateTakeover(sg, store, o.takeover);
@@ -336,7 +374,7 @@ async function main() {
   } else if (o.add.length && diff && !o.json) {
     console.log(["", `Keyholders: what npm install ${o.add.join(" ")} would change for ${full.projectName} (${where})`, ...formatDiff(diff)].join("\n"));
   } else if (o.json) {
-    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, policy: pol, chokepoints: narrow, routes, without: removal, installScripts: scripts, single, publishing, uploaders, diff, takeover, store: storeFile && basename(storeFile) }, null, 2));
+    console.log(JSON.stringify({ project: full.projectName, source: label, scope: o.dev ? "all" : "production", workspaces: wsKeys.length ? o.workspaces : wsAll.map((p) => p.name), stats, people, trust, fix, policy: pol, chokepoints: narrow, routes, without: removal, installScripts: scripts, single, publishing, uploaders, keys, diff, releaseGuard: guard, takeover, store: storeFile && basename(storeFile) }, null, 2));
   } else {
     const top = people[0];
     const lines = [
@@ -385,7 +423,9 @@ async function main() {
       lines.push("", `How the versions you run reached npm${stats.bundled ? ` (not counting the ${n(stats.bundled)} bundled)` : ""}: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
       if (uploaders.length) lines.push(`Accounts that uploaded the versions you run, widest reach first: ${uploaders.map((u) => `${u.person} (${u.uploaded} ${u.uploaded === 1 ? "version" : "versions"}, reach ${u.reach})`).join(", ")}.`);
     }
+    if (keys) lines.push("", ...formatKeys(keys));
     if (diff) lines.push("", ...formatDiff(diff));
+    if (guard) lines.push("", ...formatGuard(guard));
     if (storeFile) {
       const f = basename(storeFile);
       lines.push(
@@ -414,7 +454,46 @@ async function main() {
     console.error(`\nkeyholders: ${wide.map((a) => `${a.person} (reach ${a.reach})`).join(", ")} ${wide.length === 1 ? "is a new account" : "are new accounts"} with a reach over the allowed ${o.maxReach}.`);
     refused = true;
   }
+  if (guard && o.maxFlagged !== undefined && guard.flagged.length > o.maxFlagged) {
+    console.error(`\nkeyholders: ${guard.flagged.length} new ${guard.flagged.length === 1 ? "version was" : "versions were"} released in an unusual way, more than the allowed ${o.maxFlagged}.`);
+    refused = true;
+  }
   if (refused) process.exit(1);
+}
+
+const since = (iso: string | null) => (iso ? iso.slice(0, 10) : "never");
+
+// Sleeping keys, as lines.
+export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[] }): string[] {
+  const a = k.activity;
+  if (!a.accounts) return [];
+  const idle = a.asleep + a.never;
+  const out = [
+    `Sleeping keys: ${n(idle)} of the ${n(a.accounts)} accounts have not released any of these packages in two years (${n(a.asleep)}) or ever (${n(a.never)}), and can still publish them.`,
+    `Code that one of them can publish runs in ${n(a.sleepingReach)} of ${n(a.packages)} packages. A key nobody uses is a key nobody watches: the accounts behind coa and rc (no release for three years) were taken over in November 2021.`,
+  ];
+  if (k.sleeping.length) {
+    out.push("Sleeping keys with the widest reach:");
+    for (const s of k.sleeping) out.push(`  ${s.person.padEnd(22)} reach ${String(s.reach).padStart(4)}, can publish ${s.packages}, last release here: ${since(s.last)}`);
+  }
+  if (k.unattended.length) {
+    out.push("Packages with no release in two years whose every account is asleep too (the coa and rc pattern):");
+    for (const u of k.unattended) out.push(`  ${`${u.name}@${u.version}`.padEnd(30)} last release ${since(u.last)}, ${u.dependents} ${u.dependents === 1 ? "package depends" : "packages depend"} on it; ${u.accounts.join(", ")}`);
+  }
+  out.push("Asleep here does not mean inactive on npm: an account may release other packages. Your lockfile is what holds a sleeping key's next release back; the release guard (--diff) flags it when one wakes up.");
+  return out;
+}
+
+// The release guard, as lines.
+export function formatGuard(g: { checked: number; flagged: ReleaseCheck[] }): string[] {
+  if (!g.checked) return ["Release guard: no new versions in this update."];
+  if (!g.flagged.length) return [`Release guard: all ${n(g.checked)} new versions were released the way their packages usually are.`];
+  const out = [`Release guard: ${n(g.flagged.length)} of ${n(g.checked)} new versions were released in an unusual way. Facts, not a verdict; look before you merge:`];
+  for (const c of g.flagged) {
+    out.push(`  ${c.name}@${c.version}${c.by ? ` (uploaded by ${c.by}, ${since(c.at ?? null)})` : ""}: ${c.signals.map((s) => SIGNAL_TEXT[s]).join("; ")}`);
+    for (const r of c.reasons) out.push(`    ${r}`);
+  }
+  return out;
 }
 
 // The path answers from src/core/routes.ts, as lines.
