@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput, repoLabel } from "./core/github";
@@ -98,6 +98,18 @@ type SmallWorld = { takenAt: string; highImpact: number; half: string[]; account
 let smallWorldOnce: Promise<SmallWorld | null> | null = null;
 const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
+
+// A long section under its heading: open on a wide screen, folded on a phone
+// (one tap opens it), so the page is short enough to see what is there.
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 700);
+  return (
+    <>
+      <h2 className="fold-title"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<span aria-hidden="true">{open ? "\u2212" : "+"}</span></button></h2>
+      <div hidden={!open}>{children}</div>
+    </>
+  );
+}
 
 // A row's bar: its value as a share of the largest in the table.
 const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((100 * v) / max) : 0}%` }) as CSSProperties;
@@ -752,7 +764,7 @@ export default function App() {
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
-                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package it installs.</span>
+                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package it installs. <code>npm audit</code> lists none of them.</span>
                 </span>
               </p>
               <p className="headline">
@@ -790,6 +802,13 @@ export default function App() {
           <div className="hero-graph">
             <h2 className="hero-graph-title">{heroGraph.title}</h2>
             <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={440} /></Suspense>
+            {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
+              <p className="graph-result">
+                {focus.replay.fresh.affected.includes(ROOT_KEY)
+                  ? <>A fresh install while the bad versions were online would have put the malware into {prod ? "production" : "the project"} through <strong>{list(focus.directFresh.map(bare))}</strong>: {focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would have run it. With the lockfile and <code>npm ci</code>: none.</>
+                  : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
+              </p>
+            )}
             <p className="hint graph-more"><a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a></p>
           </div>
         ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
@@ -1105,7 +1124,7 @@ export default function App() {
           <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
-              <h2>How the versions you run reached npm</h2>
+              <Fold title="How the versions you run reached npm">
               <p className="headline">
                 Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
@@ -1130,12 +1149,13 @@ export default function App() {
                 </table>
               )}
               <QueryPanel names={["publishing", "rankUploaders"]} note="Uploaders, provenance and trusted publishing come from npm's record of each installed version (registry.npmjs.org/<name>/<version>), stored as (:Person)-[:PUBLISHED]->(:Package) and two properties on Package." />
+              </Fold>
             </section>
           )}
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
           <section className="columns">
             <div>
-              <h2>Packages with the biggest blast radius</h2>
+              <Fold title="Packages with the biggest blast radius">
               <p className="hint">Packages that the most other packages depend on, directly or through a chain. Tap one to see the chains.</p>
               <table>
                 <tbody>
@@ -1146,9 +1166,10 @@ export default function App() {
                   ))}
                 </tbody>
               </table>
+              </Fold>
             </div>
             <div>
-              <h2>Accounts your project trusts most</h2>
+              <Fold title="Accounts your project trusts most">
               <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Publishes" counts the packages it can publish today; the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
                 {" "}Across all of npm, 9 accounts can publish into half of its 17,124 most-used packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
@@ -1162,10 +1183,11 @@ export default function App() {
                   ))}
                 </tbody>
               </table>
+              </Fold>
             </div>
           </section>
           <section>
-            <h2>Which dependency makes you trust the most accounts?</h2>
+            <Fold title="Which dependency makes you trust the most accounts?">
             <p className="hint">
               Each direct dependency brings its own packages, and with them every npm account that can publish one of them.
               "Only through it" counts the accounts that no other dependency brings in. Tap one to see who.
@@ -1181,6 +1203,7 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+            </Fold>
           </section>
           <div className="part" id="compare"><span className="part-kicker">Compare two versions</span><span className="part-sub">What an update changed in who can publish</span></div>
           <section className="diff" id="diff">
@@ -1241,7 +1264,7 @@ export default function App() {
             )}
           </section>
           <section>
-            <h2>Packages only one account can publish</h2>
+            <Fold title="Packages only one account can publish">
             <p className="hint">
               No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
             </p>
@@ -1256,12 +1279,20 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+            </Fold>
           </section>
           <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
         </>
       )}
 
       {stats && graph && <div className="part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
+      {stats && graph && (
+        <p className="why-graph">
+          <strong>Why a graph database?</strong> Every answer above joins accounts to packages along dependency chains of any length:{" "}
+          <code className="long">(:Person)-[:MAINTAINS]-&gt;(:Package)&lt;-[:DEPENDS_ON]-+(your project)</code>. In Relate that is one pattern in one query, and the same graph takes writes
+          (the takeover), a second lockfile (the update diff) and your own questions below. Outside the browser the same file answers the CLI, CI, Neo4j Browser over Bolt, and coding agents over MCP.
+        </p>
+      )}
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>

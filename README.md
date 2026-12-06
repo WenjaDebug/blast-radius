@@ -20,9 +20,9 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 ## Try it
 
-1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A Next.js web shop example loads by itself (175 production packages, 139 accounts).
-2. Tap one of the seven real projects (Uptime Kuma, Node-RED, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
-3. Click **The phished maintainer (September 2025)** to replay a real attack, click an account or a package to see what would run its code, and use **Ask the graph yourself** for your own Cypher (read-only, with `PROFILE`).
+1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A real project, Node-RED, loads by itself from a dated snapshot (385 production packages, 169 accounts), with the account that reaches furthest drawn as a graph.
+2. Tap another real project (Uptime Kuma, OWASP Juice Shop, Jellyfin Web, NestJS, Outline, Excalidraw) or the made-up example web shop (175 production packages, 139 accounts), or paste any public GitHub repository, such as `github.com/hoppscotch/hoppscotch`, or just a package name such as `express`: without a lockfile, Keyholders resolves the dependencies the way a fresh `npm install` would. Monorepos get a workspace picker. Or drop your own lockfile: it never leaves the browser.
+3. Click **Replay a real attack on it** to run the September 2025 npm phishing on that graph, click an account or a package to see what would run its code, and use **Ask the graph yourself** for your own Cypher (read-only, with `PROFILE`).
 
 If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, retries the misses slowly, and fills in from a bundled snapshot of about 10,000 package names, saying how many came from it.
 
@@ -100,7 +100,7 @@ The graph model, the key queries, the Neo4j Browser and driver transcripts and w
 
 **Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here; see the table below.
 
-**Why a graph database for a dependency tree?** Reachability alone is a short loop in any language, and our own [agent evaluation](eval/README.md) found a shell agent about as accurate on such questions. The graph earns its place where accounts, packages, version ranges and two lockfiles meet in one query: the trust diff, the replay by range, the fix plan with a recount after each step, and a takeover written into the graph and rolled back. The same store answers the page, the CLI, CI and coding agents.
+**Why a graph database for a dependency tree?** Because the question is not about the tree. It joins accounts to packages along chains of any length, `(:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON]-+(project)`, and then changes the graph and asks again: the trust diff puts two lockfiles in one graph, the fix plan recounts after each removal, the replay follows version ranges, and a takeover is written into the graph and rolled back. One store answers the page, the CLI, CI, Neo4j Browser and coding agents. What it is not: plain reachability is a short loop in any language, and our own [agent evaluation](eval/README.md) found a shell agent about as accurate on such questions.
 
 **Would it have caught the axios takeover?** It detects nothing, by design. On the update that mattered, the trust diff lists the facts: one new package, `plain-crypto-js`, and one new account that can publish it. With `max-new-accounts: 0` the pull request fails, and under npm 12 the new package's install script would not run unless approved.
 
@@ -120,7 +120,16 @@ The graph model, the key queries, the Neo4j Browser and driver transcripts and w
 
 ## Setup
 
-Node.js 22 or newer: `git clone https://github.com/WenjaDebug/blast-radius.git && cd blast-radius && npm install`, then `npm run dev` (http://localhost:5173) or `npm test`. Other scripts are in [AGENTS.md](AGENTS.md).
+Node.js 22 or newer. No keys, no accounts, no database to start.
+
+```sh
+git clone https://github.com/WenjaDebug/blast-radius.git && cd blast-radius
+npm install
+npm test        # all tests pass, including the check of every number in this README
+npm run dev     # the page at http://localhost:5173
+```
+
+Other scripts are in [AGENTS.md](AGENTS.md).
 
 ## Limitations, in short
 
