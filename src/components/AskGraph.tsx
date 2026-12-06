@@ -79,7 +79,8 @@ function Plan({ step }: { step: PlanStep }) {
     <li>
       <code>{step.op}</code>
       {step.details && <span className="plan-details"> {step.details}</span>}
-      <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>
+      {/* Relate reports no numbers for some operators; three zeros would read as a bug. */}
+      {(step.rows > 0 || step.hits > 0 || step.ms > 0) && <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>}
       {step.children.length > 0 && <ul>{step.children.map((c, i) => <Plan key={i} step={c} />)}</ul>}
     </li>
   );

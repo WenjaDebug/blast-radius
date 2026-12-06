@@ -8,6 +8,8 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 <img src="docs/first-screen.png" width="900" alt="The first screen on Node-RED: 169 npm accounts can publish code that it runs in production; the graph shows the account isaacs, the packages it can publish (amber) and the 70 packages that would run its code (red); tabs for accounts, attacks, keys, fix plan and Cypher.">
 
+In motion (40 seconds: an account is taken over, a real attack is replayed, an unused key, the fix plan, the Cypher): [docs/demo.gif](docs/demo.gif).
+
 ## For judges
 
 | Criterion | Where to look |
@@ -80,6 +82,17 @@ npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 
 The first line prints the answers and the fix plan and writes the graph to a `.rl` store. The second is a **trust diff**: both lockfiles go into one Relate graph, and the run fails when an update adds an account (on Uptime Kuma's last 30 lockfile changes, it would have stopped 3). The **GitHub Action** keeps one comment per pull request with the new accounts and the chain each comes through; [pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows it live. `--add <package>` answers before `npm install`, `--replace old=new` measures a replacement, `--takeover <account>` plays out a takeover in a transaction and rolls it back, and `--mcp` serves all of it to a coding agent. Everything is in [docs/cli.md](docs/cli.md).
+
+**For coding agents: a hook, not a hint.** [`hooks/pre-install.mjs`](hooks/pre-install.mjs) runs before an agent's shell command. When the command adds a package, it asks the graph first and can stop the install ([setup and details](docs/cli.md)):
+
+```text
+$ echo '{"tool_input":{"command":"npm install left-pad"}}' | KEYHOLDERS_MAX_NEW_ACCOUNTS=0 node hooks/pre-install.mjs
+Keyholders blocked this install: left-pad would add more than 0 npm accounts that can publish code this project runs.
+Trust diff: 139 -> 141 accounts (2 added, 0 gone), 175 -> 176 packages.
+  + stevemao               can publish left-pad; reach 1
+  + westlac                can publish left-pad; reach 1
+Ask the user before installing it.                                  (exit code 2)
+```
 
 ## How it uses Relate
 
