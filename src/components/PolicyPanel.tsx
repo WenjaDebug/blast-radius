@@ -36,7 +36,7 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
           They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or only one account can publish them ({n(lone)} of the {n(slow.length)})</> : null}.
         </li>
         <li><strong>Every other dependency waits {days.all} days</strong> before your update bot (Renovate) offers a new release.</li>
-        <li><strong>A pull request that adds an account fails CI.</strong></li>
+        <li><strong>A change that brings in a new account is stopped by the automatic checks (CI)</strong> until someone has looked at it.</li>
         {scripts.length ? <li><strong>Only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script.</strong></li> : null}
       </ul>
       <div className="policy-files">

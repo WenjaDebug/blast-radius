@@ -801,7 +801,7 @@ export default function App() {
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
-  const moreToggle = <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the accounts, replacements and commands</button>;
+  const moreToggle = <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the files to copy, the accounts and the commands</button>;
   const [moreProjects, setMoreProjects] = useState(false);
   const [keySum, setKeySum] = useState<KeySummary | null>(null);
   const ka = keySum?.keys?.activity ?? null;
@@ -1162,8 +1162,8 @@ export default function App() {
           <h2>If the npm account <code>{focus.person}</code> were taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              It can publish {focus.publishes} of the package versions you install. With everything that installs those,{" "}
-              {packagesIn(focus.affected)} packages would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+              <code>{focus.person}</code> can publish {focus.publishes} of the package versions you install. Counting everything that depends on them,{" "}
+              {packagesIn(focus.affected)} packages{focus.affected.includes(ROOT_KEY) ? ", and your project," : ""} would run whatever it publishes.
             </p>
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
