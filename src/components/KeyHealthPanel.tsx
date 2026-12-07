@@ -2,6 +2,7 @@
 // from a snapshot (public/examples/<id>/history.json) for the example
 // projects; for any other project it is in the CLI, because it needs one
 // large npm request per package.
+import { day } from "../core/day";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { RelateClient } from "../worker/client";
 import type { HistorySnapshot, KeyActivity, SilentKey, SilentSummary, SleepingKey, Unattended } from "../core/keys";
@@ -118,7 +119,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             Asleep here means no release of <em>this project's</em> packages in two years. The person may be active elsewhere, and this says nothing about them.
           </p>
           <p className="sources">
-            Release history as of {keys!.activity.asOf.slice(0, 10)}. Who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
+            Release history as of {day(keys!.activity.asOf)}. Who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
           </p>
           {keys!.sleeping.length > 0 && (
             <table>

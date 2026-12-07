@@ -637,3 +637,5 @@ details.worst > summary + * { margin-top: 8px; }
 .points li { list-style: disc; background: none; border: 0; padding: 0; }
 /* Phone: the example chips wrap onto a second row; a row cut mid-word looked broken. */
 @media (max-width: 760px) { .scope-bar .try:not(.open) { flex-wrap: wrap; overflow: visible; } .scope-bar .try:not(.open) > * { flex: 0 1 auto; } }
+/* Desktop: the left column sits in the middle of the stage's height instead of leaving a gap above the button. */
+@media (min-width: 1000px) { .stage-info { justify-content: center; } .stage-info .hero-actions { margin: 26px 0 0; padding-top: 0; } }

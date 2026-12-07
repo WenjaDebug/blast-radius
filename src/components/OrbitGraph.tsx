@@ -121,6 +121,8 @@ function layout(spread: Spread, chains: string[][], others: number): Scene {
   for (const p of chains) if (p[1]) add(p[1]);
   for (const p of chains) for (const k of p) add(k);
   if (!chains.length) for (const k of targets) add(k);
+  // A small spread has room for every name.
+  if (keys.size <= 12) for (const k of keys) add(k);
 
   // The rest of the project: one faint dot per package the spread does not reach.
   const stars: Array<[number, number, number]> = [];
@@ -312,7 +314,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const on = lit(d);
         const hot = trail.has(d.id) || focus === d.id;
         const big = d.kind === "account" ? 8.5 : d.kind === "root" ? 8 : d.kind === "target" ? 5.6 : d.direct ? 4.6 : 3.4;
-        const r = big * p.s * (hot ? 1.25 : 1) * Math.max(0.72, Math.min(1.1, radius / 210));
+        const r = big * p.s * (hot ? 1.25 : 1) * Math.max(0.72, Math.min(1.1, radius / 210)) * (scene.dots.length <= 13 ? 1.35 : 1);
         if (on <= 0) {
           // Not reached yet: still one of the faint dots.
           g.globalAlpha = 0.5 * fade; g.fillStyle = "#8fa3c7"; g.beginPath(); g.arc(p.x, p.y, 1.3, 0, 6.3); g.fill();

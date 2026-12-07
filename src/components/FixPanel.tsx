@@ -1,6 +1,7 @@
 // The fix plan from src/core/fixes.ts: which direct dependencies, dropped or
 // replaced by something that brings no new accounts, cut the most accounts,
 // each step recounted by Relate. Plain markup; the page's CSS styles it.
+import { day } from "../core/day";
 import { useState } from "react";
 import type { FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
@@ -76,7 +77,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
       )}
       {otherSwaps.length > 0 && (
         <p className="fix-swaps">
-          Other replacements measured by resolving the lockfile with npm ({measured!.takenAt}):{" "}
+          Other replacements measured by resolving the lockfile with npm ({day(measured!.takenAt)}):{" "}
           {otherSwaps.map(([name, m], i) => (
             <span key={name}>{i ? "; " : ""}<code>{name}</code> → {instead(m.to)}: {m.after < m.before ? `${n(m.before - m.after)} fewer` : m.after > m.before ? <strong>{n(m.after - m.before)} more</strong> : "no change"}</span>
           ))}. A replacement is not automatically lighter.
