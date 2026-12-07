@@ -1372,7 +1372,7 @@ export default function App() {
               </p>}
             </section>
           )}
-          <div className="part" id="accounts"><span className="part-kicker">Rankings</span><span className="part-sub">Packages and accounts by reach, each list one Cypher query</span></div>
+          <div className="part" id="accounts"><span className="part-kicker">Sleeping keys and the release guard</span><span className="part-sub">Which accounts no longer publish, and what gives a stolen one away</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
               <Fold title="How the versions you run reached npm" closed>
@@ -1381,11 +1381,14 @@ export default function App() {
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
                 of the repository and workflow that built them{publishing.trusted > 0 ? <>, and {publishing.trusted} of those were published by the workflow itself, through trusted publishing</> : null}.
               </p>
+              <details className="more">
+              <summary>Why that matters</summary>
               <p className="hint">
                 The September 2025 malware was uploaded the first way, from the phished maintainer's own account. Anyone with the login or a token of an
                 account that can publish could do the same. Provenance does not prevent that, but it shows where a release came from, so a release
                 without it stands out. It does not show that the code is safe: in August 2026 (ChainDrop, replay above) the malicious keyv release was built by the project's own workflow and carried valid provenance. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
               </p>
+              </details>
               {uploaders.length > 0 && (
                 <table>
                   <tbody>
@@ -1405,6 +1408,7 @@ export default function App() {
           )}
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
           <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} />
+          <div className="part" id="rankings"><span className="part-kicker">Rankings</span><span className="part-sub">The packages and accounts that reach furthest, each list one Cypher query</span></div>
           <section className="columns">
             <div>
               <Fold title="Packages with the biggest blast radius">
@@ -1423,12 +1427,15 @@ export default function App() {
             <div>
               <Fold title="Accounts your project trusts most">
               <p className="hint">npm accounts that can publish code your project runs, by how far a takeover would reach. Tap one to see its reach.</p>
+              <details className="more">
+              <summary>How to read the columns</summary>
               <ul className="points">
                 <li><strong>Reach:</strong> packages that run the account's code, as a share of all {stats.packages.toLocaleString("en")}.</li>
                 <li><strong>Can publish:</strong> the installed versions it could replace today. A package installed in two versions counts twice.</li>
                 <li>The list of uploaders counts something else: the versions an account actually uploaded.</li>
                 <li>This says nothing about the people themselves.</li>
               </ul>
+              </details>
               <p className="sources">Across all of npm, 9 accounts can publish into half of its 17,124 high-impact packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
                 <tbody>
