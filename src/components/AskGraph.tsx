@@ -117,12 +117,15 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
       <p>
         The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}).
       </p>
+      <details className="more">
+      <summary>What is in the graph (schema)</summary>
       <ul className="points">
         <li><code className="long">(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code></li>
         <li><code className="long">(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>: the account can publish the next version.</li>
         <li>Your project is the package with key <code>'&lt;root&gt;'</code>.</li>
         <li>The headline counts accounts with a <code>MAINTAINS</code> link. <code>count(:Person)</code> is higher: it also holds accounts that only uploaded or once released a version.</li>
       </ul>
+      </details>
       <div className="examples">
         {EXAMPLES.map((ex) => (
           <button key={ex.title} className="secondary small" onClick={() => pick(ex.query)}>{ex.title}</button>

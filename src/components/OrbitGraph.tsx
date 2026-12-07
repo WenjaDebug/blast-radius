@@ -651,7 +651,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   return (
     <div>
       <div ref={box} className="graph orbit" style={{ height }}>
-        <canvas ref={canvas} role="img" aria-label={`${counted} of ${total} packages light up${spread.account ? ` when the account ${spread.account} is taken over` : ""}, in rings around ${projectName}.`} />
+        <canvas ref={canvas} role="img" aria-label={`${counted} of ${total} packages light up${spread.account ? ` when the account ${spread.account} is taken over` : ""}, ${view === "paths" ? "drawn as chains to" : "around"} ${projectName}.`} />
       </div>
       <p className="hint graph-caption">
         {pick && pick !== ACCOUNT && pick !== ROOT_KEY
@@ -673,8 +673,8 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       </p>
       <p className="hint graph-legend">
         <span className="legend">
-          {spread.account && <><i className="dot violet" /> the account </>}
-          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code{view !== "disc" && <> <i className="arrow" aria-hidden="true">➤</i> the way the code travels</>}
+          {spread.account && <><i className="dot violet" /> the account <i className="dash" aria-hidden="true">┄</i> can publish </>}
+          <i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"} <i className="dot red" /> would run its code <i className="ringed" aria-hidden="true">◎</i> your project{view !== "disc" ? <> <i className="arrow" aria-hidden="true">➤</i> the way the code travels</> : others > 0 ? <> · faint dots: not affected</> : null}
         </span>
       </p>
     </div>

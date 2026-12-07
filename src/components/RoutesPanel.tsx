@@ -49,7 +49,7 @@ export function RoutesPanel({ account, load, stamp, onPackage }: { account: stri
         </p>
       ) : (
         <p>
-          <strong>No single package to remove.</strong> {account} has separate ways in, so no one replacement takes it off your list. Locking versions is the defence here.
+          <strong>No single package to remove.</strong> {account} has separate ways in, so no one replacement takes it off your list. What helps instead: install from the lockfile and let new releases wait (chapter 02).
         </p>
       )}
     </div>

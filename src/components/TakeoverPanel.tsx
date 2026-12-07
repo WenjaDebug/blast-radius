@@ -21,7 +21,7 @@ export function TakeoverPanel({ account, run, reach, publishes, frozen = "npm ci
     return (
       <p className="takeover-start">
         <button onClick={() => void go()}>Play out the takeover</button>{" "}
-        <span className="hint">Writes the new releases an attacker could publish into a copy of the graph, asks what a fresh install would take, then throws the copy away.</span>
+        <span className="hint">A simulation: it adds a fake malicious release of each package this account can publish to a copy of the graph and counts what an install without a lockfile would pick up. Nothing on npm or in your project changes.</span>
       </p>
     );
   }

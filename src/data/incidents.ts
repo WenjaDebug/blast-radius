@@ -58,7 +58,7 @@ export const INCIDENTS: Incident[] = [
     ],
     sources: [
       { title: "Palo Alto Networks (two-hour window)", url: "https://www.paloaltonetworks.com/blog/cloud-security/npm-supply-chain-attack/" },
-      { title: "Trend Micro (Shai-Hulud worm)", url: "https://www.trendmicro.com/en/research/25/i/npm-supply-chain-attack.html" },
+      { title: "Trend Micro (the attack, and the worm a week later)", url: "https://www.trendmicro.com/en/research/25/i/npm-supply-chain-attack.html" },
       { title: "StepSecurity", url: "https://www.stepsecurity.io/blog/20-popular-npm-packages-compromised-chalk-debug-strip-ansi-color-convert-wrap-ansi" },
       { title: "The Hacker News", url: "https://thehackernews.com/2025/09/20-popular-npm-packages-with-2-billion.html" },
     ],
