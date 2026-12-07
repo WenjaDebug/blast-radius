@@ -639,3 +639,13 @@ details.worst > summary + * { margin-top: 8px; }
 @media (max-width: 760px) { .scope-bar .try:not(.open) { flex-wrap: wrap; overflow: visible; } .scope-bar .try:not(.open) > * { flex: 0 1 auto; } }
 /* Desktop: the left column sits in the middle of the stage's height instead of leaving a gap above the button. */
 @media (min-width: 1000px) { .stage-info { justify-content: center; } .stage-info .hero-actions { margin: 26px 0 0; padding-top: 0; } }
+
+/* Round 28: equal columns in the three backtest tables; code breaks at spaces first; settings table stays inside its card. */
+.kh-bt { table-layout: fixed; width: 100%; }
+.kh-bt td:first-child { width: 38%; }
+pre { word-break: normal !important; }
+.chips code { white-space: normal; overflow-wrap: anywhere; }
+.defence { min-width: 0; }
+@media (max-width: 700px) { .settings { table-layout: fixed; } .settings tbody th { width: 32%; } .settings thead th:first-child { width: 32%; } }
+.stage-graph { scroll-margin-top: 8px; }
+@media (max-width: 700px) { .settings code { white-space: normal; overflow-wrap: anywhere; } }

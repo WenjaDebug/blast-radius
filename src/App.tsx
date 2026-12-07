@@ -228,9 +228,9 @@ export default function App() {
     if (focus && !autoFocus.current) {
       // Only when the first screen is out of sight; a pick inside it must not move the page.
       // On a phone the stage is taller than the screen, so the graph itself is what has to be in view.
-      const el = (window.innerWidth < 1000 ? document.querySelector(".stage-graph") : null) ?? document.querySelector(".stage") ?? focusBox.current;
+      const el = (window.innerWidth < 700 ? document.querySelector(".stage-graph") : null) ?? document.querySelector(".stage") ?? focusBox.current;
       const r = el?.getBoundingClientRect();
-      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120 || (window.innerWidth < 1000 && (r.top < -40 || r.top > window.innerHeight * 0.45)))) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120 || (window.innerWidth < 700 && (r.top < -40 || r.top > window.innerHeight * 0.45)))) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     autoFocus.current = false;
   }, [focus]);
@@ -1206,7 +1206,7 @@ export default function App() {
           </details>
           <div className="find">
             <label htmlFor="find">Find a package</label>
-            <input id="find" type="search" placeholder="e.g. debug, types node" value={search} autoComplete="off" onChange={(e) => void find(e.target.value)} />
+            <input id="find" type="search" placeholder="e.g. debug" value={search} autoComplete="off" onChange={(e) => void find(e.target.value)} />
             {found.length > 0 && (
               <ul className="found">
                 {found.map((f) => (
@@ -1280,7 +1280,8 @@ export default function App() {
                     <p className="hint">
                       {focus.replay.byName.hits.length} installed {focus.replay.byName.hits.length === 1 ? "copy" : "copies"} of these packages {focus.replay.byName.hits.length === 1 ? "is" : "are"} in {prod ? "production" : "this project"}. If every
                       one of them were malicious, {plural(focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length, "other package")} would run
-                      it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies {focus.spread.targets.length === 1 ? "sits" : "sit"}
+                      it, through {focus.directByName.length} of your direct dependencies.{" "}
+                      {focus.spread.targets.length === 0 ? "None of those copies sits" : focus.spread.targets.length === 1 ? "Only 1 of those copies sits" : `Only ${focus.spread.targets.length} of those copies sit`}{" "}
                       behind a version range that could have received the bad release.
                     </p>
                   </details>
@@ -1316,7 +1317,7 @@ export default function App() {
                 <table>
                   <tbody>
                     {uploaders.map((u) => (
-                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.uploaded, Math.max(...uploaders.map((x) => x.uploaded)))}>
+                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.reach, Math.max(...uploaders.map((x) => x.reach)))}>
                         <td>{u.person}{!u.canPublish && <span className="hint"> (not on a publish list today)</span>}</td>
                         <td className="num">uploaded <strong>{u.uploaded}</strong> {u.uploaded === 1 ? "version" : "versions"} you run<span className="sub">{u.bare === u.uploaded ? "none with provenance" : u.bare > 0 ? `${u.bare} without provenance` : "all with provenance"}, {u.reach} packages run them</span></td>
                         <td className="go" aria-hidden>›</td>

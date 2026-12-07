@@ -396,7 +396,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     };
     if (still) draw(scene.end + 5, 0); else frame = requestAnimationFrame(loop);
     // Off screen, the drawing rests.
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting && e.intersectionRatio >= 0.35; }, { threshold: [0, 0.35, 1] });
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting && e.intersectionRatio >= (t0 < 0 ? Math.min(0.75, (window.innerHeight * 0.8) / Math.max(1, holder.clientHeight)) : 0.2); }, { threshold: [0, 0.2, 0.4, 0.6, 0.75, 1] });
     io.observe(holder);
 
     const near = (e: PointerEvent): string | null => {

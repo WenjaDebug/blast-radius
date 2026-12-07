@@ -155,8 +155,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               </p>
               <ul className="points">
                 <li><strong>{keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs}</strong> pairs of an account and a package it can publish here are of this kind.</li>
-                <li>Code from those {keys!.silent.summary.packages} packages runs in {keys!.silent.summary.silentReach} of {a.packages}.</li>
-                <li>Most reach: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
+                <li>Code from those {keys!.silent.summary.packages} packages runs in {keys!.silent.summary.silentReach} of the {a.packages} packages.</li>
+                <li>The accounts with the widest reach through such keys alone: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
                 <li>What helps here is a release-age delay.</li>
               </ul>
               <p className="aside">
@@ -212,7 +212,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           ))}
           <ul className="points">
             <li><strong>What it misses.</strong> An account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the project's own workflow with valid provenance.</li>
-            <li><strong>False alarms.</strong> The guard flags 2 to 5 in 100 ordinary releases. In the last 30 update pull requests of Uptime Kuma and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.</li>
+            <li><strong>False alarms.</strong> The guard flags 2 to 5 in 100 ordinary releases. In the last 50 update pull requests of Uptime Kuma (21) and Jellyfin Web (29), almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.</li>
             <li><strong>In CI.</strong> <code>--max-flagged-releases 0</code>. Facts to look at, not a verdict.</li>
           </ul>
           <p className="sources">

@@ -221,7 +221,7 @@ export const QUERIES = {
     }
     WITH collect({key: d.key, name: d.name, packages: packages, accounts: accounts}) AS rows
     // Accounts only one direct dependency brings, grouped once (comparing
-    // every row with every other row took a minute on n8n).
+    // every row with every other row took a minute on a large project).
     CALL (rows) {
       UNWIND rows AS r
       UNWIND r.accounts AS a
