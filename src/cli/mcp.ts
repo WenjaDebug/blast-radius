@@ -21,7 +21,7 @@ import { simulateTakeover, type Transactional } from "../core/takeover";
 import { accountRoutes, chokepoints, PATH_TIPS, without } from "../core/routes";
 import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
 import { GUARD_TEXT, guardUpdate, reasons } from "../core/guard";
-import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended } from "../core/keys";
+import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended, type HistorySnapshot } from "../core/keys";
 
 export interface McpContext {
   lockfile: string;
@@ -31,6 +31,7 @@ export interface McpContext {
   maintainers: Maintainers;
   queries: GuardedQueries; // read_cypher, with a time limit per query
   tx: Transactional; // the store under db, for simulate_takeover's rolled-back writes
+  history?: HistorySnapshot; // --offline: the release history from the snapshot, instead of npm
 }
 
 const TOOLS = [
@@ -171,9 +172,9 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
   }
   if (name === "sleeping_keys") {
     const g = scopedDb(ctx, !!args.dev);
-    const asOf = new Date().toISOString();
+    const asOf = ctx.history?.asOf ?? new Date().toISOString();
     if (!withHistory.has(g)) {
-      addHistory(g, { asOf, names: historyFromLogs(await allLogs(ctx)) });
+      addHistory(g, ctx.history ?? { asOf, names: historyFromLogs(await allLogs(ctx)) });
       withHistory.add(g);
     }
     const limit = Math.max(1, Math.min(30, Number(args.limit ?? 10) || 10));

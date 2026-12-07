@@ -3,7 +3,7 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad   # one pinned commit of this repository
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26   # one pinned commit of this repository
 npx -y $K package-lock.json     # your lockfile
 npx -y $K louislam/uptime-kuma  # or a public GitHub project
 npx -y $K express               # or a package name, before you add it
@@ -30,7 +30,7 @@ The CLI asks npm for the exact write-access list of each package (the browser ca
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](../src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad public/examples/acme-webshop/package-lock.json \
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26 public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: WenjaDebug/blast-radius@52b30441e14e66cd49f94a7075569d6f9a9a65ad
+      - uses: WenjaDebug/blast-radius@cff4a93b0e5c5d43496ed34a0da1558ccb21ea26
         with:
           lockfile: package-lock.json   # or pnpm-lock.yaml, yarn.lock
           max-new-accounts: 0           # leave empty to report only
@@ -81,7 +81,7 @@ Accounts that can publish the same packages share a row, and the comment shows a
 Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
 
 ```yaml
-- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
@@ -107,7 +107,9 @@ Every run prints a fix plan computed from the graph: which direct dependencies, 
 The changes that cut the most accounts (each step recounted by Relate):
   1. replace or drop next-auth: 23 accounts only it brings in production (139 -> 116)
   2. replace or drop winston: 23 more accounts only it brings in production once the ones above are gone (116 -> 93)
+     measure a lead: --replace winston=pino  (pino: a logger with fewer dependencies)
   3. replace or drop express: 15 more accounts only it brings in production once the ones above are gone (93 -> 78)
+     measure a lead: --replace express=fastify  (fastify: another web framework; measure it, it may bring more accounts)
   139 -> 78 accounts (44% fewer), if a replacement brings no new accounts.
   No small change removes matheuss: it comes in through 6 of your 18 direct dependencies.
 ```
@@ -143,7 +145,7 @@ pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { 'sharp@0.33.5': tr
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad package-lock.json --add mongoose --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26 package-lock.json --add mongoose --max-new-accounts 0
 ```
 
 ```text
@@ -161,7 +163,7 @@ npm resolves the new lockfile in a temporary copy of the project (`--package-loc
 For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with five tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
 
 ```json
-{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad", "package-lock.json", "--mcp"] } } }
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26", "package-lock.json", "--mcp"] } } }
 ```
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
@@ -199,7 +201,7 @@ Sleeping keys: 114 of the 169 accounts have not released any of these packages i
 Code that one of them can publish runs in 207 of 385 packages. ...
 Sleeping keys with the widest reach:
   dougwilson             reach   54, can publish 43 packages by name, last release here: 2024-07-25
-  rauchg                 reach   43, can publish 1, last release here: 2015-04-20
+  matheuss               reach   43, can publish 1 package by name, last release here: never
   ...
 Packages with no release in two years whose every account is asleep too (the coa and rc pattern):
   safer-buffer@2.1.2             last release 2018-04-08, 29 packages depend on it; chalker
@@ -212,19 +214,19 @@ With `--diff`, every version the update brings is checked against its package's 
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad package-lock.json --takeover dougwilson
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26 package-lock.json --takeover dougwilson
 ```
 
 ```text
 Takeover of dougwilson, simulated in a Relate transaction and rolled back:
   The attacker publishes 36 new patch releases, one for each release line of the 36 packages you have that the account can publish. With your lockfile and `npm ci`, none of them would be installed.
   A fresh install or an update would take 31 of them into production, and 4 more production packages depend on those, through 4 of your direct dependencies: axios, cors, express, next-auth.
-  Counting dev tools, a fresh install would run 31 of the new releases, install scripts included, on developer machines and in CI.
+  Dev tools add none. On developer machines and in CI, the same releases could run at install time if the attacker adds an install script.
   Shortest chains:
     cors@2.8.7 (new)
     cors -> vary@1.1.3 (new)
     express -> accepts@1.3.9 (new)
-  Nothing was kept: 1,073 nodes and 3,751 relationships before, 1,073 and 3,751 after the rollback.
+  Nothing was kept: 1,203 nodes and 5,348 relationships before, 1,203 and 5,348 after the rollback.
 ```
 
 It runs on the `.rl` file the command writes, so "nothing was kept" is about the file you get: no `malicious` node and no `takenOver` account is left in it. Five of dougwilson's packages are not taken: something asks for an exact version. The same simulation is the `simulate_takeover` MCP tool. The queries are in [`src/core/takeover.ts`](../src/core/takeover.ts).

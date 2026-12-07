@@ -104,7 +104,7 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
 
 // The command-line tool, run straight from the repository, pinned to a commit:
 // a tool that runs next to a CI token should not change under you.
-const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66cd49f94a7075569d6f9a9a65ad";
+const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26";
 type SmallWorld = { takenAt: string; highImpact: number; half: string[]; accounts: Record<string, [reach: number, rank: number]> };
 let smallWorldOnce: Promise<SmallWorld | null> | null = null;
 const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
