@@ -139,6 +139,8 @@ function layout(spread: Spread, chains: string[][], others: number): Scene {
 // The two flat views. "paths": only the shortest chains, in layers from the
 // project to the account, every name printed. "rings": every affected package,
 // seen from straight above, the account in the middle and one ring per hop.
+const bareList = (xs: string[]) => { const u = [...new Set(xs)]; return u.length > 3 ? `${u.slice(0, 3).join(", ")} and ${u.length - 3} more` : u.length < 2 ? u.join("") : `${u.slice(0, -1).join(", ")} and ${u.at(-1)}`; };
+
 function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings", tall: boolean): Scene {
   const targets = new Set(spread.targets);
   const out = new Map<string, string[]>();
@@ -203,15 +205,48 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
       cross.set(k, v);
       return v;
     };
-    const tops = chains.map((p) => p[0]).filter((k, i, xs) => xs.indexOf(k) === i);
+    // A package never sits above one that depends on it, so the spread reads one way.
+    for (let i = 0, moved = true; moved && i < keys.size; i++) {
+      moved = false;
+      for (const e of onChain) {
+        const [x, y] = e.split(">");
+        if (depth.has(x) && depth.has(y) && depth.get(y)! <= depth.get(x)!) { depth.set(y, depth.get(x)! + 1); moved = true; }
+      }
+    }
+    // A replay has no account at the far end: lay it out from the poisoned package,
+    // one layer per step the code travels, the project last.
+    if (!spread.account && hop.size) {
+      const far = Math.max(0, ...[...hop].filter(([k]) => k !== ROOT_KEY).map(([, h]) => h)) + (keys.has(ROOT_KEY) ? 1 : 0);
+      for (const k of keys) depth.set(k, k === ROOT_KEY ? 0 : far - (hop.get(k) ?? 0));
+      kids.clear();
+      for (const [x, y] of via) if (x !== ROOT_KEY) kids.set(y, [...(kids.get(y) ?? []), x]);
+    }
+    const tops = (!spread.account && hop.size ? [...keys].filter((k) => hop.get(k) === 0) : chains.map((p) => p[0])).filter((k, i, xs) => xs.indexOf(k) === i);
     for (const k of tops) place(k);
+    if (!spread.account && hop.size && keys.has(ROOT_KEY)) cross.set(ROOT_KEY, Math.max(0, slot - 1) / 2);
     const deepest = Math.max(1, ...depth.values());
     layers = deepest + (spread.account ? 2 : 1);
     const span = Math.max(1, slot - 1);
     for (const k of keys) {
       const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
       const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
-      pos.set(k, tall ? [c, l] : [l, c]);
+      // Side by side, a replay reads left to right: from the poisoned package to the project.
+      pos.set(k, tall ? [c, l] : [spread.account ? l : -l, c]);
+    }
+    // A dot that happens to lie on a link between two others reads as a stop on it: move it aside.
+    const ci = tall ? 0 : 1, li = tall ? 1 : 0;
+    for (let round = 0; round < 3; round++) for (const e of onChain) {
+      const [x, y] = e.split(">");
+      const A = pos.get(x), B = pos.get(y);
+      if (!A || !B) continue;
+      for (const k of keys) {
+        if (k === x || k === y) continue;
+        const P = pos.get(k)!;
+        const f = (P[li] - A[li]) / ((B[li] - A[li]) || 1);
+        if (f <= 0.05 || f >= 0.95) continue;
+        const on = A[ci] + (B[ci] - A[ci]) * f;
+        if (Math.abs(P[ci] - on) < 0.16) P[ci] = Math.max(-1, Math.min(1, on + (P[ci] >= on && on < 0.8 ? 0.26 : -0.26)));
+      }
     }
     const ends = [...keys].filter((k) => targets.has(k));
     const mid = ends.length ? ends.reduce((a, k) => a + pos.get(k)![tall ? 0 : 1], 0) / ends.length : 0;
@@ -361,9 +396,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       if (flat) {
         const rings = scene.view === "rings";
         // Room for the names around the drawing.
-        const side = rings ? 14 : narrow ? 46 : 70, top = 30, bottom = 34;
+        const side = rings ? 14 : narrow ? 46 : 70, top = 30, bottom = spread.account ? 34 : 48;
         if (narrow) {
-          const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(640, (scene.layers - 1) * 92 + top + bottom)));
+          const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(540, Math.round(window.innerHeight * 0.74), (scene.layers - 1) * 92 + top + bottom)));
           if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
         }
         sx = (w - side * 2) / 2; sy = (h - top - bottom) / 2;
@@ -447,6 +482,18 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         g.lineWidth = hot ? 2.2 : l.kind === "chain" ? 1.6 : l.kind === "mainbeam" ? 1.3 : 0.8;
         if (beam) g.setLineDash([5, 5]); else g.setLineDash([]);
         g.stroke();
+        // In the flat views an arrowhead says which way the code travels.
+        if (flat && l.kind === "chain" && on >= 1) {
+          const ang = Math.atan2(to.y - from.y, to.x - from.x), mx = from.x + (to.x - from.x) * 0.56, my = from.y + (to.y - from.y) * 0.56, q = 6.5;
+          g.setLineDash([]);
+          g.fillStyle = RED;
+          g.globalAlpha = hot ? 1 : 0.9 * quiet;
+          g.beginPath();
+          g.moveTo(mx + Math.cos(ang) * q, my + Math.sin(ang) * q);
+          g.lineTo(mx + Math.cos(ang + 2.5) * q, my + Math.sin(ang + 2.5) * q);
+          g.lineTo(mx + Math.cos(ang - 2.5) * q, my + Math.sin(ang - 2.5) * q);
+          g.closePath(); g.fill();
+        }
         // The flash as the link arrives, and afterwards a light that keeps travelling along it.
         if (l.kind === "chain" || l.kind === "mainbeam") {
           const flash = on < 1 ? 1 : 0;
@@ -534,6 +581,17 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         g.strokeText(text, x, y);
         g.fillStyle = d.kind === "account" ? "#f4d28a" : d.kind === "root" ? "#ffd3dc" : d.kind === "target" ? "#ffd0a8" : "#e8ecf4";
         g.fillText(text, x, y);
+        // Say what the two ends are, where the picture has room for words.
+        const note = !flat ? "" : d.kind === "root" ? "your project" : d.kind === "target" && !spread.account ? "poisoned version" : "";
+        if (note) {
+          g.font = `500 ${phone ? 10.5 : 11}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+          const nw = g.measureText(note).width;
+          const nx = Math.max(4 + nw / 2, Math.min(w - 4 - nw / 2, x));
+          g.strokeText(note, nx, y + 14);
+          g.fillStyle = d.kind === "root" ? "#e9a9b6" : "#e0a878";
+          g.fillText(note, nx, y + 14);
+          placed.push([nx - nw / 2 - 3, y + 2, nx + nw / 2 + 3, y + 18]);
+        }
       }
       g.globalAlpha = 1;
     };
@@ -599,7 +657,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         {pick && pick !== ACCOUNT && pick !== ROOT_KEY
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
           : view === "paths"
-            ? <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>All {counted.toLocaleString("en")} affected packages, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
+            ? !spread.account
+              ? <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} and {shown - inPlay < counted - inPlay ? `${shown - inPlay} of the ${counted - inPlay}` : counted - inPlay === 1 ? "the 1 package" : `all ${counted - inPlay}`} {shown - inPlay < counted - inPlay || counted - inPlay !== 1 ? "packages" : ""} that would load it{shown < counted ? <>: those on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} to {projectName}. Rings shows all {counted - inPlay}.</> : "."}</>
+              : <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>All {counted.toLocaleString("en")} affected packages, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
             : <>{spread.account
               ? <>All {counted.toLocaleString("en")} affected packages are lit</>
               : <>{inPlay} compromised and the {counted - inPlay} that {counted - inPlay === 1 ? "runs" : "run"} {inPlay === 1 ? "its" : "their"} code are lit</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>, one ring per step away from {spread.account ? "the account" : "the compromised package"}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {touch ? "tap" : "click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
@@ -614,7 +674,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       <p className="hint graph-legend">
         <span className="legend">
           {spread.account && <><i className="dot violet" /> the account </>}
-          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code
+          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code{view !== "disc" && <> <i className="arrow" aria-hidden="true">➤</i> the way the code travels</>}
         </span>
       </p>
     </div>

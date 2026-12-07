@@ -9,6 +9,7 @@ export interface Incident {
   title: string;
   date: string; // ISO date
   summary: string;
+  how?: string; // the first step in one line, for the replay's step list
   account?: string; // npm account that was taken over
   window: string; // how long the bad versions were online, in words
   devNote?: string; // why dev-only reach still matters for this incident
@@ -27,6 +28,7 @@ export const INCIDENTS: Incident[] = [
     title: "The phished maintainer (September 2025)",
     date: "2025-09-08",
     account: "qix",
+    how: "8 September 2025: a phishing e-mail gives an attacker the npm login of one maintainer.",
     window: "roughly two hours",
     devNote:
       "Dev tools run on developer machines and in CI, not in your users' browsers, so this payload would not have reached your users through them. They are still a target: a week later the self-spreading Shai-Hulud worm stole cloud tokens from exactly those machines and spread through npm accounts.",
@@ -66,6 +68,7 @@ export const INCIDENTS: Incident[] = [
     title: "The axios takeover (March 2026)",
     date: "2026-03-31",
     window: "about three hours",
+    how: "31 March 2026: an attacker takes over the npm account of a maintainer of axios.",
     devNote:
       "The payload ran in an install script, so it ran wherever the package was installed: developer machines and CI included, not only production.",
     summary:
@@ -88,6 +91,7 @@ export const INCIDENTS: Incident[] = [
     title: "ChainDrop: signed, and still malicious (August 2026)",
     date: "2026-08-04",
     window: "about one to three hours, then a worm",
+    how: "4 August 2026: an attacker pushes a payload to the keyv repository; the project's own release workflow builds and publishes it.",
     devNote:
       "The worm stole npm tokens from the machines that installed it and published from other maintainers' accounts, so developer machines and CI were its way to spread. This replay covers only the first wave, the 30 releases listed here.",
     summary:

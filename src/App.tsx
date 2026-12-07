@@ -805,6 +805,25 @@ export default function App() {
     : focus?.kind === "package" ? { title: `If ${bare(focus.key)} were compromised`, spread: focus.spread }
     : focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 ? { title: focus.incident.title, spread: focus.spread }
     : null;
+  // The replay in four plain steps, so the picture below needs no guessing.
+  const story = ((): ReactNode[] | null => {
+    if (focus?.kind !== "incident" || !graph || !focus.replay.fresh.edges.length || !focus.replay.fresh.affected.includes(ROOT_KEY)) return null;
+    const whatIf = focus.incident.id === "what-if";
+    const hit = [...new Set(focus.spread.targets.map(bare))];
+    const names = hit.length > 3 ? `${hit.slice(0, 3).join(", ")} and ${hit.length - 3} more` : list(hit);
+    const total = focus.incident.packages.length;
+    // A package that turns red without asking for a poisoned package itself.
+    const far = focus.spread.paths.find((p) => p.length >= 4);
+    const via = far ? { who: bare(far[far.length - 3]), through: bare(far[far.length - 2]), end: bare(far[far.length - 1]) } : null;
+    return [
+      whatIf ? <>Suppose an attacker can publish for {names}, for example from a hijacked npm account.</> : focus.incident.how ?? <>An attacker gets malicious releases onto npm.</>,
+      total > 1
+        ? <>They publish poisoned versions of {total} packages. {graph.projectName} uses {hit.length === 1 ? "one of them" : `${hit.length} of them`}: <strong className="amber">{names}</strong>, the orange dot{hit.length === 1 ? "" : "s"}.</>
+        : <>They publish a poisoned version of <strong className="amber">{names}</strong>, the orange dot. {graph.projectName} uses it.</>,
+      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. Those dots turn <strong className="redtext">red</strong>, one step at a time: {plural(packagesIn(focus.replay.fresh.affected), "package")}.{via && via.who !== graph.projectName ? <> {via.who} never asks for {via.end} itself; it uses {via.through}, which does.</> : null}</>,
+      <>{graph.projectName} at the top installs all of them, so the attacker's code {whatIf ? "runs" : "would have run"} in {graph.projectName}.</>,
+    ];
+  })();
   useEffect(() => {
     if (!top || !graph || noAccounts || focus) return;
     autoFocus.current = true;
@@ -921,9 +940,14 @@ export default function App() {
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
                 <p className="hero-graph-sub">
                   {focus.replay.fresh.affected.includes(ROOT_KEY)
-                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "run" : "have run"} the malware after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "load" : "have loaded"} the poisoned {focus.spread.targets.length === 1 ? bare(focus.spread.targets[0]) : "releases"} and run {focus.spread.targets.length === 1 ? "its" : "their"} code after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
+              )}
+              {story && (
+                <ol className="steps story">
+                  {story.map((line, i) => <li key={i}>{line}</li>)}
+                </ol>
               )}
               <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               <p className="stage-foot">
