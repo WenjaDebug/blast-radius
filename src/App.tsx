@@ -1,3 +1,4 @@
+import { day } from "./core/day";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "./core/lockfile";
@@ -785,7 +786,7 @@ export default function App() {
   const worldLine = (
     <p className="lede-world">
             Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
-            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>).
+            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 Dec 2026</a>).
           </p>
   );
   // The graph in the hero: whatever the reader opened last, or the account the headline names.
@@ -909,7 +910,7 @@ export default function App() {
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
                 <p className="hero-graph-sub">
                   {focus.replay.fresh.affected.includes(ROOT_KEY)
-                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "run" : "have run"} the malware after a fresh install, through {list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "run" : "have run"} the malware after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
@@ -945,7 +946,7 @@ export default function App() {
               <div className="tab-body">
                 <p className="hint">The accounts that reach furthest into {graph.projectName}. Pick one to draw what a takeover would reach.</p>
                 <ol className="pick-list">
-                  {people.slice(0, 7).map((r, i) => (
+                  {people.slice(0, typeof window !== "undefined" && window.innerWidth >= 1000 && window.innerHeight >= 860 ? 9 : 7).map((r, i) => (
                     <li key={r.person}>
                       <button className={focus?.kind === "person" && focus.person === r.person ? "pick on" : "pick"} style={barStyle(r.reach, people[0].reach)} onClick={() => void showPerson(r.person)}>
                         <span className="pick-rank">#{i + 1}</span><span className="pick-name">{r.person}</span><span className="pick-num">{r.reach} packages</span>
@@ -1097,7 +1098,7 @@ export default function App() {
             return (
               <p className="world-line">
                 {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
-                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
+                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({day(world.takenAt)})</a>
               </p>
             );
           })()}
@@ -1121,7 +1122,7 @@ export default function App() {
         <section className="answer">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
               {source.workspace && !workspaces.length && <> Counting only the workspace <code>{source.workspace}</code>, the folder in your link, from the monorepo's lockfile.</>}
               {workspaces.length > 1 && (
@@ -1294,7 +1295,7 @@ export default function App() {
               </p>}
             </section>
           )}
-          <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
+          <div className="part" id="accounts"><span className="part-kicker">Rankings</span><span className="part-sub">Packages and accounts by reach, each list one Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
               <Fold title="How the versions you run reached npm" closed>
@@ -1344,8 +1345,14 @@ export default function App() {
             </div>
             <div>
               <Fold title="Accounts your project trusts most">
-              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Can publish" counts the installed versions it could replace today (a package installed in two versions counts twice); the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
-                {" "}Across all of npm, 9 accounts can publish into half of its 17,124 high-impact packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
+              <p className="hint">npm accounts that can publish code your project runs, by how far a takeover would reach. Tap one to see its reach.</p>
+              <ul className="points">
+                <li><strong>Reach:</strong> packages that run the account's code, as a share of all {stats.packages.toLocaleString("en")}.</li>
+                <li><strong>Can publish:</strong> the installed versions it could replace today. A package installed in two versions counts twice.</li>
+                <li>The list of uploaders counts something else: the versions an account actually uploaded.</li>
+                <li>This says nothing about the people themselves.</li>
+              </ul>
+              <p className="sources">Across all of npm, 9 accounts can publish into half of its 17,124 high-impact packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
                 <tbody>
                   {people.slice(0, 10).map((p) => (
@@ -1410,7 +1417,7 @@ export default function App() {
               )}
               {source?.kind === "repo" && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
-                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit, e.g. v2.0.0" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
+                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
                   <button className="secondary" type="submit">Compare</button>
                 </form>
               )}
