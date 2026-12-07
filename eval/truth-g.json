@@ -1,0 +1,21 @@
+{
+ "g1": 6,
+ "g2": {
+  "feross": 28
+ },
+ "g3": {
+  "call-bind-apply-helpers": "ljharb",
+  "dunder-proto": "ljharb",
+  "entities": "fb55",
+  "es-define-property": "ljharb",
+  "es-errors": "ljharb",
+  "es-object-atoms": "ljharb",
+  "get-intrinsic": "ljharb",
+  "get-proto": "ljharb",
+  "gopd": "ljharb",
+  "has-symbols": "ljharb",
+  "hasown": "ljharb",
+  "inherits": "isaacs",
+  "math-intrinsics": "ljharb"
+ }
+}

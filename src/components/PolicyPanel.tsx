@@ -3,6 +3,7 @@
 // wait longer, new accounts fail CI, and only the known install scripts run.
 import { useState } from "react";
 import type { Policy } from "../core/policy";
+import { advice } from "../core/manager";
 
 const n = (x: number) => x.toLocaleString("en");
 
@@ -26,15 +27,29 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
     <div className="policy">
       <h3>First: commit a policy</h3>
       <p>
-        Updates of <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> wait {days.slow} days after each release before your update bot (Renovate) offers them, every other dependency {days.all} days: the ones that bring in code from
-        {" "}{wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or that one account alone can publish ({n(lone)})</> : null}.
-        {" "}The three attacks replayed below had their malicious releases online for about one to three hours, well inside that wait. A pull request that adds an account fails CI{scripts.length ? <>, and only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script</> : null}.
+        <strong>Make new releases wait.</strong> The three attacks replayed on this page had their malicious releases online for about one to three hours.
+        A wait of a few days is well outside that.
       </p>
+      <ul className="points">
+        <li>
+          <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies wait {days.slow} days.</strong>{" "}
+          They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or only one account can publish them ({n(lone)} of the {n(slow.length)})</> : null}.
+        </li>
+        <li><strong>Every other dependency waits {days.all} days</strong> before your update bot (Renovate) offers a new release.</li>
+        <li><strong>A pull request that adds an account fails CI.</strong></li>
+        {scripts.length ? <li><strong>Only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script.</strong></li> : null}
+      </ul>
       <div className="policy-files">
-        <p className="policy-slow">{slow.map((s, i) => <span key={s.name}>{i ? ", " : ""}<code>{s.name}</code></span>)}</p>
+        <details className="policy-slow">
+          <summary>The {n(slow.length)} dependencies that wait {days.slow} days</summary>
+          <p className="chips">{slow.map((s) => <code key={s.name}>{s.name}</code>)}</p>
+        </details>
         <FileBlock name="renovate.json" text={policy.files.renovate} />
-        <FileBlock name=".npmrc" text={policy.files.npmrc} />
+        {policy.files.age
+          ? <FileBlock name={policy.files.age.file} text={policy.files.age.text} />
+          : <p className="aside">{advice(policy.manager).name} has no release-age setting of its own; the Renovate wait above still applies to update pull requests.</p>}
         <FileBlock name=".github/workflows/ci.yml (steps)" text={policy.files.ci} />
+        {policy.files.scripts ? <FileBlock name="Install scripts" text={policy.files.scripts} /> : null}
       </div>
     </div>
   );

@@ -1,0 +1,12 @@
+Data: the production packages of 29 open-source npm projects (lockfiles at pinned commits, Linux x64): 30,309 (project, installed package) pairs, 38,135 (npm account, package) pairs saying which account can publish the next version of which installed package, and 15,571 rows saying when an account last released a version of a package name (release history as of 2026-12-06).
+
+Terms:
+- A package is one installed version, written name@version; a package name is the part before the version. A project "installs" a package when it is in its production install.
+- An account "reaches" a project when it can publish at least one package that project installs.
+- An account's latest release is the latest last-release time over every row for that account in the release history. An account is "asleep" when that time is more than 730 days (730 × 24 hours) before 2026-12-06T00:00:00.000Z, and "never" when it has no row at all.
+
+Data access: a graph database (Relate, Cypher), and nothing else: run `./cypher 'QUERY'` in the current folder for one read-only Cypher query (JSON rows back), and `./cypher schema` for the labels, properties and relationships. Nodes: (:Project {name}), (:Package {key, name, version}) shared by every project that installs it, (:Person {name}) for npm accounts. Relationships: (:Project)-[:RUNS]->(:Package) for each installed package, (:Project)-[:DIRECT]->(:Package) for direct dependencies, (:Person)-[:MAINTAINS]->(:Package) when the account can publish it, (:Person)-[:RELEASED {last}]->(:Package) to every installed package of a name the account released, with last its latest release of that name (a datetime). Each query is stopped after 30 seconds. Do not read files other than through ./cypher; do not write code to work around it.
+
+Question: Among the accounts that are asleep or never, which reaches the most projects, and how many? If several tie, list all of them.
+
+End with exactly one line: ANSWER: {"<account>": <number>, ...}

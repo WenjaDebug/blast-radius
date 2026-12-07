@@ -8,6 +8,13 @@ const ResultGraph = lazy(() => import("./ResultGraph").then((m) => ({ default: m
 
 const EXAMPLES: Array<{ title: string; query: string }> = [
   {
+    title: "The headline number",
+    query: `// Accounts that can publish a package this project runs
+MATCH (m:Person)
+WHERE EXISTS { (m)-[:MAINTAINS]->(:Package) }
+RETURN count(m) AS accounts`,
+  },
+  {
     title: "Packages that hang on a single account",
     query: `// Packages only one npm account can publish, by how many packages depend on them
 MATCH (k:Package)<-[:MAINTAINS]-(p:Person)
@@ -79,14 +86,15 @@ function Plan({ step }: { step: PlanStep }) {
     <li>
       <code>{step.op}</code>
       {step.details && <span className="plan-details"> {step.details}</span>}
-      <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>
+      {/* Relate reports no numbers for some operators; three zeros would read as a bug. */}
+      {(step.rows > 0 || step.hits > 0 || step.ms > 0) && <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>}
       {step.children.length > 0 && <ul>{step.children.map((c, i) => <Plan key={i} step={c} />)}</ul>}
     </li>
   );
 }
 
 export function AskGraph({ client, projectName, scopeLabel }: { client: RelateClient; projectName: string; scopeLabel: string }) {
-  const [query, setQuery] = useState(EXAMPLES[0].query);
+  const [query, setQuery] = useState(EXAMPLES[1].query);
   const [profile, setProfile] = useState(false);
   const [result, setResult] = useState<ConsoleResult | null>(null);
   const [running, setRunning] = useState(false);
@@ -106,11 +114,18 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
   return (
     <section className="ask" id="ask">
       <h2>Ask the graph yourself</h2>
-      <p className="hint">
-        Every answer on this page is a Cypher query on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}):{" "}
-        <code>(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code> and{" "}
-        <code>(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>. Your project is the package with key <code>'&lt;root&gt;'</code>.
+      <p>
+        The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}).
       </p>
+      <details className="more">
+      <summary>What is in the graph (schema)</summary>
+      <ul className="points">
+        <li><code className="long">(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code></li>
+        <li><code className="long">(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>: the account can publish the next version.</li>
+        <li>Your project is the package with key <code>'&lt;root&gt;'</code>.</li>
+        <li>The headline counts accounts with a <code>MAINTAINS</code> link. <code>count(:Person)</code> is higher: it also holds accounts that only uploaded or once released a version.</li>
+      </ul>
+      </details>
       <div className="examples">
         {EXAMPLES.map((ex) => (
           <button key={ex.title} className="secondary small" onClick={() => pick(ex.query)}>{ex.title}</button>

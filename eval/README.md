@@ -19,6 +19,10 @@ So the evaluation is evidence that the graph gives correct answers and that its 
 
 Set E repeated it on registry data (21,926 packages), where we expected a shell to struggle: it did not (12 / 12 with both model sizes, about ten seconds a question; the graph 12 / 12 and 10 / 12, slower). Set D added the product's own path tools on the whole lockfile: an agent with them and no code execution was as accurate as the shell (18 / 18 with both model sizes) at about the same cost, while Cypher alone took five to ten times as long. Set C (below) asked the hardest version of the question we could write: chains and removals only, the same rows in every setup, and one setup with no code execution at all. The graph did not win there either: with the large model 18 / 18 with the graph, 18 / 18 with a shell, 17 / 18 with nothing but file reading.
 
+Set F (6 Dec 2026, [results-f.md](results-f.md)) joined three sources: the dependency graph, one real lockfile update and the release history of the updated packages (who uploaded each version, and when). The small model answered 6 of 6 with the graph and 6 of 6 with a shell on the same rows as CSV files; the shell was about a third faster. A third setup that had to fetch the history from npm itself was about as fast; its two differences come from our data's reading of trusted publishing, which the prompt did not state. Same conclusion.
+
+Set G (6 Dec 2026, [results-g.md](results-g.md)) asked three questions across 29 projects in one store (the `keyholders org` graph). The small model answered 3 of 3 with the graph and 2 of 2 with a shell (one shell run ended without a report); time and tokens were about the same. Same conclusion at this scale.
+
 ## What we found
 
 | | Graph | Baseline |

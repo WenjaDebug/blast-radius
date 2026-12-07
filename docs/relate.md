@@ -23,6 +23,7 @@
 | HTTP Query API | The store from `curl` or any HTTP client | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/http-query-api/) |
 | MCP server | A coding agent asks the graph before it adds a dependency | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/mcp/) |
 | Explicit transactions (`begin` / `rollback`) in the native client | `--takeover` writes an attack into the graph, answers with Cypher, and rolls it back; the store is unchanged | [`src/core/takeover.ts`](../src/core/takeover.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
+| Temporal types (`datetime`, `duration`) | Each account's last release as a Relate datetime; one statement marks every key `active`, `asleep` or `never` | [`src/core/keys.ts`](../src/core/keys.ts) | [docs](https://relatedb.ai/docs/reference/cypher/) |
 | A CI gate | `keyholders --diff git:origin/main --max-new-accounts 0` fails a pull request that adds accounts | [`src/cli/main.ts`](../src/cli/main.ts) | [docs](https://relatedb.ai/docs/guides/agents/use-in-ci/) |
 
 A 5 s watchdog terminates the worker on a runaway console query and reloads the graph, so the page never hangs.
@@ -46,7 +47,7 @@ A lockfile is private, so the database runs where the file already is: in the us
 - `BUNDLES`: the lockfile marks the package `inBundle`, so it ships inside the bundler's tarball. A new release of it does not reach the project until the bundler publishes again, so a bundled package has no `MAINTAINS` edges: the bundler's accounts are the ones that can change it.
 - `provenance`: the installed version has a signed, public record of the repository and workflow that built it. `trusted`: it was published through trusted publishing. Both are facts, not verdicts.
 
-All Cypher lives in [`src/core/graphdb.ts`](../src/core/graphdb.ts). Every number on the page comes from a Cypher query; the only step outside Cypher is checking a version against a semver range in the incident replay. The blast radius of one package:
+All Cypher lives in [`src/core/graphdb.ts`](../src/core/graphdb.ts). The graph answers come from Cypher queries; the steps outside Cypher are checking a version against a semver range (incident replay), and fetching one input of the release guard (the creation date of an added dependency). Whether another release line got a release in the three hours before is Cypher too (`MULTI_QUERY` in [guard.ts](../src/core/guard.ts)). The blast radius of one package:
 
 ```cypher
 MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->+(t:Package {key: $key})

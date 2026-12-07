@@ -1,0 +1,13 @@
+Project: the npm project jellyfin/jellyfin-web, whose lockfile changed in commit d331b62af (2026-11-01, "Merge pull request #8736 from jellyfin/renovate/major-webpack"): 1589 packages it installs on Linux x64 after that update (development tools included), the 3585 dependency links between them, which 76 of them are new versions this update brought, and the release history of the 70 packages that got a new version: 3516 releases up to the update, each with its time and the npm account that uploaded it.
+
+Terms:
+- A package is one installed version, written name@version. The project itself is <root> and is not a package.
+- A new version is a package the lockfile did not have before this update.
+- A release is one version of a package published on npm, installed or not. The uploader is the npm account that uploaded it; it is unknown for some releases.
+- "Earlier" and "previous" compare release times. 730 days means 730 × 24 hours.
+
+Data: a graph database (Relate, Cypher), and nothing else: run `./cypher 'QUERY'` in the current folder for one read-only Cypher query (JSON rows back), and `./cypher schema` for the labels, properties and relationships. Nodes: (:Package {key, name, version, new}) where key is name@version and new is true for the new versions, the project is (:Package {key: '<root>'}); (:Package)-[:DEPENDS_ON]->(:Package), one per dependency link; (:Release {package, version, released_at}) with released_at a datetime; (:Account {name})-[:UPLOADED]->(:Release) when the uploader is known; (:Release)-[:INSTALLED_AS]->(:Package) for releases the project installs. Each query is stopped after 30 seconds; prefer ANY SHORTEST for reachability, e.g. MATCH ANY SHORTEST (x:Package)-[:DEPENDS_ON]->*(k:Package {key: 'a@1.0.0'}). Do not read files other than through ./cypher; do not write code to work around it.
+
+Question: Look at the new versions whose package had at least one earlier release. Which of them were uploaded by an account that had uploaded none of those earlier releases? For each of them, how many packages of the project run it: the package itself plus every package that depends on it directly or indirectly?
+
+End with exactly one line: ANSWER: {"<name@version>": <number>, ...}   (an empty object {} if there are none)

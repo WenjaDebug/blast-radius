@@ -84,7 +84,7 @@ export function KeyRing({ people, total, project, highlight, onPick }: {
             can ship code to <strong>{shown.reach}</strong> of {total} packages ({Math.round(shown.share * 100)}%)
           </>
         ) : null}
-        <span className="kr-key">One dot per account. Closer and bigger: reaches more of your code.</span>
+        <span className="kr-key">The lock is your project. Each dot is one npm account that can publish code it runs; closer and bigger means it reaches more.</span>
       </figcaption>
     </figure>
   );

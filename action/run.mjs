@@ -4,12 +4,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatComment, logLines, MARKER, readMax } from "./comment.mjs";
+import { formatComment, logLines, MARKER, plain, readMax } from "./comment.mjs";
 
 const env = process.env;
 const lockfile = env.INPUT_LOCKFILE || "package-lock.json";
 const { max, warning } = readMax(env.INPUT_MAX_NEW_ACCOUNTS);
 if (warning) console.log(`::warning::${warning}`);
+const flagLimit = readMax(env.INPUT_MAX_FLAGGED_RELEASES, "max-flagged-releases");
+if (flagLimit.warning) console.log(`::warning::${flagLimit.warning}`);
 const base = env.GITHUB_BASE_REF;
 
 if (!base) {
@@ -32,12 +34,13 @@ if (run.status !== 0 || !run.stdout.trim()) {
 }
 const r = JSON.parse(run.stdout);
 
-const { body, over } = formatComment({ diff: r.diff, scope: r.scope, lockfile, base, max });
+const { body, over } = formatComment({ diff: r.diff, scope: r.scope, lockfile, base, max, guard: r.releaseGuard, maxFlagged: flagLimit.max });
 
 if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, body.replace(MARKER, "") + "\n");
 if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `new-accounts=${r.diff.added.length}\n`);
 console.log(body.replace(MARKER + "\n", ""));
 for (const line of logLines(r.diff)) console.log(line);
+for (const f of r.releaseGuard?.flagged ?? []) console.log(`! ${plain(f.name)}@${plain(f.version)}: ${(f.reasons ?? []).map(plain).join(" ")}`);
 
 // One comment per pull request, updated on every push.
 if (env.INPUT_COMMENT !== "false" && env.GITHUB_TOKEN && env.GITHUB_EVENT_PATH) {
@@ -62,6 +65,6 @@ if (env.INPUT_COMMENT !== "false" && env.GITHUB_TOKEN && env.GITHUB_EVENT_PATH) 
   }
 }
 if (over) {
-  console.error(`keyholders: ${r.diff.added.length} new accounts, more than the allowed ${max}.`);
+  console.error(`keyholders: more new accounts or flagged releases than this repository allows (see the summary).`);
   process.exit(1);
 }

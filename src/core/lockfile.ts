@@ -7,6 +7,8 @@ import { looksLikePnpm, parsePnpmLock } from "./pnpm";
 import { parseBunLock, readBunLock } from "./bun";
 import { looksLikeYarn, parseYarnLock, type Manifests } from "./yarn";
 
+import type { Manager } from "./manager";
+
 export const ROOT_KEY = "<root>";
 
 export interface PackageNode {
@@ -78,6 +80,7 @@ export interface DependencyGraph {
   packages: PackageNode[];
   edges: Edge[];
   note?: string; // what the lockfile could not tell (yarn.lock without its package.json files)
+  manager?: Manager; // which package manager wrote the lockfile (npm when unset)
 }
 
 export class LockfileError extends Error {
@@ -112,10 +115,10 @@ const asList = (v: string[] | string): string[] => (Array.isArray(v) ? v : [v]);
 export function parseLockfile(text: string, nameHint?: string, manifests?: Manifests): DependencyGraph {
   text = text.replace(/^\uFEFF/, ""); // a byte order mark, as some Windows editors save it
   // pnpm-lock.yaml and yarn.lock go to their own parsers (pnpm.ts, yarn.ts).
-  if (looksLikePnpm(text)) return parsePnpmLock(text, nameHint);
-  if (looksLikeYarn(text)) return parseYarnLock(text, nameHint, manifests);
+  if (looksLikePnpm(text)) return { ...parsePnpmLock(text, nameHint), manager: "pnpm" };
+  if (looksLikeYarn(text)) return { ...parseYarnLock(text, nameHint, manifests), manager: /^__metadata:\s*$/m.test(text.slice(0, 2000)) ? "yarn" : "yarn1" };
   const bun = readBunLock(text);
-  if (bun) return parseBunLock(bun, nameHint);
+  if (bun) return { ...parseBunLock(bun, nameHint), manager: "bun" };
   let lock: { name?: string; lockfileVersion?: number; packages?: Record<string, LockEntry> };
   try {
     lock = JSON.parse(text);

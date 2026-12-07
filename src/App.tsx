@@ -1,5 +1,7 @@
+import { day } from "./core/day";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { advice, type Manager } from "./core/manager";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput, repoLabel } from "./core/github";
@@ -20,21 +22,27 @@ import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
 import type { TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
+import { QUERIES } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
 import type { EngineState, Scope } from "./worker/db.worker";
 import type { Spread } from "./components/BlastGraph";
 import { KeyRing } from "./components/KeyRing";
 import { QueryPanel } from "./components/QueryPanel";
+import { KeyHealthPanel, type KeySummary } from "./components/KeyHealthPanel";
 import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
-const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
+// ?graph=paths|rings|disc opens the first screen in that view.
+const graphView = ((): "paths" | "rings" | "disc" => { const v = typeof location !== "undefined" ? new URLSearchParams(location.search).get("graph") : null; return v === "rings" || v === "disc" ? v : "paths"; })();
+const OrbitGraph = lazy(() => import("./components/OrbitGraph").then((m) => ({ default: m.OrbitGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
 import { PROJECTS, type RealProject } from "./data/projects";
 import { suggestVersion, whatIfIncident } from "./core/whatif";
 import semver from "semver";
 
 const EXAMPLE = { id: "acme-webshop", title: "the example web shop" };
+// What a first visit shows: a real project from its dated snapshot.
+const DEFAULT_REPO = "node-red/node-red";
 
 // The five real projects: chips and ?repo= links load their dated snapshot
 // (pinned commit, npm's exact write-access lists), so the page matches the
@@ -58,44 +66,80 @@ type Focus =
 // The defence that would have worked: a minimum release age. The September
 // 2025 releases were pulled within about two hours; a package manager that
 // skips versions younger than a few days never installs a release like that.
-function Defence({ incident, requests }: { incident: Incident; requests: number }) {
+function Defence({ incident, requests, manager }: { incident: Incident; requests: number; manager?: Manager }) {
   const whatIf = incident.id === "what-if";
+  const pm = advice(manager);
   return (
     <div className="defence">
       <h3>{whatIf ? "What keeps a release like this out" : "What would have stopped it"}</h3>
-      <p>
-        <strong>A committed lockfile and <code>npm ci</code></strong>: they install exactly the versions in the lockfile, so nothing new{" "}
-        {whatIf ? "comes" : "would have come"} in. The risk is the next <code>npm install</code> or update that rewrites the lockfile.
-      </p>
-      <p>
-        {whatIf
-          ? "The malicious releases of September 2025 were found and removed within about two hours. "
-          : `The bad versions were online for ${incident.window}. `}
-        A <strong>minimum release age</strong> makes the package manager skip versions younger than a few days, so {requests === 1 ? (whatIf ? "this" : "the") : <>{whatIf ? "these" : "all"} {requests}</>}{" "}
-        {requests === 1 ? "request" : "requests"} would {whatIf ? "stay" : "have stayed"} on the version before:
-      </p>
-      <pre>{"# .npmrc, npm 11.10 or newer: skip versions younger than 3 days\nmin-release-age=3"}</pre>
-      <p className="hint">
-        pnpm 10.16 or newer: <code>minimumReleaseAge: 4320</code> (minutes) in <code>pnpm-workspace.yaml</code>. Dependabot waits 3 days before
-        version updates by default; Renovate has <code>minimumReleaseAge</code>. For an urgent security fix, <code>--min-release-age=0</code> on that
-        one install. Sources:{" "}
+      <ol className="steps">
+        <li>
+          <strong>Commit the lockfile and install with <code>{pm.frozen}</code>.</strong>{" "}
+          It installs exactly the versions in the lockfile, so nothing new {whatIf ? "comes" : "would have come"} in.
+          The risk is the next install or update that rewrites the lockfile.
+        </li>
+        <li>
+          <strong>Set a minimum release age.</strong>{" "}
+          {whatIf ? "The malicious releases of September 2025 were found and removed within about two hours." : `The bad versions were online for ${incident.window.split(",")[0]}.`}{" "}
+          A package manager that skips versions younger than a few days never installs a release like that:{" "}
+          {requests === 1 ? (whatIf ? "this request" : "the request") : <>{whatIf ? "these" : "all"} {requests} requests</>} would {whatIf ? "stay" : "have stayed"} on the version before.
+        </li>
+      </ol>
+      <details className="more">
+      <summary>The setting for npm, pnpm, Yarn, Bun, Dependabot and Renovate</summary>
+      <table className="settings">
+        <thead><tr><th>Tool</th><th>Setting for a 3-day wait</th></tr></thead>
+        <tbody>
+          <tr><th>npm <span>11.10 or newer</span></th><td><code>min-release-age=3</code> in <code>.npmrc</code></td></tr>
+          <tr><th>pnpm <span>10.16 or newer</span></th><td><code>minimumReleaseAge: 4320</code> in <code>pnpm-workspace.yaml</code> (minutes)</td></tr>
+          <tr><th>Yarn <span>4.10 or newer</span></th><td><code>npmMinimalAgeGate: 4320</code> in <code>.yarnrc.yml</code> (minutes)</td></tr>
+          <tr><th>Bun <span>1.3 or newer</span></th><td><code>minimumReleaseAge = 259200</code> under <code>[install]</code> in <code>bunfig.toml</code> (seconds)</td></tr>
+          <tr><th>Dependabot</th><td>Waits 3 days before version updates by default</td></tr>
+          <tr><th>Renovate</th><td><code>minimumReleaseAge</code> in <code>renovate.json</code></td></tr>
+        </tbody>
+      </table>
+      <p className="aside">An urgent security fix cannot wait: set the wait to 0 for that one install (npm: <code>--min-release-age=0</code>).</p>
+      <p className="sources">
+        Sources:{" "}
         <a href="https://github.com/npm/cli/blob/latest/workspaces/config/lib/definitions/definitions.js" target="_blank" rel="noreferrer">npm</a>,{" "}
         <a href="https://pnpm.io/settings#minimumreleaseage" target="_blank" rel="noreferrer">pnpm</a>,{" "}
-        Dependabot (<a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">changelog</a>,{" "}
-        <a href="https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference" target="_blank" rel="noreferrer">options</a>),{" "}
-        <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>.
+        <a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">Dependabot changelog</a>,{" "}
+        <a href="https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference" target="_blank" rel="noreferrer">Dependabot options</a>,{" "}
+        <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>
       </p>
+      </details>
     </div>
   );
 }
 
 // The command-line tool, run straight from the repository, pinned to a commit:
 // a tool that runs next to a CI token should not change under you.
-const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ac6e6243e36ddcb8c8b6d5e8db7e2b49b0e199f5";
+const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26";
 type SmallWorld = { takenAt: string; highImpact: number; half: string[]; accounts: Record<string, [reach: number, rank: number]> };
 let smallWorldOnce: Promise<SmallWorld | null> | null = null;
 const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
+
+// A long section under its heading: open on a wide screen, folded on a phone
+// (one tap opens it), so the page is short enough to see what is there.
+function Fold({ title, children, closed = false }: { title: string; children: ReactNode; closed?: boolean /* starts folded on every screen, not only on phones */ }) {
+  const [open, setOpen] = useState(() => !closed && (typeof window === "undefined" || window.innerWidth >= 700));
+  return (
+    <>
+      <h2 className={closed ? "fold-title always" : "fold-title"}><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<span aria-hidden="true">{open ? "\u2212" : "+"}</span></button></h2>
+      <div hidden={!open}>{children}</div>
+    </>
+  );
+}
+
+// The address box. Typing stays inside it: nothing else on the page is drawn again, and nothing is looked up before Check.
+function RepoBox({ value, onType }: { value: string; onType: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); onType(value); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value]);
+  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder={typeof window !== "undefined" && window.innerWidth < 760 ? "owner/name or an npm package" : "owner/name, a GitHub link or an npm package"} value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
+}
+
+const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
 
 // A row's bar: its value as a share of the largest in the table.
 const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((100 * v) / max) : 0}%` }) as CSSProperties;
@@ -103,9 +147,29 @@ const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((10
 // Keep the address shareable: ?repo=owner/name reopens the same project.
 function setUrlRepo(repo: string | null) {
   const url = new URL(location.href);
-  if (repo) url.searchParams.set("repo", repo);
+  if (repo && repo !== DEFAULT_REPO) url.searchParams.set("repo", repo);
   else url.searchParams.delete("repo");
   history.replaceState(null, "", url);
+}
+
+// A number that counts up to its value when it first appears or changes.
+function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(0);
+  const still = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (still) return;
+    const start = performance.now(), a = from.current, ms = 900;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      setShown(Math.round(a + (value - a) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick); else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, still]);
+  return <>{(still ? value : shown).toLocaleString("en")}</>;
 }
 
 export default function App() {
@@ -117,6 +181,10 @@ export default function App() {
   const [allStats, setAllStats] = useState<Record<Scope, Stats> | null>(null);
   const [loadMs, setLoadMs] = useState<number | null>(null); // the last load into Relate, measured in the worker
   const [scope, setScope] = useState<Scope>("prod");
+  // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
+  const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
   const [otherPlatforms, setOtherPlatforms] = useState(0);
   const stats = allStats?.[scope] ?? null;
@@ -154,10 +222,14 @@ export default function App() {
   const [warning, setWarning] = useState("");
   const [search, setSearch] = useState("");
   const [wiName, setWiName] = useState("");
+  const [wiNote, setWiNote] = useState<string | null>(null);
   const [wiVersion, setWiVersion] = useState("");
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [source, setSource] = useState<Source | null>(null);
   const [repoInput, setRepoInput] = useState("");
+  const [tip, setTip] = useState(""); // how an ambiguous entry was read
+  // What is in the box right now. The box keeps its own state, so a keystroke redraws the box and not the page.
+  const typed = useRef("");
   // Set while a lockfile is being fetched and looked up, so it can be cancelled.
   const [loading, setLoading] = useState<AbortController | null>(null);
   const [engine, setEngine] = useState<EngineState>(client.engine);
@@ -168,11 +240,19 @@ export default function App() {
   // reader's own click scrolls to it.
   const autoFocus = useRef(false);
   useEffect(() => {
-    if (focus && !autoFocus.current) (document.querySelector(".hero-graph") ?? focusBox.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focus && !autoFocus.current) {
+      // Only when the first screen is out of sight; a pick inside it must not move the page.
+      // On a phone the stage is taller than the screen, so the graph itself is what has to be in view.
+      const el = (window.innerWidth < 700 ? document.querySelector(".stage-graph") : null) ?? document.querySelector(".stage") ?? focusBox.current;
+      const r = el?.getBoundingClientRect();
+      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120 || (window.innerWidth < 700 && (r.top < -40 || r.top > window.innerHeight * 0.45)))) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     autoFocus.current = false;
   }, [focus]);
 
-  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source) => {
+  // historyId: the snapshot whose release history the Keys panel reads; set as soon as the
+  // rankings are in, so the sleeping-keys line does not appear seconds after the rest.
+  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source, historyFor?: string) => {
     setStatus("Building the graph in Relate…");
     setFocus(null);
     const g = forPlatform(parsed, DEFAULT_PLATFORM);
@@ -184,6 +264,7 @@ export default function App() {
     }
     setOtherPlatforms(parsed.packages.length - g.packages.length);
     const s = await client.load(g, maintainers);
+    setGraphLoads((x) => x + 1);
     setLoadMs(client.lastMs);
     loadedMaint.current = maintainers;
     setDiff(null);
@@ -194,6 +275,7 @@ export default function App() {
     setAllStats(s);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(100000));
+    if (historyFor) setHistoryId(historyFor);
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
@@ -241,6 +323,7 @@ export default function App() {
   // message instead of a stuck status line.
   const guard = (action: () => Promise<void>) => async () => {
     setError("");
+    setTip("");
     try {
       await action();
     } catch (e) {
@@ -256,6 +339,8 @@ export default function App() {
   // including npm lookups it still runs in the background.
   const active = useRef<AbortController | null>(null);
   const startLoad = () => {
+    setTab("accounts");
+    setHistoryId(null);
     active.current?.abort();
     const ctl = new AbortController();
     active.current = ctl;
@@ -281,10 +366,11 @@ export default function App() {
       };
       const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
       loadedManifests.current = undefined;
-      await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title }, id);
       // Replacements measured with the CLI (scripts/measure-alternatives.ts).
       setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
+      setHistoryId(id);
       setUrlRepo(null);
     } finally {
       endLoad(ctl);
@@ -407,6 +493,7 @@ export default function App() {
           if (ctl.signal.aborted) return;
           loadedMaint.current = { ...first.maint, ...second.maint };
           setAllStats(await client.load(mine, loadedMaint.current));
+          setGraphLoads((x) => x + 1);
           if (loadedReleases.current) await client.releases(loadedReleases.current);
           setDiff(null);
           await client.scope(scopeRef.current);
@@ -455,7 +542,7 @@ export default function App() {
   const loadSnapshot = (p: RealProject) => guard(async () => {
     const ctl = startLoad();
     try {
-      setRepoInput(p.repo);
+      setRepoInput(p.repo === DEFAULT_REPO ? "" : p.repo);
       setStatus(`Loading ${p.title}…`);
       const get = async (file: string) => {
         const res = await fetch(`${import.meta.env.BASE_URL}examples/${p.id}/${file}`, { signal: ctl.signal });
@@ -471,8 +558,9 @@ export default function App() {
         url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/${p.lockfile}`,
         home: `https://github.com/${p.repo}/tree/${p.sha}`,
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
-      });
+      }, p.id);
       await applyReleases(JSON.parse(rel));
+      setHistoryId(p.id);
       setUrlRepo(p.repo);
     } finally {
       endLoad(ctl);
@@ -494,10 +582,20 @@ export default function App() {
       const at = spec.lastIndexOf("@");
       const [name, range] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "latest"];
       setStatus(`Resolving what npm install ${spec} brings…`);
-      const g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+      let g;
+      try {
+        g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+      } catch (e) {
+        if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
+        // A bare word is read as an npm package. Most people who see this meant a repository.
+        const hint = new Error(`npm has no package it could load as "${name}". For a GitHub repository, enter owner/name (for example node-red/node-red) or paste its link. A private repository cannot be read from here: choose "More examples, or upload a lockfile" and pick its lockfile, which stays in your browser.`);
+        hint.name = "RepoError";
+        throw hint;
+      }
       loadedManifests.current = undefined;
       await fromGraph(g, { kind: "repo", label: `npm install ${spec}`, url: `https://www.npmjs.com/package/${name}`, home: `https://www.npmjs.com/package/${name}`, note: g.note }, ctl);
       setUrlRepo(spec);
+      if (!/[@/]/.test(spec)) setTip(`Read "${name}" as the npm package of that name. For a GitHub repository, enter owner/name or paste its link.`);
     } finally {
       endLoad(ctl);
     }
@@ -531,7 +629,7 @@ export default function App() {
     }
   })();
 
-  // First visit: show the example right away, or the repository in the link
+  // First visit: show a real project right away, or the repository in the link
   // (?repo=owner/name), so there is something to read before any click.
   const started = useRef(false);
   useEffect(() => {
@@ -539,7 +637,7 @@ export default function App() {
     started.current = true;
     const repo = new URLSearchParams(location.search).get("repo");
     if (repo && (parseRepoInput(repo) || NPM_NAME.test(repo))) void loadRepo(repo);
-    else void loadExample(EXAMPLE.id);
+    else void loadRepo(DEFAULT_REPO);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -627,6 +725,7 @@ export default function App() {
     if (childOf.has(ROOT_KEY)) paths.push([ROOT_KEY, childOf.get(ROOT_KEY)!]);
     const drawn: Spread = { targets: [...new Set(edges.map(([, b]) => b))], paths, edges: [...spread.edges, ...edges] };
     setFocus({ kind: "incident", incident, replay: r, directFresh, directByName, spread: drawn });
+    setTab("attacks");
   })();
 
   // "What if?": suggest the next patch release when a known package is typed.
@@ -637,9 +736,13 @@ export default function App() {
   };
   const runWhatIf = () => {
     const name = wiName.trim();
-    const version = wiVersion.trim();
     if (!name) return;
-    if (!semver.valid(version)) { setError(`"${version}" is not a version npm could publish, such as 4.4.4.`); return; }
+    setWiNote(null);
+    const known = graph ? suggestVersion(graph.packages, name) : null;
+    if (!known) { setWiNote(`${name} is not among this project's packages, so no release of it could reach you.`); return; }
+    const version = wiVersion.trim() || known;
+    if (!semver.valid(version)) { setWiNote(`"${version}" is not a version npm could publish, such as ${known}.`); return; }
+    if (!wiVersion.trim()) setWiVersion(version);
     void replay(whatIfIncident(name, version));
   };
   const packageNames = useMemo(() => [...new Set(graph?.packages.map((p) => p.name) ?? [])].sort(), [graph]);
@@ -692,21 +795,59 @@ export default function App() {
     () => (graph ? directDependencies(graph, scope === "all").size : 0),
     [graph, scope],
   );
+  // The project's own workspace packages are not on npm: counts of "packages" leave them out, like the rankings do.
+  const own = useMemo(() => new Set((graph?.packages ?? []).filter((p) => p.workspace).map((p) => p.key)), [graph]);
+  const packagesIn = (keys: string[]) => keys.filter((k) => k !== ROOT_KEY && !own.has(k)).length;
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
+  const moreToggle = <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the accounts, replacements and commands</button>;
+  const [moreProjects, setMoreProjects] = useState(false);
+  const [keySum, setKeySum] = useState<KeySummary | null>(null);
+  const ka = keySum?.keys?.activity ?? null;
+  // Accounts that publish none of the direct dependencies: found only by following the chains.
+  const [beyondFor, setBeyondFor] = useState<{ stats: unknown; n: number } | null>(null);
+  const beyond = beyondFor && beyondFor.stats === stats ? beyondFor.n : null;
+  useEffect(() => {
+    let live = true;
+    if (!stats) return;
+    void client.console(QUERIES.beyondDirect, false).then((r) => {
+      const n = Number(r.table?.rows[0]?.[1]);
+      if (live && Number.isFinite(n)) setBeyondFor({ stats, n });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [client, stats]);
   const worldLine = (
     <p className="lede-world">
             Across all of npm, <strong>9 accounts can publish into half of its 17,124 high-impact packages</strong>, the ones with a million downloads a week or 500 dependents
-            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 December 2026</a>).
+            {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 Dec 2026</a>).
           </p>
   );
   // The graph in the hero: whatever the reader opened last, or the account the headline names.
   const heroGraph: { title: string; spread: Spread } | null =
-    focus?.kind === "person" && focus.publishes > 0 ? { title: `If ${focus.person} were taken over`, spread: focus.spread }
+    focus?.kind === "person" && focus.publishes > 0 ? { title: `If the npm account ${focus.person} were taken over`, spread: focus.spread }
     : focus?.kind === "package" ? { title: `If ${bare(focus.key)} were compromised`, spread: focus.spread }
     : focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 ? { title: focus.incident.title, spread: focus.spread }
     : null;
+  // The replay in four plain steps, so the picture below needs no guessing.
+  const story = ((): ReactNode[] | null => {
+    if (focus?.kind !== "incident" || !graph || !focus.replay.fresh.edges.length || !focus.replay.fresh.affected.includes(ROOT_KEY)) return null;
+    const whatIf = focus.incident.id === "what-if";
+    const hit = [...new Set(focus.spread.targets.map(bare))];
+    const names = hit.length > 3 ? `${hit.slice(0, 3).join(", ")} and ${hit.length - 3} more` : list(hit);
+    const total = focus.incident.packages.length;
+    // A package that turns red without asking for a poisoned package itself.
+    const far = focus.spread.paths.find((p) => p.length >= 4);
+    const via = far ? { who: bare(far[far.length - 3]), through: bare(far[far.length - 2]), end: bare(far[far.length - 1]) } : null;
+    return [
+      whatIf ? <>Suppose an attacker can publish for {names}, for example from a hijacked npm account.</> : focus.incident.how ?? <>An attacker gets malicious releases onto npm.</>,
+      total > 1
+        ? <>{total} packages get a poisoned version on npm. {graph.projectName} uses {hit.length === 1 ? "one of them" : `${hit.length} of them`}: <strong className="amber">{names}</strong>, the orange dot{hit.length === 1 ? "" : "s"}.</>
+        : <>A poisoned version of <strong className="amber">{names}</strong>, the orange dot, goes onto npm. {graph.projectName} uses it.</>,
+      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {plural(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> {via.who} never asks for {via.end} itself; it uses {via.through}, which does.</> : null}</>,
+      <>{graph.projectName}, the ringed dot marked "your project", installs {packagesIn(focus.replay.fresh.affected) === 1 ? "it" : "all of them"}, so the attacker's code {whatIf ? "runs" : "would have run"} in {graph.projectName}.</>,
+    ];
+  })();
   useEffect(() => {
     if (!top || !graph || noAccounts || focus) return;
     autoFocus.current = true;
@@ -723,38 +864,86 @@ export default function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
           Keyholders
         </a>
+        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer">runs on Relate by Neo4j</a>
         <nav aria-label="Project links">
           <a href="#attacks">Attacks</a>
-          <a href="#accounts">Accounts</a>
-          <a href="#ask">Ask<span className="nav-long"> the graph</span></a>
+          <a href="#keyring">Accounts</a>
+          <a href="#ask-part">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
-      <section className={heroGraph && graph ? "hero has-graph" : "hero"} aria-live="polite">
-        <div className="hero-text">
+      <div className="loader scope-bar">
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (typed.current.trim()) void loadRepo(typed.current); else setTip("Type a GitHub project (owner/name) or an npm package name first."); }}>
+          <label htmlFor="repo">Check your own project</label>
+          <div className="repo-row">
+            <RepoBox value={repoInput} onType={(v) => { typed.current = v; }} />
+            <button type="submit">Check</button>
+          </div>
+          <div className={moreProjects ? "try open" : "try"}>
+            <span className="hint">Or open one:</span>
+            {REPOS.filter((r) => r.chip !== false && r.repo !== DEFAULT_REPO).slice(0, moreProjects ? 99 : 3).map((r) => (
+              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
+            ))}
+            {moreProjects && <button type="button" className="chip" title={DEFAULT_REPO} onClick={() => void loadRepo(DEFAULT_REPO)}>Node-RED</button>}
+            {moreProjects && <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>}
+            {!moreProjects && <button type="button" className="link more-projects" onClick={() => setMoreProjects(true)}>More examples, or upload a lockfile</button>}
+          </div>
+          <p className="hint drop" hidden={!moreProjects}>
+            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
+            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
+            Your file never leaves the browser.
+          </p>
+        </form>
+        {!engine.ready && (
+          <p className={status ? "status engine" : "hint engine"}>
+            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
+            (about 3 MB):{" "}
+            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
+          </p>
+        )}
+        {status && (
+          <p className="status" role="status">
+            {status}
+            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
+          </p>
+        )}
+        {tip && !error && <p className="tip" role="status">{tip} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
+        {error && <p className="error">{error}</p>}
+        {warning && <p className="error">{warning}</p>}
+      </div>
+      <section className="stage" aria-live="polite">
+        <div className="stage-info">
           <h1>Who can ship code into your app?</h1>
           {stats && graph && top && !noAccounts ? (
             <>
+              <p className="lede short">Every package your app installs can be changed by the people who publish it. Keyholders counts those accounts for your project and shows what one stolen login could reach.</p>
               <p className="count">
-                <span className="big">{stats.people.toLocaleString("en")}</span>
+                <span className="big"><CountUp value={stats.people} /></span>
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
                   {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
-                  <span className="why"> {stats.people === 1 ? "It" : "Each of them"} can publish the next version of a package you install.</span>
                 </span>
               </p>
-              <p className="headline">
-                {stats.people === 1 ? "If it" : "If just one of them"},{" "}
-                <button className="link inline" onClick={() => void showPerson(top.person)}>{top.person}</button>, were taken over,{" "}
-                <strong>{top.reach} of {stats.packages} packages ({Math.round(top.share * 100)}%)</strong> would run the attacker's code
-                {prod ? " in production" : allStats?.prod.packages ? " in production, on developer machines or in CI" : " on developer machines or in CI"}{directCount > 1 ? <>, through {top.direct} of your {directCount}{" "}
-                {prod ? "production" : "direct"} dependencies</> : null}.
-                {loner && directCount > 1 && (
-                  <span className="second">
-                    {" "}And <button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone
-                    brings in <strong>{loner.only.length} accounts</strong> that none of your other dependencies does.
-                  </span>
-                )}
+              {beyond !== null && beyond > 0 && directCount > 0
+                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> of them publish nothing you chose yourself. They come in through the packages your packages depend on.</p>
+                : <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>}
+              {!ka && keySum?.pending && <p className="stage-note stage-keys pending">Reading when each account last released…</p>}
+              {ka && ka.accounts > 0 && (
+                <p className="stage-note stage-keys">
+                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong></button> have not released any of that code in two years, or ever.
+                </p>
+              )}
+              {source && (
+                <p className="showing">
+                  <span className="showing-tag">{source.kind === "file" ? "Your file" : source.kind === "repo" && !source.snapshot ? "Live from npm" : "Example"}</span>{" "}
+                  {source.kind === "example" ? <>a made-up web shop</>
+                    : source.snapshot ? <><a href={source.home} target="_blank" rel="noreferrer">{REPOS.find((r) => r.repo === source.snapshot!.repo)?.title.replace(/ \(.*\)$/, "") ?? source.label}</a>, a real open-source project</>
+                    : <>{source.label}</>}
+                </p>
+              )}
+              <p className="hero-actions">
+                <button onClick={() => { setTab("attacks"); void replay(PHISHING); }}>Replay a real attack</button>
+                {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Reset</button>}
               </p>
             </>
           ) : (
@@ -764,14 +953,149 @@ export default function App() {
             </p>
           )}
         </div>
-        {heroGraph && graph ? (
-          <div className="hero-graph">
-            <h2 className="hero-graph-title">{heroGraph.title}</h2>
-            <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={440} /></Suspense>
-          </div>
-        ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
+        <div className="stage-graph">
+          {heroGraph && graph ? (
+            <>
+              <h2 className="hero-graph-title">{heroGraph.title}</h2>
+              {focus?.kind === "person" && stats && (
+                <p className="hero-graph-sub">
+                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {plural(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                </p>
+              )}
+              {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
+                <p className="hero-graph-sub">
+                  {focus.replay.fresh.affected.includes(ROOT_KEY)
+                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "load" : "have loaded"} the poisoned {focus.spread.targets.length === 1 ? bare(focus.spread.targets[0]) : "releases"} and run {focus.spread.targets.length === 1 ? "its" : "their"} code after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
+                </p>
+              )}
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
+              {story && (
+                <><p className="story-title">What the picture shows, step by step</p>
+                <ol className="steps story">
+                  {story.map((line, i) => <li key={i}>{line}</li>)}
+                </ol></>
+              )}
+              <p className="stage-foot">
+                <a href={focus?.kind === "incident" ? "#attack-detail" : "#focus"}>{focus?.kind === "incident" ? (focus.incident.id === "what-if" ? "What would stop it" : "What happened, and what would have stopped it") : "The details behind this graph"} ↓</a>
+                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.all.packages.toLocaleString("en")} packages · {Math.round(loadMs).toLocaleString("en")}&nbsp;ms</span>}
+              </p>
+            </>
+          ) : focus && graph ? (
+            // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
+            <div className="stage-empty">
+              {focus.kind === "incident" && <div className="stage-empty-mark" aria-hidden="true">0</div>}
+              <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
+              <p className="hero-graph-sub">
+                {focus.kind === "incident"
+                  ? <>No request in {graph.projectName} accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so there is no chain to draw: a fresh install would not pull it in.</>
+                  : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
+                  : <>The accounts it brings in are listed below.</>}
+              </p>
+              <p className="stage-foot"><a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a> <button className="link" onClick={() => { setTab("accounts"); if (top) void showPerson(top.person); }}>Back to the account that reaches furthest</button></p>
+            </div>
+          ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
+        </div>
+        {stats && graph && top && !noAccounts && (
+          <aside className="stage-panel">
+            <div className="tabs" role="tablist">
+              {(["accounts", "attacks", ...((ka && ka.accounts > 0) || keySum?.pending ? (["keys"] as const) : []), "fix", "cypher"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} disabled={t === "keys" && !ka} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
+              ))}
+            </div>
+            {tab === "accounts" && (
+              <div className="tab-body">
+                <p className="hint">The accounts that reach furthest into {graph.projectName}. Pick one to draw what a takeover would reach.</p>
+                <ol className="pick-list">
+                  {people.slice(0, typeof window !== "undefined" && window.innerWidth >= 1000 && window.innerHeight >= 860 ? 9 : 7).map((r, i) => (
+                    <li key={r.person}>
+                      <button className={focus?.kind === "person" && focus.person === r.person ? "pick on" : "pick"} style={barStyle(r.reach, people[0].reach)} onClick={() => void showPerson(r.person)}>
+                        <span className="pick-rank">#{i + 1}</span><span className="pick-name">{r.person}</span><span className="pick-num">{r.reach} packages</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="hint"><a href="#keyring">All {stats.people.toLocaleString("en")} accounts ↓</a></p>
+              </div>
+            )}
+            {tab === "attacks" && (
+              <div className="tab-body">
+                <p className="hint">Three real npm takeovers, replayed on this project's graph.</p>
+                <ol className="pick-list">
+                  {INCIDENTS.map((inc) => (
+                    <li key={inc.id}>
+                      <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
+                        <span className="pick-name">{inc.title}</span>
+                        <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages`}, online for {inc.window}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="hint"><a href="#attacks">Or test your own what-if ↓</a></p>
+              </div>
+            )}
+            {tab === "keys" && ka && keySum?.keys && (
+              <div className="tab-body">
+                <p className="hint">A key is an account's right to publish a package. Of the {ka.accounts} accounts that hold one here, these still use it. An unused key is an unwatched one.</p>
+                <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
+                  <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
+                  <span className="kh-asleep" style={{ flexGrow: ka.asleep }}>{ka.asleep} asleep</span>
+                  <span className="kh-never" style={{ flexGrow: ka.never }}>{ka.never} never</span>
+                </div>
+                <ol className="pick-list">
+                  {keySum.keys.sleeping.slice(0, 4).map((k) => (
+                    <li key={k.person}>
+                      <button className={focus?.kind === "person" && focus.person === k.person ? "pick tall on key" : "pick tall key"} onClick={() => void showPerson(k.person)}>
+                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released any of this code" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {k.reach} packages</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                {keySum.takeovers > 0 && <p className="hint">When a silent key releases again, the release guard notices: on the day of the attack it flags <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers it had never seen. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
+              </div>
+            )}
+            {tab === "fix" && (
+              <div className="tab-body">
+                {fix && fix.steps.length > 0 && directCount > 1 ? (
+                  <>
+                    <p className="hint">The changes that cut the most accounts, recounted by Relate after each step.</p>
+                    <ol className="fix-mini">
+                      {fix.steps.map((st, i) => (
+                        <li key={st.key}><span>Replace or drop <code>{st.name}</code></span><strong>{i === 0 ? fix.accountsBefore : fix.steps[i - 1].accountsAfter} → {st.accountsAfter}</strong></li>
+                      ))}
+                    </ol>
+                  </>
+                ) : <p className="hint">No single dependency stands out here.</p>}
+                {loner && directCount > 1 && <p className="hint"><button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone brings in {loner.only.length} accounts that no other dependency does.</p>}
+                <p className="hint">Against any account: let new releases wait a few days, and install from the lockfile. <a href="#defences">All defences ↓</a></p>
+              </div>
+            )}
+            {tab === "cypher" && (
+              <div className="tab-body cypher-tab">
+                <p className="hint">The statements behind this graph, as sent to Relate. <a href="#ask">Write your own ↓</a></p>
+                <QueryPanel open title="Queries" names={focus?.kind === "incident" ? ["requestsFor", "upstreamOf"] : focus?.kind === "package" ? ["blastCount", "spreadPaths"] : ["personBlast", "spreadPaths"]} />
+              </div>
+            )}
+          </aside>
+        )}
       </section>
       {stats && graph && top && !noAccounts && (
+        <>
+        <details className="more glossary" id="words">
+          <summary>Words used on this page</summary>
+          <dl>
+            <dt>npm account</dt><dd>A login on npm, the registry JavaScript packages are downloaded from. Whoever holds it can publish new versions of its packages.</dd>
+            <dt>Key</dt><dd>An account's right to publish one package.</dd>
+            <dt>Package, dependency</dt><dd>A piece of code your project downloads. A direct dependency is one you chose; the rest are pulled in by those.</dd>
+            <dt>Chain</dt><dd>The path from your project to a package, through the packages in between.</dd>
+            <dt>Lockfile</dt><dd>The file that records the exact version of every package, for example <code>package-lock.json</code>. Installing from it (<code>npm ci</code>) gives you those versions and nothing newer.</dd>
+            <dt>Fresh install</dt><dd>Installing without a lockfile, which takes the newest version that fits.</dd>
+            <dt>CI, pull request</dt><dd>A pull request is a proposed change; CI is the set of automatic checks that run on it before it is merged.</dd>
+            <dt>Provenance</dt><dd>A signed note on a release that says which repository and build produced it.</dd>
+            <dt>Relate, Cypher</dt><dd>Relate is the graph database running in this tab; Cypher is its query language.</dd>
+          </dl>
+        </details>
+        <div className="part" id="keyring"><span className="part-kicker">The accounts</span><span className="part-sub">Every account that can publish into this project, and what one of them could reach</span></div>
         <section className="ring-band">
           <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
           <div className="ring-text">
@@ -780,9 +1104,10 @@ export default function App() {
             {worldLine}
           </div>
         </section>
+        </>
       )}
 
-      <div ref={focusBox} />
+      <div ref={focusBox} id="focus" />
       {focus?.kind === "package" && graph && (
         <section className="focus">
           <h2>If <code>{focus.key}</code> is compromised</h2>
@@ -834,11 +1159,11 @@ export default function App() {
 
       {focus?.kind === "person" && graph && (
         <section className="focus">
-          <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
+          <h2>If the npm account <code>{focus.person}</code> were taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              It can publish {focus.publishes} of your packages. {focus.affected.filter((k) => k !== ROOT_KEY).length} packages
-              would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+              It can publish {focus.publishes} of the package versions you install. With everything that installs those,{" "}
+              {packagesIn(focus.affected)} packages would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
             </p>
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
@@ -848,7 +1173,7 @@ export default function App() {
             return (
               <p className="world-line">
                 {r ? <>Across npm, this account can publish into <strong>{r[0].toLocaleString("en")} of the {world.highImpact.toLocaleString("en")}</strong> packages npm calls high-impact (they install something it publishes), rank {r[1]} of all accounts{world.half.includes(focus.person) ? <>, and one of the {world.half.length} accounts that together reach half of them</> : null}.</> : <>Across npm, this account reaches fewer than 50 of the {world.highImpact.toLocaleString("en")} packages npm calls high-impact.</>}
-                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({world.takenAt})</a>
+                {" "}<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">How we counted ({day(world.takenAt)})</a>
               </p>
             );
           })()}
@@ -856,124 +1181,24 @@ export default function App() {
             <p>
               It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
               {focus.uploaded.bare === focus.uploaded.uploaded ? ", none of them with provenance" : focus.uploaded.bare > 0 ? `, ${focus.uploaded.bare} without provenance` : ", all with provenance"}.
+              {focus.uploaded.uploaded !== focus.publishes ? " That counts past uploads, so it differs from what the account can publish today." : ""}
             </p>
           )}
           {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} frozen={advice(graph?.manager).frozen} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
 
-      {focus?.kind === "incident" && (
-        <section className="focus">
-          <h2>{focus.incident.title}</h2>
-          <p>{focus.incident.summary}</p>
-          {focus.replay.byName.hits.length === 0 ? (
-            <p>
-              {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
-              {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
-            </p>
-          ) : (
-            <>
-              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
-                <p>
-                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
-                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
-                  none of those includes a bad version. See the worst case below.
-                </p>
-              ) : focus.replay.fresh.edges.length === 0 ? (
-                <p>
-                  <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
-                  here asks for a version range that includes one of the bad versions.
-                </p>
-              ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
-                <p className="headline">
-                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have put the malware</>}
-                  {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
-                  {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
-                    ? <>{focus.replay.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
-                    : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
-                </p>
-              ) : (
-                <p className="headline">
-                  A fresh <code>npm install</code> during the {focus.incident.window} the bad versions were online would have pulled the malware
-                  into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
-                </p>
-              )}
-              <p className="hint">
-                Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
-                version range that includes the malicious release.
-                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
-              </p>
-              {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
-              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
-              <details className="worst">
-                <summary>Worst case, matching by package name only</summary>
-                <p className="hint">
-                  {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
-                  one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
-                  it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
-                  behind a version range that could have received the bad release.
-                </p>
-              </details>
-              {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
-            </>
-          )}
-          <QueryPanel
-            names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
-            note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
-          />
-          {focus.incident.sources.length > 0 && <p className="sources">
-            Sources: {focus.incident.sources.map((s, i) => (
-              <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
-            ))}
-          </p>}
-        </section>
-      )}
 
-      <section className="loader">
-        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
-          <label htmlFor="repo">Check your own project: a public GitHub repository or an npm package</label>
-          <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder="github.com/owner/name or express" value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
-            <button type="submit">Check</button>
-            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
-          </div>
-          <div className="try">
-            <span className="hint">Or open one:</span>
-            {REPOS.filter((r) => r.chip !== false).map((r) => (
-              <button key={r.repo} type="button" className="chip" title={r.repo} onClick={() => void loadRepo(r.repo)}>{r.title}</button>
-            ))}
-            <button type="button" className="chip" onClick={() => void loadExample(EXAMPLE.id)}>Example web shop</button>
-          </div>
-          <p className="hint drop">
-            Or drop a <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>bun.lock</code> or <code>yarn.lock</code> (with its <code>package.json</code>) anywhere on this page, or{" "}
-            <label className="file">choose one<input type="file" multiple accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => e.target.files?.length && void loadFile([...e.target.files])} /></label>.
-            Your file never leaves the browser.
-          </p>
-        </form>
-        {!engine.ready && (
-          <p className={status ? "status engine" : "hint engine"}>
-            {status ? "Waiting for Relate, the graph database that runs in your browser" : "Loading Relate, the graph database that runs in your browser"}{" "}
-            (about 3 MB):{" "}
-            <progress value={engine.loaded} max={engine.total} aria-label="Relate download" /> {Math.round((100 * engine.loaded) / engine.total)}%
-          </p>
-        )}
-        {status && (
-          <p className="status" role="status">
-            {status}
-            {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
-          </p>
-        )}
-        {error && <p className="error">{error}</p>}
-        {warning && <p className="error">{warning}</p>}
-      </section>
 
       {stats && graph && (
+        <>
+        <div className="part" id="defences"><span className="part-kicker">What you can do about it</span><span className="part-sub">Defences worked out from this project's graph</span></div>
         <section className="answer">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {source.snapshot.takenAt} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
               {source.workspace && !workspaces.length && <> Counting only the workspace <code>{source.workspace}</code>, the folder in your link, from the monorepo's lockfile.</>}
               {workspaces.length > 1 && (
@@ -1003,36 +1228,36 @@ export default function App() {
           </div>}
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
-              <h2>What you can do about it</h2>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
+              {!todoOpen && policy && directCount > 1 && moreToggle}
               {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
-              {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} />}
-              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
+              {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} pin={advice(graph?.manager).pin} />}
+              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} manager={graph?.manager} />}
               <h3 className="tips-title">Defences that work against any account</h3>
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}
-                  <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
+                  <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
                   account that can publish code you run. {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span>
                 </li>
                 <li>
-                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>package-lock.json</code> and use <code>npm ci</code> in CI and deploys, so
+                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>{advice(graph?.manager).lockfile}</code> and use <code>{advice(graph?.manager).frozen}</code> in CI and deploys, so
                   a new release reaches you only through an update you can see.</span>
                 </li>
                 <li>
-                  <strong>Let new releases wait a few days.</strong><span className="more"> <code>min-release-age=3</code> in <code>.npmrc</code> (npm 11.10 or newer) skips
-                  versions younger than 3 days. The September 2025 releases were gone within hours:{" "}
+                  <strong>Let new releases wait a few days.</strong><span className="more"> {(() => { const a = advice(graph?.manager).age; return a ? <><code>{a.text(3).split("\n").pop()}</code> in <code>{a.file}</code> ({a.since}) skips versions younger than 3 days.</> : <>{advice(graph?.manager).name} has no setting for it; Renovate's <code>minimumReleaseAge</code> holds back update pull requests.</>; })()} The September 2025 releases were gone within hours:{" "}
                   <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.</span>
                 </li>
                 <li>
-                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code> verifies npm's signatures
+                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code>{graph?.manager && graph.manager !== "npm" ? <> (it reads a <code>package-lock.json</code>, so run it in a copy resolved by npm)</> : null} verifies npm's signatures
                   {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span>
                 </li>
               </ul>
-              {!todoOpen && <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the accounts, replacements and commands</button>}
+              {!todoOpen && !(policy && directCount > 1) && moreToggle}
             </div>
           )}
         </section>
+        </>
       )}
 
 
@@ -1040,21 +1265,21 @@ export default function App() {
         <>
           <p className="stats">
             <strong>{graph.projectName}</strong>: {stats.packages} packages{prod ? " in production" : ", dev tools included"},{" "}
-            {stats.dependencies} dependency links, {stats.people} npm accounts. Every number on this page is a Cypher query on Relate in your
+            {stats.dependencies} dependency links, {stats.people} npm accounts. The counts and rankings on this page are Cypher queries on Relate in your
             browser; <a href="#ask">ask your own</a>.
           </p>
           <details className="counting">
             <summary>How we count</summary>
-            <p className="hint">
-              npm accounts are people and bots that can publish a package.
-              {prod ? " Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI; switch above to include them." : " Dev tools run on developer machines and in CI, not in production."}
-              {otherPlatforms > 0 ? ` The lockfile is resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} ${otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors ${otherPlatforms === 1 ? "is" : "are"} left out.` : ""}
-              {stats.bundled > 0 ? ` ${stats.bundled} of the packages ship inside another package (bundled dependencies). A new release of them changes nothing here until that package publishes again, so only its accounts count for them.` : ""}
-            </p>
+            <ul className="points">
+              <li>npm accounts are people and bots that can publish a package.</li>
+              <li>{prod ? "Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI. Switch above to include them." : "Dev tools run on developer machines and in CI, not in production."}</li>
+              {otherPlatforms > 0 ? <li>The lockfile is resolved for Linux x64, like a typical server or CI machine: {otherPlatforms} {otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors {otherPlatforms === 1 ? "is" : "are"} left out.</li> : null}
+              {stats.bundled > 0 ? <li>{stats.bundled} of the packages ship inside another package (bundled dependencies). A new release of them changes nothing here until that package publishes again, so only its accounts count for them.</li> : null}
+            </ul>
           </details>
           <div className="find">
             <label htmlFor="find">Find a package</label>
-            <input id="find" type="search" placeholder="e.g. debug, types node" value={search} autoComplete="off" onChange={(e) => void find(e.target.value)} />
+            <input id="find" type="search" placeholder="e.g. debug" value={search} autoComplete="off" onChange={(e) => void find(e.target.value)} />
             {found.length > 0 && (
               <ul className="found">
                 {found.map((f) => (
@@ -1078,11 +1303,79 @@ export default function App() {
               <button className="secondary" type="submit" disabled={!wiName.trim()}>Check</button>
               <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
             </form>
+            {wiNote && <p className="hint" role="status">{wiNote}</p>}
           </section>
-          <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
+          {focus?.kind === "incident" && (
+            <section className="focus" id="attack-detail">
+              <h2>{focus.incident.title}</h2>
+              {(() => { const [lead, ...rest] = focus.incident.summary.split(/(?<=[.])\s+(?=[A-Z])/); return <><p>{lead}</p>{rest.length > 0 && <ul className="points">{rest.map((x) => <li key={x}>{x}</li>)}</ul>}</>; })()}
+              {focus.replay.byName.hits.length === 0 ? (
+                <p>
+                  {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
+                  {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
+                </p>
+              ) : (
+                <>
+                  {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
+                    <p>
+                      <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
+                      ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
+                      none of those includes a bad version. See the worst case below.
+                    </p>
+                  ) : focus.replay.fresh.edges.length === 0 ? (
+                    <p>
+                      <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
+                      here asks for a version range that includes one of the bad versions.
+                    </p>
+                  ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
+                    <p className="headline">
+                      {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have put the malware</>}
+                      {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
+                      {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
+                        ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                        : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
+                    </p>
+                  ) : (
+                    <p className="headline">
+                      A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have pulled the malware
+                      into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
+                    </p>
+                  )}
+                  {focus.replay.fresh.edges.length > 0 && <p className="hint">
+                    Why only {plural(packagesIn(focus.replay.fresh.affected), "package")}: a package gets the poisoned version only if it asks for a version range that includes it. {focus.replay.fresh.edges.length === 1 ? "One dependency entry in this project does" : `${focus.replay.fresh.edges.length} dependency entries in this project do`}.
+                    {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
+                  </p>}
+                  {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} manager={graph?.manager} />}
+                  {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
+                  <details className="worst">
+                    <summary>Worst case, matching by package name only</summary>
+                    <p className="hint">
+                      A cruder count, for comparison.{" "}
+                      {focus.replay.byName.hits.length} installed {focus.replay.byName.hits.length === 1 ? "copy" : "copies"} of these packages {focus.replay.byName.hits.length === 1 ? "is" : "are"} in {prod ? "production" : "this project"}. If every
+                      one of them were malicious, {plural(focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length, "other package")} would run
+                      it, through {focus.directByName.length} of your direct dependencies.{" "}
+                      {focus.spread.targets.length === 0 ? "None of those copies sits" : focus.spread.targets.length === 1 ? "Only 1 of those copies sits" : `Only ${focus.spread.targets.length} of those copies sit`}{" "}
+                      behind a version range that could have received the bad release.
+                    </p>
+                  </details>
+                  {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
+                </>
+              )}
+              <QueryPanel
+                names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
+                note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
+              />
+              {focus.incident.sources.length > 0 && <p className="sources">
+                Sources: {focus.incident.sources.map((s, i) => (
+                  <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
+                ))}
+              </p>}
+            </section>
+          )}
+          <div className="part" id="accounts"><span className="part-kicker">Rankings</span><span className="part-sub">Packages and accounts by reach, each list one Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">
-              <h2>How the versions you run reached npm</h2>
+              <Fold title="How the versions you run reached npm" closed>
               <p className="headline">
                 Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
@@ -1097,7 +1390,7 @@ export default function App() {
                 <table>
                   <tbody>
                     {uploaders.map((u) => (
-                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.uploaded, Math.max(...uploaders.map((x) => x.uploaded)))}>
+                      <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.reach, Math.max(...uploaders.map((x) => x.reach)))}>
                         <td>{u.person}{!u.canPublish && <span className="hint"> (not on a publish list today)</span>}</td>
                         <td className="num">uploaded <strong>{u.uploaded}</strong> {u.uploaded === 1 ? "version" : "versions"} you run<span className="sub">{u.bare === u.uploaded ? "none with provenance" : u.bare > 0 ? `${u.bare} without provenance` : "all with provenance"}, {u.reach} packages run them</span></td>
                         <td className="go" aria-hidden>›</td>
@@ -1107,12 +1400,14 @@ export default function App() {
                 </table>
               )}
               <QueryPanel names={["publishing", "rankUploaders"]} note="Uploaders, provenance and trusted publishing come from npm's record of each installed version (registry.npmjs.org/<name>/<version>), stored as (:Person)-[:PUBLISHED]->(:Package) and two properties on Package." />
+              </Fold>
             </section>
           )}
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
+          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} />
           <section className="columns">
             <div>
-              <h2>Packages with the biggest blast radius</h2>
+              <Fold title="Packages with the biggest blast radius">
               <p className="hint">Packages that the most other packages depend on, directly or through a chain. Tap one to see the chains.</p>
               <table>
                 <tbody>
@@ -1123,26 +1418,34 @@ export default function App() {
                   ))}
                 </tbody>
               </table>
+              </Fold>
             </div>
             <div>
-              <h2>Accounts your project trusts most</h2>
-              <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Publishes" counts the packages it can publish today; the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
-                {" "}Across all of npm, 9 accounts can publish into half of its 17,124 most-used packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
+              <Fold title="Accounts your project trusts most">
+              <p className="hint">npm accounts that can publish code your project runs, by how far a takeover would reach. Tap one to see its reach.</p>
+              <ul className="points">
+                <li><strong>Reach:</strong> packages that run the account's code, as a share of all {stats.packages.toLocaleString("en")}.</li>
+                <li><strong>Can publish:</strong> the installed versions it could replace today. A package installed in two versions counts twice.</li>
+                <li>The list of uploaders counts something else: the versions an account actually uploaded.</li>
+                <li>This says nothing about the people themselves.</li>
+              </ul>
+              <p className="sources">Across all of npm, 9 accounts can publish into half of its 17,124 high-impact packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
                 <tbody>
                   {people.slice(0, 10).map((p) => (
                     <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">publishes {p.packages}, through {p.direct} of your direct deps</span></td>
+                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}, through {p.direct} of your direct dependencies</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </Fold>
             </div>
           </section>
           <section>
-            <h2>Which dependency makes you trust the most accounts?</h2>
+            <Fold title="Which dependency makes you trust the most accounts?" closed>
             <p className="hint">
               Each direct dependency brings its own packages, and with them every npm account that can publish one of them.
               "Only through it" counts the accounts that no other dependency brings in. Tap one to see who.
@@ -1158,7 +1461,27 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+            </Fold>
           </section>
+          <section>
+            <Fold title="Packages only one account can publish" closed>
+            <p className="hint">
+              No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
+            </p>
+            <table>
+              <tbody>
+                {single.map((r) => (
+                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
+                    <td>{r.name}</td>
+                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
+                    <td className="go" aria-hidden>›</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </Fold>
+          </section>
+          <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
           <div className="part" id="compare"><span className="part-kicker">Compare two versions</span><span className="part-sub">What an update changed in who can publish</span></div>
           <section className="diff" id="diff">
             <h2>What did an update change?</h2>
@@ -1171,7 +1494,7 @@ export default function App() {
               )}
               {source?.kind === "repo" && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
-                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit, e.g. v2.0.0" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
+                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
                   <button className="secondary" type="submit">Compare</button>
                 </form>
               )}
@@ -1212,38 +1535,37 @@ export default function App() {
                   <p className="hint">New packages only one account can publish: {list(diff.result.newSingle.map((x) => `${x.name} (${x.account})`))}.</p>
                 )}
                 {diff.result.removed.length > 0 && <p className="hint">Gone: {list(diff.result.removed)}.</p>}
-                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
                 <QueryPanel names={["added", "removed", "newSingle"]} note="Both lockfiles are loaded into one graph: packages, DEPENDS_ON and MAINTAINS edges carry before and after flags, and the accounts are shared Person nodes. A new account is one with an after MAINTAINS edge and no before one; its chain is the shortest after path from your project to a package it can publish." />
               </div>
             )}
           </section>
-          <section>
-            <h2>Packages only one account can publish</h2>
-            <p className="hint">
-              No second account can publish a fix or notice a bad release. Ranked by how many packages run their code. Tap one to see the chains.
-            </p>
-            <table>
-              <tbody>
-                {single.map((r) => (
-                  <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
-                    <td>{r.name}</td>
-                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
-                    <td className="go" aria-hidden>›</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
         </>
       )}
 
-      {stats && graph && <div className="part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
+      {stats && graph && <div className="part" id="ask-part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
+      {stats && graph && (
+        <div className="why-graph">
+          <p><strong>Why a graph database?</strong> Every answer on this page is one question to a graph: which accounts are connected to your project, through any number of steps.</p>
+          <details className="more">
+            <summary>How Relate does that</summary>
+            <p>Every answer joins accounts to packages along dependency chains of any length:</p>
+            <pre>(:Person)-[:MAINTAINS]-&gt;(:Package)&lt;-[:DEPENDS_ON]-+(your project)</pre>
+            <p>In Relate that is one pattern in one query, and the same graph takes writes (the takeover), a second lockfile (the update diff) and your own questions below. Outside the browser the same file answers the CLI, CI, Neo4j Browser over Bolt, and coding agents over MCP.</p>
+          </details>
+        </div>
+      )}
       {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
         {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
-        Runs entirely in your browser with <a href="https://relatedb.ai">Relate</a>, Neo4j's embedded graph database (WebAssembly). Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.
+<p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
+        <p><strong>Built with <a href="https://relatedb.ai">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
+        <p><a href="#words">Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md">How the numbers are checked</a></p>
+        <details className="foot-more">
+          <summary>What is sent where, and how old the data is</summary>
+          <p>Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.</p>
+        </details>
       </footer>
     </main>
   );

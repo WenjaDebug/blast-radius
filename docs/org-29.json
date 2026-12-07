@@ -1,0 +1,376 @@
+{
+  "summary": {
+    "projects": 29,
+    "packages": 13427,
+    "names": 7242,
+    "accounts": 4243
+  },
+  "top": [
+    {
+      "person": "types",
+      "projects": 28,
+      "packages": 217,
+      "names": [
+        "@types/parse-json",
+        "@types/triple-beam",
+        "@types/serve-static",
+        "@types/jsesc",
+        "@types/gensync"
+      ]
+    },
+    {
+      "person": "ljharb",
+      "projects": 28,
+      "packages": 169,
+      "names": [
+        "raw-body",
+        "qs",
+        "has-tostringtag",
+        "es-set-tostringtag",
+        "form-data"
+      ]
+    },
+    {
+      "person": "matteo.collina",
+      "projects": 28,
+      "packages": 51,
+      "names": [
+        "string_decoder",
+        "readable-stream",
+        "bl",
+        "reusify",
+        "fastq"
+      ]
+    },
+    {
+      "person": "isaacs",
+      "projects": 28,
+      "packages": 45,
+      "names": [
+        "mkdirp",
+        "lru-cache",
+        "brace-expansion",
+        "minimatch",
+        "graceful-fs"
+      ]
+    },
+    {
+      "person": "tootallnate",
+      "projects": 28,
+      "packages": 27,
+      "names": [
+        "agent-base",
+        "https-proxy-agent",
+        "debug",
+        "socks-proxy-agent",
+        "http-proxy-agent"
+      ]
+    },
+    {
+      "person": "feross",
+      "projects": 28,
+      "packages": 15,
+      "names": [
+        "typedarray-to-buffer",
+        "thunky",
+        "safe-buffer",
+        "ieee754",
+        "buffer"
+      ]
+    },
+    {
+      "person": "sindresorhus",
+      "projects": 27,
+      "packages": 255,
+      "names": [
+        "merge-descriptors",
+        "escape-string-regexp",
+        "ansi-styles",
+        "chalk",
+        "has-flag"
+      ]
+    },
+    {
+      "person": "microsoft1es",
+      "projects": 27,
+      "packages": 63,
+      "names": [
+        "tslib",
+        "@microsoft/tsdoc",
+        "@typescript/vfs",
+        "vscode-languageserver-types",
+        "vscode-jsonrpc"
+      ]
+    },
+    {
+      "person": "matt.straka",
+      "projects": 27,
+      "packages": 58,
+      "names": [
+        "ms",
+        "@next/swc-linux-x64-gnu",
+        "@next/env",
+        "satori",
+        "@ai-sdk/ui-utils"
+      ]
+    },
+    {
+      "person": "microsoft-oss-releases",
+      "projects": 27,
+      "packages": 57,
+      "names": [
+        "tslib",
+        "@microsoft/tsdoc",
+        "@typescript/vfs",
+        "vscode-languageserver-types",
+        "vscode-jsonrpc"
+      ]
+    }
+  ],
+  "everywhere": 0,
+  "cover": [
+    {
+      "person": "feross",
+      "adds": 28,
+      "covered": 28
+    },
+    {
+      "person": "adrianheine",
+      "adds": 1,
+      "covered": 29
+    }
+  ],
+  "shared": [
+    {
+      "name": "inherits",
+      "projects": 28,
+      "accounts": 1
+    },
+    {
+      "name": "ms",
+      "projects": 27,
+      "accounts": 6
+    },
+    {
+      "name": "tslib",
+      "projects": 26,
+      "accounts": 7
+    },
+    {
+      "name": "object-assign",
+      "projects": 26,
+      "accounts": 3
+    },
+    {
+      "name": "debug",
+      "projects": 26,
+      "accounts": 2
+    },
+    {
+      "name": "semver",
+      "projects": 25,
+      "accounts": 4
+    },
+    {
+      "name": "function-bind",
+      "projects": 25,
+      "accounts": 2
+    },
+    {
+      "name": "call-bind-apply-helpers",
+      "projects": 25,
+      "accounts": 1
+    },
+    {
+      "name": "dunder-proto",
+      "projects": 25,
+      "accounts": 1
+    },
+    {
+      "name": "entities",
+      "projects": 25,
+      "accounts": 1
+    }
+  ],
+  "asOf": "2026-12-06T00:00:00.000Z",
+  "sleeping": {
+    "accounts": 2852,
+    "reachProjects": [
+      {
+        "person": "feross",
+        "state": "asleep",
+        "projects": 28,
+        "packages": 15
+      },
+      {
+        "person": "matt.straka",
+        "state": "never",
+        "projects": 27,
+        "packages": 58
+      },
+      {
+        "person": "microsoft-oss-releases",
+        "state": "never",
+        "projects": 27,
+        "packages": 57
+      },
+      {
+        "person": "matheuss",
+        "state": "never",
+        "projects": 27,
+        "packages": 41
+      },
+      {
+        "person": "saquibkhan",
+        "state": "never",
+        "projects": 27,
+        "packages": 33
+      },
+      {
+        "person": "zeit-bot",
+        "state": "asleep",
+        "projects": 27,
+        "packages": 23
+      },
+      {
+        "person": "jakebailey",
+        "state": "never",
+        "projects": 27,
+        "packages": 13
+      },
+      {
+        "person": "sophiebits",
+        "state": "asleep",
+        "projects": 27,
+        "packages": 10
+      },
+      {
+        "person": "andrewbranch",
+        "state": "never",
+        "projects": 27,
+        "packages": 7
+      },
+      {
+        "person": "weswigham",
+        "state": "never",
+        "projects": 27,
+        "packages": 7
+      }
+    ]
+  },
+  "silent": {
+    "accounts": 780,
+    "top": [
+      {
+        "person": "sindresorhus",
+        "projects": 27,
+        "packages": [
+          "env-paths",
+          "open",
+          "is-docker",
+          "is-wsl",
+          "string-width"
+        ]
+      },
+      {
+        "person": "types",
+        "projects": 27,
+        "packages": [
+          "@types/react",
+          "@types/express",
+          "@types/estree",
+          "@types/node",
+          "@types/hast"
+        ]
+      },
+      {
+        "person": "microsoft1es",
+        "projects": 27,
+        "packages": [
+          "tslib",
+          "@microsoft/microsoft-graph-types-beta",
+          "typescript",
+          "@azure/core-auth",
+          "@azure/identity"
+        ]
+      },
+      {
+        "person": "matteo.collina",
+        "projects": 27,
+        "packages": [
+          "readable-stream",
+          "string_decoder",
+          "reusify",
+          "pino-http",
+          "pino-pretty"
+        ]
+      },
+      {
+        "person": "qix",
+        "projects": 26,
+        "packages": [
+          "debug",
+          "color-convert",
+          "error-ex",
+          "is-arrayish",
+          "color"
+        ]
+      },
+      {
+        "person": "ljharb",
+        "projects": 25,
+        "packages": [
+          "resolve",
+          "is-core-module",
+          "hasown",
+          "shell-quote",
+          "qs"
+        ]
+      },
+      {
+        "person": "vitaly",
+        "projects": 25,
+        "packages": [
+          "js-yaml",
+          "argparse",
+          "markdown-it",
+          "linkify-it",
+          "mdurl"
+        ]
+      },
+      {
+        "person": "isaacs",
+        "projects": 25,
+        "packages": [
+          "minipass",
+          "minizlib",
+          "isexe",
+          "sax",
+          "minipass-flush"
+        ]
+      },
+      {
+        "person": "ulisesgascon",
+        "projects": 24,
+        "packages": [
+          "cors",
+          "mime-types",
+          "serve-index",
+          "http-errors",
+          "finalhandler"
+        ]
+      },
+      {
+        "person": "jridgewell",
+        "projects": 24,
+        "packages": [
+          "@jridgewell/trace-mapping",
+          "@jridgewell/source-map",
+          "@jridgewell/gen-mapping",
+          "@jridgewell/sourcemap-codec",
+          "@jridgewell/resolve-uri"
+        ]
+      }
+    ]
+  }
+}

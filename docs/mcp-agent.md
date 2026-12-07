@@ -16,7 +16,7 @@ Run on 2 Dec 2026 on macOS with relate 1.5.0 and an MCP-capable coding agent in 
 
 The question: "Using the relate graph only: if the npm package debug were compromised, which packages in this project would run its code, and through which of the project's direct dependencies? The project is the Package with key '<root>'. Show the Cypher you ran."
 
-The server offered two tools, `get_schema` and `read_cypher`. The agent called `get_schema` first (Package: 699 nodes, Person: 363, `DEPENDS_ON {kind, range}`, `MAINTAINS`), then sent these statements through `read_cypher` (8 turns, about 27 s):
+The server offered two tools, `get_schema` and `read_cypher`. The agent called `get_schema` first (on the store as it was that day, Package: 699 nodes, Person: 363; it has since gained the accounts that uploaded each version, `DEPENDS_ON {kind, range}`, `MAINTAINS`), then sent these statements through `read_cypher` (8 turns, about 27 s):
 
 ```cypher
 // 1. Which copies of debug are in the graph

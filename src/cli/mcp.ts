@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { looksLikePnpm } from "../core/pnpm";
 import { looksLikeYarn } from "../core/yarn";
-import { DEFAULT_PLATFORM, forPlatform, parseLockfile, productionOnly, type DependencyGraph } from "../core/lockfile";
+import { DEFAULT_PLATFORM, forPlatform, parseLockfile, onRegistry, productionOnly, type DependencyGraph } from "../core/lockfile";
 import { GraphDb, type Maintainers } from "../core/graphdb";
 import { loadDiff, trustDiff } from "../core/diff";
 import { writeClause } from "../core/readonly";
@@ -19,6 +19,9 @@ import type { GuardedQueries } from "./guarded";
 import { fixPlan } from "../core/fixes";
 import { simulateTakeover, type Transactional } from "../core/takeover";
 import { accountRoutes, chokepoints, PATH_TIPS, without } from "../core/routes";
+import { fetchLogs, historyFromLogs, type VersionLog } from "../core/history";
+import { GUARD_TEXT, guardUpdate, reasons } from "../core/guard";
+import { addHistory, keyActivity, silentKeys, sleepingKeys, unattended, type HistorySnapshot } from "../core/keys";
 
 export interface McpContext {
   lockfile: string;
@@ -28,6 +31,7 @@ export interface McpContext {
   maintainers: Maintainers;
   queries: GuardedQueries; // read_cypher, with a time limit per query
   tx: Transactional; // the store under db, for simulate_takeover's rolled-back writes
+  history?: HistorySnapshot; // --offline: the release history from the snapshot, instead of npm
 }
 
 const TOOLS = [
@@ -100,6 +104,22 @@ const TOOLS = [
     },
   },
   {
+    name: "check_release",
+    description:
+      "Call this before updating or installing a specific version. The release guard: how this version reached npm compared with the package's own history. Flags a release that came without the build record (provenance or trusted publishing) the release before it on the same line had, one uploaded by an account that never released the package before (or only in the last 90 days), one whose uploader had not released the package for two years, and the first release after two years of silence. Facts from npm's public record, not a verdict. In a backtest on 10 real takeovers (2018-2026), 6 had releases it flags; on ordinary releases it flags about 1 in 28 (docs/backtest.md).",
+    inputSchema: {
+      type: "object",
+      properties: { package: { type: "string", description: "npm package name, e.g. \"axios\"" }, version: { type: "string", description: "exact version, e.g. \"1.14.1\"; default: the latest release" } },
+      required: ["package"],
+    },
+  },
+  {
+    name: "sleeping_keys",
+    description:
+      "Accounts that can publish a package this project runs but have not released any of the project's packages in two years, or never: their reach, and the packages with no release in two years whose every account is asleep too (the pattern of the coa and rc takeovers of 2021). Reads npm's release history of every package on the first call (slow, about a minute for 500 packages).",
+    inputSchema: { type: "object", properties: { dev: { type: "boolean", description: "count dev tools too (default: production only)" }, limit: { type: "number" } } },
+  },
+  {
     name: "get_schema",
     description: "Node labels, relationship types and property keys of the project's dependency graph.",
     inputSchema: { type: "object", properties: {} },
@@ -128,7 +148,38 @@ function scopedDb(ctx: McpContext, dev: boolean): GraphDb {
   return byScope.get(dev)!;
 }
 
+// The release history of every package, read from npm once per server.
+const logsOf = new WeakMap<McpContext, Promise<Record<string, VersionLog>>>();
+function allLogs(ctx: McpContext): Promise<Record<string, VersionLog>> {
+  if (!logsOf.has(ctx)) logsOf.set(ctx, fetchLogs([...new Set(ctx.graph.packages.filter((p) => onRegistry(p) && p.version).map((p) => p.name))]));
+  return logsOf.get(ctx)!;
+}
+const withHistory = new WeakSet<GraphDb>();
+
 async function call(ctx: McpContext, name: string, args: Record<string, unknown>): Promise<unknown> {
+  if (name === "check_release") {
+    const pkg = String(args.package ?? "");
+    if (!pkg) throw new Error("name a package");
+    const log = (await fetchLogs([pkg]))[pkg];
+    if (!log?.length) throw new Error(`npm has no release history for ${pkg}`);
+    const version = args.version ? String(args.version) : [...log].reverse().find((e) => !e.removed && !e.v.includes("-"))?.v ?? log[log.length - 1].v;
+    if (!log.some((e) => e.v === version)) throw new Error(`npm has no record of ${pkg}@${version}`);
+    // In Relate (src/core/guard.ts), next to this project's graph: reach says
+    // how many of its packages run the release when this version is installed.
+    const r = await guardUpdate(new GraphDb(openNativeStore(":memory:")), productionOnly(ctx.graph), [{ key: `${pkg}@${version}`, name: pkg, version }], { [pkg]: log });
+    const c = r.flagged[0] ?? { name: pkg, version, signals: [] };
+    return { ...c, reasons: r.flagged[0] ? reasons(r.flagged[0]) : [], meaning: c.signals.map((x) => GUARD_TEXT[x]), note: "Facts from npm's record of this package's releases, not a verdict. A flagged release is worth a look before you take it; most flagged releases are harmless." };
+  }
+  if (name === "sleeping_keys") {
+    const g = scopedDb(ctx, !!args.dev);
+    const asOf = ctx.history?.asOf ?? new Date().toISOString();
+    if (!withHistory.has(g)) {
+      addHistory(g, ctx.history ?? { asOf, names: historyFromLogs(await allLogs(ctx)) });
+      withHistory.add(g);
+    }
+    const limit = Math.max(1, Math.min(30, Number(args.limit ?? 10) || 10));
+    return { ...keyActivity(g, asOf), sleeping: sleepingKeys(g, limit), unattended: unattended(g, asOf, limit), silent: silentKeys(g, asOf, limit), note: "Asleep means no release of this project's packages in two years; the account may be active elsewhere. Silent means a new release by this account would raise none of the release guard's history signals, so a stolen key there is the hardest to notice. Neither is a finding about the person." };
+  }
   if (name === "get_schema") {
     return {
       labels: ctx.db.run("MATCH (n) UNWIND labels(n) AS label RETURN label, count(*) AS count"),
@@ -179,6 +230,10 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const both = new GraphDb(openNativeStore(":memory:"));
     loadDiff(both, scope(ctx.graph), scope(after), ctx.maintainers, await ctx.maintainersFor(after));
     const d = trustDiff(both);
+    const was = new Set(scope(ctx.graph).packages.map((p) => p.key));
+    const fresh = scope(after).packages.filter((p) => !was.has(p.key) && onRegistry(p) && p.version && !p.workspace);
+    const guard = await guardUpdate(new GraphDb(openNativeStore(":memory:")), scope(after), fresh, {});
+    const flagged = guard.flagged.map((f) => ({ ...f, reasons: reasons(f) }));
     return {
       install: specs,
       ...(remove.length ? { uninstall: remove } : {}),
@@ -187,6 +242,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
       packages: { before: d.before.packages, after: d.after.packages },
       added: d.added,
       newSinglePublisher: d.newSingle,
+      releaseGuard: { checked: fresh.length, flagged },
       note: "An added account can publish code this project would run. It is not a finding about that person.",
     };
   }

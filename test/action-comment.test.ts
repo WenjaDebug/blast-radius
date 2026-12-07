@@ -54,4 +54,23 @@ describe("action comment", () => {
     expect(readMax("three").warning).toMatch(/whole number/);
     expect(readMax("-1").max).toBeUndefined();
   });
+  it("shows the release guard with fixed wording and fails above the flag limit", () => {
+    const guard = { checked: 41, flagged: [
+      { name: "string_decoder", version: "1.4.0", by: "evil\n::error::x", signals: ["key-woke", "dormant", "<script>"], reach: 18 },
+    ] };
+    const { body, over } = formatComment({ diff: diff([]), scope: "prod", lockfile: "l", base: "main", max: undefined, guard, maxFlagged: 0 });
+    expect(body).toContain("Release guard: 1 of 41 new versions released in an unusual way");
+    expect(body).toContain("account back after two years or more; first release after two years or more | 18 |");
+    expect(body).not.toContain("<script>");
+    for (const line of body.split("\n")) expect(line.startsWith("::")).toBe(false);
+    expect(over).toBe(true);
+    const calm = formatComment({ diff: diff([]), scope: "prod", lockfile: "l", base: "main", max: undefined, guard: { checked: 3, flagged: [] } });
+    expect(calm.body).toContain("all 3 new versions were released the way their packages usually are");
+    expect(calm.over).toBe(false);
+    // A flag on a version that has been on npm for a week: one line, and it does not fail the check.
+    const old = formatComment({ diff: diff([]), scope: "prod", lockfile: "l", base: "main", max: undefined, maxFlagged: 0,
+      guard: { checked: 5, flagAge: 7, flagged: [{ name: "x", version: "1.0.0", signals: ["dormant"], recent: false }] } });
+    expect(old.body).toContain("1 more flag on versions on npm for 7 days or more");
+    expect(old.over).toBe(false);
+  });
 });

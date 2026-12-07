@@ -23,5 +23,5 @@ export const ALTERNATIVES: Record<string, Alternative> = {
   lodash: { to: "es-toolkit", why: "a modern utility library without dependencies" },
   jsonwebtoken: { to: "jose", why: "JWTs without dependencies" },
   bcrypt: { to: "bcryptjs", why: "pure JavaScript, no native build" },
-  express: { to: "fastify", why: "another web framework (measure it: it may bring more accounts)" },
+  express: { to: "fastify", why: "another web framework; measure it, it may bring more accounts" },
 };

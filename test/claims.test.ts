@@ -11,7 +11,8 @@ import { installScripts } from "../src/core/install";
 import { INCIDENTS } from "../src/data/incidents";
 import { exampleGraph } from "../scripts/example-graph";
 
-const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+// The README states the headline numbers; docs/numbers.md carries the worked detail.
+const readme = ["../README.md", "../docs/numbers.md"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
 const n = (x: number) => x.toLocaleString("en");
 
 function project(folder: string) {
@@ -118,5 +119,56 @@ describe("docs/small-world.md", () => {
     expect(page.half).toEqual(s.half.steps.map((x: { account: string }) => x.account));
     s.top.forEach((t: { account: string; reach: number }, i: number) => expect(page.accounts[t.account]).toEqual([t.reach, i + 1]));
     s.half.steps.forEach((st: { account: string; covered: number }, i: number) => expect(doc).toContain(`| ${i + 1} | ${st.account} | ${n(st.covered)} |`));
+  });
+});
+
+describe("README: measured replacements", () => {
+  it("states what the committed replacement snapshot measured", () => {
+    const alt = JSON.parse(readFileSync(new URL("../public/examples/acme-webshop/alternatives.json", import.meta.url), "utf8")).replacements;
+    expect(readme).toContain(`\`${alt.winston.to}\` instead of \`winston\` gives ${alt.winston.after}, but \`${alt.express.to}\` instead of \`express\` gives ${alt.express.after}`);
+  });
+});
+
+describe("README: the trust diff on Uptime Kuma's history", () => {
+  it("counts the lockfile changes that add an account", () => {
+    const rows = readFileSync(new URL("../docs/history-uptime-kuma.jsonl", import.meta.url), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const stopped = rows.filter((r) => r.added.length > 0).length;
+    expect(readme).toContain(`on Uptime Kuma's last ${rows.length} lockfile changes, it would have stopped ${stopped}`);
+  });
+});
+
+describe("docs: the pinned commit has what the docs describe", () => {
+  it("the pinned commit of the README and docs/cli.md holds the release guard, --offline, org and the offline MCP history", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const cli = readFileSync(new URL("../docs/cli.md", import.meta.url), "utf8");
+    const pins = new Set([...(readme + cli).matchAll(/blast-radius(?:\/tar\.gz\/|@)([0-9a-f]{40})/g)].map((m) => m[1]));
+    expect(pins.size).toBe(1);
+    const [pin] = pins;
+    const has = (path: string) => { try { execFileSync("git", ["cat-file", "-e", `${pin}:${path}`], { stdio: "ignore" }); return true; } catch { return false; } };
+    try { execFileSync("git", ["cat-file", "-e", pin], { stdio: "ignore" }); } catch { return; } // a shallow clone does not have it
+    expect(has("src/core/guard.ts")).toBe(true);
+    const main = execFileSync("git", ["show", `${pin}:src/cli/main.ts`], { encoding: "utf8" });
+    for (const flag of ["--max-flagged-releases", "--offline", "--flag-age", "runOrg"]) expect(main).toContain(flag);
+    expect(has("src/core/org.ts")).toBe(true);
+    expect(execFileSync("git", ["show", `${pin}:src/cli/mcp.ts`], { encoding: "utf8" })).toContain("ctx.history");
+  });
+});
+
+describe("README: the trust diff statement and its output", () => {
+  it("shows the query of src/core/diff.ts and the rows it returns on the example", async () => {
+    const { DIFF_QUERIES, loadDiff } = await import("../src/core/diff");
+    const { parseLockfile } = await import("../src/core/lockfile");
+    const { newRelate } = await import("./relate");
+    const top = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
+    const read = (f: string) => readFileSync(new URL(f, dir), "utf8");
+    const graph = (f: string) => productionOnly(forPlatform(parseLockfile(read(f), "acme-webshop"), DEFAULT_PLATFORM));
+    const m = JSON.parse(read("maintainers.json"));
+    const g = new GraphDb(newRelate());
+    loadDiff(g, graph("package-lock.before.json"), graph("package-lock.json"), m, m);
+    expect(top).toContain(DIFF_QUERIES.added.replace(/^ {4}/gm, "").trim());
+    const rows = g.run<Record<string, unknown>>(DIFF_QUERIES.added);
+    expect(top).toContain(`${rows.length} new accounts. The first three:`);
+    for (const r of rows.slice(0, 3)) expect(top).toContain(JSON.stringify(r));
   });
 });

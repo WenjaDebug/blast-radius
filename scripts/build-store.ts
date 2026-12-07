@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { forPlatform, parseLockfile } from "../src/core/lockfile";
 import { GraphDb } from "../src/core/graphdb";
 import { openNativeStore } from "../src/cli/relate-node";
+import { addHistory } from "../src/core/keys";
 
 const name = process.argv[2];
 if (!name) throw new Error("usage: build-store.ts <example-folder>");
@@ -25,5 +26,8 @@ const store = openNativeStore(file);
 const g = new GraphDb(store);
 g.load(graph, maintainers);
 g.addReleases(releases);
+// The release history (sleeping keys): RELEASED edges and Person.keyState.
+const historyFile = new URL("history.json", dir);
+if (existsSync(historyFile)) addHistory(g, JSON.parse(readFileSync(historyFile, "utf8")));
 store.checkpoint();
 console.log("wrote", file, g.stats());

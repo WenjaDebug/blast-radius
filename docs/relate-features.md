@@ -22,12 +22,14 @@ Read against the Relate 1.5.0 documentation (the [index](https://relatedb.ai/doc
 | `ACYCLIC` / `TRAIL` path modes | checked | Counting every chain to one package (`ACYCLIC`): 3,627 chains to `debug`, 2.8 s. Too slow to put on the page for a number nobody needs; shortest chains by group say the same thing. |
 | A condition on the node inside the repeated pattern, `((a)-[:DEPENDS_ON]->(b) WHERE b <> x)+` | tried, dropped | It was our first form of "without this package": 25 ms on a 511-package production graph, the same answers as a plain walk. On the example's full graph (698 packages, dev tools, more links) it ran out of memory. We replaced it with the write-and-undo form above. |
 | `shortestPath(...) WHERE none(n IN nodes(p) ...)` | tried, dropped | Correct on 177 packages; did not finish in four minutes on 511 when no chain was left. |
-| `COUNT { }` / `COLLECT { }` subqueries, `NEXT` | checked | They run (1 ms each on the example). Nothing on the page needed them. |
+| `COUNT { }` subqueries, `NEXT` | checked | They run (1 ms each on the example). Nothing on the page needed them. |
 | Vector index, hybrid search | no | The graph has no text to search by meaning; package names are found by the full-text index. Adding embeddings would be decoration. |
-| Geospatial, temporal types, `LOAD CSV`, `CALL { } IN TRANSACTIONS` | no | No places; dates are not in the model yet; the graph is loaded with `UNWIND $rows` (a few thousand rows). |
+| Temporal types: `datetime()`, `duration({years: 2})`, date comparison and `max()` over datetimes, `toString` | core | Sleeping keys: `RELEASED {first, last}` edges carry Relate datetimes, and one statement classifies every account as `active`, `asleep` or `never` (`last < datetime($asOf) - duration({years: 2})`); packages nobody has released in two years. [`keys.ts`](../src/core/keys.ts), [backtest.md](backtest.md) |
+| `COLLECT { }` subquery | used | The accounts of each unattended package, in the same row. [`keys.ts`](../src/core/keys.ts) |
+| Geospatial, `LOAD CSV`, `CALL { } IN TRANSACTIONS` | no | No places; the graph is loaded with `UNWIND $rows` (a few thousand rows). |
 | Graph types, the ontology procedures (preview) | no | Preview features that need an environment switch; not something a judge's clone should depend on. |
 
-Relate ships no graph-algorithm library (`gds.*` procedures are refused), so reach, narrow points and the fix plan are written as Cypher walks plus a loop over candidates, not as a call to a centrality procedure.
+Relate ships no graph-algorithm library (`gds.*` procedures are refused), so reach, narrow points and the fix plan are written as Cypher walks, not as a call to a procedure. The fix plan is a greedy set cover in the graph: one walk writes a temporary `(:Person)-[:FIX_VIA]->(:Package)` edge from each account to every direct dependency that brings it, each step is one query (accounts with a single remaining `FIX_VIA` edge, grouped by that dependency, biggest group first), and the edges are deleted at the end.
 
 ## Engines and stores
 

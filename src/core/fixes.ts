@@ -4,7 +4,8 @@
 // An account disappears only when every direct dependency that brings it is
 // gone. So the plan picks, one step at a time, the direct dependency whose
 // removal (or replacement by something that brings no new accounts) takes
-// the most accounts with it, given the steps already taken. After each pick,
+// the most accounts with it, given the steps already taken; the pick is one
+// Cypher query (FIX_QUERIES.pick) over FIX_VIA edges. After each pick,
 // Relate counts the accounts again on the graph without those dependencies,
 // so every number in the plan is a recount, not an estimate.
 //
@@ -29,6 +30,19 @@ export const FIX_QUERIES = {
       RETURN collect(DISTINCT p.name) AS accounts
     }
     RETURN d.key AS key, d.name AS name, accounts`,
+  // The greedy cover in the graph: each account gets a FIX_VIA edge to every
+  // direct dependency that brings it (written once from the reach answer, and
+  // removed at the end). A step is then one query: the accounts left with a
+  // single FIX_VIA edge to a remaining direct dependency, grouped by it; the
+  // biggest group wins. Ties go to the first name.
+  via: `UNWIND $rows AS r MATCH (d:Package {key: r.key}) UNWIND r.accounts AS a MATCH (p:Person {name: a}) CREATE (p)-[:FIX_VIA]->(d)`,
+  pick: `MATCH (p:Person)-[:FIX_VIA]->(d:Package) WHERE NOT d.key IN $removed
+    WITH p, collect(d) AS via WHERE size(via) = 1
+    WITH via[0] AS d, collect(p.name) AS takes
+    RETURN d.key AS key, d.name AS name, takes
+    ORDER BY size(takes) DESC, name
+    LIMIT 1`,
+  clear: `MATCH (:Person)-[x:FIX_VIA]->(:Package) DELETE x`,
   // The recount: accounts that still reach the project when the dependencies
   // in $removed are gone (nothing else asks for them).
   remaining: `${DIRECT} AND NOT d.key IN $removed
@@ -48,7 +62,7 @@ const unfiltered = (q: string) =>
     .replace("\n    AND NOT ($prod AND coalesce(d.dev, false))", "")
     .replace("[x:DEPENDS_ON WHERE NOT ($prod AND x.kind = 'dev')]", "[:DEPENDS_ON]")
     .replace(" WHERE NOT ($prod AND coalesce(k.dev, false))", "");
-export const FIX_QUERIES_SCOPED = { reach: unfiltered(FIX_QUERIES.reach), remaining: unfiltered(FIX_QUERIES.remaining) };
+export const FIX_QUERIES_SCOPED = { ...FIX_QUERIES, reach: unfiltered(FIX_QUERIES.reach), remaining: unfiltered(FIX_QUERIES.remaining) };
 
 export interface FixStep { key: string; name: string; removes: string[]; accountsAfter: number }
 export interface Stubborn { account: string; through: number; of: number }
@@ -75,19 +89,21 @@ export function fixPlan(db: GraphDb, maxSteps = 3, minGain = 2, prod = false): F
   const count = (removed: string[]) => db.run<{ accounts: number }>(q.remaining, { removed, prod })[0]?.accounts ?? 0;
   const accountsBefore = count([]);
   const removed = new Set<string>();
-  const gone = new Set<string>();
   const steps: FixStep[] = [];
-  for (let i = 0; i < maxSteps; i++) {
-    let best: { row: (typeof rows)[number]; takes: string[] } | null = null;
-    for (const row of rows) {
-      if (removed.has(row.key)) continue;
-      const takes = row.accounts.filter((a) => !gone.has(a) && [...reachers.get(a)!].every((k) => k === row.key || removed.has(k)));
-      if (!best || takes.length > best.takes.length || (takes.length === best.takes.length && row.name < best.row.name)) best = { row, takes };
+  // Each step is one Cypher query over the FIX_VIA edges, without the steps before it.
+  db.run("CREATE INDEX package_key IF NOT EXISTS FOR (p:Package) ON (p.key)");
+  db.run("CREATE INDEX person_name IF NOT EXISTS FOR (m:Person) ON (m.name)");
+  db.run(q.clear);
+  db.run(q.via, { rows });
+  try {
+    for (let i = 0; i < maxSteps; i++) {
+      const [best] = db.run<{ key: string; name: string; takes: string[] }>(q.pick, { removed: [...removed] });
+      if (!best || best.takes.length < minGain) break;
+      removed.add(best.key);
+      steps.push({ key: best.key, name: best.name, removes: [...best.takes].sort(), accountsAfter: count([...removed]) });
     }
-    if (!best || best.takes.length < minGain) break;
-    removed.add(best.row.key);
-    for (const a of best.takes) gone.add(a);
-    steps.push({ key: best.row.key, name: best.row.name, removes: best.takes.sort(), accountsAfter: count([...removed]) });
+  } finally {
+    db.run(q.clear);
   }
   // The accounts that come in through the most direct dependencies.
   const stubborn = [...reachers]
