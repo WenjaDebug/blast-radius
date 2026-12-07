@@ -138,7 +138,7 @@ describe("README: the trust diff on Uptime Kuma's history", () => {
 });
 
 describe("docs: the pinned commit has what the docs describe", () => {
-  it("the pinned commit of the README and docs/cli.md holds the release guard and --offline", async () => {
+  it("the pinned commit of the README and docs/cli.md holds the release guard, --offline, org and the offline MCP history", async () => {
     const { execFileSync } = await import("node:child_process");
     const cli = readFileSync(new URL("../docs/cli.md", import.meta.url), "utf8");
     const pins = new Set([...(readme + cli).matchAll(/blast-radius(?:\/tar\.gz\/|@)([0-9a-f]{40})/g)].map((m) => m[1]));
@@ -148,7 +148,9 @@ describe("docs: the pinned commit has what the docs describe", () => {
     try { execFileSync("git", ["cat-file", "-e", pin], { stdio: "ignore" }); } catch { return; } // a shallow clone does not have it
     expect(has("src/core/guard.ts")).toBe(true);
     const main = execFileSync("git", ["show", `${pin}:src/cli/main.ts`], { encoding: "utf8" });
-    for (const flag of ["--max-flagged-releases", "--offline", "--flag-age"]) expect(main).toContain(flag);
+    for (const flag of ["--max-flagged-releases", "--offline", "--flag-age", "runOrg"]) expect(main).toContain(flag);
+    expect(has("src/core/org.ts")).toBe(true);
+    expect(execFileSync("git", ["show", `${pin}:src/cli/mcp.ts`], { encoding: "utf8" })).toContain("ctx.history");
   });
 });
 
