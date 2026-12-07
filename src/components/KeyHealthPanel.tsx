@@ -12,6 +12,10 @@ import { QueryPanel } from "./QueryPanel";
 export type Keys = { activity: KeyActivity; sleeping: SleepingKey[]; unattended: Unattended[]; silent?: { summary: SilentSummary; top: SilentKey[] } };
 
 const year = (iso: string | null) => (iso ? iso.slice(0, 4) : "never");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// One date style on the page: "Jul 2018" and "26 May 2018" instead of ISO stamps.
+const month = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const isoDays = (text: string) => text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) => `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`);
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 const bar = (v: number, max: number) => ({ "--bar": `${pct(v, max)}%` }) as CSSProperties;
 
@@ -151,11 +155,12 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             <>
               <h3>Where a stolen key would go unnoticed</h3>
               <p>
-                The other side of sleeping keys: a key in regular use, on a package that never had a build record to lose. A release from it shows no history signal to the release guard below.
+                Some keys are used all the time, on packages that never had provenance. A stolen key of that kind publishes a release that looks like
+                every release before it, so the release guard below has nothing to notice.
               </p>
               <ul className="points">
-                <li><strong>{keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs}</strong> pairs of an account and a package it can publish here are of this kind.</li>
-                <li>Code from those {keys!.silent.summary.packages} packages runs in {keys!.silent.summary.silentReach} of the {a.packages} packages.</li>
+                <li><strong>{keys!.silent.summary.packages} {keys!.silent.summary.packages === 1 ? "package" : "packages"}</strong> here {keys!.silent.summary.packages === 1 ? "is" : "are"} published this way, by {keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs} pairs of an account and a package it can publish.</li>
+                <li>Their code runs in {keys!.silent.summary.silentReach} of the {a.packages} packages.</li>
                 <li>The accounts with the widest reach through such keys alone: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
                 <li>What helps here is a release-age delay.</li>
               </ul>
@@ -200,10 +205,10 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               <tbody>
                 {t.rows.map((r) => (
                   <tr key={r.id} className={r.flagged ? "hit" : "miss"}>
-                    <td><span className="kh-mark" aria-hidden>{r.flagged ? "✓" : "✗"}</span> {r.title}<span className="sub">{r.date.slice(0, 7)}</span></td>
+                    <td><span className="kh-mark" aria-hidden>{r.flagged ? "✓" : "✗"}</span> {r.title}<span className="sub">{month(r.date)}</span></td>
                     <td>
-                      {r.flagged ? `${r.flagged} of ${r.releases} releases: ${r.signals.map((s) => SIGNAL_SHORT[s] ?? s).join(", ")}` : `0 of ${r.releases}: nothing unusual in the history`}
-                      {r.example && <span className="sub">{r.example.release}: {r.example.reasons[0]}</span>}
+                      {r.flagged ? `${r.flagged} of ${r.releases} ${r.releases === 1 ? "release" : "releases"}: ${r.signals.map((s) => SIGNAL_SHORT[s] ?? s).join(", ")}` : `0 of ${r.releases} ${r.releases === 1 ? "release" : "releases"}: nothing unusual in the history`}
+                      {r.example && <span className="sub">{r.example.release}: {isoDays(r.example.reasons[0])}</span>}
                     </td>
                   </tr>
                 ))}
