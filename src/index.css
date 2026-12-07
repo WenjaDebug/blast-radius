@@ -696,3 +696,9 @@ details.more[open] > summary { margin-bottom: 8px; }
 .one-query > summary code { color: var(--muted); font-size: 0.85em; margin-left: 4px; }
 .why-graph p { margin: 0 0 6px; }
 @media (max-width: 760px) { .scope-bar form.repo > label { position: static; width: auto; height: auto; clip-path: none; display: block; flex: 1 1 100%; margin-bottom: 2px; } }
+/* Phone: the incident buttons as one tidy column, the detail's result line at reading size. */
+@media (max-width: 700px) {
+  .incidents > button.secondary { display: block; width: 100%; text-align: left; margin: 0 0 8px; }
+  .focus .headline { font-size: 1.12rem; line-height: 1.45; }
+  .stage-info h1 { font-size: 1.4rem; }
+}

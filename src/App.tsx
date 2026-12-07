@@ -1296,11 +1296,11 @@ export default function App() {
               <button key={inc.id} className="secondary" onClick={() => void replay(inc)}>{inc.title}</button>
             ))}
             <form className="whatif" onSubmit={(e) => { e.preventDefault(); runWhatIf(); }}>
-              <span>Or the next one: what if</span>
+              <span>Or test your own: what if</span>
               <input aria-label="Package" list="package-names" placeholder="package, e.g. debug" value={wiName} autoComplete="off" onChange={(e) => typeWhatIfName(e.target.value)} />
               <input aria-label="Malicious version" placeholder="version" value={wiVersion} onChange={(e) => setWiVersion(e.target.value)} size={9} />
               <span>were malicious?</span>
-              <button className="secondary" type="submit" disabled={!wiName.trim()}>Check</button>
+              <button className="secondary" type="submit" disabled={!wiName.trim()}>Simulate</button>
               <datalist id="package-names">{packageNames.map((n) => <option key={n} value={n} />)}</datalist>
             </form>
             {wiNote && <p className="hint" role="status">{wiNote}</p>}
