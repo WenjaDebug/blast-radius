@@ -731,15 +731,16 @@ export default function App() {
   // "What if?": suggest the next patch release when a known package is typed.
   const typeWhatIfName = (name: string) => {
     setWiName(name);
+    setWiNote(null);
     const next = graph ? suggestVersion(graph.packages, name.trim()) : null;
-    if (next) setWiVersion(next);
+    setWiVersion(next ?? "");
   };
   const runWhatIf = () => {
     const name = wiName.trim();
     if (!name) return;
     setWiNote(null);
     const known = graph ? suggestVersion(graph.packages, name) : null;
-    if (!known) { setWiNote(`${name} is not among this project's packages, so no release of it could reach you.`); return; }
+    if (!known) { setWiNote(`${name} is not among this project's packages, so no release of it could reach you.`); if (focus?.kind === "incident" && focus.incident.id === "what-if" && top) void showPerson(top.person); return; }
     const version = wiVersion.trim() || known;
     if (!semver.valid(version)) { setWiNote(`"${version}" is not a version npm could publish, such as ${known}.`); return; }
     if (!wiVersion.trim()) setWiVersion(version);
@@ -844,7 +845,7 @@ export default function App() {
       total > 1
         ? <>{total} packages get a poisoned version on npm. {graph.projectName} uses {hit.length === 1 ? "one of them" : `${hit.length} of them`}: <strong className="amber">{names}</strong>, the orange dot{hit.length === 1 ? "" : "s"}.</>
         : <>A poisoned version of <strong className="amber">{names}</strong>, the orange dot, goes onto npm. {graph.projectName} uses it.</>,
-      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {plural(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> {via.who} never asks for {via.end} itself; it uses {via.through}, which does.</> : null}</>,
+      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {plural(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> A package does not have to use {via.end} itself: {via.who}, for example, only uses {via.through}, which uses {via.end}.</> : null}</>,
       <>{graph.projectName}, the ringed dot marked "your project", installs {packagesIn(focus.replay.fresh.affected) === 1 ? "it" : "all of them"}, so the attacker's code {whatIf ? "runs" : "would have run"} in {graph.projectName}.</>,
     ];
   })();
@@ -988,7 +989,7 @@ export default function App() {
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
-                  ? <>No request in {graph.projectName} accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so there is no chain to draw: a fresh install would not pull it in.</>
+                  ? <>No package in {graph.projectName} accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so nothing would be pulled in and there is no chain to draw.</>
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
                   : <>The accounts it brings in are listed below.</>}
               </p>
@@ -1026,7 +1027,7 @@ export default function App() {
                     <li key={inc.id}>
                       <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
                         <span className="pick-name">{inc.title}</span>
-                        <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages`}, online for {inc.window}</span>
+                        <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages poisoned on npm`}, online for {inc.window}</span>
                       </button>
                     </li>
                   ))}
@@ -1092,6 +1093,11 @@ export default function App() {
             <dt>Fresh install</dt><dd>Installing without a lockfile, which takes the newest version that fits.</dd>
             <dt>CI, pull request</dt><dd>A pull request is a proposed change; CI is the set of automatic checks that run on it before it is merged.</dd>
             <dt>Provenance</dt><dd>A signed note on a release that says which repository and build produced it.</dd>
+            <dt>Version range</dt><dd>The versions of a dependency a package accepts, for example "4.x". A new release inside the range is picked up by a fresh install.</dd>
+            <dt>Release age</dt><dd>A setting that makes your package manager ignore versions younger than a few days.</dd>
+            <dt>Install script</dt><dd>Code a package runs on your machine while it is being installed.</dd>
+            <dt>Trusted publishing</dt><dd>A release uploaded by the project's build pipeline instead of from a person's login.</dd>
+            <dt>Takeover</dt><dd>Someone else gets into an account and publishes in its name.</dd>
             <dt>Relate, Cypher</dt><dd>Relate is the graph database running in this tab; Cypher is its query language.</dd>
           </dl>
         </details>
@@ -1100,7 +1106,7 @@ export default function App() {
           <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
           <div className="ring-text">
             <h2>All {stats.people.toLocaleString("en")} accounts, one dot each</h2>
-            <p className="hint">The closer and bigger a dot, the more of {graph.projectName} its account can reach. Pick one to draw its graph above.</p>
+            <p className="hint">Pick one to draw its graph above.</p>
             {worldLine}
           </div>
         </section>
@@ -1291,7 +1297,7 @@ export default function App() {
           </div>
           <div className="part" id="attacks"><span className="part-kicker">Replay attacks</span><span className="part-sub">Real npm takeovers, run on this project's graph</span></div>
           <section className="incidents">
-            <h2>Replay a real attack on this project</h2>
+            <p className="chapter-lead">Pick an attack. Keyholders checks which of your packages would have installed the poisoned release, and draws them above.</p>
             {INCIDENTS.map((inc) => (
               <button key={inc.id} className="secondary" onClick={() => void replay(inc)}>{inc.title}</button>
             ))}
@@ -1568,7 +1574,7 @@ export default function App() {
         {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
 <p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
         <p><strong>Built with <a href="https://relatedb.ai">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
-        <p><a href="#words">Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md">How the numbers are checked</a></p>
+        <p><a href="#words" onClick={() => { const d = document.getElementById("words") as HTMLDetailsElement | null; if (d) d.open = true; }}>Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md">How the numbers are checked</a></p>
         <details className="foot-more">
           <summary>What is sent where, and how old the data is</summary>
           <p>Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.</p>
