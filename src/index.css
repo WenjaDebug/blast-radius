@@ -668,3 +668,6 @@ pre { word-break: normal !important; }
 .steps.story strong.redtext { color: var(--red); }
 .graph-legend .arrow { font-style: normal; color: var(--red); margin-left: 8px; font-size: 0.85em; }
 .hero-graph-sub code { white-space: nowrap; }
+/* iOS zooms into a field with text under 16px: keep the address box at 16px on touch screens. */
+@media (max-width: 760px) { .scope-bar .repo-row input, .repo-row input, input, select, textarea { font-size: 16px; } }
+.tip { margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--brass); background: rgba(226, 178, 79, 0.08); border-radius: 0 8px 8px 0; line-height: 1.45; }

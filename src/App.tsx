@@ -129,6 +129,13 @@ function Fold({ title, children, closed = false }: { title: string; children: Re
   );
 }
 
+// The address box. Typing stays inside it: nothing else on the page is drawn again, and nothing is looked up before Check.
+function RepoBox({ value, onType }: { value: string; onType: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); onType(value); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value]);
+  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder={typeof window !== "undefined" && window.innerWidth < 760 ? "owner/name or an npm package" : "owner/name, a GitHub link or an npm package"} value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
+}
+
 const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
 
 // A row's bar: its value as a share of the largest in the table.
@@ -217,6 +224,9 @@ export default function App() {
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [source, setSource] = useState<Source | null>(null);
   const [repoInput, setRepoInput] = useState("");
+  const [tip, setTip] = useState(""); // how an ambiguous entry was read
+  // What is in the box right now. The box keeps its own state, so a keystroke redraws the box and not the page.
+  const typed = useRef("");
   // Set while a lockfile is being fetched and looked up, so it can be cancelled.
   const [loading, setLoading] = useState<AbortController | null>(null);
   const [engine, setEngine] = useState<EngineState>(client.engine);
@@ -310,6 +320,7 @@ export default function App() {
   // message instead of a stuck status line.
   const guard = (action: () => Promise<void>) => async () => {
     setError("");
+    setTip("");
     try {
       await action();
     } catch (e) {
@@ -568,10 +579,20 @@ export default function App() {
       const at = spec.lastIndexOf("@");
       const [name, range] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "latest"];
       setStatus(`Resolving what npm install ${spec} brings…`);
-      const g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+      let g;
+      try {
+        g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+      } catch (e) {
+        if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
+        // A bare word is read as an npm package. Most people who see this meant a repository.
+        const hint = new Error(`npm has no package it could load as "${name}". For a GitHub repository, enter owner/name (for example node-red/node-red) or paste its link. A private repository cannot be read from here: choose "more, or a lockfile" and pick its lockfile, which stays in your browser.`);
+        hint.name = "RepoError";
+        throw hint;
+      }
       loadedManifests.current = undefined;
       await fromGraph(g, { kind: "repo", label: `npm install ${spec}`, url: `https://www.npmjs.com/package/${name}`, home: `https://www.npmjs.com/package/${name}`, note: g.note }, ctl);
       setUrlRepo(spec);
+      if (!/[@/]/.test(spec)) setTip(`Read "${name}" as the npm package of that name. For a GitHub repository, enter owner/name or paste its link.`);
     } finally {
       endLoad(ctl);
     }
@@ -849,12 +870,11 @@ export default function App() {
         </nav>
       </div>
       <div className="loader scope-bar">
-        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (repoInput.trim()) void loadRepo(repoInput); }}>
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (typed.current.trim()) void loadRepo(typed.current); }}>
           <label htmlFor="repo">Check your own project</label>
           <div className="repo-row">
-            <input id="repo" type="text" inputMode="url" list="snapshot-repos" placeholder={typeof window !== "undefined" && window.innerWidth < 760 ? "Your repo or an npm package" : "owner/name or an npm package"} value={repoInput} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setRepoInput(e.target.value)} />
+            <RepoBox value={repoInput} onType={(v) => { typed.current = v; }} />
             <button type="submit">Check</button>
-            <datalist id="snapshot-repos">{REPOS.map((r) => <option key={r.repo} value={r.repo}>{r.title}</option>)}</datalist>
           </div>
           <div className={moreProjects ? "try open" : "try"}>
             <span className="hint">Or open one:</span>
@@ -884,6 +904,7 @@ export default function App() {
             {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
           </p>
         )}
+        {tip && !error && <p className="tip" role="status">{tip} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
         {error && <p className="error">{error}</p>}
         {warning && <p className="error">{warning}</p>}
       </div>
@@ -934,7 +955,7 @@ export default function App() {
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
-                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {stats.packages.toLocaleString("en")} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {plural(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
                 </p>
               )}
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
