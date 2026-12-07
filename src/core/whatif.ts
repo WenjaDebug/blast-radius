@@ -18,7 +18,7 @@ export function whatIfIncident(name: string, version: string): Incident {
     id: "what-if",
     title: `What if ${name} ${version} were malicious?`,
     date: "",
-    summary: `A hypothetical release: someone publishes ${name} ${version} with malware, for example from a hijacked account. This checks which requests in this project would accept it.`,
+    summary: `A hypothetical release: someone publishes ${name} ${version} with malware, for example from a hijacked account. This checks which packages in this project would accept it.`,
     window: "hours",
     packages: [{ name, badVersion: version }],
     sources: [],

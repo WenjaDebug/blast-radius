@@ -139,6 +139,7 @@ function layout(spread: Spread, chains: string[][], others: number): Scene {
 // The two flat views. "paths": only the shortest chains, in layers from the
 // project to the account, every name printed. "rings": every affected package,
 // seen from straight above, the account in the middle and one ring per hop.
+const plural2 = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "package" : "packages"}`;
 const bareList = (xs: string[]) => { const u = [...new Set(xs)]; return u.length > 3 ? `${u.slice(0, 3).join(", ")} and ${u.length - 3} more` : u.length < 2 ? u.join("") : `${u.slice(0, -1).join(", ")} and ${u.at(-1)}`; };
 
 function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings", tall: boolean): Scene {
@@ -582,7 +583,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         g.fillStyle = d.kind === "account" ? "#f4d28a" : d.kind === "root" ? "#ffd3dc" : d.kind === "target" ? "#ffd0a8" : "#e8ecf4";
         g.fillText(text, x, y);
         // Say what the two ends are, where the picture has room for words.
-        const note = !flat ? "" : d.kind === "root" ? "your project" : d.kind === "target" && !spread.account ? "poisoned version" : "";
+        const note = d.kind === "root" ? "your project" : flat && d.kind === "target" && !spread.account ? "poisoned version" : "";
         if (note) {
           g.font = `500 ${phone ? 10.5 : 11}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
           const nw = g.measureText(note).width;
@@ -662,7 +663,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
               : <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>All {counted.toLocaleString("en")} affected packages, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
             : <>{spread.account
               ? <>All {counted.toLocaleString("en")} affected packages are lit</>
-              : <>{inPlay} compromised and the {counted - inPlay} that {counted - inPlay === 1 ? "runs" : "run"} {inPlay === 1 ? "its" : "their"} code are lit</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>, one ring per step away from {spread.account ? "the account" : "the compromised package"}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {touch ? "tap" : "click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
+              : <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} (orange) and the {plural2(counted - inPlay)} that would run it (red)</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>. Each ring is one step further from {spread.account ? "the account" : "the poisoned package"}</> : null}. {touch ? "Tap" : "Click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
       </p>
       <p className="hint graph-views" role="group" aria-label="How the graph is drawn">
@@ -673,8 +674,8 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       </p>
       <p className="hint graph-legend">
         <span className="legend">
-          {spread.account && <><i className="dot violet" /> the account <i className="dash" aria-hidden="true">┄</i> can publish </>}
-          <i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"} <i className="dot red" /> would run its code <i className="ringed" aria-hidden="true">◎</i> your project{view !== "disc" ? <> <i className="arrow" aria-hidden="true">➤</i> the way the code travels</> : others > 0 ? <> · faint dots: not affected</> : null}
+          {spread.account && <><span className="legend-item"><i className="dot violet" /> the account</span> <span className="legend-item"><i className="dash" aria-hidden="true">┄</i> can publish</span> </>}
+          <span className="legend-item"><i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"}</span> <span className="legend-item"><i className="dot red" /> would run its code</span> <span className="legend-item"><i className="ringed" aria-hidden="true">◎</i> your project</span>{view !== "disc" ? <> <span className="legend-item"><i className="arrow" aria-hidden="true">➤</i> the way the code travels</span></> : others > 0 ? <> <span className="legend-item">faint dots: not affected</span></> : null}
         </span>
       </p>
     </div>
