@@ -25,7 +25,7 @@ const SIGNAL_SHORT: Record<string, string> = {
   "young-dependency": "brand-new dependency",
 };
 
-export interface KeySummary { keys: Keys | null; hit: number; takeovers: number }
+export interface KeySummary { keys: Keys | null; hit: number; takeovers: number; pending: boolean } // pending: the history is still being read
 
 export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, onSummary }: {
   client: RelateClient;
@@ -78,8 +78,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
   // The first screen quotes the takeovers the guard was not built on: the honest number.
   useEffect(() => {
     const out = held && held2 ? [...held, ...held2] : null;
-    onSummary?.({ keys, hit: out?.filter((r) => r.flagged).length ?? 0, takeovers: out?.length ?? 0 });
-  }, [keys, held, held2, onSummary]);
+    onSummary?.({ keys, hit: out?.filter((r) => r.flagged).length ?? 0, takeovers: out?.length ?? 0, pending: state === "loading" });
+  }, [keys, held, held2, onSummary, state]);
 
   const a = keys?.activity;
   const idle = a ? a.asleep + a.never : 0;
@@ -129,7 +129,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPerson(s.person); } }}
                     style={bar(s.reach, keys!.sleeping[0].reach)}>
                     <td>{s.person}<span className="sub">{s.state === "never" ? "never released any of these" : `last release here: ${year(s.last)}`}</span></td>
-                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages} by name</span></td>
+                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages} {s.packages === 1 ? "package" : "packages"}, each counted once</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}

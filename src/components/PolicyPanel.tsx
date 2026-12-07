@@ -33,7 +33,7 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
       <ul className="points">
         <li>
           <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies wait {days.slow} days.</strong>{" "}
-          They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or one account alone can publish them ({n(lone)})</> : null}.
+          They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or only one account can publish them ({n(lone)} of the {n(slow.length)})</> : null}.
         </li>
         <li><strong>Every other dependency waits {days.all} days</strong> before your update bot (Renovate) offers a new release.</li>
         <li><strong>A pull request that adds an account fails CI.</strong></li>

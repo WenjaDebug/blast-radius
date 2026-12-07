@@ -235,7 +235,9 @@ export default function App() {
     autoFocus.current = false;
   }, [focus]);
 
-  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source) => {
+  // historyId: the snapshot whose release history the Keys panel reads; set as soon as the
+  // rankings are in, so the sleeping-keys line does not appear seconds after the rest.
+  const ingest = useCallback(async (parsed: DependencyGraph, maintainers: Maintainers, from: Source, historyFor?: string) => {
     setStatus("Building the graph in Relate…");
     setFocus(null);
     const g = forPlatform(parsed, DEFAULT_PLATFORM);
@@ -258,6 +260,7 @@ export default function App() {
     setAllStats(s);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(100000));
+    if (historyFor) setHistoryId(historyFor);
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
@@ -347,7 +350,7 @@ export default function App() {
       };
       const [lock, maint, rel] = await Promise.all([get("package-lock.json"), get("maintainers.json"), get("releases.json")]);
       loadedManifests.current = undefined;
-      await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title });
+      await ingest(parseLockfile(lock), JSON.parse(maint), { kind: "example", label: EXAMPLE.title }, id);
       // Replacements measured with the CLI (scripts/measure-alternatives.ts).
       setMeasured(await get("alternatives.json").then((t) => JSON.parse(t) as Measured).catch(() => null));
       await applyReleases(JSON.parse(rel));
@@ -539,7 +542,7 @@ export default function App() {
         url: `https://raw.githubusercontent.com/${p.repo}/${p.sha}/${p.lockfile}`,
         home: `https://github.com/${p.repo}/tree/${p.sha}`,
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
-      });
+      }, p.id);
       await applyReleases(JSON.parse(rel));
       setHistoryId(p.id);
       setUrlRepo(p.repo);
@@ -772,6 +775,7 @@ export default function App() {
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
+  const moreToggle = <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the accounts, replacements and commands</button>;
   const [moreProjects, setMoreProjects] = useState(false);
   const [keySum, setKeySum] = useState<KeySummary | null>(null);
   const ka = keySum?.keys?.activity ?? null;
@@ -877,6 +881,7 @@ export default function App() {
               {beyond !== null && beyond > 0 && directCount > 0
                 ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> publish none of your {directCount} direct dependencies: only the chains show them.</p>
                 : <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>}
+              {!ka && keySum?.pending && <p className="stage-note stage-keys pending">Reading when each account last released…</p>}
               {ka && ka.accounts > 0 && (
                 <p className="stage-note stage-keys">
                   <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong></button> have not released any of that code in two years, or ever.
@@ -942,8 +947,8 @@ export default function App() {
         {stats && graph && top && !noAccounts && (
           <aside className="stage-panel">
             <div className="tabs" role="tablist">
-              {(["accounts", "attacks", ...(ka && ka.accounts > 0 ? (["keys"] as const) : []), "fix", "cypher"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
+              {(["accounts", "attacks", ...((ka && ka.accounts > 0) || keySum?.pending ? (["keys"] as const) : []), "fix", "cypher"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} disabled={t === "keys" && !ka} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
               ))}
             </div>
             {tab === "accounts" && (
@@ -1091,8 +1096,8 @@ export default function App() {
           <h2>If the npm account <code>{focus.person}</code> is taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              It can publish {focus.publishes} of the package versions you install. {packagesIn(focus.affected)} packages
-              would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
+              It can publish {focus.publishes} of the package versions you install. With everything that installs those,{" "}
+              {packagesIn(focus.affected)} packages would run code it can publish{focus.affected.includes(ROOT_KEY) ? ", and so would your project" : ""}.
             </p>
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
@@ -1110,6 +1115,7 @@ export default function App() {
             <p>
               It uploaded {focus.uploaded.uploaded === 1 ? "one of the versions" : `${focus.uploaded.uploaded} of the versions`} you run
               {focus.uploaded.bare === focus.uploaded.uploaded ? ", none of them with provenance" : focus.uploaded.bare > 0 ? `, ${focus.uploaded.bare} without provenance` : ", all with provenance"}.
+              {focus.uploaded.uploaded !== focus.publishes ? " That counts past uploads, so it differs from what the account can publish today." : ""}
             </p>
           )}
           {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
@@ -1157,6 +1163,7 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
+              {!todoOpen && policy && directCount > 1 && moreToggle}
               {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} pin={advice(graph?.manager).pin} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} manager={graph?.manager} />}
@@ -1180,7 +1187,7 @@ export default function App() {
                   {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span>
                 </li>
               </ul>
-              {!todoOpen && <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the accounts, replacements and commands</button>}
+              {!todoOpen && !(policy && directCount > 1) && moreToggle}
             </div>
           )}
         </section>
