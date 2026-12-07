@@ -11,7 +11,8 @@ import { installScripts } from "../src/core/install";
 import { INCIDENTS } from "../src/data/incidents";
 import { exampleGraph } from "../scripts/example-graph";
 
-const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+// The README states the headline numbers; docs/numbers.md carries the worked detail.
+const readme = ["../README.md", "../docs/numbers.md"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
 const n = (x: number) => x.toLocaleString("en");
 
 function project(folder: string) {
@@ -148,5 +149,24 @@ describe("docs: the pinned commit has what the docs describe", () => {
     expect(has("src/core/guard.ts")).toBe(true);
     const main = execFileSync("git", ["show", `${pin}:src/cli/main.ts`], { encoding: "utf8" });
     for (const flag of ["--max-flagged-releases", "--offline", "--flag-age"]) expect(main).toContain(flag);
+  });
+});
+
+describe("README: the trust diff statement and its output", () => {
+  it("shows the query of src/core/diff.ts and the rows it returns on the example", async () => {
+    const { DIFF_QUERIES, loadDiff } = await import("../src/core/diff");
+    const { parseLockfile } = await import("../src/core/lockfile");
+    const { newRelate } = await import("./relate");
+    const top = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
+    const read = (f: string) => readFileSync(new URL(f, dir), "utf8");
+    const graph = (f: string) => productionOnly(forPlatform(parseLockfile(read(f), "acme-webshop"), DEFAULT_PLATFORM));
+    const m = JSON.parse(read("maintainers.json"));
+    const g = new GraphDb(newRelate());
+    loadDiff(g, graph("package-lock.before.json"), graph("package-lock.json"), m, m);
+    expect(top).toContain(DIFF_QUERIES.added.replace(/^ {4}/gm, "").trim());
+    const rows = g.run<Record<string, unknown>>(DIFF_QUERIES.added);
+    expect(top).toContain(`${rows.length} new accounts. The first three:`);
+    for (const r of rows.slice(0, 3)) expect(top).toContain(JSON.stringify(r));
   });
 });

@@ -126,7 +126,8 @@ describe("README: sleeping keys on the example", () => {
     const snap = JSON.parse(readFileSync(new URL("history.json", dir), "utf8"));
     addHistory(g, snap);
     const a = keyActivity(g, snap.asOf);
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const top = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const readme = top + readFileSync(new URL("../docs/numbers.md", import.meta.url), "utf8");
     expect(readme).toContain(`${a.asleep + a.never} of the ${a.accounts} accounts have not released any of the shop's packages in two years`);
     expect(readme).toContain(`runs in ${a.sleepingReach} of the ${a.packages} packages`);
   });
@@ -151,7 +152,8 @@ describe("the guard in Cypher agrees with the reference in TypeScript", () => {
 describe("README: the release guard's numbers", () => {
   it("states the backtest, the held-out run, the noise and the per-update rate the data give", async () => {
     const { HELD_OUT } = await import("../src/data/takeovers");
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const top = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const readme = top + readFileSync(new URL("../docs/numbers.md", import.meta.url), "utf8");
     const hits = (rows: ReturnType<typeof backtest>) => rows.filter((r) => r.flagged).length;
     const train = backtest(TAKEOVERS, logs, newRelate);
     const { HELD_OUT_2 } = await import("../src/data/takeovers");
@@ -166,6 +168,9 @@ describe("README: the release guard's numbers", () => {
     const withFlag = (f: string) => prs(f).filter((o: { flagged: unknown[] }) => o.flagged.length).length;
     const young = (f: string) => prs(f).filter((o: { flagged: Array<{ ageDays: number }> }) => o.flagged.some((x) => x.ageDays >= 0 && x.ageDays < 7)).length;
     expect(readme).toContain(`then ${young("prs-uptime-kuma") + young("prs-jellyfin-web")} of those ${prs("prs-uptime-kuma").length + prs("prs-jellyfin-web").length} updates gets a flag`);
+    // The README leads with the default setting and gives the catch next to it.
+    expect(top).toContain(`${young("prs-uptime-kuma") + young("prs-jellyfin-web")} flag in ${prs("prs-uptime-kuma").length + prs("prs-jellyfin-web").length} real update pull requests`);
+    expect(top).toContain(`${hits(held)} of the ${held.length} it was not built on, ${hits(train)} of the ${train.length} it was built on`);
     expect(readme).toContain(`a flag in ${withFlag("prs-uptime-kuma")} of ${prs("prs-uptime-kuma").length} update pull requests (Jellyfin Web: ${withFlag("prs-jellyfin-web")} of ${prs("prs-jellyfin-web").length})`);
   });
 });
