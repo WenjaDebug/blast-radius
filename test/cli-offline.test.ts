@@ -25,4 +25,21 @@ describe("keyholders --offline", () => {
     expect(cli).toContain(`Node-RED: ${out.policy.frozen.length} such packages`);
     expect(JSON.parse(out.policy.files.overrides).overrides[out.policy.frozen[0].name]).toBe(out.policy.frozen[0].version);
   }, 150_000);
+
+  it("serves sleeping keys over MCP from the snapshot, without npm", () => {
+    const dead = "http://127.0.0.1:9";
+    const msgs = [
+      { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } },
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "sleeping_keys", arguments: {} } },
+    ].map((m) => JSON.stringify(m)).join("\n") + "\n";
+    const r = spawnSync(process.execPath, ["bin/keyholders.mjs", "public/examples/node-red/package-lock.json", "--offline", "--mcp"], {
+      input: msgs, encoding: "utf8", timeout: 120_000, env: { ...process.env, HTTPS_PROXY: dead, https_proxy: dead, HTTP_PROXY: dead, http_proxy: dead },
+    });
+    const reply = r.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === 2);
+    expect(reply, r.stderr).toBeTruthy();
+    const keys = JSON.parse(reply.result.content[0].text);
+    expect(keys.asOf).toBe(JSON.parse(readFileSync("public/examples/node-red/history.json", "utf8")).asOf);
+    expect(keys.asleep + keys.never).toBe(114);
+  }, 150_000);
 });

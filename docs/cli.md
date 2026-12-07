@@ -107,7 +107,9 @@ Every run prints a fix plan computed from the graph: which direct dependencies, 
 The changes that cut the most accounts (each step recounted by Relate):
   1. replace or drop next-auth: 23 accounts only it brings in production (139 -> 116)
   2. replace or drop winston: 23 more accounts only it brings in production once the ones above are gone (116 -> 93)
+     measure a lead: --replace winston=pino  (pino: a logger with fewer dependencies)
   3. replace or drop express: 15 more accounts only it brings in production once the ones above are gone (93 -> 78)
+     measure a lead: --replace express=fastify  (fastify: another web framework; measure it, it may bring more accounts)
   139 -> 78 accounts (44% fewer), if a replacement brings no new accounts.
   No small change removes matheuss: it comes in through 6 of your 18 direct dependencies.
 ```
@@ -199,7 +201,7 @@ Sleeping keys: 114 of the 169 accounts have not released any of these packages i
 Code that one of them can publish runs in 207 of 385 packages. ...
 Sleeping keys with the widest reach:
   dougwilson             reach   54, can publish 43 packages by name, last release here: 2024-07-25
-  rauchg                 reach   43, can publish 1, last release here: 2015-04-20
+  matheuss               reach   43, can publish 1 package by name, last release here: never
   ...
 Packages with no release in two years whose every account is asleep too (the coa and rc pattern):
   safer-buffer@2.1.2             last release 2018-04-08, 29 packages depend on it; chalker
@@ -219,12 +221,12 @@ npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/52b30441e14e66
 Takeover of dougwilson, simulated in a Relate transaction and rolled back:
   The attacker publishes 36 new patch releases, one for each release line of the 36 packages you have that the account can publish. With your lockfile and `npm ci`, none of them would be installed.
   A fresh install or an update would take 31 of them into production, and 4 more production packages depend on those, through 4 of your direct dependencies: axios, cors, express, next-auth.
-  Counting dev tools, a fresh install would run 31 of the new releases, install scripts included, on developer machines and in CI.
+  Dev tools add none. On developer machines and in CI, the same releases could run at install time if the attacker adds an install script.
   Shortest chains:
     cors@2.8.7 (new)
     cors -> vary@1.1.3 (new)
     express -> accepts@1.3.9 (new)
-  Nothing was kept: 1,073 nodes and 3,751 relationships before, 1,073 and 3,751 after the rollback.
+  Nothing was kept: 1,203 nodes and 5,348 relationships before, 1,203 and 5,348 after the rollback.
 ```
 
 It runs on the `.rl` file the command writes, so "nothing was kept" is about the file you get: no `malicious` node and no `takenOver` account is left in it. Five of dougwilson's packages are not taken: something asks for an exact version. The same simulation is the `simulate_takeover` MCP tool. The queries are in [`src/core/takeover.ts`](../src/core/takeover.ts).

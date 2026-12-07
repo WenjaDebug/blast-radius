@@ -11,4 +11,6 @@ Measured 2026-12-02 with `npx tsx scripts/compare-sources.ts` on production pack
 | nestjs/nest | 158 | 138 (87%) | 152 | 98 | 59 | 5 |
 | **All** | 1765 | 1523 (86%) | | | 405 | 88 |
 
+This comparison was a separate run on 2 Dec over every package name, bundled packages included, so its write-access counts are not the project tables' numbers: Node-RED has 203 here and 169 there, where a bundled package counts only through the package that ships it, and Jellyfin Web 308 here and 302 in its snapshot, taken the same day but in a separate run.
+
 "Only in latest": listed on the latest release but not in today's write-access list (removed since, or the list changed after that release). "Only in write access": can publish today but not listed on the latest release (added since, or a team or automation account).

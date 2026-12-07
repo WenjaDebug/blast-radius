@@ -65,6 +65,6 @@ CALL (own) {
 RETURN p.name AS account, size(own) AS publishes, reach ORDER BY reach DESC LIMIT 10
 ```
 
-On the example store the last one starts with `dougwilson, 36, 40`, the same 40 as the page's headline. All four were run against `stores/acme-webshop.rl` with the Relate client this repository uses (1.5.0): each answers in under 25 ms.
+On the example store the last one starts with `dougwilson, 36, 40`: the same 40 the CLI and the page show for the web-shop example. All four were run against `stores/acme-webshop.rl` with the Relate client this repository uses (1.5.0): each answers in under 25 ms.
 
 **Not shown here yet:** a screenshot of Browser drawing these. The environment this was built in cannot install the `relate` binary, so the connection steps above are Relate's documented ones, not a run of ours; the queries are.

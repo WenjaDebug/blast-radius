@@ -309,7 +309,7 @@ async function main() {
     const cleanup = () => { queries.close(); rmSync(dir, { recursive: true, force: true }); };
     process.on("exit", cleanup);
     for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(0));
-    serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store });
+    serveMcp({ lockfile: o.target!, graph: full, db, maintainers, maintainersFor, queries, tx: store, history: o.history ? snapshot?.history : undefined });
     log("Serving MCP on stdio: get_schema, read_cypher, trust_diff_install, check_release, sleeping_keys, simulate_takeover, fix_plan, chokepoints, account_routes, without_packages.");
     return;
   }
