@@ -22,7 +22,7 @@ If npm rate-limits the browser, Keyholders keeps going: it waits as npm asks, re
 
 ## What other tools see
 
-On Node-RED, the project the demo opens with, and on 22 real npm takeovers since 2018 ([backtest](docs/backtest.md)):
+On Node-RED, the project the demo opens with, and on 22 real npm takeovers since 2018: 10 the release guard was built on and 12 it was not ([backtest](docs/backtest.md)):
 
 | | `npm ls` | `npm audit` | Keyholders |
 | --- | --- | --- | --- |
