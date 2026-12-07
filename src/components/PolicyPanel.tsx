@@ -29,7 +29,7 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
         <strong>Make new releases wait.</strong> The three attacks replayed on this page had their malicious releases online for about one to three hours.
         A wait of a few days is well outside that.
       </p>
-      <ul className="facts">
+      <ul className="points">
         <li>
           <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies wait {days.slow} days.</strong>{" "}
           They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or one account alone can publish them ({n(lone)})</> : null}.

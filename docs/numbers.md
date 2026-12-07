@@ -18,9 +18,9 @@ The demo opens on Node-RED. Every claim is also worked through on a made-up web 
 
 When a sleeping key wakes up, or a release arrives in another unusual way, the release guard says so, as one Cypher query over every release in the graph.
 
-- **What you see in practice.** By default the gate counts only versions less than a week old: on the last 50 update pull requests of Uptime Kuma and Jellyfin Web, then 1 of those 50 updates gets a flag.
+- **What you see in practice.** Measured on the last 50 update pull requests of Uptime Kuma and Jellyfin Web. If the gate counts only versions less than a week old, as it does by default, then 1 of those 50 updates gets a flag.
 - **What it catches.** On the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. Every miss is named in the backtest.
-- **The cost without the age limit.** it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. That is why the age limit is the default.
+- **The cost without the age limit.** Counting versions of any age, it flags 2 to 5 in 100 ordinary releases, which in the last 30 lockfile updates of Uptime Kuma meant a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. That is why the age limit is the default.
 - **What the default gives up.** A malicious version that stays on npm unnoticed for more than a week is listed, not counted.
 
 [The backtest, the misses and the false-alarm rate](backtest.md).

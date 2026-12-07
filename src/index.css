@@ -614,18 +614,26 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .sources { color: var(--muted); font-size: 0.8rem; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); line-height: 1.6; }
 .sources a { color: var(--muted); text-decoration-color: rgba(148, 163, 184, 0.45); }
 .sources a:hover { color: var(--text); }
-.facts { margin: 8px 0 10px; padding-left: 1.2em; display: grid; gap: 7px; }
-.facts li { line-height: 1.5; }
+.points { margin: 8px 0 10px; padding-left: 1.2em; display: grid; gap: 7px; }
+.points li { line-height: 1.5; }
 /* Code never runs off a phone's screen: it wraps. */
+pre { white-space: pre-wrap !important; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden !important; }
 @media (max-width: 700px) {
-  pre { white-space: pre-wrap !important; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden !important; }
   .settings tbody th { white-space: normal; width: 34%; }
+  .settings code { white-space: normal; overflow-wrap: anywhere; }
+  .settings th, .settings td { padding: 8px 6px; }
 }
-.todo:not(.open) :is(.install-scripts > pre.long, .install-scripts .aside, .facts) { display: none; }
+.policy-file-head { flex-wrap: wrap; min-width: 0; }
+.policy-file-head code { overflow-wrap: anywhere; min-width: 0; }
+.settings tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+details.worst > summary + * { margin-top: 8px; }
+.todo:not(.open) :is(.install-scripts > pre.long, .install-scripts .aside, .points) { display: none; }
 .settings td, .settings th { background: none !important; }
 .settings code, .aside code { white-space: nowrap; overflow-wrap: normal; }
 .policy-slow summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .chips code { white-space: nowrap; }
 .kh-result { border-left: 3px solid var(--red); padding: 8px 12px; background: rgba(242, 102, 94, 0.07); border-radius: 6px; line-height: 1.5; }
-.facts li { list-style: disc; background: none; border: 0; padding: 0; }
+.points li { list-style: disc; background: none; border: 0; padding: 0; }
+/* Phone: the example chips wrap onto a second row; a row cut mid-word looked broken. */
+@media (max-width: 760px) { .scope-bar .try:not(.open) { flex-wrap: wrap; overflow: visible; } .scope-bar .try:not(.open) > * { flex: 0 1 auto; } }

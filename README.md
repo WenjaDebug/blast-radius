@@ -108,7 +108,7 @@ Quantified paths with `ANY SHORTEST`, `CALL` subqueries, a full-text index, temp
 | Criterion | Where to look |
 | --- | --- |
 | Relate and connected context | [One question, one Cypher statement](#one-question-one-cypher-statement), [docs/relate.md](docs/relate.md), the **Cypher** tab and **Ask the graph** on the page |
-| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), the CLI, a GitHub Action, an MCP server and an install hook for coding agents: [docs/cli.md](docs/cli.md). npm, pnpm and Yarn lockfiles, monorepos. Tests and CI on every push. |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), the CLI, a GitHub Action, an MCP server and an install hook for coding agents: [docs/cli.md](docs/cli.md). npm, pnpm, Yarn and Bun lockfiles, monorepos. Tests and CI on every push. |
 | Usefulness | A fix plan computed from the graph, a CI gate for updates that add accounts, sleeping keys and the release guard: [docs/numbers.md](docs/numbers.md), [many projects at once](docs/org.md) |
 | Documentation | This page, then [docs/](docs/): [numbers](docs/numbers.md), [findings](docs/findings.md), [backtest](docs/backtest.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md) |
 | Creativity | The people layer on top of the package graph, and the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md) |

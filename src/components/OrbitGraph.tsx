@@ -382,17 +382,19 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       g.globalAlpha = 1;
     };
 
-    let frame = 0, t0 = performance.now(), prev = t0, seen = true;
+    // The clock starts when the drawing is first seen, so a phone reader does not scroll to a finished takeover.
+    let frame = 0, t0 = -1, prev = performance.now(), seen = false;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-      const t = (now - t0) / 1000;
+      if (seen && t0 < 0) t0 = now;
+      const t = t0 < 0 ? 0 : (now - t0) / 1000;
       if (!dragging) { turn += (0.085 + vel) * dt * (hover ? 0.15 : 1); vel *= Math.pow(0.05, dt); }
       if (seen) draw(t, dt);
       frame = requestAnimationFrame(loop);
     };
     if (still) draw(scene.end + 5, 0); else frame = requestAnimationFrame(loop);
     // Off screen, the drawing rests.
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting && e.intersectionRatio >= 0.35; }, { threshold: [0, 0.35, 1] });
     io.observe(holder);
 
     const near = (e: PointerEvent): string | null => {
@@ -412,8 +414,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       dragging = false;
       if (moved > 6) return;
       const n = near(e);
-      if (e.pointerType === "mouse") { if (n && n !== ACCOUNT && n !== ROOT_KEY) onSelect?.(n); }
-      else setPicked(n ? { scene, id: n } : null);
+      setPicked(n ? { scene, id: n } : null);
       if (still) window.setTimeout(() => draw(scene.end + 5, 0), 0);
     };
     const leave = () => { hover = null; dragging = false; };
@@ -430,6 +431,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   }, [scene, spread.account, nameOf, onSelect, phone, narrow, run]);
 
   const others = Math.max(0, total - counted);
+  const touch = typeof window !== "undefined" && (window.matchMedia?.("(hover: none)").matches ?? false);
   const inPlay = scene.dots.filter((d) => d.kind === "target").length;
   return (
     <div>
@@ -441,7 +443,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
           : <>{spread.account
               ? <>All {counted.toLocaleString("en")} affected packages are lit</>
-              : <>{inPlay} compromised and the {counted - inPlay} that run {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {phone || narrow ? "tap" : "point at"} a dot for its name, drag to turn.</>}
+              : <>{inPlay} compromised and the {counted - inPlay} that {counted - inPlay === 1 ? "runs" : "run"} {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {touch ? "tap" : "click"} a dot for its name, drag to turn.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
       </p>
       <p className="hint graph-legend">

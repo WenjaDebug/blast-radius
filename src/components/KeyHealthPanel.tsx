@@ -110,7 +110,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             <span className="kh-never" style={{ flexGrow: a.never }}>{a.never} never used</span>
           </div>
           <p><strong>A key nobody uses is a key nobody watches.</strong></p>
-          <ul className="facts">
+          <ul className="points">
             <li>November 2021: the accounts behind <code>coa</code> and <code>rc</code>, silent for three years, were taken over.</li>
             <li>September 2025: the phished account released <code>chalk</code> for the first time since 2017.</li>
           </ul>
@@ -152,7 +152,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               <p>
                 The other side of sleeping keys: a key in regular use, on a package that never had a build record to lose. A release from it shows no history signal to the release guard below.
               </p>
-              <ul className="facts">
+              <ul className="points">
                 <li><strong>{keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs}</strong> pairs of an account and a package it can publish here are of this kind.</li>
                 <li>Code from those {keys!.silent.summary.packages} packages runs in {keys!.silent.summary.silentReach} of {a.packages}.</li>
                 <li>Most reach: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
@@ -181,7 +181,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           </p>
           <details className="kh-more">
             <summary>The seven things it looks for</summary>
-            <ul className="facts">
+            <ul className="points">
               <li>A build record that disappeared</li>
               <li>An account new to the package</li>
               <li>A key silent for two years</li>
@@ -209,7 +209,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               </tbody>
             </table>
           ))}
-          <ul className="facts">
+          <ul className="points">
             <li><strong>What it misses.</strong> An account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the project's own workflow with valid provenance.</li>
             <li><strong>False alarms.</strong> The guard flags 2 to 5 in 100 ordinary releases. In the last 30 update pull requests of Uptime Kuma and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.</li>
             <li><strong>In CI.</strong> <code>--max-flagged-releases 0</code>. Facts to look at, not a verdict.</li>

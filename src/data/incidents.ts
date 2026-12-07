@@ -69,7 +69,7 @@ export const INCIDENTS: Incident[] = [
     devNote:
       "The payload ran in an install script, so it ran wherever the package was installed: developer machines and CI included, not only production.",
     summary:
-      "The npm account of axios' lead maintainer was taken over. axios 1.14.1 and 0.30.4 were the previous releases plus one new dependency, plain-crypto-js, published by an account created the day before, whose install script dropped a remote-access trojan. 1.14.0 had come through trusted publishing; 1.14.1 was uploaded straight from the account. A trust diff of that update lists exactly this: one new package, one new account, and the Keyholders action with max-new-accounts 0 fails the pull request.",
+      "The npm account of axios' lead maintainer was taken over. Releases 1.14.1 and 0.30.4 of axios were the previous releases plus one new dependency, plain-crypto-js. An account created the day before published it, and its install script dropped a remote-access trojan. Version 1.14.0 had come through trusted publishing; 1.14.1 was uploaded straight from the account. A trust diff of that update lists exactly this: one new package, one new account. The Keyholders action with max-new-accounts 0 fails the pull request.",
     packages: [
       { name: "axios", badVersion: "1.14.1" },
       { name: "axios", badVersion: "0.30.4" },
@@ -91,7 +91,7 @@ export const INCIDENTS: Incident[] = [
     devNote:
       "The worm stole npm tokens from the machines that installed it and published from other maintainers' accounts, so developer machines and CI were its way to spread. This replay covers only the first wave, the 30 releases listed here.",
     summary:
-      "A payload pushed to the keyv repository was built and published by the project's own release workflow, with valid provenance. Within an hour, 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings followed, one npm account, jaredwray, can publish all 30 (others can publish some of them too) (npm's record still lists their times; the releases are gone). Provenance said, correctly, where they were built; it says nothing about whether the code is safe. A trust diff of these updates shows no new account either: the same people published as always. What helps here is knowing the reach: which of your packages that one account can publish, and pinning or delaying updates to them (a one-day release-age policy would have skipped every release of the first wave).",
+      "A payload pushed to the keyv repository was built and published by the project's own release workflow, with valid provenance. Within an hour, 30 releases of keyv, cacheable, flat-cache, file-entry-cache, cache-manager and their siblings followed. One npm account, jaredwray, can publish all 30; others can publish some of them too. The releases are gone, but npm's record still lists their times. Provenance said, correctly, where they were built; it says nothing about whether the code is safe. A trust diff of these updates shows no new account either: the same people published as always. What helps here is knowing the reach: which of your packages that one account can publish. Pin or delay updates to them: a one-day release-age policy would have skipped every release of the first wave.",
     packages: [
       { name: "@keyv/bigmap", badVersion: "6.0.0" },
       { name: "@keyv/compress-brotli", badVersion: "6.0.0" },

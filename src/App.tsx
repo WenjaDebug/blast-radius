@@ -222,9 +222,10 @@ export default function App() {
   useEffect(() => {
     if (focus && !autoFocus.current) {
       // Only when the first screen is out of sight; a pick inside it must not move the page.
-      const el = document.querySelector(".stage") ?? focusBox.current;
+      // On a phone the stage is taller than the screen, so the graph itself is what has to be in view.
+      const el = (window.innerWidth < 1000 ? document.querySelector(".stage-graph") : null) ?? document.querySelector(".stage") ?? focusBox.current;
       const r = el?.getBoundingClientRect();
-      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120)) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (el && r && (r.bottom < 120 || r.top > window.innerHeight - 120 || (window.innerWidth < 1000 && (r.top < -40 || r.top > window.innerHeight * 0.45)))) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     autoFocus.current = false;
   }, [focus]);
@@ -812,8 +813,8 @@ export default function App() {
         <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer">runs on Relate by Neo4j</a>
         <nav aria-label="Project links">
           <a href="#attacks">Attacks</a>
-          <a href="#accounts">Accounts</a>
-          <a href="#ask">Ask<span className="nav-long"> the graph</span></a>
+          <a href="#keyring">Accounts</a>
+          <a href="#ask-part">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
@@ -1192,7 +1193,7 @@ export default function App() {
           </p>
           <details className="counting">
             <summary>How we count</summary>
-            <ul className="facts">
+            <ul className="points">
               <li>npm accounts are people and bots that can publish a package.</li>
               <li>{prod ? "Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI. Switch above to include them." : "Dev tools run on developer machines and in CI, not in production."}</li>
               {otherPlatforms > 0 ? <li>The lockfile is resolved for Linux x64, like a typical server or CI machine: {otherPlatforms} {otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors {otherPlatforms === 1 ? "is" : "are"} left out.</li> : null}
@@ -1230,7 +1231,7 @@ export default function App() {
           {focus?.kind === "incident" && (
             <section className="focus" id="attack-detail">
               <h2>{focus.incident.title}</h2>
-              <p>{focus.incident.summary}</p>
+              {(() => { const [lead, ...rest] = focus.incident.summary.split(/(?<=[.])\s+(?=[A-Z])/); return <><p>{lead}</p>{rest.length > 0 && <ul className="points">{rest.map((x) => <li key={x}>{x}</li>)}</ul>}</>; })()}
               {focus.replay.byName.hits.length === 0 ? (
                 <p>
                   {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
@@ -1263,19 +1264,19 @@ export default function App() {
                       into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
                     </p>
                   )}
-                  <p className="hint">
+                  {focus.replay.fresh.edges.length > 0 && <p className="hint">
                     Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
                     version range that includes the malicious release.
                     {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
-                  </p>
+                  </p>}
                   {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
                   {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
                   <details className="worst">
                     <summary>Worst case, matching by package name only</summary>
                     <p className="hint">
-                      {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
-                      one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
-                      it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
+                      {focus.replay.byName.hits.length} installed {focus.replay.byName.hits.length === 1 ? "copy" : "copies"} of these packages {focus.replay.byName.hits.length === 1 ? "is" : "are"} in {prod ? "production" : "this project"}. If every
+                      one of them were malicious, {plural(focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length, "other package")} would run
+                      it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies {focus.spread.targets.length === 1 ? "sits" : "sit"}
                       behind a version range that could have received the bad release.
                     </p>
                   </details>
@@ -1344,7 +1345,7 @@ export default function App() {
             <div>
               <Fold title="Accounts your project trusts most">
               <p className="hint">npm accounts that can publish code your project runs. If one of them is taken over, this is how far it reaches. Reach: packages that run their code, as a share of all {stats.packages}. "Can publish" counts the installed versions it could replace today (a package installed in two versions counts twice); the list above counts the versions it actually uploaded. This says nothing about the people themselves. Tap one to see its reach.
-                {" "}Across all of npm, 9 accounts can publish into half of its 17,124 most-used packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
+                {" "}Across all of npm, 9 accounts can publish into half of its 17,124 high-impact packages (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">small world 2026</a>).</p>
               <table>
                 <tbody>
                   {people.slice(0, 10).map((p) => (
@@ -1458,7 +1459,7 @@ export default function App() {
         </>
       )}
 
-      {stats && graph && <div className="part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
+      {stats && graph && <div className="part" id="ask-part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
       {stats && graph && (
         <p className="why-graph">
           <strong>Why a graph database?</strong> Every answer above joins accounts to packages along dependency chains of any length:{" "}

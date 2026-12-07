@@ -117,7 +117,7 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
       <p>
         The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}).
       </p>
-      <ul className="facts">
+      <ul className="points">
         <li><code className="long">(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code></li>
         <li><code className="long">(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>: the account can publish the next version.</li>
         <li>Your project is the package with key <code>'&lt;root&gt;'</code>.</li>
