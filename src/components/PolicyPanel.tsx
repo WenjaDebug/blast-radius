@@ -27,15 +27,22 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
       <h3>First: commit a policy</h3>
       <p>
         <strong>Make new releases wait.</strong> The three attacks replayed on this page had their malicious releases online for about one to three hours.
-        A wait of a few days before your update bot (Renovate) offers a new release is well outside that.
+        A wait of a few days is well outside that.
       </p>
-      <p>
-        From the graph: <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies</strong> get the longer wait of {days.slow} days, the ones that bring in code from
-        {" "}{wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or that one account alone can publish ({n(lone)})</> : null}.
-        {" "}Every other dependency waits {days.all} days. A pull request that adds an account fails CI{scripts.length ? <>, and only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script</> : null}.
-      </p>
+      <ul className="facts">
+        <li>
+          <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} dependencies wait {days.slow} days.</strong>{" "}
+          They bring in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? <>, or one account alone can publish them ({n(lone)})</> : null}.
+        </li>
+        <li><strong>Every other dependency waits {days.all} days</strong> before your update bot (Renovate) offers a new release.</li>
+        <li><strong>A pull request that adds an account fails CI.</strong></li>
+        {scripts.length ? <li><strong>Only {scripts.length === 1 ? <code>{scripts[0]}</code> : `these ${n(scripts.length)} packages`} may run an install script.</strong></li> : null}
+      </ul>
       <div className="policy-files">
-        <p className="policy-slow">{slow.map((s, i) => <span key={s.name}>{i ? ", " : ""}<code>{s.name}</code></span>)}</p>
+        <details className="policy-slow">
+          <summary>The {n(slow.length)} dependencies that wait {days.slow} days</summary>
+          <p className="chips">{slow.map((s) => <code key={s.name}>{s.name}</code>)}</p>
+        </details>
         <FileBlock name="renovate.json" text={policy.files.renovate} />
         <FileBlock name=".npmrc" text={policy.files.npmrc} />
         <FileBlock name=".github/workflows/ci.yml (steps)" text={policy.files.ci} />

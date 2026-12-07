@@ -30,7 +30,7 @@ import { KeyHealthPanel, type KeySummary } from "./components/KeyHealthPanel";
 import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
-const BlastGraph = lazy(() => import("./components/BlastGraph").then((m) => ({ default: m.BlastGraph })));
+const OrbitGraph = lazy(() => import("./components/OrbitGraph").then((m) => ({ default: m.OrbitGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
 import { PROJECTS, type RealProject } from "./data/projects";
 import { suggestVersion, whatIfIncident } from "./core/whatif";
@@ -67,27 +67,36 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
   return (
     <div className="defence">
       <h3>{whatIf ? "What keeps a release like this out" : "What would have stopped it"}</h3>
-      <p>
-        <strong>A committed lockfile and <code>npm ci</code></strong>: they install exactly the versions in the lockfile, so nothing new{" "}
-        {whatIf ? "comes" : "would have come"} in. The risk is the next <code>npm install</code> or update that rewrites the lockfile.
-      </p>
-      <p>
-        {whatIf
-          ? "The malicious releases of September 2025 were found and removed within about two hours. "
-          : `The bad versions were online for ${incident.window}. `}
-        A <strong>minimum release age</strong> makes the package manager skip versions younger than a few days, so {requests === 1 ? (whatIf ? "this" : "the") : <>{whatIf ? "these" : "all"} {requests}</>}{" "}
-        {requests === 1 ? "request" : "requests"} would {whatIf ? "stay" : "have stayed"} on the version before:
-      </p>
-      <pre>{"# .npmrc, npm 11.10 or newer: skip versions younger than 3 days\nmin-release-age=3"}</pre>
-      <p className="hint">
-        pnpm 10.16 or newer: <code>minimumReleaseAge: 4320</code> (minutes) in <code>pnpm-workspace.yaml</code>. Dependabot waits 3 days before
-        version updates by default; Renovate has <code>minimumReleaseAge</code>. For an urgent security fix, <code>--min-release-age=0</code> on that
-        one install. Sources:{" "}
+      <ol className="steps">
+        <li>
+          <strong>Commit the lockfile and install with <code>npm ci</code>.</strong>{" "}
+          It installs exactly the versions in the lockfile, so nothing new {whatIf ? "comes" : "would have come"} in.
+          The risk is the next <code>npm install</code> or update that rewrites the lockfile.
+        </li>
+        <li>
+          <strong>Set a minimum release age.</strong>{" "}
+          {whatIf ? "The malicious releases of September 2025 were found and removed within about two hours." : `The bad versions were online for ${incident.window}.`}{" "}
+          A package manager that skips versions younger than a few days never installs a release like that:{" "}
+          {requests === 1 ? (whatIf ? "this request" : "the request") : <>{whatIf ? "these" : "all"} {requests} requests</>} would {whatIf ? "stay" : "have stayed"} on the version before.
+        </li>
+      </ol>
+      <table className="settings">
+        <thead><tr><th>Tool</th><th>Setting for a 3-day wait</th></tr></thead>
+        <tbody>
+          <tr><th>npm <span>11.10 or newer</span></th><td><code>min-release-age=3</code> in <code>.npmrc</code></td></tr>
+          <tr><th>pnpm <span>10.16 or newer</span></th><td><code>minimumReleaseAge: 4320</code> in <code>pnpm-workspace.yaml</code> (minutes)</td></tr>
+          <tr><th>Dependabot</th><td>Waits 3 days before version updates by default</td></tr>
+          <tr><th>Renovate</th><td><code>minimumReleaseAge</code> in <code>renovate.json</code></td></tr>
+        </tbody>
+      </table>
+      <p className="aside">An urgent security fix cannot wait: pass <code>--min-release-age=0</code> on that one install.</p>
+      <p className="sources">
+        Sources:{" "}
         <a href="https://github.com/npm/cli/blob/latest/workspaces/config/lib/definitions/definitions.js" target="_blank" rel="noreferrer">npm</a>,{" "}
         <a href="https://pnpm.io/settings#minimumreleaseage" target="_blank" rel="noreferrer">pnpm</a>,{" "}
-        Dependabot (<a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">changelog</a>,{" "}
-        <a href="https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference" target="_blank" rel="noreferrer">options</a>),{" "}
-        <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>.
+        <a href="https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/" target="_blank" rel="noreferrer">Dependabot changelog</a>,{" "}
+        <a href="https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference" target="_blank" rel="noreferrer">Dependabot options</a>,{" "}
+        <a href="https://docs.renovatebot.com/key-concepts/minimum-release-age/" target="_blank" rel="noreferrer">Renovate</a>
       </p>
     </div>
   );
@@ -903,7 +912,7 @@ export default function App() {
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><BlastGraph own={own} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(300, Math.min(520, window.innerHeight - 420))} fill /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               <p className="stage-foot">
                 <a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
                 {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.prod.packages.toLocaleString("en")} production + {(allStats.all.packages - allStats.prod.packages).toLocaleString("en")} dev packages · loaded in {Math.round(loadMs).toLocaleString("en")} ms</span>}
@@ -1249,12 +1258,12 @@ export default function App() {
           </p>
           <details className="counting">
             <summary>How we count</summary>
-            <p className="hint">
-              npm accounts are people and bots that can publish a package.
-              {prod ? " Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI; switch above to include them." : " Dev tools run on developer machines and in CI, not in production."}
-              {otherPlatforms > 0 ? ` The lockfile is resolved for Linux x64, like a typical server or CI machine: ${otherPlatforms} ${otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors ${otherPlatforms === 1 ? "is" : "are"} left out.` : ""}
-              {stats.bundled > 0 ? ` ${stats.bundled} of the packages ship inside another package (bundled dependencies). A new release of them changes nothing here until that package publishes again, so only its accounts count for them.` : ""}
-            </p>
+            <ul className="facts">
+              <li>npm accounts are people and bots that can publish a package.</li>
+              <li>{prod ? "Production leaves out dev tools (test runners, linters, build tools), which run on developer machines and in CI. Switch above to include them." : "Dev tools run on developer machines and in CI, not in production."}</li>
+              {otherPlatforms > 0 ? <li>The lockfile is resolved for Linux x64, like a typical server or CI machine: {otherPlatforms} {otherPlatforms === 1 ? "build" : "builds"} for other operating systems and processors {otherPlatforms === 1 ? "is" : "are"} left out.</li> : null}
+              {stats.bundled > 0 ? <li>{stats.bundled} of the packages ship inside another package (bundled dependencies). A new release of them changes nothing here until that package publishes again, so only its accounts count for them.</li> : null}
+            </ul>
           </details>
           <div className="find">
             <label htmlFor="find">Find a package</label>

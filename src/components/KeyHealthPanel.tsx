@@ -109,10 +109,16 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             <span className="kh-asleep" style={{ flexGrow: a.asleep }}>{a.asleep} asleep</span>
             <span className="kh-never" style={{ flexGrow: a.never }}>{a.never} never used</span>
           </div>
-          <p className="hint">
-            A key nobody uses is a key nobody watches. The accounts behind <code>coa</code> and <code>rc</code>, silent for three years, were taken
-            over in November 2021; in September 2025 the phished account released <code>chalk</code> for the first time since 2017. Asleep here means no
-            release of <em>this project's</em> packages in two years: the person may be active elsewhere, and this says nothing about them. Release history as of {keys!.activity.asOf.slice(0, 10)}; who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
+          <p><strong>A key nobody uses is a key nobody watches.</strong></p>
+          <ul className="facts">
+            <li>November 2021: the accounts behind <code>coa</code> and <code>rc</code>, silent for three years, were taken over.</li>
+            <li>September 2025: the phished account released <code>chalk</code> for the first time since 2017.</li>
+          </ul>
+          <p className="aside">
+            Asleep here means no release of <em>this project's</em> packages in two years. The person may be active elsewhere, and this says nothing about them.
+          </p>
+          <p className="sources">
+            Release history as of {keys!.activity.asOf.slice(0, 10)}. Who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
           </p>
           {keys!.sleeping.length > 0 && (
             <table>
@@ -143,13 +149,18 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           {keys!.silent && keys!.silent.summary.pairs > 0 && (
             <>
               <h3>Where a stolen key would go unnoticed</h3>
-              <p className="hint">
-                The other side of sleeping keys. Of the {keys!.silent.summary.pairs} pairs of an account and a package it can publish here,{" "}
-                <strong>{keys!.silent.summary.silentPairs}</strong> would release without any history signal of the release guard below: the account
-                released the package in the last two years and it never had a build record to lose. Code from those {keys!.silent.summary.packages} packages
-                runs in {keys!.silent.summary.silentReach} of {a.packages}. In September 2025 the guard flagged 15 of the phished account's 19 releases and
-                missed exactly four of this kind (<code>debug</code>, <code>color</code>, <code>color-convert</code>, <code>color-string</code>). Here a
-                release-age delay is the defence. Most reach: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.
+              <p>
+                The other side of sleeping keys: a key in regular use, on a package that never had a build record to lose. A release from it shows no history signal to the release guard below.
+              </p>
+              <ul className="facts">
+                <li><strong>{keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs}</strong> pairs of an account and a package it can publish here are of this kind.</li>
+                <li>Code from those {keys!.silent.summary.packages} packages runs in {keys!.silent.summary.silentReach} of {a.packages}.</li>
+                <li>Most reach: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
+                <li>What helps here is a release-age delay.</li>
+              </ul>
+              <p className="aside">
+                In September 2025 the guard flagged 15 of the phished account's 19 releases and missed exactly four of this kind
+                (<code>debug</code>, <code>color</code>, <code>color-convert</code>, <code>color-string</code>).
               </p>
             </>
           )}
@@ -160,13 +171,26 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
         <div className="kh-backtest">
           <h3>When a key wakes up: the release guard, on real takeovers</h3>
           <p>
-            When an update brings a new version, Keyholders puts every release of that package into Relate, as a node uploaded by an account, and one
-            Cypher query compares the new one with the history before it: a build record that disappeared, an account new to the package, a key or a
-            package silent for two years, every release line at once, a new install script, a dependency only days old. On the day of each attack that
-            flags <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases)
+            When an update brings a new version, Keyholders puts every release of that package into Relate, as a node uploaded by an account.
+            One Cypher query compares the new release with the history before it.
+          </p>
+          <p className="kh-result">
+            On the day of each attack it flags <strong>{hit} of {bt.length}</strong> real takeovers ({flagged} of their {releases} malicious releases)
             {held && held2 && <>, and <strong>{[...held, ...held2].filter((r) => r.flagged).length} of {held.length + held2.length}</strong> takeovers it was not built on</>}.{" "}
             <code>npm audit</code>: none, until an advisory existed.
           </p>
+          <details className="kh-more">
+            <summary>The seven things it looks for</summary>
+            <ul className="facts">
+              <li>A build record that disappeared</li>
+              <li>An account new to the package</li>
+              <li>A key silent for two years</li>
+              <li>A package silent for two years</li>
+              <li>Every release line at once</li>
+              <li>A new install script</li>
+              <li>A dependency only days old</li>
+            </ul>
+          </details>
           <details className="kh-more">
           <summary>The takeovers one by one, with the misses</summary>
           {[{ title: "The ten it was built on", rows: bt }, ...(held ? [{ title: "Eight it was not built on", rows: held }] : []), ...(held2 ? [{ title: "Four more, scored after the guard was frozen", rows: held2 }] : [])].map((t) => (
@@ -185,12 +209,14 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               </tbody>
             </table>
           ))}
-          <p className="hint">
-            Misses: an account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the
-            project's own workflow with valid provenance. The guard flags 2 to 5 in 100 ordinary releases; in the last 30 update pull requests of Uptime Kuma
-            and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.
-            Facts to look at, not a verdict. In CI: <code>--max-flagged-releases 0</code>. Method, sources and every number:{" "}
-            <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>.
+          <ul className="facts">
+            <li><strong>What it misses.</strong> An account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the project's own workflow with valid provenance.</li>
+            <li><strong>False alarms.</strong> The guard flags 2 to 5 in 100 ordinary releases. In the last 30 update pull requests of Uptime Kuma and Jellyfin, almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.</li>
+            <li><strong>In CI.</strong> <code>--max-flagged-releases 0</code>. Facts to look at, not a verdict.</li>
+          </ul>
+          <p className="sources">
+            Method, sources and every number:{" "}
+            <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/backtest.md" target="_blank" rel="noreferrer">docs/backtest.md</a>
           </p>
           </details>
         </div>

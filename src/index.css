@@ -595,3 +595,37 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .stage-empty { align-items: flex-start; justify-content: center; min-height: 380px; padding: 0 6%; }
 .stage-empty-mark { font-size: 6rem; font-weight: 800; line-height: 1; color: var(--green); text-shadow: 0 0 40px rgba(92, 201, 143, 0.35); letter-spacing: -0.04em; }
 .stage-empty .stage-foot { margin: 14px 0 0; width: 100%; }
+
+/* The first screen's graph: a canvas the reader can turn sideways; up and down still scrolls the page. */
+.graph.orbit { position: relative; overflow: hidden; border-radius: 10px; background: radial-gradient(ellipse at 50% 58%, rgba(242, 85, 76, 0.10), rgba(8, 13, 24, 0) 62%), radial-gradient(ellipse at 50% 0%, rgba(227, 176, 75, 0.07), rgba(8, 13, 24, 0) 55%); }
+.graph.orbit canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+/* Advice blocks: numbered steps, one idea each; settings per tool in a small table; sources as one quiet last line. */
+.steps { margin: 8px 0 12px; padding-left: 1.3em; display: grid; gap: 10px; }
+.steps li { line-height: 1.5; }
+.steps li::marker { color: var(--green); font-weight: 700; }
+.settings { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 0.92rem; }
+.settings th, .settings td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); line-height: 1.45; }
+.settings thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 4px; }
+.settings tbody th { white-space: nowrap; font-weight: 600; width: 1%; }
+.settings tbody th span { display: block; color: var(--muted); font-weight: 400; font-size: 0.78rem; white-space: nowrap; }
+.settings code { overflow-wrap: anywhere; }
+.aside { color: var(--muted); font-size: 0.9rem; margin: 6px 0; }
+.sources { color: var(--muted); font-size: 0.8rem; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); line-height: 1.6; }
+.sources a { color: var(--muted); text-decoration-color: rgba(148, 163, 184, 0.45); }
+.sources a:hover { color: var(--text); }
+.facts { margin: 8px 0 10px; padding-left: 1.2em; display: grid; gap: 7px; }
+.facts li { line-height: 1.5; }
+/* Code never runs off a phone's screen: it wraps. */
+@media (max-width: 700px) {
+  pre { white-space: pre-wrap !important; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden !important; }
+  .settings tbody th { white-space: normal; width: 34%; }
+}
+.todo:not(.open) :is(.install-scripts > pre.long, .install-scripts .aside, .facts) { display: none; }
+.settings td, .settings th { background: none !important; }
+.settings code, .aside code { white-space: nowrap; overflow-wrap: normal; }
+.policy-slow summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.chips code { white-space: nowrap; }
+.kh-result { border-left: 3px solid var(--red); padding: 8px 12px; background: rgba(242, 102, 94, 0.07); border-radius: 6px; line-height: 1.5; }
+.facts li { list-style: disc; background: none; border: 0; padding: 0; }

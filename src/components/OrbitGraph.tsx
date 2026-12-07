@@ -1,0 +1,455 @@
+// The first screen's graph: the whole project as a slowly turning disc of
+// lights, the project in the middle, one ring per step away from it. A
+// takeover plays out on it: the account above the disc, its publish links as
+// gold beams, then red spreading inward hop by hop until it reaches the project.
+//
+// Drawn on a plain 2D canvas with a small perspective projection, so it runs
+// the same on a phone as on a desktop. Every dot is a real package: the lit
+// ones are the packages of the spread, the faint ones the rest of the project.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ROOT_KEY } from "../core/lockfile";
+import type { Spread } from "./BlastGraph";
+
+const ACCOUNT = "\u0000account";
+const GOLD = "#e3b04b", AMBER = "#fb8c3c", RED = "#f2554c", ROSE = "#ff5d7a";
+
+interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string }
+interface Link { a: string; b: string; kind: "dep" | "chain" | "beam" | "mainbeam"; at: number }
+interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number }
+
+// A small seeded generator: the same project always draws the same sky.
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+// Where everything sits, and when each dot lights up.
+function layout(spread: Spread, chains: string[][], others: number): Scene {
+  const targets = new Set(spread.targets);
+  const keys = new Set<string>(spread.targets);
+  for (const [a, b] of spread.edges) { keys.add(a); keys.add(b); }
+  const hasRoot = keys.has(ROOT_KEY);
+  // Steps away from the project, and the tree that the rings are laid out by.
+  const out = new Map<string, string[]>();
+  const into = new Map<string, string[]>();
+  for (const [a, b] of spread.edges) {
+    out.set(a, [...(out.get(a) ?? []), b]);
+    into.set(b, [...(into.get(b) ?? []), a]);
+  }
+  const depth = new Map<string, number>();
+  const parent = new Map<string, string>();
+  const kids = new Map<string, string[]>();
+  let frontier = hasRoot ? [ROOT_KEY] : [...keys].filter((k) => !(into.get(k)?.length));
+  if (!frontier.length) frontier = [...keys].slice(0, 1);
+  for (const k of frontier) depth.set(k, hasRoot ? 0 : 1);
+  // The chains go first, so a named package keeps the parent its chain shows.
+  for (const path of chains) for (let i = 1; i < path.length; i++) {
+    if (!depth.has(path[i]) && depth.has(path[i - 1])) { depth.set(path[i], depth.get(path[i - 1])! + 1); parent.set(path[i], path[i - 1]); kids.set(path[i - 1], [...(kids.get(path[i - 1]) ?? []), path[i]]); }
+  }
+  frontier = [...depth.keys()];
+  while (frontier.length) {
+    const next: string[] = [];
+    for (const a of frontier) for (const b of out.get(a) ?? []) {
+      if (depth.has(b)) continue;
+      depth.set(b, depth.get(a)! + 1); parent.set(b, a); kids.set(a, [...(kids.get(a) ?? []), b]); next.push(b);
+    }
+    frontier = next;
+  }
+  const loose = [...keys].filter((k) => !depth.has(k));
+  const deepest = Math.max(1, ...depth.values()) + (loose.length ? 1 : 0);
+  for (const k of loose) depth.set(k, deepest);
+  // Each branch gets a slice of the circle as wide as its number of leaves.
+  const leaves = new Map<string, number>();
+  const count = (k: string): number => { const n = (kids.get(k) ?? []).reduce((s, c) => s + count(c), 0) || 1; leaves.set(k, n); return n; };
+  const tops = hasRoot ? [ROOT_KEY] : [...depth.keys()].filter((k) => !parent.has(k) && !loose.includes(k));
+  for (const k of tops) count(k);
+  const angle = new Map<string, number>();
+  const spreadOut = (k: string, from: number, to: number) => {
+    angle.set(k, (from + to) / 2);
+    const cs = [...(kids.get(k) ?? [])].sort((a, b) => leaves.get(b)! - leaves.get(a)!);
+    // Big branches alternate around the slice, so the disc stays balanced.
+    const order: string[] = [];
+    cs.forEach((c, i) => (i % 2 ? order.unshift(c) : order.push(c)));
+    const total = order.reduce((s, c) => s + leaves.get(c)!, 0);
+    let at = from;
+    for (const c of order) { const w = ((to - from) * leaves.get(c)!) / total; spreadOut(c, at, at + w); at += w; }
+  };
+  if (hasRoot) spreadOut(ROOT_KEY, 0, Math.PI * 2);
+  else { const total = tops.reduce((s, k) => s + leaves.get(k)!, 0); let at = 0; for (const k of tops) { const w = (Math.PI * 2 * leaves.get(k)!) / total; spreadOut(k, at, at + w); at += w; } }
+  loose.forEach((k, i) => angle.set(k, (Math.PI * 2 * i) / loose.length));
+
+  // When each package starts running the attacker's code: hops from a compromised package.
+  const hop = new Map<string, number>();
+  let wave = [...targets].filter((k) => keys.has(k));
+  for (const k of wave) hop.set(k, 0);
+  while (wave.length) {
+    const next: string[] = [];
+    for (const b of wave) for (const a of into.get(b) ?? []) if (!hop.has(a)) { hop.set(a, hop.get(b)! + 1); next.push(a); }
+    wave = next;
+  }
+  const hops = Math.max(1, ...hop.values());
+  const lead = spread.account ? 1.5 : 0.5; // the beams come first
+  const step = Math.min(0.55, 2.6 / hops);
+  const when = (k: string) => lead + (hop.get(k) ?? hops) * step;
+
+  const rand = rng(keys.size * 7919 + spread.edges.length);
+  const perRing = new Map<number, number>();
+  const direct = new Set(out.get(ROOT_KEY) ?? []);
+  const dots: Dot[] = [...keys].map((k) => {
+    const d = depth.get(k)!;
+    const i = perRing.get(d) ?? 0; perRing.set(d, i + 1);
+    // A crowded ring is drawn as a band: every second dot steps a little outward.
+    const r = d === 0 ? 0 : 0.3 + (0.7 * (d - 1)) / Math.max(1, deepest - 1) + (i % 2 ? 0.045 : -0.02) * (deepest > 1 ? 1 : 0);
+    const a = angle.get(k) ?? 0;
+    return { id: k, x: Math.cos(a) * r, y: d === 0 ? 0 : (rand() - 0.5) * 0.1, z: Math.sin(a) * r, kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: parent.get(k) };
+  });
+  const height = 1.2;
+  if (spread.account) dots.push({ id: ACCOUNT, x: 0, y: height, z: 0, kind: "account", at: 0.25, direct: false });
+
+  const onChain = new Set<string>();
+  for (const path of chains) for (let i = 1; i < path.length; i++) onChain.add(path[i - 1] + ">" + path[i]);
+  const ends = new Set(chains.map((p) => p[p.length - 1]));
+  const links: Link[] = spread.edges.map(([a, b]) => ({ a, b, kind: onChain.has(a + ">" + b) ? "chain" : "dep", at: Math.max(when(a), when(b)) - 0.1 }));
+  if (spread.account) for (const k of targets) if (keys.has(k)) links.push({ a: ACCOUNT, b: k, kind: ends.has(k) || !ends.size ? "mainbeam" : "beam", at: 0.6 });
+
+  // Names: the account, the project, then the chains from the project outward.
+  const named: string[] = [];
+  const add = (k: string) => { if (!named.includes(k)) named.push(k); };
+  if (spread.account) add(ACCOUNT);
+  if (hasRoot) add(ROOT_KEY);
+  for (const p of chains) add(p[p.length - 1]);
+  for (const p of chains) if (p[1]) add(p[1]);
+  for (const p of chains) for (const k of p) add(k);
+  if (!chains.length) for (const k of targets) add(k);
+
+  // The rest of the project: one faint dot per package the spread does not reach.
+  const stars: Array<[number, number, number]> = [];
+  for (let i = 0; i < Math.min(others, 1600); i++) {
+    const r = 0.2 + Math.sqrt(rand()) * 0.86, a = rand() * Math.PI * 2;
+    stars.push([Math.cos(a) * r, (rand() - 0.5) * 0.16, Math.sin(a) * r]);
+  }
+  const end = lead + hops * step + 0.9;
+  return { dots, links, named, end, stars, height };
+}
+
+// A soft round light, drawn once and stamped for every dot.
+function sprite(color: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, color); grad.addColorStop(0.25, color + "aa"); grad.addColorStop(0.6, color + "2a"); grad.addColorStop(1, color + "00");
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+
+export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own, total }: {
+  spread: Spread;
+  projectName: string;
+  onSelect?: (key: string) => void;
+  maxHeight?: number;
+  own?: Set<string>; // the project's own workspace packages: drawn, but not counted as packages
+  total: number; // packages in the project, for the faint dots
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
+  const phone = typeof window !== "undefined" && window.innerWidth < 600;
+  const cap = phone ? 5 : narrow ? 7 : 8;
+  const chains = useMemo(() => [...spread.paths].sort((a, b) => a.length - b.length).slice(0, cap), [spread, cap]);
+  const counted = useMemo(() => {
+    const keys = new Set<string>(spread.targets);
+    for (const [a, b] of spread.edges) { keys.add(a); keys.add(b); }
+    return [...keys].filter((k) => k !== ROOT_KEY && !own?.has(k)).length;
+  }, [spread, own]);
+  const scene = useMemo(() => layout(spread, chains, Math.max(0, total - counted)), [spread, chains, total, counted]);
+  const [picked, setPicked] = useState<{ scene: Scene; id: string } | null>(null);
+  const pick = picked?.scene === scene ? picked.id : null;
+  const pickRef = useRef<string | null>(null);
+  useEffect(() => { pickRef.current = pick; }, [pick]);
+  const [run, setRun] = useState(0);
+  const height = phone ? Math.max(320, Math.min(430, window.innerWidth * 1.02)) : narrow ? 440 : maxHeight;
+
+  const bare = (k: string) => k.replace(/@[^@]+$/, "");
+  const nameOf = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const k of scene.named) seen.set(bare(k), (seen.get(bare(k)) ?? 0) + 1);
+    return (k: string) => (k === ROOT_KEY ? projectName : k === ACCOUNT ? spread.account ?? "" : (seen.get(bare(k)) ?? 0) > 1 ? k : bare(k));
+  }, [scene, projectName, spread.account]);
+
+  useEffect(() => {
+    const el = canvas.current, holder = box.current;
+    if (!el || !holder) return;
+    const g = el.getContext("2d")!;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const lights = { red: sprite(RED), amber: sprite(AMBER), gold: sprite(GOLD), rose: sprite(ROSE), dim: sprite("#7f93b8") };
+    const byId = new Map(scene.dots.map((d) => [d.id, d]));
+    const namedRank = new Map(scene.named.map((k, i) => [k, i]));
+    const labelAlpha = new Map<string, number>();
+    const widths = new Map<string, number>();
+    let w = 0, h = 0, dpr = 1;
+    const size = () => {
+      dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      w = holder.clientWidth; h = holder.clientHeight;
+      el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
+      el.style.width = w + "px"; el.style.height = h + "px";
+    };
+    size();
+    const ro = new ResizeObserver(() => { size(); if (still) draw(scene.end + 5, 0); });
+    ro.observe(holder);
+
+    // The camera: the disc turns about its axis and is seen from above at an angle.
+    let turn = 0.6, vel = 0, hover: string | null = null, dragging = false, lastX = 0, moved = 0;
+    const pitch = phone ? 0.74 : 0.62; // steeper on a phone, so the disc fills a tall box
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    const screen = new Map<string, { x: number; y: number; s: number }>();
+    let radius = 1, cx = 0, cy = 0;
+    // The drawing's outline at rest, in units of the disc's radius: what has to fit the box.
+    const outline = () => {
+      const save = [radius, cx, cy] as const;
+      radius = 1; cx = 0; cy = 0;
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; const p = project(Math.cos(a) * 1.08, 0, Math.sin(a) * 1.08, 1); x1 = Math.min(x1, p.x); x2 = Math.max(x2, p.x); y1 = Math.min(y1, p.y); y2 = Math.max(y2, p.y); }
+      if (spread.account) y1 = Math.min(y1, project(0, scene.height, 0, 1).y);
+      [radius, cx, cy] = save;
+      return { x1, x2, y1, y2 };
+    };
+    const fit = () => {
+      const o = outline();
+      const top = spread.account ? 34 : 14, bottom = 26;
+      const byWidth = (w - 12) / (o.x2 - o.x1);
+      // On a phone and a tablet the box takes the height the drawing needs: no empty band below it.
+      if (narrow) { const want = Math.round(Math.max(260, Math.min(560, (o.y2 - o.y1) * byWidth + top + bottom))); if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; } }
+      radius = Math.min(byWidth, (h - top - bottom) / (o.y2 - o.y1));
+      cx = w / 2 - ((o.x1 + o.x2) / 2) * radius;
+      cy = top - o.y1 * radius + (h - top - bottom - (o.y2 - o.y1) * radius) / 2;
+    };
+    const project = (x: number, y: number, z: number, zoom: number) => {
+      const c = Math.cos(turn), s = Math.sin(turn);
+      const x1 = x * c + z * s, z1 = -x * s + z * c;
+      const ys = y * cp - z1 * sp, depth = y * sp + z1 * cp;
+      const k = 3.4 / (3.4 + depth) * zoom;
+      return { x: cx + x1 * k * radius, y: cy - ys * k * radius, s: k };
+    };
+
+    const draw = (t: number, dt: number) => {
+      fit();
+      // The camera starts close and pulls back while the takeover plays.
+      const zoom = 1 + 0.32 * (1 - ease(t / 2.4));
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+
+      // Rings: one per step away from the project.
+      g.lineWidth = 1;
+      const rings = new Set(scene.dots.filter((d) => d.kind !== "account" && d.kind !== "root").map((d) => Math.round(Math.hypot(d.x, d.z) * 12) / 12));
+      for (const r of rings) {
+        g.beginPath();
+        for (let i = 0; i <= 72; i++) { const a = (i / 72) * Math.PI * 2; const p = project(Math.cos(a) * r, 0, Math.sin(a) * r, zoom); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }
+        g.strokeStyle = "rgba(148, 163, 184, 0.07)"; g.stroke();
+      }
+
+      // The rest of the project.
+      const fade = ease(t / 0.8);
+      g.globalCompositeOperation = "lighter";
+      for (const [x, y, z] of scene.stars) {
+        const p = project(x, y, z, zoom);
+        const r = 1.1 * p.s;
+        g.globalAlpha = 0.34 * fade * Math.min(1, p.s);
+        g.fillStyle = "#8fa3c7";
+        g.beginPath(); g.arc(p.x, p.y, r, 0, 6.3); g.fill();
+      }
+      g.globalAlpha = 1;
+
+      screen.clear();
+      for (const d of scene.dots) screen.set(d.id, project(d.x, d.y, d.z, zoom));
+      const lit = (d: Dot) => ease((t - d.at) / 0.45);
+
+      // What a picked or pointed-at package lights up: its way to the project, and the account's link.
+      const focus = hover ?? pickRef.current;
+      const trail = new Set<string>();
+      if (focus && focus !== ACCOUNT) { let k: string | undefined = focus; while (k && !trail.has(k)) { trail.add(k); k = byId.get(k)?.parent; } }
+      const quiet = focus && focus !== ACCOUNT ? 0.28 : 1;
+
+      // Links.
+      const many = scene.links.length > 500;
+      for (const l of scene.links) {
+        const a = screen.get(l.a), b = screen.get(l.b);
+        if (!a || !b) continue;
+        const on = ease((t - l.at) / 0.5);
+        if (on <= 0) continue;
+        const beam = l.kind === "beam" || l.kind === "mainbeam";
+        const hot = trail.has(l.a) && trail.has(l.b) || (beam && trail.has(l.b));
+        // A beam grows from the account down; a dependency link from the compromised end up.
+        const from = beam ? a : b, to = beam ? b : a;
+        const ex = from.x + (to.x - from.x) * on, ey = from.y + (to.y - from.y) * on;
+        g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(ex, ey);
+        const base = l.kind === "chain" ? 0.62 : l.kind === "mainbeam" ? 0.5 : l.kind === "beam" ? 0.16 : many ? 0.07 : 0.14;
+        g.globalAlpha = hot ? 0.95 : base * quiet;
+        g.strokeStyle = beam ? GOLD : RED;
+        g.lineWidth = hot ? 2.2 : l.kind === "chain" ? 1.6 : l.kind === "mainbeam" ? 1.3 : 0.8;
+        if (beam) g.setLineDash([5, 5]); else g.setLineDash([]);
+        g.stroke();
+        // The flash as the link arrives, and afterwards a light that keeps travelling along it.
+        if (l.kind === "chain" || l.kind === "mainbeam") {
+          const flash = on < 1 ? 1 : 0;
+          const phase = ((t * (beam ? 0.5 : 0.42) + (l.a.length * 7 + l.b.length * 13) % 10 / 10) % 1);
+          const px = on < 1 ? ex : from.x + (to.x - from.x) * phase, py = on < 1 ? ey : from.y + (to.y - from.y) * phase;
+          if (!still || flash) {
+            const r = (flash ? 11 : 6) * Math.min(1.2, a.s);
+            g.globalAlpha = (flash ? 0.95 : 0.7) * quiet;
+            g.drawImage(beam ? lights.gold : lights.red, px - r, py - r, r * 2, r * 2);
+          }
+        }
+      }
+      g.setLineDash([]);
+
+      // Dots, far ones first.
+      const order = [...scene.dots].sort((a, b) => screen.get(a.id)!.s - screen.get(b.id)!.s);
+      for (const d of order) {
+        const p = screen.get(d.id)!;
+        const on = lit(d);
+        const hot = trail.has(d.id) || focus === d.id;
+        const big = d.kind === "account" ? 8.5 : d.kind === "root" ? 8 : d.kind === "target" ? 5.6 : d.direct ? 4.6 : 3.4;
+        const r = big * p.s * (hot ? 1.25 : 1) * Math.max(0.72, Math.min(1.1, radius / 210));
+        if (on <= 0) {
+          // Not reached yet: still one of the faint dots.
+          g.globalAlpha = 0.5 * fade; g.fillStyle = "#8fa3c7"; g.beginPath(); g.arc(p.x, p.y, 1.3, 0, 6.3); g.fill();
+          continue;
+        }
+        const pulse = d.kind === "root" ? 1 + 0.9 * Math.max(0, 1 - Math.abs(t - d.at - 0.35) / 0.5) : 1 + 0.7 * Math.max(0, 1 - (t - d.at) / 0.5);
+        const breathe = still ? 1 : 1 + 0.07 * Math.sin(t * 1.7 + p.x * 0.05);
+        const glow = r * (d.kind === "hit" ? 3 : d.kind === "target" ? 2.7 : 4) * pulse * breathe;
+        g.globalAlpha = (hot ? 1 : (d.kind === "target" ? 0.6 : 0.85) * (d.kind === "hit" ? quiet : 1)) * on;
+        g.drawImage(d.kind === "account" ? lights.gold : d.kind === "root" ? lights.rose : d.kind === "target" ? lights.amber : lights.red, p.x - glow, p.y - glow, glow * 2, glow * 2);
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = on * (d.kind === "hit" && !hot ? Math.max(0.55, quiet) : 1);
+        g.fillStyle = d.kind === "account" ? GOLD : d.kind === "root" ? ROSE : d.kind === "target" ? AMBER : RED;
+        g.beginPath();
+        if (d.kind === "account") { g.moveTo(p.x, p.y - r * 1.25); g.lineTo(p.x + r * 1.25, p.y); g.lineTo(p.x, p.y + r * 1.25); g.lineTo(p.x - r * 1.25, p.y); g.closePath(); }
+        else g.arc(p.x, p.y, r, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "rgba(255,255,255,0.75)";
+        g.beginPath(); g.arc(p.x - r * 0.28, p.y - r * 0.3, r * 0.3, 0, Math.PI * 2); g.fill();
+        if (d.kind === "root") { g.strokeStyle = "rgba(255, 93, 122, 0.55)"; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r + 5 + 3 * (pulse - 1), 0, Math.PI * 2); g.stroke(); }
+        g.globalCompositeOperation = "lighter";
+      }
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+
+      // Names: whole, never cut. One that would cover another waits until the disc has turned.
+      const placed: Array<[number, number, number, number]> = [];
+      const wanted = [...scene.named];
+      if (focus && !wanted.includes(focus)) wanted.unshift(focus);
+      for (const k of trail) if (!wanted.includes(k)) wanted.push(k);
+      wanted.sort((a, b) => (a === focus ? -1 : b === focus ? 1 : 0) || (trail.has(b) ? 1 : 0) - (trail.has(a) ? 1 : 0) || (namedRank.get(a) ?? 99) - (namedRank.get(b) ?? 99));
+      for (const k of wanted) {
+        const d = byId.get(k), p = screen.get(k);
+        if (!d || !p) continue;
+        const strong = d.kind === "account" || d.kind === "root";
+        const fs = strong ? (phone ? 14 : 15) : d.kind === "target" || d.direct ? (phone ? 12 : 13) : phone ? 11 : 12;
+        g.font = `${strong || d.kind === "target" || d.direct ? 650 : 500} ${fs}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+        const text = nameOf(k);
+        const key = fs + text;
+        if (!widths.has(key)) widths.set(key, g.measureText(text).width);
+        const tw = widths.get(key)!;
+        const gap = (strong ? 13 : 9) * p.s + 4;
+        let x = Math.max(4 + tw / 2, Math.min(w - 4 - tw / 2, p.x));
+        let y = d.kind === "account" ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
+        if (y > h - 4) y = p.y - gap - fs * 0.35;
+        let rect: [number, number, number, number] = [x - tw / 2 - 3, y - fs, x + tw / 2 + 3, y + 4];
+        const hits = (r: [number, number, number, number]) => placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+        let free = !hits(rect);
+        if (!free && d.kind !== "account") {
+          // Try above the dot before giving up.
+          const y2 = p.y - gap - fs * 0.35;
+          const r2: [number, number, number, number] = [rect[0], y2 - fs, rect[2], y2 + 4];
+          if (y2 - fs > 2 && !hits(r2)) { y = y2; rect = r2; free = true; }
+        }
+        const show = (free || k === focus) && t > d.at ? 1 : 0;
+        const a = (labelAlpha.get(k) ?? 0) + (show - (labelAlpha.get(k) ?? 0)) * (still || dt === 0 ? 1 : Math.min(1, dt * 7));
+        labelAlpha.set(k, a);
+        if (show) placed.push(rect);
+        if (a < 0.02) continue;
+        g.globalAlpha = a * (focus && !trail.has(k) && k !== focus && !strong ? 0.4 : 1);
+        g.textAlign = "center";
+        g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(7, 11, 20, 0.92)";
+        g.strokeText(text, x, y);
+        g.fillStyle = d.kind === "account" ? "#f4d28a" : d.kind === "root" ? "#ffd3dc" : d.kind === "target" ? "#ffd0a8" : "#e8ecf4";
+        g.fillText(text, x, y);
+      }
+      g.globalAlpha = 1;
+    };
+
+    let frame = 0, t0 = performance.now(), prev = t0, seen = true;
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+      const t = (now - t0) / 1000;
+      if (!dragging) { turn += (0.085 + vel) * dt * (hover ? 0.15 : 1); vel *= Math.pow(0.05, dt); }
+      if (seen) draw(t, dt);
+      frame = requestAnimationFrame(loop);
+    };
+    if (still) draw(scene.end + 5, 0); else frame = requestAnimationFrame(loop);
+    // Off screen, the drawing rests.
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
+    io.observe(holder);
+
+    const near = (e: PointerEvent): string | null => {
+      const b = el.getBoundingClientRect();
+      const x = e.clientX - b.left, y = e.clientY - b.top;
+      let best: string | null = null, bd = e.pointerType === "mouse" ? 14 : 24;
+      for (const d of scene.dots) { const p = screen.get(d.id); if (!p) continue; const dist = Math.hypot(p.x - x, p.y - y); if (dist < bd) { bd = dist; best = d.id; } }
+      return best;
+    };
+    const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; moved = 0; vel = 0; };
+    const move = (e: PointerEvent) => {
+      if (dragging) { const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx); turn += dx * 0.008; vel = dx * 0.25; if (still) draw(scene.end + 5, 0); }
+      if (e.pointerType === "mouse" && !dragging) { const n = near(e); if (n !== hover) { hover = n; el.style.cursor = n && n !== ACCOUNT ? "pointer" : "grab"; if (still) draw(scene.end + 5, 0); } }
+    };
+    const upEv = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved > 6) return;
+      const n = near(e);
+      if (e.pointerType === "mouse") { if (n && n !== ACCOUNT && n !== ROOT_KEY) onSelect?.(n); }
+      else setPicked(n ? { scene, id: n } : null);
+      if (still) window.setTimeout(() => draw(scene.end + 5, 0), 0);
+    };
+    const leave = () => { hover = null; dragging = false; };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", upEv);
+    el.addEventListener("pointerleave", leave);
+    el.addEventListener("pointercancel", leave);
+    return () => {
+      cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+      el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", upEv);
+      el.removeEventListener("pointerleave", leave); el.removeEventListener("pointercancel", leave);
+    };
+  }, [scene, spread.account, nameOf, onSelect, phone, narrow, run]);
+
+  const others = Math.max(0, total - counted);
+  const inPlay = scene.dots.filter((d) => d.kind === "target").length;
+  return (
+    <div>
+      <div ref={box} className="graph orbit" style={{ height }}>
+        <canvas ref={canvas} role="img" aria-label={`${counted} of ${total} packages light up${spread.account ? ` when the account ${spread.account} is taken over` : ""}, in rings around ${projectName}.`} />
+      </div>
+      <p className="hint graph-caption">
+        {pick && pick !== ACCOUNT && pick !== ROOT_KEY
+          ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
+          : <>{spread.account
+              ? <>All {counted} affected packages are lit</>
+              : <>{inPlay} compromised and the {counted - inPlay} that run {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {phone || narrow ? "tap" : "point at"} a dot for its name, drag to turn.</>}
+        {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
+      </p>
+      <p className="hint graph-legend">
+        <span className="legend">
+          {spread.account && <><i className="dot violet" /> the account </>}
+          <i className="dot amber" /> {spread.account ? "it can publish" : "compromised"} <i className="dot red" /> runs its code
+        </span>
+      </p>
+    </div>
+  );
+}
