@@ -13,6 +13,7 @@ import { FIX_QUERIES, FIX_QUERIES_SCOPED } from "./fixes";
 import type { GraphDb } from "./graphdb";
 import { installScripts } from "./install";
 import type { Unattended } from "./keys";
+import { advice, type Manager } from "./manager";
 
 export interface SlowLane { name: string; wide: string[]; lone?: string }
 export interface Policy {
@@ -25,7 +26,10 @@ export interface Policy {
   // release history): pinned, so a woken key's next release only comes in by a
   // deliberate change. Names installed in more than one version, and direct dependencies, are not pinned here.
   frozen: Array<{ name: string; version: string; accounts: string[] }>;
-  files: { renovate: string; npmrc: string; ci: string; overrides: string };
+  manager: Manager;
+  // age: the release-age wait in the package manager's own config, when it has one;
+  // pins: the exact versions of `frozen`, where this package manager takes them.
+  files: { renovate: string; age?: { file: string; text: string }; ci: string; pins?: { file: string; text: string }; scripts?: string };
 }
 
 const OWNERS = `
@@ -33,7 +37,8 @@ const OWNERS = `
   OPTIONAL MATCH (o:Person)-[:MAINTAINS]->(d)
   RETURN d.key AS key, collect(o.name) AS owners`;
 
-export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCount = 5, days = { all: 3, slow: 7 }, unattended = [] }: { prod?: boolean; cli?: string; wideCount?: number; days?: { all: number; slow: number }; unattended?: Unattended[] } = {}): Policy {
+export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCount = 5, days = { all: 3, slow: 7 }, unattended = [], manager = "npm" }: { prod?: boolean; cli?: string; wideCount?: number; days?: { all: number; slow: number }; unattended?: Unattended[]; manager?: Manager } = {}): Policy {
+  const pm = advice(manager);
   const q = prod ? FIX_QUERIES : FIX_QUERIES_SCOPED;
   const rows = db.run<{ key: string; name: string; accounts: string[] }>(q.reach, { prod });
   const wide = db.rankPeople(wideCount).filter((p) => p.reach > 1).map((p) => p.person);
@@ -50,7 +55,8 @@ export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCoun
     byName.set(r.name, cur);
   }
   const slow = [...byName.values()].sort((a, b) => b.wide.length - a.wide.length || a.name.localeCompare(b.name));
-  const scripts = [...new Set(installScripts(db).packages.map((p) => p.name))].sort();
+  const withScripts = installScripts(db).packages;
+  const scripts = [...new Set(withScripts.map((p) => p.name))].sort();
   const versions = new Map<string, Set<string>>();
   for (const u of unattended) versions.set(u.name, (versions.get(u.name) ?? new Set()).add(u.version));
   // A direct dependency is pinned in package.json's own dependencies, not in overrides.
@@ -76,15 +82,13 @@ export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCoun
     matchPackageNames: frozen.map((f) => f.name),
     dependencyDashboardApproval: true,
   } as never);
-  const npmrc = [
-    `# Keyholders: skip versions younger than ${days.all} days (npm 11.10 or newer)`,
-    `min-release-age=${days.all}`,
-  ].join("\n");
   const ci = [
     "# Keyholders: fail a pull request that adds an account that can publish code you run",
-    `- run: npx --yes ${cli} package-lock.json --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --max-flagged-releases 0 --no-store`,
-    ...(scripts.length ? ["# npm 12: allow only these install scripts", `- run: npm approve-scripts ${scripts.join(" ")}`] : []),
+    `- run: npx --yes ${cli} ${pm.lockfile} --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --max-flagged-releases 0 --no-store`,
   ].join("\n");
-  const overrides = JSON.stringify({ overrides: Object.fromEntries(frozen.map((f) => [f.name, f.version])) }, null, 2);
-  return { wide, slow, direct: rows.length, scripts, days, frozen, files: { renovate: JSON.stringify(renovate, null, 2), npmrc, ci, overrides } };
+  const pins = frozen.length ? pm.pinBlock(Object.fromEntries(frozen.map((f) => [f.name, f.version]))) : undefined;
+  // Run once and commit: which install scripts may run.
+  const allow = withScripts.length ? pm.scripts(withScripts) : undefined;
+  const age = pm.age ? { file: pm.age.file, text: pm.age.text(days.all) } : undefined;
+  return { wide, slow, direct: rows.length, scripts, days, frozen, manager, files: { renovate: JSON.stringify(renovate, null, 2), age, ci, pins, scripts: allow } };
 }

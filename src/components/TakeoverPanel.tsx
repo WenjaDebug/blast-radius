@@ -6,7 +6,7 @@ import type { Takeover } from "../core/takeover";
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function TakeoverPanel({ account, run, reach, publishes }: { account: string; run: (accounts: string[]) => Promise<Takeover | null>; publishes?: number /* what the line above this box says the account can publish */; reach?: number /* the packages the graph above counts for this account */ }) {
+export function TakeoverPanel({ account, run, reach, publishes, frozen = "npm ci" }: { frozen?: string /* the install that keeps to the lockfile */; account: string; run: (accounts: string[]) => Promise<Takeover | null>; publishes?: number /* what the line above this box says the account can publish */; reach?: number /* the packages the graph above counts for this account */ }) {
   const [state, setState] = useState<{ for: string; t: Takeover | null; busy: boolean } | null>(null);
   const mine = state?.for === account ? state : null;
   const go = async () => {
@@ -38,7 +38,7 @@ export function TakeoverPanel({ account, run, reach, publishes }: { account: str
         <li><span className="step-num">{n(t.releases.length)}</span><span className="step-text">new releases the attacker could publish, in {n(packages)} packages of this project that {account} can publish{publishes !== undefined && packages > publishes ? ", dev tools included" : ""}</span></li>
         <li><span className="step-num">{n(p.replaced)}</span><span className="step-text">of them a fresh install or an update would take into production</span></li>
         <li><span className="step-num">{n(hit)}</span><span className="step-text">production packages would then run the attacker's code{p.direct.length ? `, through ${p.direct.length === 1 ? "1 direct dependency" : `${p.direct.length} direct dependencies`}` : ""}</span></li>
-        <li className="safe"><span className="step-num">{n(t.locked)}</span><span className="step-text">if you install from the lockfile with <code>npm ci</code>: it only installs the versions written down</span></li>
+        <li className="safe"><span className="step-num">{n(t.locked)}</span><span className="step-text">if you install from the lockfile with <code>{frozen}</code>: it only installs the versions written down</span></li>
       </ol>
       {reach !== undefined && hit < reach && (
         <p className="hint">Why {n(hit)} and not the {n(reach)} in the graph: the graph counts every package that runs code {account} can publish. This counts where a new release would really arrive: only requests whose version range accepts it, and a package installed in two versions once.</p>

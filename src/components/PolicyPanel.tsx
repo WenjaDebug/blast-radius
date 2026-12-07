@@ -3,6 +3,7 @@
 // wait longer, new accounts fail CI, and only the known install scripts run.
 import { useState } from "react";
 import type { Policy } from "../core/policy";
+import { advice } from "../core/manager";
 
 const n = (x: number) => x.toLocaleString("en");
 
@@ -44,8 +45,11 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
           <p className="chips">{slow.map((s) => <code key={s.name}>{s.name}</code>)}</p>
         </details>
         <FileBlock name="renovate.json" text={policy.files.renovate} />
-        <FileBlock name=".npmrc" text={policy.files.npmrc} />
+        {policy.files.age
+          ? <FileBlock name={policy.files.age.file} text={policy.files.age.text} />
+          : <p className="aside">{advice(policy.manager).name} has no release-age setting of its own; the Renovate wait above still applies to update pull requests.</p>}
         <FileBlock name=".github/workflows/ci.yml (steps)" text={policy.files.ci} />
+        {policy.files.scripts ? <FileBlock name="Install scripts" text={policy.files.scripts} /> : null}
       </div>
     </div>
   );

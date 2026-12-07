@@ -194,7 +194,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
     case "fixPlan": return fixPlan(g, req.steps);
     case "recount": return remainingAccounts(g, req.removed);
     case "installScripts": return installScripts(g);
-    case "policy": return policy(g, { cli: req.cli });
+    case "policy": return policy(g, { cli: req.cli, manager: current?.graph.manager });
     case "incidentDiff": {
       // The bad release as an update, diffed in a scratch graph and thrown away.
       if (!current) return null;

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { advice, type Manager } from "./core/manager";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, onRegistry, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, type DependencyGraph } from "./core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers, type Releases } from "./core/npmMeta";
 import { fetchRepoLockfile, parseRepoInput, repoLabel } from "./core/github";
@@ -62,16 +63,17 @@ type Focus =
 // The defence that would have worked: a minimum release age. The September
 // 2025 releases were pulled within about two hours; a package manager that
 // skips versions younger than a few days never installs a release like that.
-function Defence({ incident, requests }: { incident: Incident; requests: number }) {
+function Defence({ incident, requests, manager }: { incident: Incident; requests: number; manager?: Manager }) {
   const whatIf = incident.id === "what-if";
+  const pm = advice(manager);
   return (
     <div className="defence">
       <h3>{whatIf ? "What keeps a release like this out" : "What would have stopped it"}</h3>
       <ol className="steps">
         <li>
-          <strong>Commit the lockfile and install with <code>npm ci</code>.</strong>{" "}
+          <strong>Commit the lockfile and install with <code>{pm.frozen}</code>.</strong>{" "}
           It installs exactly the versions in the lockfile, so nothing new {whatIf ? "comes" : "would have come"} in.
-          The risk is the next <code>npm install</code> or update that rewrites the lockfile.
+          The risk is the next install or update that rewrites the lockfile.
         </li>
         <li>
           <strong>Set a minimum release age.</strong>{" "}
@@ -85,11 +87,13 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
         <tbody>
           <tr><th>npm <span>11.10 or newer</span></th><td><code>min-release-age=3</code> in <code>.npmrc</code></td></tr>
           <tr><th>pnpm <span>10.16 or newer</span></th><td><code>minimumReleaseAge: 4320</code> in <code>pnpm-workspace.yaml</code> (minutes)</td></tr>
+          <tr><th>Yarn <span>4.10 or newer</span></th><td><code>npmMinimalAgeGate: 4320</code> in <code>.yarnrc.yml</code> (minutes)</td></tr>
+          <tr><th>Bun <span>1.3 or newer</span></th><td><code>minimumReleaseAge = 259200</code> under <code>[install]</code> in <code>bunfig.toml</code> (seconds)</td></tr>
           <tr><th>Dependabot</th><td>Waits 3 days before version updates by default</td></tr>
           <tr><th>Renovate</th><td><code>minimumReleaseAge</code> in <code>renovate.json</code></td></tr>
         </tbody>
       </table>
-      <p className="aside">An urgent security fix cannot wait: pass <code>--min-release-age=0</code> on that one install.</p>
+      <p className="aside">An urgent security fix cannot wait: set the wait to 0 for that one install (npm: <code>--min-release-age=0</code>).</p>
       <p className="sources">
         Sources:{" "}
         <a href="https://github.com/npm/cli/blob/latest/workspaces/config/lib/definitions/definitions.js" target="_blank" rel="noreferrer">npm</a>,{" "}
@@ -1108,7 +1112,7 @@ export default function App() {
             </p>
           )}
           {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} frozen={advice(graph?.manager).frozen} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
@@ -1153,26 +1157,25 @@ export default function App() {
             <div className={todoOpen ? "todo open" : "todo"}>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
               {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
-              {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} />}
-              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} />}
+              {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} pin={advice(graph?.manager).pin} />}
+              {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} manager={graph?.manager} />}
               <h3 className="tips-title">Defences that work against any account</h3>
               <ul>
                 <li>
                   <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}
-                  <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
+                  <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
                   account that can publish code you run. {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span>
                 </li>
                 <li>
-                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>package-lock.json</code> and use <code>npm ci</code> in CI and deploys, so
+                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>{advice(graph?.manager).lockfile}</code> and use <code>{advice(graph?.manager).frozen}</code> in CI and deploys, so
                   a new release reaches you only through an update you can see.</span>
                 </li>
                 <li>
-                  <strong>Let new releases wait a few days.</strong><span className="more"> <code>min-release-age=3</code> in <code>.npmrc</code> (npm 11.10 or newer) skips
-                  versions younger than 3 days. The September 2025 releases were gone within hours:{" "}
+                  <strong>Let new releases wait a few days.</strong><span className="more"> {(() => { const a = advice(graph?.manager).age; return a ? <><code>{a.text(3).split("\n").pop()}</code> in <code>{a.file}</code> ({a.since}) skips versions younger than 3 days.</> : <>{advice(graph?.manager).name} has no setting for it; Renovate's <code>minimumReleaseAge</code> holds back update pull requests.</>; })()} The September 2025 releases were gone within hours:{" "}
                   <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.</span>
                 </li>
                 <li>
-                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code> verifies npm's signatures
+                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code>{graph?.manager && graph.manager !== "npm" ? <> (it reads a <code>package-lock.json</code>, so run it in a copy resolved by npm)</> : null} verifies npm's signatures
                   {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span>
                 </li>
               </ul>
@@ -1269,7 +1272,7 @@ export default function App() {
                     version range that includes the malicious release.
                     {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
                   </p>}
-                  {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
+                  {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} manager={graph?.manager} />}
                   {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
                   <details className="worst">
                     <summary>Worst case, matching by package name only</summary>
@@ -1451,7 +1454,7 @@ export default function App() {
                   <p className="hint">New packages only one account can publish: {list(diff.result.newSingle.map((x) => `${x.name} (${x.account})`))}.</p>
                 )}
                 {diff.result.removed.length > 0 && <p className="hint">Gone: {list(diff.result.removed)}.</p>}
-                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} package-lock.json --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
                 <QueryPanel names={["added", "removed", "newSingle"]} note="Both lockfiles are loaded into one graph: packages, DEPENDS_ON and MAINTAINS edges carry before and after flags, and the accounts are shared Person nodes. A new account is one with an after MAINTAINS edge and no before one; its chain is the shortest after path from your project to a package it can publish." />
               </div>
             )}

@@ -23,8 +23,36 @@ describe("policy from the graph", () => {
     expect(r.minimumReleaseAge).toBe("3 days");
     expect(r.packageRules[0].minimumReleaseAge).toBe("7 days");
     expect(r.packageRules[0].matchPackageNames).toEqual(p.slow.map((s) => s.name));
-    expect(p.files.npmrc).toContain("min-release-age=3");
+    expect(p.files.age).toMatchObject({ file: ".npmrc" });
+    expect(p.files.age!.text).toContain("min-release-age=3");
+    expect(p.files.ci).toContain("package-lock.json --diff");
     expect(p.files.ci).toContain("--max-new-accounts 0");
-    expect(p.files.ci).toContain("npm approve-scripts sharp");
+    expect(p.files.scripts).toContain("npm approve-scripts sharp");
+  });
+
+  it("speaks the package manager of the lockfile", () => {
+    const pnpm = policy(db, { manager: "pnpm" });
+    expect(pnpm.files.age).toMatchObject({ file: "pnpm-workspace.yaml" });
+    expect(pnpm.files.age!.text).toContain("minimumReleaseAge: 4320");
+    expect(pnpm.files.ci).toContain("pnpm-lock.yaml --diff");
+    expect(pnpm.files.scripts).toContain('"sharp@0.33.5": true');
+    const yarn = policy(db, { manager: "yarn" });
+    expect(yarn.files.age!.text).toContain("npmMinimalAgeGate: 4320");
+    expect(yarn.files.ci).toContain("yarn.lock --diff");
+    expect(policy(db, { manager: "yarn1" }).files.age).toBeUndefined();
+    const bun = policy(db, { manager: "bun" });
+    expect(bun.files.age!.text).toContain("minimumReleaseAge = 259200");
+    expect(bun.files.scripts).toContain("trustedDependencies");
+  });
+});
+
+describe("which package manager wrote the lockfile", () => {
+  const read = (p: string) => readFileSync(new URL(`../public/examples/${p}`, import.meta.url), "utf8");
+  it("reads it from the lockfile", async () => {
+    const { parseLockfile } = await import("../src/core/lockfile");
+    expect(parseLockfile(read("node-red/package-lock.json")).manager).toBeUndefined();
+    expect(parseLockfile(read("excalidraw/pnpm-lock.yaml")).manager).toBe("pnpm");
+    expect(parseLockfile(read("outline/yarn.lock"), "outline", JSON.parse(read("outline/manifests.json"))).manager).toBe("yarn");
+    expect(parseLockfile(read("react/yarn.lock"), "react", JSON.parse(read("react/manifests.json"))).manager).toBe("yarn1");
   });
 });

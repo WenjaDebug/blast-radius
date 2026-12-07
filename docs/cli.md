@@ -90,12 +90,13 @@ Keyholders runs the action on itself ([`trust-diff.yml`](../.github/workflows/tr
 
 ## A policy to commit
 
-Dropping a dependency is rarely the first thing a team can do. `--policy <folder>` writes three or four files from the graph instead ([`src/core/policy.ts`](../src/core/policy.ts)):
+Dropping a dependency is rarely the first thing a team can do. `--policy <folder>` writes up to five files from the graph instead ([`src/core/policy.ts`](../src/core/policy.ts)), worded for the package manager that wrote the lockfile ([`src/core/manager.ts`](../src/core/manager.ts)):
 
 - `renovate.json`: every update waits 3 days, and updates of the direct dependencies that bring in code from the five accounts with the widest reach, or that one account alone can publish, wait 7. The malicious releases of September 2025, March 2026 and August 2026 were each online for about one to three hours.
-- `npmrc`: `min-release-age=3` for installs outside Renovate (npm 11.10 or newer).
-- `ci-steps.yml`: the trust diff with `--max-new-accounts 0` and the release guard with `--max-flagged-releases 0`, and `npm approve-scripts` for exactly the packages that run install scripts today.
-- `overrides.json` (with the release history): the packages nobody has released in two years and whose every account is asleep, each pinned to its installed version for `package.json` `overrides`, plus a Renovate rule that asks for a person's approval before updating them. That is the coa and rc pattern of 2021: both had gone more than two years without a release when a taken-over account published malware into them. With a pin, a woken key's next release comes in only when someone changes the pin. Node-RED: 29 such packages; the example: 25 (direct dependencies are left out, they are pinned in `dependencies` itself).
+- The release-age setting for installs outside Renovate: `npmrc` with `min-release-age=3` (npm 11.10 or newer), `pnpm-workspace.yaml` with `minimumReleaseAge: 4320` (pnpm 10.16, minutes), `yarnrc.yml` with `npmMinimalAgeGate: 4320` (Yarn 4.10, minutes) or `bunfig.toml` with `minimumReleaseAge = 259200` (Bun 1.3, seconds). Yarn 1 has none, so none is written.
+- `ci-steps.yml`: the trust diff on the project's own lockfile with `--max-new-accounts 0` and the release guard with `--max-flagged-releases 0`.
+- `install-scripts.txt`: allow exactly the packages that run install scripts today (`npm approve-scripts`, pnpm `allowBuilds`, Yarn `dependenciesMeta`, Bun `trustedDependencies`).
+- `pins.txt` (with the release history): the packages nobody has released in two years and whose every account is asleep, each pinned to its installed version (npm and Bun: `overrides` in package.json; pnpm: `overrides` in pnpm-workspace.yaml; Yarn: `resolutions`), plus a Renovate rule that asks for a person's approval before updating them. That is the coa and rc pattern of 2021: both had gone more than two years without a release when a taken-over account published malware into them. With a pin, a woken key's next release comes in only when someone changes the pin. Node-RED: 29 such packages; the example: 25 (direct dependencies are left out, they are pinned in `dependencies` itself).
 
 On the example, 13 of the 18 production dependencies go in the slow lane: axios, express, cors and next-auth bring in dougwilson and the other wide-reaching accounts, and nine (axios and sharp among them) can be published by one account alone. The page shows the same policy first under "What you can do about it", with a copy button for each file.
 
@@ -136,9 +137,11 @@ Packages with an install script run code on every machine that installs the proj
 ```text
 Code that runs at npm install: 1 package has an install script in production, and 1 account can publish it:
   sharp@0.33.5                   lovell
-npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts sharp
-pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { 'sharp@0.33.5': true }
+Allow only these (npm):
+  npm approve-scripts sharp   # npm 12 runs no other dependency install script
 ```
+
+For a `pnpm-lock.yaml` the same lines read `allowBuilds:` with `"sharp@0.33.5": true` for `pnpm-workspace.yaml` (pnpm 11 also blocks them until listed); Yarn and Bun get `dependenciesMeta` and `trustedDependencies`.
 
 ## Before a coding agent installs a package
 

@@ -2,10 +2,12 @@
 // install script, who can publish them, and the npm 12 command that approves
 // only those. Plain markup; the page's CSS styles it.
 import type { InstallScripts } from "../core/install";
+import { advice, type Manager } from "../core/manager";
 
 const n = (x: number) => x.toLocaleString("en");
 
-export function InstallPanel({ scripts, scopeLabel }: { scripts: InstallScripts; scopeLabel: string }) {
+export function InstallPanel({ scripts, scopeLabel, manager }: { scripts: InstallScripts; scopeLabel: string; manager?: Manager }) {
+  const pm = advice(manager);
   if (!scripts.known) return null;
   const names = [...new Set(scripts.packages.map((p) => p.name))];
   if (!names.length) {
@@ -29,15 +31,9 @@ export function InstallPanel({ scripts, scopeLabel }: { scripts: InstallScripts;
         ))}
       </ul>
       <p className="approve">
-        <strong>What to do.</strong> npm 12 blocks dependency install scripts until you approve them, so a new package's script does not run.
-        Approve only these, pinned to the versions you have:
+        <strong>What to do.</strong> {pm.name === "npm" ? "npm 12 blocks dependency install scripts until you approve them, so a new package's script does not run. Approve only these:" : pm.name === "Yarn 1" ? "Yarn 1 runs every install script; these are the ones this project needs:" : `Let ${pm.name} run only these:`}
       </p>
-      <pre className="long">npm approve-scripts {names.join(" ")}</pre>
-      <details>
-        <summary>With pnpm</summary>
-        <p>pnpm 11 also blocks them until they are listed. Allow these versions only, in <code>pnpm-workspace.yaml</code>:</p>
-        <pre className="long">{["allowBuilds:", ...[...new Map(scripts.packages.map((p) => [`${p.name}@${p.version}`, p])).keys()].map((k) => `  ${k.startsWith("@") ? `'${k}'` : k}: true`)].join("\n")}</pre>
-      </details>
+      <pre className="long">{pm.scripts(scripts.packages)}</pre>
     </div>
   );
 }

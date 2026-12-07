@@ -23,7 +23,8 @@ describe("keyholders --offline", () => {
     // The pins for packages nobody tends, as docs/cli.md states them.
     const cli = readFileSync(new URL("../docs/cli.md", import.meta.url), "utf8");
     expect(cli).toContain(`Node-RED: ${out.policy.frozen.length} such packages`);
-    expect(JSON.parse(out.policy.files.overrides).overrides[out.policy.frozen[0].name]).toBe(out.policy.frozen[0].version);
+    expect(out.policy.files.pins.file).toBe("package.json (overrides)");
+    expect(JSON.parse(out.policy.files.pins.text).overrides[out.policy.frozen[0].name]).toBe(out.policy.frozen[0].version);
   }, 150_000);
 
   it("serves sleeping keys over MCP from the snapshot, without npm", () => {

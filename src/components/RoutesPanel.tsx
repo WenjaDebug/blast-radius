@@ -11,6 +11,8 @@ const ROOT = "<root>";
 const short = (key: string) => key.replace(/@[^@]*$/, "");
 const chain = (keys: string[]) => keys.filter((k) => k !== ROOT).map(short).join(" → ");
 const n = (x: number) => x.toLocaleString("en");
+// Backticks in advice text become code.
+const code = (s: string) => s.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 
 export function RoutesPanel({ account, load, stamp, onPackage }: { account: string; load: (account: string) => Promise<AccountRoutes | null>; stamp?: unknown; onPackage?: (key: string) => void }) {
   // The answer is kept with what it answers, so an old one is never shown.
@@ -54,7 +56,7 @@ export function RoutesPanel({ account, load, stamp, onPackage }: { account: stri
   );
 }
 
-export function NarrowPoints({ load, stamp, onPackage }: { load: () => Promise<Chokepoint[]>; stamp: unknown; onPackage?: (key: string) => void }) {
+export function NarrowPoints({ load, stamp, onPackage, pin = "an `overrides` entry in package.json" }: { load: () => Promise<Chokepoint[]>; stamp: unknown; onPackage?: (key: string) => void; pin?: string }) {
   const [got, setGot] = useState<{ stamp: unknown; points: Chokepoint[] } | null>(null);
   useEffect(() => {
     let live = true;
@@ -68,7 +70,7 @@ export function NarrowPoints({ load, stamp, onPackage }: { load: () => Promise<C
       <h3>Narrow points deeper down</h3>
       <p>
         Packages you never asked for that are the only way in for several accounts. Relate took each one out of the graph, walked from your project again, and put it
-        back. An <code>overrides</code> entry in package.json can pin or replace one without touching the dependency above it.
+        back. {code(pin.replace(/^./, (c) => c.toUpperCase()))} can pin or replace one without touching the dependency above it.
       </p>
       <ul>
         {points.map((c) => (

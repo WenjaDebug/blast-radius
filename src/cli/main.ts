@@ -35,6 +35,7 @@ const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(@[A-Za-z0-9.
 import { installScripts } from "../core/install";
 import { policy as makePolicy } from "../core/policy";
 import { loadOrg, orgReport, type OrgProject } from "../core/org";
+import { advice } from "../core/manager";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -85,7 +86,7 @@ Options:
   --no-history     skip the release history (sleeping keys, the release guard); it needs
                    one larger npm request per package
   --json           print the answers as JSON
-  --policy <dir>   write renovate.json, npmrc and ci-steps.yml: slower updates for the
+  --policy <dir>   write renovate.json, the release-age setting and ci-steps.yml: slower updates for the
                    dependencies that bring wide-reaching or lone accounts, the CI rule
   --mcp            serve the graph to a coding agent over MCP (stdio), with a
                    trust_diff_install tool to call before \`npm install\`
@@ -344,12 +345,22 @@ async function main() {
   const routes = o.why.map((account) => accountRoutes(g, account) ?? { person: account, packages: [], shortest: [], groups: [], through: [], gatekeepers: [] });
   const removal = o.without.length ? { asked: o.without, ...without(g, o.without) } : undefined;
   // In CI the command is the pinned npx URL from docs/cli.md, set once as KEYHOLDERS.
-  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"', unattended: history ? unattended(g, asOf, 1000) : [] });
+  const pol = makePolicy(g, { cli: '"$KEYHOLDERS"', unattended: history ? unattended(g, asOf, 1000) : [], manager: full.manager });
+  const pm = advice(full.manager);
+  // The files --policy writes, named after where each goes.
+  const policyFiles = [
+    "renovate.json",
+    ...(pol.files.age ? [pol.files.age.file.replace(/^\./, "")] : []),
+    "ci-steps.yml",
+    ...(pol.files.pins ? ["pins.txt"] : []),
+    ...(pol.files.scripts ? ["install-scripts.txt"] : []),
+  ];
   if (o.policy) {
     mkdirSync(o.policy, { recursive: true });
     writeFileSync(join(o.policy, "renovate.json"), pol.files.renovate + "\n");
-    writeFileSync(join(o.policy, "npmrc"), pol.files.npmrc + "\n");
-    if (pol.frozen.length) writeFileSync(join(o.policy, "overrides.json"), pol.files.overrides + "\n");
+    if (pol.files.age) writeFileSync(join(o.policy, pol.files.age.file.replace(/^\./, "")), pol.files.age.text + "\n");
+    if (pol.files.pins) writeFileSync(join(o.policy, "pins.txt"), `# goes into ${pol.files.pins.file}\n${pol.files.pins.text}\n`);
+    if (pol.files.scripts) writeFileSync(join(o.policy, "install-scripts.txt"), pol.files.scripts + "\n");
     writeFileSync(join(o.policy, "ci-steps.yml"), "# env: KEYHOLDERS: the pinned npx URL from docs/cli.md\n" + pol.files.ci + "\n");
   }
   const single = g.singlePublisher(5);
@@ -439,21 +450,20 @@ async function main() {
       lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct dependencies wait ${pol.days.slow} days instead of ${pol.days.all}`,
         `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
         `  ${pol.slow.map((x) => x.name).join(", ")}`,
-        o.policy ? `  Wrote renovate.json, npmrc and ci-steps.yml to ${o.policy}/.` : "  --policy <folder> writes the renovate.json, .npmrc and CI steps for it.");
+        o.policy ? `  Wrote ${policyFiles.join(", ")} to ${o.policy}/.` : `  --policy <folder> writes renovate.json${pol.files.age ? `, the ${pol.files.age.file} setting` : ""} and the CI steps for it.`);
     }
     if (pol.frozen.length) {
       lines.push("", `Pin what nobody tends: ${pol.frozen.length} ${pol.frozen.length === 1 ? "package has" : "packages have"} had no release in two years, and every account that can publish ${pol.frozen.length === 1 ? "it" : "them"} is asleep (the coa and rc pattern).`,
-        "An exact version in package.json `overrides` means a woken key's next release only comes in when someone changes it:",
+        `An exact version in ${pm.pin.replace(/^an? /, "")} means a woken key's next release only comes in when someone changes it:`,
         `  ${pol.frozen.slice(0, 12).map((f) => `${f.name}@${f.version}`).join(", ")}${pol.frozen.length > 12 ? ` and ${pol.frozen.length - 12} more` : ""}`,
-        o.policy ? `  Wrote overrides.json (and a renovate rule that asks for approval) to ${o.policy}/.` : "  --policy <folder> writes the overrides block and a renovate rule that asks for approval.");
+        o.policy ? `  Wrote pins.txt (and a renovate rule that asks for approval) to ${o.policy}/.` : `  --policy <folder> writes the ${pol.files.pins?.file ?? "overrides"} block and a renovate rule that asks for approval.`);
     }
     if (direct > 1) lines.push("", ...formatFix(fix, where));
     if (scripts.known && scripts.packages.length) {
       const names = [...new Set(scripts.packages.map((p) => p.name))];
-      lines.push("", `Code that runs at npm install: ${names.length} ${names.length === 1 ? "package has an install script" : "packages have install scripts"} ${where}, and ${scripts.accounts.length} ${scripts.accounts.length === 1 ? "account" : "accounts"} can publish ${names.length === 1 ? "it" : "them"}:`);
+      lines.push("", `Code that runs at ${pm.name === "npm" ? "npm install" : "install"}: ${names.length} ${names.length === 1 ? "package has an install script" : "packages have install scripts"} ${where}, and ${scripts.accounts.length} ${scripts.accounts.length === 1 ? "account" : "accounts"} can publish ${names.length === 1 ? "it" : "them"}:`);
       for (const p of scripts.packages) lines.push(`  ${`${p.name}@${p.version}`.padEnd(30)} ${p.accounts.join(", ") || "no account known"}${p.chain.length > 1 ? `  (through ${p.chain.slice(0, -1).join(" -> ")})` : ""}`);
-      lines.push(`npm 12 blocks dependency install scripts until approved. Approve only these: npm approve-scripts ${names.join(" ")}`);
-      lines.push(`pnpm 11 does the same; in pnpm-workspace.yaml: allowBuilds: { ${[...new Set(scripts.packages.map((p) => `${p.name}@${p.version}`))].map((k) => `'${k}': true`).join(", ")} }`);
+      lines.push(`Allow only these (${pm.name}):`, ...pm.scripts(scripts.packages).split("\n").map((l) => `  ${l}`));
     }
     lines.push(...formatRoutes(narrow, routes, removal));
     if (single.length) {
