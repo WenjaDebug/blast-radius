@@ -32,6 +32,8 @@ import { KeyHealthPanel, type KeySummary } from "./components/KeyHealthPanel";
 import { AskGraph } from "./components/AskGraph";
 
 // Cytoscape is the largest part of the page script; load it with the first graph.
+// ?graph=paths|rings|disc opens the first screen in that view.
+const graphView = ((): "paths" | "rings" | "disc" => { const v = typeof location !== "undefined" ? new URLSearchParams(location.search).get("graph") : null; return v === "rings" || v === "disc" ? v : "paths"; })();
 const OrbitGraph = lazy(() => import("./components/OrbitGraph").then((m) => ({ default: m.OrbitGraph })));
 import { INCIDENTS, type Incident } from "./data/incidents";
 import { PROJECTS, type RealProject } from "./data/projects";
@@ -923,7 +925,7 @@ export default function App() {
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               <p className="stage-foot">
                 <a href={focus?.kind === "incident" ? "#attack-detail" : "#focus"}>{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
                 {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.prod.packages.toLocaleString("en")} production + {(allStats.all.packages - allStats.prod.packages).toLocaleString("en")} dev packages · loaded in {Math.round(loadMs).toLocaleString("en")} ms</span>}

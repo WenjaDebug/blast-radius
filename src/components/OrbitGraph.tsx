@@ -15,7 +15,8 @@ const GOLD = "#e3b04b", AMBER = "#fb8c3c", RED = "#f2554c", ROSE = "#ff5d7a";
 
 interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string }
 interface Link { a: string; b: string; kind: "dep" | "chain" | "beam" | "mainbeam"; at: number }
-interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number }
+export type View = "paths" | "rings" | "disc";
+interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number; view: View; layers: number }
 
 // A small seeded generator: the same project always draws the same sky.
 function rng(seed: number) {
@@ -131,7 +132,140 @@ function layout(spread: Spread, chains: string[][], others: number): Scene {
     stars.push([Math.cos(a) * r, (rand() - 0.5) * 0.16, Math.sin(a) * r]);
   }
   const end = lead + hops * step + 0.9;
-  return { dots, links, named, end, stars, height };
+  return { dots, links, named, end, stars, height, view: "disc", layers: 0 };
+}
+
+
+// The two flat views. "paths": only the shortest chains, in layers from the
+// project to the account, every name printed. "rings": every affected package,
+// seen from straight above, the account in the middle and one ring per hop.
+function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings", tall: boolean): Scene {
+  const targets = new Set(spread.targets);
+  const out = new Map<string, string[]>();
+  const into = new Map<string, string[]>();
+  const all = new Set<string>(spread.targets);
+  for (const [a, b] of spread.edges) {
+    all.add(a); all.add(b);
+    out.set(a, [...(out.get(a) ?? []), b]);
+    into.set(b, [...(into.get(b) ?? []), a]);
+  }
+  const onChain = new Set<string>();
+  const chainNodes = new Set<string>();
+  for (const p of chains) { for (const k of p) chainNodes.add(k); for (let i = 1; i < p.length; i++) onChain.add(p[i - 1] + ">" + p[i]); }
+  const keys = view === "paths" ? chainNodes : all;
+  // Hops from a compromised package: when each one starts running the attacker's code.
+  const hop = new Map<string, number>();
+  let wave = [...targets].filter((k) => keys.has(k));
+  for (const k of wave) hop.set(k, 0);
+  const via = new Map<string, string>(); // the package the code arrives through
+  while (wave.length) {
+    const next: string[] = [];
+    for (const b of wave) for (const a of into.get(b) ?? []) {
+      if (hop.has(a) || !keys.has(a) || (view === "paths" && !onChain.has(a + ">" + b))) continue;
+      hop.set(a, hop.get(b)! + 1); via.set(a, b); next.push(a);
+    }
+    wave = next;
+  }
+  const hops = Math.max(1, ...hop.values());
+  const lead = spread.account ? 1.3 : 0.4;
+  const step = Math.min(0.6, 2.6 / hops);
+  const when = (k: string) => lead + (hop.get(k) ?? hops) * step;
+  // The way from each package up to the project, for the highlight.
+  const up = new Map<string, string>();
+  for (const p of chains) for (let i = 1; i < p.length; i++) if (!up.has(p[i])) up.set(p[i], p[i - 1]);
+  let front = [ROOT_KEY];
+  const seen = new Set<string>([ROOT_KEY, ...up.keys()]);
+  while (front.length) {
+    const next: string[] = [];
+    for (const a of front) for (const b of out.get(a) ?? []) if (!seen.has(b)) { seen.add(b); up.set(b, a); next.push(b); }
+    front = next.length ? next : [];
+    if (!next.length) break;
+  }
+  const direct = new Set(out.get(ROOT_KEY) ?? []);
+  const pos = new Map<string, [number, number]>();
+  let layers = 0;
+  let accountAt: [number, number] = [0, 0];
+
+  if (view === "paths") {
+    const depth = new Map<string, number>();
+    const kids = new Map<string, string[]>();
+    for (const p of chains) p.forEach((k, i) => {
+      if (depth.has(k)) return;
+      depth.set(k, i);
+      if (i > 0) kids.set(p[i - 1], [...(kids.get(p[i - 1]) ?? []), k]);
+    });
+    // Leaves take one slot each; a parent sits in the middle of its children.
+    const cross = new Map<string, number>();
+    let slot = 0;
+    const place = (k: string): number => {
+      const cs = kids.get(k) ?? [];
+      const v = cs.length ? cs.map(place).reduce((a, b) => a + b, 0) / cs.length : slot++;
+      cross.set(k, v);
+      return v;
+    };
+    const tops = chains.map((p) => p[0]).filter((k, i, xs) => xs.indexOf(k) === i);
+    for (const k of tops) place(k);
+    const deepest = Math.max(1, ...depth.values());
+    layers = deepest + (spread.account ? 2 : 1);
+    const span = Math.max(1, slot - 1);
+    for (const k of keys) {
+      const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
+      const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
+      pos.set(k, tall ? [c, l] : [l, c]);
+    }
+    const ends = [...keys].filter((k) => targets.has(k));
+    const mid = ends.length ? ends.reduce((a, k) => a + pos.get(k)![tall ? 0 : 1], 0) / ends.length : 0;
+    accountAt = tall ? [mid * 0.5, 1] : [1, mid * 0.5];
+  } else {
+    // One slice of the circle per branch of the spread, as wide as its number of leaves.
+    const kids = new Map<string, string[]>();
+    for (const [a, b] of via) kids.set(b, [...(kids.get(b) ?? []), a]);
+    const leaves = new Map<string, number>();
+    const count = (k: string): number => { const n = (kids.get(k) ?? []).reduce((x, c) => x + count(c), 0) || 1; leaves.set(k, n); return n; };
+    const starts = [...keys].filter((k) => hop.get(k) === 0);
+    for (const k of starts) count(k);
+    const angle = new Map<string, number>();
+    const fan = (k: string, from: number, to: number) => {
+      angle.set(k, (from + to) / 2);
+      const cs = kids.get(k) ?? [];
+      const total = cs.reduce((x, c) => x + leaves.get(c)!, 0);
+      let at = from;
+      for (const c of cs) { const w = ((to - from) * leaves.get(c)!) / total; fan(c, at, at + w); at += w; }
+    };
+    // A package nothing else runs still gets room: slices grow with the root of the branch's size.
+    const share = (k: string) => Math.sqrt(leaves.get(k)!) + 0.6;
+    const total = starts.reduce((x, k) => x + share(k), 0) || 1;
+    let at = -Math.PI / 2;
+    const order: string[] = [];
+    [...starts].sort((a, b) => leaves.get(b)! - leaves.get(a)!).forEach((k, i) => (i % 2 ? order.unshift(k) : order.push(k)));
+    for (const k of order) { const w = (Math.PI * 2 * share(k)) / total; fan(k, at, at + w); at += w; }
+    const perRing = new Map<number, number>();
+    for (const k of keys) {
+      const h = hop.get(k) ?? hops;
+      const i = perRing.get(h) ?? 0; perRing.set(h, i + 1);
+      const r = k === ROOT_KEY ? 1 : (spread.account ? 0.3 : 0.12) + (0.56 * h) / hops + (i % 2 ? 0.035 : -0.015);
+      const a = angle.get(k) ?? 0;
+      pos.set(k, [Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    layers = hops + 2;
+  }
+
+  const dots: Dot[] = [...keys].map((k) => ({ id: k, x: pos.get(k)![0], y: 0, z: pos.get(k)![1], kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: up.get(k) }));
+  if (spread.account) dots.push({ id: ACCOUNT, x: accountAt[0], y: 0, z: accountAt[1], kind: "account", at: 0.2, direct: false });
+  const ends = new Set(chains.map((p) => p[p.length - 1]));
+  const links: Link[] = spread.edges.filter(([a, b]) => keys.has(a) && keys.has(b) && (onChain.has(a + ">" + b) || via.get(a) === b))
+    .map(([a, b]) => ({ a, b, kind: onChain.has(a + ">" + b) ? "chain" : "dep", at: Math.max(when(a), when(b)) - 0.1 }));
+  if (spread.account) for (const k of targets) if (keys.has(k)) links.push({ a: ACCOUNT, b: k, kind: view === "paths" || ends.has(k) || !ends.size ? "mainbeam" : "beam", at: 0.5 });
+  const named: string[] = [];
+  const add = (k: string) => { if (!named.includes(k)) named.push(k); };
+  if (spread.account) add(ACCOUNT);
+  if (keys.has(ROOT_KEY)) add(ROOT_KEY);
+  for (const p of chains) add(p[p.length - 1]);
+  for (const p of chains) if (p[1]) add(p[1]);
+  for (const p of chains) for (const k of p) add(k);
+  if (!chains.length) for (const k of targets) add(k);
+  if (keys.size <= 12) for (const k of keys) add(k);
+  return { dots, links, named, end: lead + hops * step + 0.9, stars: [], height: 0, view, layers };
 }
 
 // A soft round light, drawn once and stamped for every dot.
@@ -147,14 +281,16 @@ function sprite(color: string): HTMLCanvasElement {
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
 
-export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own, total }: {
+export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own, total, view: firstView = "paths" }: {
   spread: Spread;
   projectName: string;
   onSelect?: (key: string) => void;
   maxHeight?: number;
   own?: Set<string>; // the project's own workspace packages: drawn, but not counted as packages
   total: number; // packages in the project, for the faint dots
+  view?: View;
 }) {
+  const [wanted, setView] = useState<View>(firstView);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
@@ -166,7 +302,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     for (const [a, b] of spread.edges) { keys.add(a); keys.add(b); }
     return [...keys].filter((k) => k !== ROOT_KEY && !own?.has(k)).length;
   }, [spread, own]);
-  const scene = useMemo(() => layout(spread, chains, Math.max(0, total - counted)), [spread, chains, total, counted]);
+  // Without a chain to the project there is nothing to lay out in layers: the rings show it.
+  const view: View = wanted === "paths" && !chains.length ? "rings" : wanted;
+  const scene = useMemo(() => (view === "disc" ? layout(spread, chains, Math.max(0, total - counted)) : layoutFlat(spread, chains, view, narrow)), [spread, chains, total, counted, view, narrow]);
   const [picked, setPicked] = useState<{ scene: Scene; id: string } | null>(null);
   const pick = picked?.scene === scene ? picked.id : null;
   const pickRef = useRef<string | null>(null);
@@ -207,7 +345,8 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const pitch = phone ? 0.74 : 0.62; // steeper on a phone, so the disc fills a tall box
     const sp = Math.sin(pitch), cp = Math.cos(pitch);
     const screen = new Map<string, { x: number; y: number; s: number }>();
-    let radius = 1, cx = 0, cy = 0;
+    let radius = 1, cx = 0, cy = 0, sx = 1, sy = 1;
+    const flat = scene.view !== "disc";
     // The drawing's outline at rest, in units of the disc's radius: what has to fit the box.
     const outline = () => {
       const save = [radius, cx, cy] as const;
@@ -219,6 +358,20 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       return { x1, x2, y1, y2 };
     };
     const fit = () => {
+      if (flat) {
+        const rings = scene.view === "rings";
+        // Room for the names around the drawing.
+        const side = rings ? 14 : narrow ? 46 : 70, top = 30, bottom = 34;
+        if (narrow) {
+          const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(640, (scene.layers - 1) * 92 + top + bottom)));
+          if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
+        }
+        sx = (w - side * 2) / 2; sy = (h - top - bottom) / 2;
+        if (rings) sx = sy = Math.min(sx, sy);
+        cx = w / 2; cy = top + (h - top - bottom) / 2;
+        radius = rings ? sx : 230;
+        return;
+      }
       const o = outline();
       const top = spread.account ? 34 : 14, bottom = 26;
       const byWidth = (w - 12) / (o.x2 - o.x1);
@@ -229,6 +382,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       cy = top - o.y1 * radius + (h - top - bottom - (o.y2 - o.y1) * radius) / 2;
     };
     const project = (x: number, y: number, z: number, zoom: number) => {
+      if (flat) return { x: cx + x * sx, y: cy + z * sy, s: 1 };
       const c = Math.cos(turn), s = Math.sin(turn);
       const x1 = x * c + z * s, z1 = -x * s + z * c;
       const ys = y * cp - z1 * sp, depth = y * sp + z1 * cp;
@@ -239,13 +393,13 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const draw = (t: number, dt: number) => {
       fit();
       // The camera starts close and pulls back while the takeover plays.
-      const zoom = 1 + 0.32 * (1 - ease(t / 2.4));
+      const zoom = flat ? 1 : 1 + 0.32 * (1 - ease(t / 2.4));
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
 
       // Rings: one per step away from the project.
       g.lineWidth = 1;
-      const rings = new Set(scene.dots.filter((d) => d.kind !== "account" && d.kind !== "root").map((d) => Math.round(Math.hypot(d.x, d.z) * 12) / 12));
+      const rings = scene.view === "paths" ? new Set<number>() : new Set(scene.dots.filter((d) => d.kind !== "account" && d.kind !== "root").map((d) => Math.round(Math.hypot(d.x, d.z) * 12) / 12));
       for (const r of rings) {
         g.beginPath();
         for (let i = 0; i <= 72; i++) { const a = (i / 72) * Math.PI * 2; const p = project(Math.cos(a) * r, 0, Math.sin(a) * r, zoom); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }
@@ -358,7 +512,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const tw = widths.get(key)!;
         const gap = (strong ? 13 : 9) * p.s + 4;
         let x = Math.max(4 + tw / 2, Math.min(w - 4 - tw / 2, p.x));
-        let y = d.kind === "account" ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
+        let y = d.kind === "account" && !(flat && p.y > h * 0.7) ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
         if (y > h - 4) y = p.y - gap - fs * 0.35;
         let rect: [number, number, number, number] = [x - tw / 2 - 3, y - fs, x + tw / 2 + 3, y + 4];
         const hits = (r: [number, number, number, number]) => placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
@@ -369,7 +523,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
           const r2: [number, number, number, number] = [rect[0], y2 - fs, rect[2], y2 + 4];
           if (y2 - fs > 2 && !hits(r2)) { y = y2; rect = r2; free = true; }
         }
-        const show = (free || k === focus) && t > d.at ? 1 : 0;
+        const show = (free || k === focus || scene.view === "paths") && t > d.at ? 1 : 0;
         const a = (labelAlpha.get(k) ?? 0) + (show - (labelAlpha.get(k) ?? 0)) * (still || dt === 0 ? 1 : Math.min(1, dt * 7));
         labelAlpha.set(k, a);
         if (show) placed.push(rect);
@@ -390,7 +544,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
       if (seen && t0 < 0) t0 = now;
       const t = t0 < 0 ? 0 : (now - t0) / 1000;
-      if (!dragging) { turn += (0.085 + vel) * dt * (hover ? 0.15 : 1); vel *= Math.pow(0.05, dt); }
+      if (!dragging && !flat) { turn += (0.085 + vel) * dt * (hover ? 0.15 : 1); vel *= Math.pow(0.05, dt); }
       if (seen) draw(t, dt);
       frame = requestAnimationFrame(loop);
     };
@@ -409,7 +563,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; moved = 0; vel = 0; };
     const move = (e: PointerEvent) => {
       if (dragging) { const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx); turn += dx * 0.008; vel = dx * 0.25; if (still) draw(scene.end + 5, 0); }
-      if (e.pointerType === "mouse" && !dragging) { const n = near(e); if (n !== hover) { hover = n; el.style.cursor = n && n !== ACCOUNT ? "pointer" : "grab"; if (still) draw(scene.end + 5, 0); } }
+      if (e.pointerType === "mouse" && !dragging) { const n = near(e); if (n !== hover) { hover = n; el.style.cursor = n && n !== ACCOUNT ? "pointer" : flat ? "default" : "grab"; if (still) draw(scene.end + 5, 0); } }
     };
     const upEv = (e: PointerEvent) => {
       if (!dragging) return;
@@ -435,6 +589,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   const others = Math.max(0, total - counted);
   const touch = typeof window !== "undefined" && (window.matchMedia?.("(hover: none)").matches ?? false);
   const inPlay = scene.dots.filter((d) => d.kind === "target").length;
+  const shown = scene.dots.filter((d) => d.kind !== "root" && d.kind !== "account" && !own?.has(d.id)).length;
   return (
     <div>
       <div ref={box} className="graph orbit" style={{ height }}>
@@ -443,10 +598,18 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       <p className="hint graph-caption">
         {pick && pick !== ACCOUNT && pick !== ROOT_KEY
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
-          : <>{spread.account
+          : view === "paths"
+            ? <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>All {counted.toLocaleString("en")} affected packages, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
+            : <>{spread.account
               ? <>All {counted.toLocaleString("en")} affected packages are lit</>
-              : <>{inPlay} compromised and the {counted - inPlay} that {counted - inPlay === 1 ? "runs" : "run"} {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {touch ? "tap" : "click"} a dot for its name, drag to turn.</>}
+              : <>{inPlay} compromised and the {counted - inPlay} that {counted - inPlay === 1 ? "runs" : "run"} {inPlay === 1 ? "its" : "their"} code are lit</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>, one ring per step away from {spread.account ? "the account" : "the compromised package"}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {touch ? "tap" : "click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
+      </p>
+      <p className="hint graph-views" role="group" aria-label="How the graph is drawn">
+        <span>View:</span>
+        {(["paths", "rings", "disc"] as const).map((v) => (
+          <button key={v} type="button" className={view === v ? "view on" : "view"} aria-pressed={view === v} disabled={v === "paths" && !chains.length} onClick={() => setView(v)}>{v === "paths" ? "Paths" : v === "rings" ? "Rings" : "Disc"}</button>
+        ))}
       </p>
       <p className="hint graph-legend">
         <span className="legend">
