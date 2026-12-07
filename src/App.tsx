@@ -75,7 +75,7 @@ function Defence({ incident, requests }: { incident: Incident; requests: number 
         </li>
         <li>
           <strong>Set a minimum release age.</strong>{" "}
-          {whatIf ? "The malicious releases of September 2025 were found and removed within about two hours." : `The bad versions were online for ${incident.window}.`}{" "}
+          {whatIf ? "The malicious releases of September 2025 were found and removed within about two hours." : `The bad versions were online for ${incident.window.split(",")[0]}.`}{" "}
           A package manager that skips versions younger than a few days never installs a release like that:{" "}
           {requests === 1 ? (whatIf ? "this request" : "the request") : <>{whatIf ? "these" : "all"} {requests} requests</>} would {whatIf ? "stay" : "have stayed"} on the version before.
         </li>
@@ -902,7 +902,7 @@ export default function App() {
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
-                  <strong>{packagesIn(focus.affected)} of {stats.packages} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {stats.packages.toLocaleString("en")} packages</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
                 </p>
               )}
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
@@ -914,7 +914,7 @@ export default function App() {
               )}
               <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               <p className="stage-foot">
-                <a href="#focus">{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
+                <a href={focus?.kind === "incident" ? "#attack-detail" : "#focus"}>{focus?.kind === "incident" ? "What happened, and what would have stopped it" : "The details behind this graph"} ↓</a>
                 {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.prod.packages.toLocaleString("en")} production + {(allStats.all.packages - allStats.prod.packages).toLocaleString("en")} dev packages · loaded in {Math.round(loadMs).toLocaleString("en")} ms</span>}
               </p>
             </>
@@ -929,7 +929,7 @@ export default function App() {
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
                   : <>The accounts it brings in are listed below.</>}
               </p>
-              <p className="stage-foot"><a href="#focus">The details ↓</a> <button className="link" onClick={() => { setTab("accounts"); if (top) void showPerson(top.person); }}>Back to the account that reaches furthest</button></p>
+              <p className="stage-foot"><a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a> <button className="link" onClick={() => { setTab("accounts"); if (top) void showPerson(top.person); }}>Back to the account that reaches furthest</button></p>
             </div>
           ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
         </div>
@@ -1112,72 +1112,6 @@ export default function App() {
         </section>
       )}
 
-      {focus?.kind === "incident" && (
-        <section className="focus">
-          <h2>{focus.incident.title}</h2>
-          <p>{focus.incident.summary}</p>
-          {focus.replay.byName.hits.length === 0 ? (
-            <p>
-              {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
-              {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
-            </p>
-          ) : (
-            <>
-              {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
-                <p>
-                  <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
-                  ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
-                  none of those includes a bad version. See the worst case below.
-                </p>
-              ) : focus.replay.fresh.edges.length === 0 ? (
-                <p>
-                  <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
-                  here asks for a version range that includes one of the bad versions.
-                </p>
-              ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
-                <p className="headline">
-                  {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> during the {focus.incident.window.split(",")[0]} the bad versions were online would have put the malware</>}
-                  {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
-                  {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
-                    ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
-                    : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
-                </p>
-              ) : (
-                <p className="headline">
-                  A fresh <code>npm install</code> during the {focus.incident.window.split(",")[0]} the bad versions were online would have pulled the malware
-                  into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
-                </p>
-              )}
-              <p className="hint">
-                Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
-                version range that includes the malicious release.
-                {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
-              </p>
-              {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
-              {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
-              <details className="worst">
-                <summary>Worst case, matching by package name only</summary>
-                <p className="hint">
-                  {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
-                  one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
-                  it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
-                  behind a version range that could have received the bad release.
-                </p>
-              </details>
-              {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
-            </>
-          )}
-          <QueryPanel
-            names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
-            note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
-          />
-          {focus.incident.sources.length > 0 && <p className="sources">
-            Sources: {focus.incident.sources.map((s, i) => (
-              <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
-            ))}
-          </p>}
-        </section>
-      )}
 
 
       {stats && graph && (
@@ -1293,6 +1227,72 @@ export default function App() {
             </form>
             {wiNote && <p className="hint" role="status">{wiNote}</p>}
           </section>
+          {focus?.kind === "incident" && (
+            <section className="focus" id="attack-detail">
+              <h2>{focus.incident.title}</h2>
+              <p>{focus.incident.summary}</p>
+              {focus.replay.byName.hits.length === 0 ? (
+                <p>
+                  {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
+                  {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
+                </p>
+              ) : (
+                <>
+                  {focus.replay.fresh.edges.length === 0 && focus.replay.fresh.unknown > 0 ? (
+                    <p>
+                      <strong>This lockfile cannot say whether a fresh install would have pulled the malware.</strong> It records the version
+                      ranges of {prod ? "production" : "this project"}'s own requests only (pnpm writes down the resolved version below that), and
+                      none of those includes a bad version. See the worst case below.
+                    </p>
+                  ) : focus.replay.fresh.edges.length === 0 ? (
+                    <p>
+                      <strong>A fresh install would not {focus.incident.id === "what-if" ? "pull" : "have pulled"} the malware into {prod ? "production" : "this project"}.</strong> No package
+                      here asks for a version range that includes one of the bad versions.
+                    </p>
+                  ) : focus.replay.fresh.affected.includes(ROOT_KEY) ? (
+                    <p className="headline">
+                      {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have put the malware</>}
+                      {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
+                      {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
+                        ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                        : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
+                    </p>
+                  ) : (
+                    <p className="headline">
+                      A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have pulled the malware
+                      into {focus.replay.fresh.affected.length} packages, but none of them is used by your project.
+                    </p>
+                  )}
+                  <p className="hint">
+                    Why only these: npm resolves every request on its own, and only {focus.replay.fresh.edges.length === 1 ? "one request here asks" : `${focus.replay.fresh.edges.length} requests here ask`} for a
+                    version range that includes the malicious release.
+                    {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
+                  </p>
+                  {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} />}
+                  {focus.incident.update && <UpdateDiffPanel key={`${focus.incident.id}:${scope}`} update={focus.incident.update} run={() => client.incidentDiff(focus.incident.update!)} />}
+                  <details className="worst">
+                    <summary>Worst case, matching by package name only</summary>
+                    <p className="hint">
+                      {focus.replay.byName.hits.length} installed copies of these packages are in {prod ? "production" : "this project"}. If every
+                      one of them were malicious, {focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length} other packages would run
+                      it, through {focus.directByName.length} of your direct dependencies. Only {focus.spread.targets.length} of those copies sit
+                      behind a version range that could have received the bad release.
+                    </p>
+                  </details>
+                  {!prod && focus.incident.devNote && <p className="hint">{focus.incident.devNote}</p>}
+                </>
+              )}
+              <QueryPanel
+                names={["requestsFor", "upstreamOf", "blastByNames", "spreadPaths"]}
+                note="One step runs outside Cypher: checking each requested range against the bad version with semver. The packages behind the accepting requests go back into upstreamOf."
+              />
+              {focus.incident.sources.length > 0 && <p className="sources">
+                Sources: {focus.incident.sources.map((s, i) => (
+                  <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
+                ))}
+              </p>}
+            </section>
+          )}
           <div className="part" id="accounts"><span className="part-kicker">Who holds the keys</span><span className="part-sub">Rankings of packages and accounts, each one a Cypher query</span></div>
           {publishing && publishing.checked > 0 && (
             <section className="published">

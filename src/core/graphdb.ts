@@ -297,7 +297,7 @@ export const QUERIES = {
     ORDER BY reach DESC, uploaded DESC, person
     LIMIT $limit`,
   uploadedBy: `
-    MATCH (:Person {name: $person})-[:PUBLISHED]->(k:Package)
+    MATCH (:Person {name: $person})-[:PUBLISHED]->(k:Package) WHERE NOT coalesce(k.bundled, false)
     RETURN count(k) AS uploaded, count(CASE WHEN NOT k.provenance THEN 1 END) AS bare`,
 } as const;
 

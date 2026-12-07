@@ -440,8 +440,8 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         {pick && pick !== ACCOUNT && pick !== ROOT_KEY
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
           : <>{spread.account
-              ? <>All {counted} affected packages are lit</>
-              : <>{inPlay} compromised and the {counted - inPlay} that run {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {phone || narrow ? "tap" : "point at"} a dot for its name, drag to turn.</>}
+              ? <>All {counted.toLocaleString("en")} affected packages are lit</>
+              : <>{inPlay} compromised and the {counted - inPlay} that run {inPlay === 1 ? "its" : "their"} code are lit</>}{others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}. Names on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"}; {phone || narrow ? "tap" : "point at"} a dot for its name, drag to turn.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
       </p>
       <p className="hint graph-legend">

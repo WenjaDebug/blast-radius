@@ -340,7 +340,7 @@ async function main() {
   const fix = fixPlan(g);
   const scripts = installScripts(g);
   // Path questions (src/core/routes.ts): the narrowest points, and what was asked for by flag.
-  const narrow = o.add.length || o.replace.length ? [] : chokepoints(g, 8);
+  const narrow = o.add.length || o.replace.length ? [] : chokepoints(g, 12);
   const routes = o.why.map((account) => accountRoutes(g, account) ?? { person: account, packages: [], shortest: [], groups: [], through: [], gatekeepers: [] });
   const removal = o.without.length ? { asked: o.without, ...without(g, o.without) } : undefined;
   // In CI the command is the pinned npx URL from docs/cli.md, set once as KEYHOLDERS.
@@ -559,7 +559,7 @@ export function formatGuard(g: GuardResult): string[] {
 export function formatRoutes(narrow: Chokepoint[], routes: AccountRoutes[], removal?: Without & { asked: string[] }): string[] {
   const out: string[] = [];
   const chain = (c: string[]) => c.map((k) => (k === ROOT_KEY ? "project" : k)).join(" > ");
-  const deep = narrow.filter((c) => !c.direct && c.accounts.length >= 2).slice(0, 5);
+  const deep = narrow.filter((c) => !c.direct && c.accounts.length >= 2).slice(0, 4);
   if (deep.length) {
     out.push("", "Narrow points below your direct dependencies (every chain to these accounts runs through the one package;", "an `overrides` entry in package.json can pin or replace it):");
     for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} accounts, ${c.packages} ${c.packages === 1 ? "package" : "packages"}`);
