@@ -158,7 +158,7 @@ describe("README: the release guard's numbers", () => {
     const train = backtest(TAKEOVERS, logs, newRelate);
     const { HELD_OUT_2 } = await import("../src/data/takeovers");
     const held = [...backtest(HELD_OUT, logs, newRelate), ...backtest(HELD_OUT_2, logs, newRelate)];
-    expect(readme).toContain(`it flags ${hits(train)} of the ${train.length} real takeovers it was built on, and ${hits(held)} of ${held.length} it was not built on`);
+    expect(readme).toContain(`it flags ${hits(train)} of the ${train.length} real takeovers it was designed from, and ${hits(held)} of ${held.length} it had never seen`);
     const data = (f: string) => JSON.parse(readFileSync(new URL(`../data/backtest/${f}.json`, import.meta.url), "utf8"));
     const rates = ["noise-node-red", "noise-acme-webshop"].map((f) => (100 * data(f).flagged) / data(f).releases);
     expect(Math.floor(Math.min(...rates))).toBe(2);
@@ -170,7 +170,7 @@ describe("README: the release guard's numbers", () => {
     expect(readme).toContain(`then ${young("prs-uptime-kuma") + young("prs-jellyfin-web")} of those ${prs("prs-uptime-kuma").length + prs("prs-jellyfin-web").length} updates gets a flag`);
     // The README leads with the default setting and gives the catch next to it.
     expect(top).toContain(`${young("prs-uptime-kuma") + young("prs-jellyfin-web")} flag in ${prs("prs-uptime-kuma").length + prs("prs-jellyfin-web").length} real update pull requests`);
-    expect(top).toContain(`${hits(held)} of the ${held.length} it was not built on, ${hits(train)} of the ${train.length} it was built on`);
+    expect(top).toContain(`${hits(held)} of the ${held.length} it had never seen, ${hits(train)} of the ${train.length} it was designed from`);
     expect(readme).toContain(`a flag in ${withFlag("prs-uptime-kuma")} of ${prs("prs-uptime-kuma").length} update pull requests (Jellyfin Web: ${withFlag("prs-jellyfin-web")} of ${prs("prs-jellyfin-web").length})`);
   });
 });

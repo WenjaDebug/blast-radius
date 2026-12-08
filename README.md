@@ -36,7 +36,7 @@ On Node-RED, the project the demo opens with. `npm ls` and `npm audit` show none
 | What one taken-over account would reach | up to 70 of 385 packages, drawn |
 | Accounts whose key has not been used on this code in two years, or ever | 114 of the 169 |
 | Release guard, at its default setting: flags on ordinary updates | 1 flag in 50 real update pull requests |
-| Release guard: real takeovers flagged on the day of the malicious release | 7 of the 12 it was not built on, 8 of the 10 it was built on; every miss is named |
+| Release guard: real takeovers flagged on the day of the malicious release | 7 of the 12 it had never seen, 8 of the 10 it was designed from; every miss is named |
 
 The last two rows are the price and the catch of the same check ([backtest](docs/backtest.md)). Every number on this page is recomputed from the committed snapshots on each push; the worked example, seven real projects and the comparison with other tools are in [docs/numbers.md](docs/numbers.md).
 
@@ -93,7 +93,7 @@ npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 
 - **Mode.** Embedded twice and served once: in memory in the browser (WASM in a Web Worker), as a single-file `.rl` store written by the native Node.js client in the CLI and in CI, and that same file behind `relate serve` for Bolt, HTTP and MCP.
 - **Why.** A lockfile is private, so the database runs where the file already is. Nothing is uploaded and there is no server.
-- **Model.** Packages, the requests between them, and the npm accounts:
+- **Model.** Packages, the dependencies between them, and the npm accounts:
 
 ```
 (:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON {range, kind}]-(:Package)   // can publish the next version
