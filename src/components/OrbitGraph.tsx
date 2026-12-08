@@ -298,6 +298,8 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
   if (keys.has(ROOT_KEY)) add(ROOT_KEY);
   // The rings show every affected package: only a few names fit between the dots.
   const few = view === "rings" && keys.size > 12;
+  // The package the project asks for itself is always named.
+  if (few && chains[0]?.[1]) add(chains[0][1]);
   for (const p of few ? chains.slice(0, 4) : chains) add(p[p.length - 1]);
   if (!few) {
     for (const p of chains) if (p[1]) add(p[1]);
@@ -359,7 +361,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   const nameOf = useMemo(() => {
     const seen = new Map<string, number>();
     for (const k of scene.named) seen.set(bare(k), (seen.get(bare(k)) ?? 0) + 1);
-    return (k: string) => (k === ROOT_KEY ? projectName.replace(/^a project that installs .*/, "new project") : k === ACCOUNT ? spread.account ?? "" : (seen.get(bare(k)) ?? 0) > 1 ? k : bare(k));
+    return (k: string) => (k === ROOT_KEY ? projectName.replace(/^a project that installs .*/, "your project") : k === ACCOUNT ? spread.account ?? "" : (seen.get(bare(k)) ?? 0) > 1 ? k : bare(k));
   }, [scene, projectName, spread.account]);
 
   useEffect(() => {
@@ -590,7 +592,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         g.fillStyle = d.kind === "account" ? "#f4d28a" : d.kind === "root" ? "#ffd3dc" : d.kind === "target" ? "#ffd0a8" : "#e8ecf4";
         g.fillText(text, x, y);
         // Say what the two ends are, where the picture has room for words.
-        const note = d.kind === "root" ? "your project" : flat && d.kind === "target" && !spread.account ? "poisoned version" : "";
+        const note = d.kind === "root" ? (/^a project that installs /.test(projectName) ? "" : "your project") : flat && d.kind === "target" && !spread.account ? "poisoned version" : "";
         if (note) {
           g.font = `500 ${phone ? 10.5 : 11}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
           const nw = g.measureText(note).width;

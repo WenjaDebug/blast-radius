@@ -766,3 +766,12 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
 @media (max-width: 500px) {
   .kh-sleep td.num, .kh-sleep td.num .sub { text-align: left; }
 }
+
+/* ---- Round 33 ---- */
+.stage-empty.short { min-height: 0; padding-block: 18px; justify-content: flex-start; }
+.live-note { color: var(--muted); font-size: 0.82rem; }
+.diff .status { margin: 8px 0 0; }
+@media (max-width: 500px) {
+  .diff-result td.num, .diff-result td.num .sub { text-align: left; overflow-wrap: break-word; }
+}
+#ask .table-scroll { max-height: 440px; overflow: auto; }

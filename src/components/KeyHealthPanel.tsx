@@ -200,7 +200,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           </details>
           <details className="kh-more">
           <summary>The takeovers one by one, with the misses</summary>
-          {[{ title: "The ten it was designed from", rows: bt }, ...(held ? [{ title: "Eight it had never seen", rows: held }] : []), ...(held2 ? [{ title: "Four more, scored after the guard was frozen", rows: held2 }] : [])].map((t) => (
+          {[{ title: "The ten it was designed from", rows: bt }, ...(held ? [{ title: "Twelve it had never seen: the first eight", rows: held }] : []), ...(held2 ? [{ title: "…and the other four, scored after the guard was frozen", rows: held2 }] : [])].map((t) => (
             <table className="kh-bt" key={t.title}>
               <caption>{t.title}</caption>
               <tbody>
