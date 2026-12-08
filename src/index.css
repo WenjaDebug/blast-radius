@@ -736,3 +736,20 @@ footer .engine-line { margin-bottom: 10px; }
 .fix-try, .graph-caption button.link { white-space: nowrap; }
 @media (max-width: 700px) { .stage-info .stage-keys { display: block; } }
 table td:first-child { overflow-wrap: normal; } .columns td:first-child { white-space: nowrap; }
+
+/* ---- Round 31 leftovers: headings, skip link, quieter Check, touch targets ---- */
+h2.part-kicker { margin: 0; }
+a.skip { position: absolute; left: -9999px; top: 8px; background: var(--button); color: var(--button-text); padding: 8px 12px; border-radius: 8px; font-weight: 600; z-index: 20; }
+a.skip:focus { left: 8px; }
+button.check { background: transparent; color: var(--text); border: 1px solid var(--brass); }
+button.check:hover { background: rgba(227, 176, 75, 0.12); filter: none; }
+ol.how-line { list-style: none; counter-reset: how; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 22px; margin: 22px 0 10px; padding: 0; font-size: 0.9rem; color: var(--muted); }
+ol.how-line li { counter-increment: how; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; }
+ol.how-line li::before { content: counter(how); color: var(--brass); font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { ol.how-line { grid-template-columns: 1fr; gap: 6px; } }
+.brand nav a, footer a, .graph-views button { padding-block: 8px; }
+.graph-views button { min-height: 32px; }
+@media (max-width: 700px) {
+  .published td.num { text-align: left; }
+  .published td.num .sub { text-align: left; }
+}
