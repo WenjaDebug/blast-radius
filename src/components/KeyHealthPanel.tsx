@@ -217,7 +217,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           ))}
           <ul className="points">
             <li><strong>What it misses.</strong> An account publishing the way the package's releases always looked (eslint-scope, lottie-player, solana, gluestack, Ledger, node-ipc), and ChainDrop, built by the project's own workflow with valid provenance.</li>
-            <li><strong>False alarms.</strong> The guard flags 2 to 5 in 100 ordinary releases. In the last 50 update pull requests of Uptime Kuma (21) and Jellyfin Web (29), almost every flag was on a version that had been on npm for more than a week, which a release-age delay already covers.</li>
+            <li><strong>False alarms.</strong> At the default setting, which counts only versions less than a week old, 1 of the last 50 update pull requests of Uptime Kuma (21) and Jellyfin Web (29) got a flag. Counting versions of any age, the guard flags 2 to 5 in 100 ordinary releases; a release-age delay already covers those.</li>
             <li><strong>In CI.</strong> <code>--max-flagged-releases 0</code>. Facts to look at, not a verdict.</li>
           </ul>
           <p className="sources">
