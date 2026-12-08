@@ -45,7 +45,7 @@ describe("README: the example", () => {
 
   it("the September 2025 replay", () => {
     const r = db.replay(INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!.packages);
-    expect(readme).toContain(`Only ${r.fresh.edges.length} production requests accept a malicious version`);
+    expect(readme).toContain(`Only ${r.fresh.edges.length} production dependencies accept a malicious version`);
     expect(readme).toContain(`would have run the malware in ${r.fresh.affected.filter((k) => k !== ROOT_KEY).length} packages`);
   });
 

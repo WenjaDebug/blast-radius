@@ -8,7 +8,7 @@ The demo opens on Node-RED. Every claim is also worked through on a made-up web 
 
 - **One account, almost a quarter of production.** `dougwilson` can publish code that 40 of the 175 production packages run (23%), through 4 of the 18 direct dependencies.
 - **The changes that cut the most.** Replacing `next-auth`, `winston` and `express` with something that brings no new accounts takes the count from 139 to 78 (44% fewer). Each step is chosen by one Cypher query over `FIX_VIA` edges (account to the direct dependency it comes in through) and recounted by Relate on the graph without the steps before ([`src/core/fixes.ts`](../src/core/fixes.ts)). Replacements are measured, not assumed: `pino` instead of `winston` gives 124, but `fastify` instead of `express` gives 145, more than before. For accounts that come in through many dependencies at once, no small change helps, and Keyholders says so.
-- **The September 2025 phishing, replayed the way npm resolves.** Only 6 production requests accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
+- **The September 2025 phishing, replayed the way npm resolves.** Only 6 production dependencies accept a malicious version; a fresh install in that window would have run the malware in 13 packages through `axios`, `sharp` and `winston`. With a committed lockfile and `npm ci`, nothing.
 - **Code that runs at `npm install`.** One production package (`sharp`) has an install script; Keyholders lists who can publish it and prints the `npm approve-scripts` line that lets only it run under [npm 12](https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/). On Uptime Kuma that is 6 packages and 9 accounts.
 - **Most of what runs was uploaded by hand.** 145 of 175 production versions came straight from an npm account, 30 with provenance.
 - **Sleeping keys.** 92 of the 139 accounts have not released any of the shop's packages in two years, or never, and can still publish them; code one of them can publish runs in 132 of the 175 packages.
@@ -19,7 +19,7 @@ The demo opens on Node-RED. Every claim is also worked through on a made-up web 
 When a sleeping key wakes up, or a release arrives in another unusual way, the release guard says so, as one Cypher query over every release in the graph.
 
 - **What you see in practice.** Measured on the last 50 update pull requests of Uptime Kuma and Jellyfin Web. If the gate counts only versions less than a week old, as it does by default, then 1 of those 50 updates gets a flag.
-- **What it catches.** On the day of the attack it flags 8 of the 10 real takeovers it was built on, and 7 of 12 it was not built on, where `npm audit` flagged none. Every miss is named in the backtest.
+- **What it catches.** On the day of the attack it flags 8 of the 10 real takeovers it was designed from, and 7 of 12 it had never seen, where `npm audit` flagged none. Every miss is named in the backtest.
 - **The cost without the age limit.** Counting versions of any age, it flags 2 to 5 in 100 ordinary releases, which on the same 50 pull requests meant: on Uptime Kuma a flag in 12 of 21 update pull requests (Jellyfin Web: 7 of 29), almost all on versions already a week old. That is why the age limit is the default.
 - **What the default gives up.** A malicious version that stays on npm unnoticed for more than a week is listed, not counted.
 
@@ -72,7 +72,7 @@ Ask the user before installing it.                                  (exit code 2
 | Which accounts can publish code you run, and how far each reaches | no | no | yes |
 | Which dependencies to replace to cut the most accounts | no | no | yes |
 | Who uploaded the versions you run, with or without provenance | no | no | yes |
-| Whether a malicious release would reach you, through which request range | no | only after an advisory exists | yes, for any package and version |
+| Whether a malicious release would reach you, through which version range | no | only after an advisory exists | yes, for any package and version |
 | Which accounts an update adds | no | no | yes (trust diff, CI gate) |
 | Which keys have not been used in years, and a new version released in an unusual way | no | no | yes (sleeping keys, release guard) |
 
