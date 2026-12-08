@@ -82,7 +82,7 @@ function Defence({ incident, requests, manager }: { incident: Incident; requests
           <strong>Set a minimum release age.</strong>{" "}
           {whatIf ? "The malicious releases of September 2025 were found and removed within about two hours." : `The bad versions were online for ${incident.window.split(",")[0]}.`}{" "}
           A package manager that skips versions younger than a few days never installs a release like that:{" "}
-          {requests === 1 ? (whatIf ? "this request" : "the request") : <>{whatIf ? "these" : "all"} {requests} requests</>} would {whatIf ? "stay" : "have stayed"} on the version before.
+          {requests === 1 ? "the one place that asks for it" : <>all {requests} places that ask for it</>} would {whatIf ? "stay" : "have stayed"} on the version before.
         </li>
       </ol>
       <details className="more">
@@ -228,6 +228,15 @@ export default function App() {
   const [source, setSource] = useState<Source | null>(null);
   const [repoInput, setRepoInput] = useState("");
   const [tip, setTip] = useState(""); // how an ambiguous entry was read
+  const [repoHits, setRepoHits] = useState<string[]>([]); // GitHub repositories named like a bare word that was typed
+  // A bare word is read as an npm package; most people meant a repository, so offer the ones with that name.
+  const suggestRepos = (word: string) => {
+    setRepoHits([]);
+    void fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(word)}+in:name&per_page=3`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { items?: Array<{ full_name: string }> } | null) => setRepoHits((j?.items ?? []).map((i) => i.full_name).filter((n) => /^[\w.-]+\/[\w.-]+$/.test(n)).slice(0, 3)))
+      .catch(() => {});
+  };
   // What is in the box right now. The box keeps its own state, so a keystroke redraws the box and not the page.
   const typed = useRef("");
   // Set while a lockfile is being fetched and looked up, so it can be cancelled.
@@ -324,6 +333,7 @@ export default function App() {
   const guard = (action: () => Promise<void>) => async () => {
     setError("");
     setTip("");
+    setRepoHits([]);
     try {
       await action();
     } catch (e) {
@@ -588,14 +598,15 @@ export default function App() {
       } catch (e) {
         if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
         // A bare word is read as an npm package. Most people who see this meant a repository.
-        const hint = new Error(`npm has no package it could load as "${name}". For a GitHub repository, enter owner/name (for example node-red/node-red) or paste its link. A private repository cannot be read from here: choose "More examples, or upload a lockfile" and pick its lockfile, which stays in your browser.`);
+        const hint = new Error(`No npm package could be loaded as "${name}". For a GitHub project, enter owner/name or paste its link. A private one cannot be read from here: upload its lockfile instead.`);
         hint.name = "RepoError";
+        if (!/[@/]/.test(spec)) suggestRepos(name);
         throw hint;
       }
       loadedManifests.current = undefined;
       await fromGraph(g, { kind: "repo", label: `npm install ${spec}`, url: `https://www.npmjs.com/package/${name}`, home: `https://www.npmjs.com/package/${name}`, note: g.note }, ctl);
       setUrlRepo(spec);
-      if (!/[@/]/.test(spec)) setTip(`Read "${name}" as the npm package of that name. For a GitHub repository, enter owner/name or paste its link.`);
+      if (!/[@/]/.test(spec)) { setTip(`Showing the npm package "${name}". For a GitHub repository, enter owner/name or paste its link.`); suggestRepos(name); }
     } finally {
       endLoad(ctl);
     }
@@ -908,8 +919,8 @@ export default function App() {
             {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
           </p>
         )}
-        {tip && !error && <p className="tip" role="status">{tip} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
-        {error && <p className="error">{error}</p>}
+        {tip && !error && <p className="tip" role="status">{tip}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
+        {error && <p className="error">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}</p>}
         {warning && <p className="error">{warning}</p>}
       </div>
       <section className="stage" aria-live="polite">
@@ -926,12 +937,12 @@ export default function App() {
                 </span>
               </p>
               {beyond !== null && beyond > 0 && directCount > 0
-                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> of them publish nothing you chose yourself. They come in through the packages your packages depend on.</p>
+                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> of them {beyond === 1 ? "publishes" : "publish"} nothing you chose yourself. They come in through the packages your packages depend on.</p>
                 : <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>}
               {!ka && keySum?.pending && <p className="stage-note stage-keys pending">Reading when each account last released…</p>}
               {ka && ka.accounts > 0 && (
                 <p className="stage-note stage-keys">
-                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong></button> have not released any of that code in two years, or ever.
+                  <button className="link inline" onClick={() => setTab("keys")}><strong>{ka.asleep + ka.never}</strong></button> {ka.asleep + ka.never === 1 ? "has" : "have"} not released any of that code in two years, or ever.
                 </p>
               )}
               {source && (
@@ -960,7 +971,7 @@ export default function App() {
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
-                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {plural(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 ? ". No other account here reaches further." : "."}
+                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {plural(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 && stats.packages > 1 ? ". No other account here reaches further." : "."}
                 </p>
               )}
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
@@ -1348,7 +1359,7 @@ export default function App() {
                     </p>
                   )}
                   {focus.replay.fresh.edges.length > 0 && <p className="hint">
-                    Why only {plural(packagesIn(focus.replay.fresh.affected), "package")}: a package gets the poisoned version only if it asks for a version range that includes it. {focus.replay.fresh.edges.length === 1 ? "One dependency entry in this project does" : `${focus.replay.fresh.edges.length} dependency entries in this project do`}.
+                    Why only {plural(packagesIn(focus.replay.fresh.affected), "package")}: a package gets the poisoned version only if it asks for a version range that includes it. {focus.replay.fresh.edges.length === 1 ? "One place in this project asks for such a range" : `${focus.replay.fresh.edges.length} places in this project ask for such a range`}.
                     {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
                   </p>}
                   {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} manager={graph?.manager} />}
@@ -1448,7 +1459,7 @@ export default function App() {
                   {people.slice(0, 10).map((p) => (
                     <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}, through {p.direct} of your direct dependencies</span></td>
+                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} of them</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
@@ -1575,10 +1586,10 @@ export default function App() {
 <p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
         {source?.snapshot && <p><strong>Data.</strong> Publish rights for this example: npm, {day(source.snapshot.takenAt)}.{world ? <> npm-wide figures: {day(world.takenAt)}.</> : null} For your own project the page asks npm live.</p>}
         <p><strong>Built with <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
-        <p><a href="#words" onClick={() => { const d = document.getElementById("words") as HTMLDetailsElement | null; if (d) d.open = true; }}>Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md">How the numbers are checked</a></p>
+        <p className="foot-links"><a href="#words" onClick={() => { const d = document.getElementById("words") as HTMLDetailsElement | null; if (d) d.open = true; }}>Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md" target="_blank" rel="noreferrer">How the numbers are checked</a></p>
         <details className="foot-more">
           <summary>What is sent where, and how old the data is</summary>
-          <p>Your lockfile never leaves this page; only public package names are sent to the npm registry. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.</p>
+          <p>Your lockfile never leaves this page; only public package names are sent to the npm registry. If you type a single word, your browser also searches GitHub for repositories with that name, to suggest them. For a GitHub project, your browser fetches its public lockfile from GitHub. The example and the real projects use a dated snapshot of who had publish rights on npm; for your own lockfile the app asks npm live, using the maintainers listed on each package's latest release.</p>
         </details>
       </footer>
     </main>
