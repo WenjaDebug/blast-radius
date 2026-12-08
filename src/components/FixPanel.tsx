@@ -42,7 +42,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
           <ol>
             {plan.steps.map((s, i) => (
               <li key={s.key}>
-                Replace or drop <code>{s.name}</code>: {n(s.removes.length)} {i ? "more " : ""}accounts that only it brings {scopeLabel}{i ? " once the ones above are gone" : ""}
+                Replace or drop <code>{s.name}</code>: {n(s.removes.length)} fewer {s.removes.length === 1 ? "account" : "accounts"} {scopeLabel}
                 {" "}({n(i ? plan.steps[i - 1].accountsAfter : plan.accountsBefore)} → <strong>{n(s.accountsAfter)}</strong>).
                 <span className="fix-who"> {s.removes.slice(0, 6).join(", ")}{s.removes.length > 6 ? ` and ${n(s.removes.length - 6)} more` : ""}.</span>
                 {recount && <button type="button" className="link fix-try" aria-pressed={applied.includes(s.key)} onClick={() => toggle(s.key)}>{applied.includes(s.key) ? "Put it back" : "Try without it"}</button>}
@@ -57,7 +57,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
                   return m ? (
                     <span className="fix-alt"> Measured with {instead(alt.to)} instead: {n(m.before)} → <strong>{n(m.after)}</strong> ({n(m.removed)} gone, {n(m.added)} new{m.newSingle?.length ? <>, and {m.newSingle.length === 1 ? "one new package" : `${n(m.newSingle.length)} new packages`} only one account can publish: {m.newSingle.join(", ")}</> : ""}).</span>
                   ) : (
-                    <span className="fix-alt"> A lead: {instead(alt.to)} ({alt.why}), not measured here; the command-line tool measures it.</span>
+                    <span className="fix-alt"> Possible replacement: {instead(alt.to)} ({alt.why}). Not measured here; the command-line tool measures it.</span>
                   );
                 })()}
               </li>

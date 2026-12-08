@@ -871,7 +871,8 @@ export default function App() {
 
   return (
     <main>
-      <div className="brand">
+      <a className="skip" href="#focus">Skip to the graph</a>
+      <header className="brand">
         <a className="mark" href="./" aria-label="Keyholders, start page">
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
           Keyholders
@@ -883,13 +884,13 @@ export default function App() {
           <a href="#ask-part">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
-      </div>
+      </header>
       <div className="loader scope-bar">
         <form className="repo" onSubmit={(e) => { e.preventDefault(); if (typed.current.trim()) void loadRepo(typed.current); else setTip("Type a GitHub project (owner/name) or an npm package name first."); }}>
           <label htmlFor="repo">Check your own project</label>
           <div className="repo-row">
             <RepoBox value={repoInput} onType={(v) => { typed.current = v; }} />
-            <button type="submit">Check</button>
+            <button type="submit" className="check">Check</button>
           </div>
           <div className={moreProjects ? "try open" : "try"}>
             <span className="hint">Or open one:</span>
@@ -1093,6 +1094,11 @@ export default function App() {
       </section>
       {stats && graph && top && !noAccounts && (
         <>
+        <ol className="how-line">
+          <li>Keyholders reads the list of packages your project installs.</li>
+          <li>It asks npm who can publish each one.</li>
+          <li>It follows the chains to show what each account could reach.</li>
+        </ol>
         <details className="more glossary" id="words">
           <summary>Words used on this page</summary>
           <dl>
@@ -1112,7 +1118,7 @@ export default function App() {
             <dt>Relate, Cypher</dt><dd>Relate is the graph database running in this tab; Cypher is its query language.</dd>
           </dl>
         </details>
-        <div className="part" id="keyring"><span className="part-kicker">The accounts</span><span className="part-sub">Every account that can publish into this project, and what one of them could reach</span></div>
+        <div className="part" id="keyring"><h2 className="part-kicker">The accounts</h2><span className="part-sub">Every account that can publish into this project, and what one of them could reach</span></div>
         <section className="ring-band">
           <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
           <div className="ring-text">
@@ -1211,11 +1217,11 @@ export default function App() {
 
       {stats && graph && (
         <>
-        <div className="part" id="defences"><span className="part-kicker">What you can do about it</span><span className="part-sub">Defences worked out from this project's graph</span></div>
+        <div className="part" id="defences"><h2 className="part-kicker">What you can do about it</h2><span className="part-sub">Defences worked out from this project's graph</span></div>
         <section className="answer">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)} (the snapshot behind the numbers in the README). <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)}. <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
               {source.workspace && !workspaces.length && <> Counting only the workspace <code>{source.workspace}</code>, the folder in your link, from the monorepo's lockfile.</>}
               {workspaces.length > 1 && (
@@ -1306,7 +1312,7 @@ export default function App() {
             )}
             {search.trim() && found.length === 0 && <span className="hint"> Not in {prod ? "production" : "this lockfile"}.</span>}
           </div>
-          <div className="part" id="attacks"><span className="part-kicker">Replay attacks</span><span className="part-sub">Real npm takeovers, run on this project's graph</span></div>
+          <div className="part" id="attacks"><h2 className="part-kicker">Replay attacks</h2><span className="part-sub">Real npm takeovers, run on this project's graph</span></div>
           <section className="incidents">
             <p className="chapter-lead">Pick an attack. Keyholders checks which of your packages would have installed the poisoned release, and draws them above.</p>
             {INCIDENTS.map((inc) => (
@@ -1389,10 +1395,12 @@ export default function App() {
               </p>}
             </section>
           )}
-          <div className="part" id="accounts"><span className="part-kicker">Sleeping keys and the release guard</span><span className="part-sub">Which accounts no longer publish, and what gives a stolen one away</span></div>
+          <div className="part" id="accounts"><h2 className="part-kicker">Sleeping keys and the release guard</h2><span className="part-sub">Which accounts no longer publish, and what gives a stolen one away</span></div>
+          {releaseStatus && <p className="hint">{releaseStatus}</p>}
+          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} rightsAsOf={source?.snapshot?.takenAt} />
           {publishing && publishing.checked > 0 && (
             <section className="published">
-              <Fold title="How the versions you run reached npm" closed>
+              <Fold title="How many of your packages come with provenance" closed>
               <p className="headline">
                 Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
                 account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
@@ -1423,9 +1431,7 @@ export default function App() {
               </Fold>
             </section>
           )}
-          {releaseStatus && <p className="hint">{releaseStatus}</p>}
-          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} rightsAsOf={source?.snapshot?.takenAt} />
-          <div className="part" id="rankings"><span className="part-kicker">Rankings</span><span className="part-sub">The packages and accounts that reach furthest, each list one Cypher query</span></div>
+          <div className="part" id="rankings"><h2 className="part-kicker">Rankings</h2><span className="part-sub">The packages and accounts that reach furthest, each list one Cypher query</span></div>
           <section className="columns">
             <div>
               <Fold title="Packages with the biggest blast radius">
@@ -1506,7 +1512,7 @@ export default function App() {
             </Fold>
           </section>
           <QueryPanel title="Cypher for the four rankings" names={["rankPackages", "rankPeople", "trustByDirect", "singlePublisher"]} />
-          <div className="part" id="compare"><span className="part-kicker">Compare two versions</span><span className="part-sub">What an update changed in who can publish</span></div>
+          <div className="part" id="compare"><h2 className="part-kicker">Compare two versions</h2><span className="part-sub">What an update changed in who can publish</span></div>
           <section className="diff" id="diff">
             <h2>What did an update change?</h2>
             <p className="hint">
@@ -1567,7 +1573,7 @@ export default function App() {
         </>
       )}
 
-      {stats && graph && <div className="part" id="ask-part"><span className="part-kicker">Ask the graph</span><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
+      {stats && graph && <div className="part" id="ask-part"><h2 className="part-kicker">Ask the graph</h2><span className="part-sub">Your own Cypher on the same Relate graph</span></div>}
       {stats && graph && (
         <div className="why-graph">
           <p><strong>Why a graph database?</strong> Every answer on this page is one question to a graph: which accounts are connected to your project, through any number of steps.</p>
