@@ -279,7 +279,7 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     for (const k of keys) {
       const h = hop.get(k) ?? hops;
       const i = perRing.get(h) ?? 0; perRing.set(h, i + 1);
-      const r = k === ROOT_KEY ? 1 : (spread.account ? 0.3 : 0.12) + (0.56 * h) / hops + (i % 2 ? 0.035 : -0.015);
+      const r = k === ROOT_KEY ? 1 : (spread.account ? 0.32 : 0.12) + (0.62 * h) / hops + (i % 2 ? 0.035 : -0.015);
       const a = angle.get(k) ?? 0;
       pos.set(k, [Math.cos(a) * r, Math.sin(a) * r]);
     }
@@ -296,10 +296,14 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
   const add = (k: string) => { if (!named.includes(k)) named.push(k); };
   if (spread.account) add(ACCOUNT);
   if (keys.has(ROOT_KEY)) add(ROOT_KEY);
-  for (const p of chains) add(p[p.length - 1]);
-  for (const p of chains) if (p[1]) add(p[1]);
-  for (const p of chains) for (const k of p) add(k);
-  if (!chains.length) for (const k of targets) add(k);
+  // The rings show every affected package: only a few names fit between the dots.
+  const few = view === "rings" && keys.size > 12;
+  for (const p of few ? chains.slice(0, 4) : chains) add(p[p.length - 1]);
+  if (!few) {
+    for (const p of chains) if (p[1]) add(p[1]);
+    for (const p of chains) for (const k of p) add(k);
+  }
+  if (!chains.length) for (const k of few ? [...targets].slice(0, 4) : targets) add(k);
   if (keys.size <= 12) for (const k of keys) add(k);
   return { dots, links, named, end: lead + hops * step + 0.9, stars: [], height: 0, view, layers };
 }
@@ -327,6 +331,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   view?: View;
 }) {
   const [wanted, setView] = useState<View>(firstView);
+  // Another project can ask for another view to start with.
+  const [first, setFirst] = useState(firstView);
+  if (first !== firstView) { setFirst(firstView); setView(firstView); }
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const narrow = typeof window !== "undefined" && window.innerWidth < 1000;
@@ -352,7 +359,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   const nameOf = useMemo(() => {
     const seen = new Map<string, number>();
     for (const k of scene.named) seen.set(bare(k), (seen.get(bare(k)) ?? 0) + 1);
-    return (k: string) => (k === ROOT_KEY ? projectName : k === ACCOUNT ? spread.account ?? "" : (seen.get(bare(k)) ?? 0) > 1 ? k : bare(k));
+    return (k: string) => (k === ROOT_KEY ? projectName.replace(/^a project that installs .*/, "new project") : k === ACCOUNT ? spread.account ?? "" : (seen.get(bare(k)) ?? 0) > 1 ? k : bare(k));
   }, [scene, projectName, spread.account]);
 
   useEffect(() => {
