@@ -31,13 +31,14 @@ const SIGNAL_SHORT: Record<string, string> = {
 
 export interface KeySummary { keys: Keys | null; hit: number; takeovers: number; pending: boolean } // pending: the history is still being read
 
-export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, onSummary }: {
+export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, onSummary, rightsAsOf }: {
   client: RelateClient;
   historyId: string | null; // the example whose snapshot holds the history; null: none
   scope: string; // re-asks when the graph switches between production and everything
   loadCount: number; // re-applies the history after each load of the graph
   onPerson: (person: string) => void;
   onSummary?: (s: KeySummary) => void; // the first screen shows the same numbers
+  rightsAsOf?: string; // when npm's publish rights were read (snapshot), for the date line
 }) {
   const [keys, setKeys] = useState<Keys | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "none" | "ready">("idle");
@@ -123,7 +124,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             Asleep here means no release of <em>this project's</em> packages in two years. The person may be active elsewhere, and this says nothing about them.
           </p>
           <p className="sources">
-            Release history as of {day(keys!.activity.asOf)}. Who can publish comes from the rights snapshot named at the top, which may be a few days older, so an account added since then is missing here.
+            Release history as of {day(keys!.activity.asOf)}. Who can publish: npm, {rightsAsOf ? `${day(rightsAsOf)},` : "when the project was loaded,"} so an account added since then is missing here. Packages an account can publish are counted once each, whatever versions you install.
           </p>
           {keys!.sleeping.length > 0 && (
             <table>
@@ -132,8 +133,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
                   <tr key={s.person} role="button" tabIndex={0} aria-label={`Show the account ${s.person}`} onClick={() => onPerson(s.person)}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPerson(s.person); } }}
                     style={bar(s.reach, keys!.sleeping[0].reach)}>
-                    <td>{s.person}<span className="sub">{s.state === "never" ? "never released any of these" : `last release here: ${year(s.last)}`}</span></td>
-                    <td className="num"><strong>{s.reach}</strong> packages<span className="sub">run its code; it can publish {s.packages} {s.packages === 1 ? "package" : "packages"}, each counted once</span></td>
+                    <td>{s.person}<span className="sub">{s.state === "never" ? "never released here" : `last release here: ${year(s.last)}`}</span></td>
+                    <td className="num"><strong>{s.reach}</strong> {s.reach === 1 ? "package runs" : "packages run"} its code<span className="sub">can publish {s.packages} of them</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
