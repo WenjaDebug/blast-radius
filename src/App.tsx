@@ -184,6 +184,7 @@ export default function App() {
   // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [diffError, setDiffError] = useState("");
+  const [comparing, setComparing] = useState(false);
   const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
   const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
@@ -283,6 +284,9 @@ export default function App() {
     setScope("prod");
     setGraph(g);
     setAllStats(s);
+    // The name on the page changes with the numbers, not seconds after them.
+    setSource(from);
+    setKeySum(null);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(100000));
     setHistoryId(historyFor ?? null);
@@ -294,7 +298,6 @@ export default function App() {
     setPolicy(await client.policy(CLI_PACKAGE));
     setPublishing(null);
     setUploaders([]);
-    setSource(from);
     setStatus("");
     return g;
   }, [client]);
@@ -656,6 +659,14 @@ export default function App() {
   const compare = (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => guard(async () => {
     setStatus(`Reading ${label}…`);
     setDiffError("");
+    setComparing(true);
+    try {
+      await compareInner(label, text, exampleMaint);
+    } finally {
+      setComparing(false);
+    }
+  })();
+  const compareInner = async (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => {
     let read: string;
     try {
       read = await text;
@@ -682,10 +693,11 @@ export default function App() {
     }
     setStatus("Comparing the two graphs…");
     setDiff({ label, result: await client.loadBefore(before, maint) });
-  })();
+  };
 
   const compareRef = (ref: string) => {
-    if (!source?.url || !ref.trim()) return;
+    if (!source?.url) return;
+    if (!ref.trim()) { setDiffError("Enter a branch, tag or commit first, for example master."); return; }
     const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
     const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
     void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
@@ -963,6 +975,9 @@ export default function App() {
                     : <>{source.label}</>}
                 </p>
               )}
+              {source?.kind === "repo" && !source.snapshot && !source.label.startsWith("npm install ") && REPOS.some((r) => source.home?.includes(r.repo)) && (
+                <p className="stage-note live-note">Counted live, so the number is higher than in the stored example: the browser can only read the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out.</p>
+              )}
               <p className="hero-actions">
                 <button onClick={() => { setTab("attacks"); void replay(PHISHING); }}>Replay a real attack</button>
                 {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Reset</button>}
@@ -1004,7 +1019,7 @@ export default function App() {
             </>
           ) : focus && graph ? (
             // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
-            <div className="stage-empty">
+            <div className={focus.kind === "trust" ? "stage-empty short" : "stage-empty"}>
               {focus.kind === "incident" && <div className="stage-empty-mark" aria-hidden="true">0</div>}
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
@@ -1229,7 +1244,7 @@ export default function App() {
         <section className="answer">
           {source && (
             <p className="source">
-              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)}. <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, resolved from npm.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
+              {source.kind === "example" ? "Showing the example: a made-up Next.js web shop with 30 direct dependencies (18 for production, 12 dev tools), resolved by npm." : source.kind === "repo" && source.snapshot ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a> at commit {source.snapshot.commit.slice(0, 7)}, with npm's exact publish rights as of {day(source.snapshot.takenAt)}. <button className="link" onClick={() => void loadRepo(source.snapshot!.repo, true)}>Load today's version live</button></> : source.kind === "repo" && source.label.startsWith("npm install ") ? <>Showing what <a href={source.home} target="_blank" rel="noreferrer"><code>{source.label}</code></a> brings into a project, the versions a fresh install picks today.</> : source.kind === "repo" ? <>Showing <a href={source.home} target="_blank" rel="noreferrer">{source.label}</a>, from its committed <a href={source.url} target="_blank" rel="noreferrer">{source.url?.split("/").pop()}</a>.</> : <>Showing your file <code>{source.label}</code>.</>}
               {source.note && <> {source.note}</>}
               {source.workspace && !workspaces.length && <> Counting only the workspace <code>{source.workspace}</code>, the folder in your link, from the monorepo's lockfile.</>}
               {workspaces.length > 1 && (
@@ -1532,7 +1547,7 @@ export default function App() {
               {source?.kind === "repo" && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
                   <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
-                  <button className="secondary" type="submit">Compare</button>
+                  <button className="secondary" type="submit" disabled={comparing}>{comparing ? "Comparing…" : "Compare"}</button>
                 </form>
               )}
               <label className="file link-like">
@@ -1540,6 +1555,7 @@ export default function App() {
                 <input type="file" accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
               </label>
             </div>
+            {comparing && status && <p className="status" role="status">{status}</p>}
             {diffError && <p className="error" role="alert">{diffError}</p>}
             {diff && (
               <div className="diff-result">
