@@ -594,7 +594,7 @@ export default function App() {
       setStatus(`Resolving what npm install ${spec} brings…`);
       let g;
       try {
-        g = await resolveManifest({ name: `npm install ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+        g = await resolveManifest({ name: `a project that installs ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
       } catch (e) {
         if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
         // A bare word is read as an npm package. Most people who see this meant a repository.
@@ -970,8 +970,7 @@ export default function App() {
             </>
           ) : (
             <p className="lede">
-              Every npm package you install comes with the accounts that can publish its next version. Keyholders finds them in your lockfile and
-              shows what would run an attacker's code if one of them were taken over, and through which chain.
+              Every package your app installs can be changed by the people who publish it. Keyholders counts those accounts for your project and shows what one stolen login could reach.
             </p>
           )}
         </div>
@@ -991,7 +990,7 @@ export default function App() {
                     : <>A fresh install would have pulled the malware into {focus.replay.fresh.affected.length} packages, none of them used by the project.</>}
                 </p>
               )}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView === "paths" && source?.label.startsWith("npm install ") ? "rings" : graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               {story && (
                 <><p className="story-title">What the picture shows, step by step</p>
                 <ol className="steps story">
