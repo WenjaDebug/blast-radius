@@ -759,3 +759,10 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
   .published td.num { text-align: left; }
   .published td.num .sub { text-align: left; }
 }
+
+/* ---- Round 32 ---- */
+.stage-graph:focus { outline: none; }
+.stage-graph button.link { white-space: nowrap; }
+@media (max-width: 500px) {
+  .kh-sleep td.num, .kh-sleep td.num .sub { text-align: left; }
+}

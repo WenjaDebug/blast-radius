@@ -124,17 +124,17 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
             Asleep here means no release of <em>this project's</em> packages in two years. The person may be active elsewhere, and this says nothing about them.
           </p>
           <p className="sources">
-            Release history as of {day(keys!.activity.asOf)}. Who can publish: npm, {rightsAsOf ? `${day(rightsAsOf)},` : "when the project was loaded,"} so an account added since then is missing here. Packages an account can publish are counted once each, whatever versions you install.
+            Release history as of {day(keys!.activity.asOf)}. Who can publish: npm, {rightsAsOf ? `${day(rightsAsOf)},` : "when the project was loaded,"} so an account added since then is missing here. A package counts once here, whatever versions you install.
           </p>
           {keys!.sleeping.length > 0 && (
-            <table>
+            <table className="kh-sleep">
               <tbody>
                 {keys!.sleeping.map((s) => (
                   <tr key={s.person} role="button" tabIndex={0} aria-label={`Show the account ${s.person}`} onClick={() => onPerson(s.person)}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPerson(s.person); } }}
                     style={bar(s.reach, keys!.sleeping[0].reach)}>
                     <td>{s.person}<span className="sub">{s.state === "never" ? "never released here" : `last release here: ${year(s.last)}`}</span></td>
-                    <td className="num"><strong>{s.reach}</strong> {s.reach === 1 ? "package runs" : "packages run"} its code<span className="sub">can publish {s.packages} of them</span></td>
+                    <td className="num"><strong>{s.reach}</strong> {s.reach === 1 ? "package runs" : "packages run"} its code<span className="sub">can publish {s.packages} {s.packages === 1 ? "package" : "packages"}</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
