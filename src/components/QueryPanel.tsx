@@ -8,6 +8,11 @@ type QueryName = keyof typeof QUERIES;
 
 // What each statement answers, in words; the function name stays beside it for the source.
 const TITLES: Partial<Record<string, string>> = {
+  activity: "How many keys are in use, asleep or never used",
+  sleeping: "The sleeping accounts, by reach",
+  publishing: "How the installed versions were published",
+  rankUploaders: "Who uploaded the versions you run",
+  blastByNames: "Worst case: everything that depends on these packages by name",
   requestsFor: "Who asks for these packages, and which versions do they accept?",
   upstreamOf: "Everything that depends on them, through any chain",
   maintained: "The packages this account can publish",

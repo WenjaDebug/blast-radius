@@ -1,6 +1,6 @@
 // "Ask the graph yourself": a Cypher console on the same Relate graph the app
 // queries, so anyone can check our numbers or ask their own question.
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { RelateClient } from "../worker/client";
 import type { ConsoleResult, PlanStep } from "../worker/db.worker";
 
@@ -47,7 +47,7 @@ RETURN p, m, k`,
     query: `// Pairs of accounts that can both publish the same packages
 MATCH (a:Person)-[:MAINTAINS]->(k:Package)<-[:MAINTAINS]-(b:Person)
 WHERE a.name < b.name
-RETURN a.name AS account, b.name AS also, count(k) AS shared, collect(k.name)[..4] AS for_example
+RETURN a.name AS account, b.name AS also, count(DISTINCT k.name) AS shared, collect(DISTINCT k.name)[..4] AS examples
 ORDER BY shared DESC
 LIMIT 10`,
   },
@@ -57,7 +57,7 @@ LIMIT 10`,
 MATCH (root:Package {key: '<root>'}), (t:Package {name: 'debug'})
 WHERE t.version STARTS WITH '4.'
 MATCH p = SHORTEST 3 GROUPS (root)-[:DEPENDS_ON]->+(t)
-RETURN length(p) AS links, count(*) AS chains, collect([n IN nodes(p)[1..] | n.name])[..2] AS for_example
+RETURN length(p) AS links, count(*) AS chains, collect([n IN nodes(p)[1..] | n.name])[..2] AS examples
 ORDER BY links`,
   },
   {
@@ -79,6 +79,13 @@ ORDER BY packages DESC`,
 
 // Strings come back as Cypher literals ("qix"); show them without the quotes.
 const cell = (c: string) => (/^".*"$/s.test(c) ? JSON.parse(c) as string : c);
+// Relate's parser message, without its prefixes and the doubled position.
+const plainError = (m: string) => {
+  if (/empty query/i.test(m)) return "Write a query first, or pick one of the examples above.";
+  const at = m.match(/at line (\d+), col (\d+)/);
+  const body = m.replace(/^syntax error:\s*/i, "").replace(/parse error:\s*/i, "").replace(/\s*at line \d+, col \d+/g, "").replace(/unexpected token "" \(EOF\)/, "unexpected end of query").trim();
+  return `Relate could not read the query: ${body}${at && (at[1] !== "0" || at[2] !== "0") ? ` (line ${at[1]}, column ${at[2]})` : ""}.`.replace(/\.\.$/, ".");
+};
 const fmtMs = (ms: number) => (ms < 1 ? ms.toFixed(2) : ms < 10 ? ms.toFixed(1) : Math.round(ms).toString());
 
 function Plan({ step }: { step: PlanStep }) {
@@ -110,9 +117,22 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
     }
   };
   const pick = (q: string) => { setQuery(q); void run(q); };
+  // The first answer is there when the section comes into view.
+  const box = useRef<HTMLElement>(null);
+  const ran = useRef(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting) && !ran.current) { ran.current = true; io.disconnect(); void run(); }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <section className="ask" id="ask">
+    <section className="ask" id="ask" ref={box}>
       <h2>Ask the graph yourself</h2>
       <p>
         The counts and rankings on this page are Cypher queries on Relate, running in this tab. Run your own (read-only) against the same graph ({scopeLabel}).
@@ -148,7 +168,7 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
       {result && (
         <div className="result" aria-live="polite">
           {result.error ? (
-            <p className="error">{result.error}</p>
+            <p className="error" role="alert">{plainError(result.error)}</p>
           ) : (
             <p className="hint">
               {result.rows} {result.rows === 1 ? "row" : "rows"} in {fmtMs(result.ms)} ms.

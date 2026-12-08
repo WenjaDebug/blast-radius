@@ -183,6 +183,7 @@ export default function App() {
   const [scope, setScope] = useState<Scope>("prod");
   // Sleeping keys: which example's release-history snapshot fits the loaded graph, and a count of graph loads.
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [diffError, setDiffError] = useState("");
   const [tab, setTab] = useState<"accounts" | "attacks" | "keys" | "fix" | "cypher">("accounts");
   const [graphLoads, setGraphLoads] = useState(0);
   const scopeRef = useRef<Scope>("prod");
@@ -284,7 +285,7 @@ export default function App() {
     setAllStats(s);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(100000));
-    if (historyFor) setHistoryId(historyFor);
+    setHistoryId(historyFor ?? null);
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
@@ -350,7 +351,6 @@ export default function App() {
   const active = useRef<AbortController | null>(null);
   const startLoad = () => {
     setTab("accounts");
-    setHistoryId(null);
     active.current?.abort();
     const ctl = new AbortController();
     active.current = ctl;
@@ -655,7 +655,16 @@ export default function App() {
   // Trust diff: an earlier lockfile of the same project against the loaded one.
   const compare = (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => guard(async () => {
     setStatus(`Reading ${label}…`);
-    const before = forPlatform(parseLockfile(await text, undefined, loadedManifests.current), DEFAULT_PLATFORM);
+    setDiffError("");
+    let read: string;
+    try {
+      read = await text;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      setDiffError((e as Error).message);
+      return;
+    }
+    const before = forPlatform(parseLockfile(read, undefined, loadedManifests.current), DEFAULT_PLATFORM);
     let maint: Maintainers = { ...(exampleMaint ?? {}) };
     if (!exampleMaint) {
       const have = loadedMaint.current;
@@ -680,7 +689,7 @@ export default function App() {
     const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
     const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
     void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`no ${parts.at(-1)} at "${ref.trim()}" (HTTP ${r.status}). Use a branch, tag or commit of ${parts[0]}/${parts[1]}.`);
+      if (!r.ok) throw new Error(`No ${parts.at(-1)} found at "${ref.trim()}". Enter a branch, tag or commit of ${parts[0]}/${parts[1]}.`);
       return r.text();
     }));
   };
@@ -871,7 +880,7 @@ export default function App() {
 
   return (
     <main>
-      <a className="skip" href="#focus">Skip to the graph</a>
+      <a className="skip" href="#graph">Skip to the graph</a>
       <header className="brand">
         <a className="mark" href="./" aria-label="Keyholders, start page">
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
@@ -921,7 +930,7 @@ export default function App() {
           </p>
         )}
         {tip && !error && <p className="tip" role="status">{tip}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
-        {error && <p className="error">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}</p>}
+        {error && <p className="error" role="alert">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}</p>}
         {warning && <p className="error">{warning}</p>}
       </div>
       <section className="stage" aria-live="polite">
@@ -966,7 +975,7 @@ export default function App() {
             </p>
           )}
         </div>
-        <div className="stage-graph">
+        <div className="stage-graph" id="graph" tabIndex={-1}>
           {heroGraph && graph ? (
             <>
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
@@ -1049,7 +1058,7 @@ export default function App() {
             )}
             {tab === "keys" && ka && keySum?.keys && (
               <div className="tab-body">
-                <p className="hint">A key is an account's right to publish a package. Of the {ka.accounts} accounts that hold one here, these still use it. An unused key is an unwatched one.</p>
+                <p className="hint">A key is an account's right to publish a package. {ka.active} of the {ka.accounts} accounts that hold one here have used it in the last two years. An unused key is an unwatched one. The unused ones with the widest reach:</p>
                 <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
                   <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
                   <span className="kh-asleep" style={{ flexGrow: ka.asleep }}>{ka.asleep} asleep</span>
@@ -1059,7 +1068,7 @@ export default function App() {
                   {keySum.keys.sleeping.slice(0, 4).map((k) => (
                     <li key={k.person}>
                       <button className={focus?.kind === "person" && focus.person === k.person ? "pick tall on key" : "pick tall key"} onClick={() => void showPerson(k.person)}>
-                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released any of this code" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {k.reach} packages</span>
+                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released here" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {k.reach} packages</span>
                       </button>
                     </li>
                   ))}
@@ -1465,7 +1474,7 @@ export default function App() {
                   {people.slice(0, 10).map((p) => (
                     <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} of them</span></td>
+                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
@@ -1533,6 +1542,7 @@ export default function App() {
                 <input type="file" accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
               </label>
             </div>
+            {diffError && <p className="error" role="alert">{diffError}</p>}
             {diff && (
               <div className="diff-result">
                 <p className="headline">
