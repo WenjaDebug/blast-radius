@@ -38,7 +38,9 @@ export function RoutesPanel({ account, load, stamp, onPackage }: { account: stri
       </ul>
       {routes.groups.length > 0 && (
         <p className="hint">
-          To the nearest of its packages, {pkg(nearest)}: {routes.groups.map((g) => `${n(g.chains)} ${g.chains === 1 ? "chain" : "chains"} of ${g.links} ${g.links === 1 ? "link" : "links"}`).join(", ")}.
+          {Math.min(...routes.groups.map((g) => g.links)) === 1
+            ? <>Shortest way in: your project uses {pkg(nearest)} directly.</>
+            : <>Shortest way in: to {pkg(nearest)}, with {n(Math.min(...routes.groups.map((g) => g.links)) - 1)} {Math.min(...routes.groups.map((g) => g.links)) === 2 ? "package" : "packages"} in between.</>}
         </p>
       )}
       {routes.gatekeepers.length > 0 ? (

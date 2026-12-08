@@ -723,3 +723,16 @@ footer a { white-space: nowrap; }
   .stage-info .stage-keys { min-height: 2.9em; }
 }
 footer .engine-line { margin-bottom: 10px; }
+/* Round 31 */
+.kh-bt td:first-child { overflow-wrap: anywhere; }
+.scope-bar #repo { min-width: 19rem; }
+@media (max-width: 760px) { .scope-bar #repo { min-width: 0; } }
+.ask .examples button.on { border-color: var(--brass); color: var(--text); background: rgba(227, 176, 75, 0.12); }
+.ask textarea { white-space: pre; overflow-x: auto; }
+.ask table td, .ask table th { overflow-wrap: normal; word-break: keep-all; padding: 6px 10px; text-align: left; }
+.ask .result, .ask .rows { overflow-x: auto; }
+.tip .chip, .error .chip { margin: 4px 4px 0 0; }
+.foot-links a { display: inline-block; padding: 6px 2px; }
+.fix-try, .graph-caption button.link { white-space: nowrap; }
+@media (max-width: 700px) { .stage-info .stage-keys { display: block; } }
+table td:first-child { overflow-wrap: normal; } .columns td:first-child { white-space: nowrap; }

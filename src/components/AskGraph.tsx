@@ -25,7 +25,7 @@ CALL (k) {
   WHERE x <> k AND x.key <> '<root>'
   RETURN count(DISTINCT x) AS dependents
 }
-RETURN k.name AS package, accounts[0] AS only_account, dependents
+RETURN k.name AS package, accounts[0] AS account, dependents
 ORDER BY dependents DESC
 LIMIT 10`,
   },
@@ -128,14 +128,15 @@ export function AskGraph({ client, projectName, scopeLabel }: { client: RelateCl
       </details>
       <div className="examples">
         {EXAMPLES.map((ex) => (
-          <button key={ex.title} className="secondary small" onClick={() => pick(ex.query)}>{ex.title}</button>
+          <button key={ex.title} className={query === ex.query ? "secondary small on" : "secondary small"} aria-pressed={query === ex.query} onClick={() => pick(ex.query)}>{ex.title}</button>
         ))}
       </div>
       <textarea
         aria-label="Cypher query"
         spellCheck={false}
         value={query}
-        rows={Math.min(14, query.split("\n").length + 1)}
+        rows={Math.min(18, query.split("\n").length + 1)}
+        wrap="off"
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void run(); } }}
       />
