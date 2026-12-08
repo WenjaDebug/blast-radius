@@ -231,8 +231,8 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     for (const k of keys) {
       const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
       const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
-      // Side by side, a replay reads left to right: from the poisoned package to the project.
-      pos.set(k, tall ? [c, l] : [spread.account ? l : -l, c]);
+      // Side by side, every picture reads left to right: from the account or the poisoned package to the project.
+      pos.set(k, tall ? [c, l] : [-l, c]);
     }
     // A dot that happens to lie on a link between two others reads as a stop on it: move it aside.
     const ci = tall ? 0 : 1, li = tall ? 1 : 0;
@@ -251,7 +251,7 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     }
     const ends = [...keys].filter((k) => targets.has(k));
     const mid = ends.length ? ends.reduce((a, k) => a + pos.get(k)![tall ? 0 : 1], 0) / ends.length : 0;
-    accountAt = tall ? [mid * 0.5, 1] : [1, mid * 0.5];
+    accountAt = tall ? [mid * 0.5, 1] : [-1, mid * 0.5];
   } else {
     // One slice of the circle per branch of the spread, as wide as its number of leaves.
     const kids = new Map<string, string[]>();

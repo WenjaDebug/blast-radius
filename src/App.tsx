@@ -136,7 +136,7 @@ function Fold({ title, children, closed = false }: { title: string; children: Re
 function RepoBox({ value, onType }: { value: string; onType: (v: string) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => { setText(value); onType(value); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value]);
-  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder={typeof window !== "undefined" && window.innerWidth < 760 ? "owner/name or an npm package" : "owner/name, a GitHub link or an npm package"} value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
+  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder="owner/name, e.g. node-red/node-red" title="A public GitHub project as owner/name or its link, or the name of an npm package" value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
 }
 
 const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
@@ -1573,7 +1573,8 @@ export default function App() {
       <footer>
         {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
 <p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
-        <p><strong>Built with <a href="https://relatedb.ai">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
+        {source?.snapshot && <p><strong>Data.</strong> Publish rights for this example: npm, {day(source.snapshot.takenAt)}.{world ? <> npm-wide figures: {day(world.takenAt)}.</> : null} For your own project the page asks npm live.</p>}
+        <p><strong>Built with <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
         <p><a href="#words" onClick={() => { const d = document.getElementById("words") as HTMLDetailsElement | null; if (d) d.open = true; }}>Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md">How the numbers are checked</a></p>
         <details className="foot-more">
           <summary>What is sent where, and how old the data is</summary>

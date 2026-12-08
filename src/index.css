@@ -716,3 +716,10 @@ details.more[open] > summary { margin-bottom: 8px; }
 .chapter-lead { margin: 0 0 12px; color: var(--muted); line-height: 1.5; max-width: 62ch; }
 .tab-body code { white-space: nowrap; }
 footer a { white-space: nowrap; }
+/* Desktop: the left column starts at the top and stays there, so late lines and a tall replay do not move the headline or the button. */
+@media (min-width: 1101px) {
+  .stage-info { justify-content: flex-start; align-self: start; position: sticky; top: 12px; }
+  .stage-info .hero-actions { margin: 22px 0 0; }
+  .stage-info .stage-keys { min-height: 2.9em; }
+}
+footer .engine-line { margin-bottom: 10px; }
