@@ -813,7 +813,7 @@ export default function App() {
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
-  const moreToggle = <button className="link more-toggle" onClick={() => setTodoOpen(true)}>Show the files to copy, the accounts and the commands</button>;
+  const moreToggle = <button className="link more-toggle" aria-expanded={todoOpen} onClick={() => setTodoOpen((o) => !o)}>{todoOpen ? "Hide the files, accounts and commands" : "Show the files to copy, the accounts and the commands"}</button>;
   const [moreProjects, setMoreProjects] = useState(false);
   const [keySum, setKeySum] = useState<KeySummary | null>(null);
   const ka = keySum?.keys?.activity ?? null;
@@ -1252,31 +1252,31 @@ export default function App() {
           {top && !noAccounts && (
             <div className={todoOpen ? "todo open" : "todo"}>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
-              {!todoOpen && policy && directCount > 1 && moreToggle}
+              {policy && directCount > 1 && moreToggle}
               {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} pin={advice(graph?.manager).pin} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} manager={graph?.manager} />}
               <h3 className="tips-title">Defences that work against any account</h3>
               <ul>
                 <li>
-                  <strong>See new accounts before they land.</strong><span className="more"> In CI,{" "}
+                  <details className="defence-tip"><summary><strong>See new accounts before they land.</strong></summary><span className="defence-tip-body"> In CI,{" "}
                   <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
-                  account that can publish code you run. {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span>
+                  account that can publish code you run. {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span></details>
                 </li>
                 <li>
-                  <strong>Install only what you reviewed.</strong><span className="more"> Commit <code>{advice(graph?.manager).lockfile}</code> and use <code>{advice(graph?.manager).frozen}</code> in CI and deploys, so
-                  a new release reaches you only through an update you can see.</span>
+                  <details className="defence-tip"><summary><strong>Install only what you reviewed.</strong></summary><span className="defence-tip-body"> Commit <code>{advice(graph?.manager).lockfile}</code> and use <code>{advice(graph?.manager).frozen}</code> in CI and deploys, so
+                  a new release reaches you only through an update you can see.</span></details>
                 </li>
                 <li>
-                  <strong>Let new releases wait a few days.</strong><span className="more"> {(() => { const a = advice(graph?.manager).age; return a ? <><code>{a.text(3).split("\n").pop()}</code> in <code>{a.file}</code> ({a.since}) skips versions younger than 3 days.</> : <>{advice(graph?.manager).name} has no setting for it; Renovate's <code>minimumReleaseAge</code> holds back update pull requests.</>; })()} The September 2025 releases were gone within hours:{" "}
-                  <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.</span>
+                  <details className="defence-tip"><summary><strong>Let new releases wait a few days.</strong></summary><span className="defence-tip-body"> {(() => { const a = advice(graph?.manager).age; return a ? <><code>{a.text(3).split("\n").pop()}</code> in <code>{a.file}</code> ({a.since}) skips versions younger than 3 days.</> : <>{advice(graph?.manager).name} has no setting for it; Renovate's <code>minimumReleaseAge</code> holds back update pull requests.</>; })()} The September 2025 releases were gone within hours:{" "}
+                  <button className="link inline" onClick={() => void replay(PHISHING)}>replay it on this project</button>.</span></details>
                 </li>
                 <li>
-                  <strong>Check how the versions you run were published.</strong><span className="more"> <code>npm audit signatures</code>{graph?.manager && graph.manager !== "npm" ? <> (it reads a <code>package-lock.json</code>, so run it in a copy resolved by npm)</> : null} verifies npm's signatures
-                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span>
+                  <details className="defence-tip"><summary><strong>Check how the versions you run were published.</strong></summary><span className="defence-tip-body"> <code>npm audit signatures</code>{graph?.manager && graph.manager !== "npm" ? <> (it reads a <code>package-lock.json</code>, so run it in a copy resolved by npm)</> : null} verifies npm's signatures
+                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span></details>
                 </li>
               </ul>
-              {!todoOpen && !(policy && directCount > 1) && moreToggle}
+              {!(policy && directCount > 1) && moreToggle}
             </div>
           )}
         </section>
@@ -1397,7 +1397,7 @@ export default function App() {
           )}
           <div className="part" id="accounts"><h2 className="part-kicker">Sleeping keys and the release guard</h2><span className="part-sub">Which accounts no longer publish, and what gives a stolen one away</span></div>
           {releaseStatus && <p className="hint">{releaseStatus}</p>}
-          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} />
+          <KeyHealthPanel client={client} historyId={historyId} scope={scope} loadCount={graphLoads} onPerson={(p) => void showPerson(p)} onSummary={setKeySum} rightsAsOf={source?.snapshot?.takenAt} />
           {publishing && publishing.checked > 0 && (
             <section className="published">
               <Fold title="How many of your packages come with provenance" closed>

@@ -386,7 +386,7 @@ a.button-link:hover { border-color: var(--brass); }
 @media (min-width: 700px) { .fold-title button span { display: none; } .fold-title button { cursor: default; pointer-events: none; } }
 @media (max-width: 699px) {
   .fold-title { border-top: 1px solid var(--line); padding: 8px 0; }
-  .todo:not(.open) :is(.narrow-points, .install-scripts, .tips-title, .tips-title + ul, .fix-stubborn) { display: none; }
+  .todo:not(.open) :is(.narrow-points, .install-scripts, .fix-stubborn) { display: none; }
 }
 .graph-result { margin: 10px 0 0; font-size: 0.95rem; line-height: 1.5; padding: 10px 12px; border-left: 3px solid var(--red); background: rgba(242, 102, 94, 0.07); border-radius: 6px; }
 .graph-result strong { color: var(--red); }
@@ -736,6 +736,12 @@ footer .engine-line { margin-bottom: 10px; }
 .fix-try, .graph-caption button.link { white-space: nowrap; }
 @media (max-width: 700px) { .stage-info .stage-keys { display: block; } }
 table td:first-child { overflow-wrap: normal; } .columns td:first-child { white-space: nowrap; }
+/* Defences against any account: each tip opens on its own; the toggle opens and closes the policy files and fix details. */
+.todo details.defence-tip > summary { cursor: pointer; list-style: none; }
+.todo details.defence-tip > summary::-webkit-details-marker { display: none; }
+.todo details.defence-tip > summary::after { content: " ›"; color: var(--muted); }
+.todo details.defence-tip[open] > summary::after { content: " ⌄"; }
+.todo .defence-tip-body { display: block; margin: 4px 0 2px; }
 
 /* ---- Round 31 leftovers: headings, skip link, quieter Check, touch targets ---- */
 h2.part-kicker { margin: 0; }
