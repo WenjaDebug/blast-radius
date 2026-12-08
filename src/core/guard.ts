@@ -31,11 +31,11 @@ export type GuardSignal =
   | "lines-at-once" | "install-script-added" | "young-dependency";
 
 export const GUARD_TEXT: Record<GuardSignal, string> = {
-  "provenance-dropped": "came without the build record the release before it had",
+  "provenance-dropped": "came without the provenance the release before it had",
   "new-uploader": "uploaded by an account that never released this package before, or only in the last 90 days",
   "key-woke": "uploaded by an account that had not released this package for two years or more",
   dormant: "the first release after two years or more of silence",
-  "lines-at-once": "released within three hours of a release on another line of the same package, which it had never done before",
+  "lines-at-once": "released within three hours of a release of an older or newer version of the same package, which it had never done before",
   "install-script-added": "runs a script at install time that the release before it did not",
   "young-dependency": "adds a dependency whose package is less than 30 days old",
 };
@@ -176,11 +176,11 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "?");
 export function reasons(f: GuardFlag): string[] {
   return f.signals.map((s) => {
     switch (s) {
-      case "provenance-dropped": return `${f.prev} came with a build record; ${f.version} did not.`;
-      case "new-uploader": return f.lastMine ? `${f.by} first released ${f.name} less than 90 days before, on a package older than two years.` : `${f.by} had never released ${f.name} before.`;
-      case "key-woke": return `${f.by} last released ${f.name} on ${day(f.lastMine)}.`;
+      case "provenance-dropped": return `${f.prev} came with provenance; ${f.version} did not.`;
+      case "new-uploader": return f.lastMine ? `The uploading account first released ${f.name} less than 90 days before, on a package older than two years.` : `The uploading account had never released ${f.name} before.`;
+      case "key-woke": return `The uploading account had last released ${f.name} on ${day(f.lastMine)}.`;
       case "dormant": return `${f.name} had no release since ${day(f.lastAny)}.`;
-      case "lines-at-once": return `Line${f.otherLines.length > 1 ? "s" : ""} ${f.otherLines.join(", ")} got a release in the three hours before.`;
+      case "lines-at-once": return `Version${f.otherLines.length > 1 ? "s" : ""} ${f.otherLines.map((l) => `${l}.x`).join(", ")} also got a release in the three hours before.`;
       case "install-script-added": return `${f.version} runs a script at install; ${f.prev} did not.`;
       case "young-dependency": return `It adds ${f.youngDep}, a package less than 30 days old.`;
     }

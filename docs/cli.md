@@ -106,10 +106,10 @@ Every run prints a fix plan computed from the graph: which direct dependencies, 
 
 ```text
 The changes that cut the most accounts (each step recounted by Relate):
-  1. replace or drop next-auth: 23 accounts only it brings in production (139 -> 116)
-  2. replace or drop winston: 23 more accounts only it brings in production once the ones above are gone (116 -> 93)
+  1. replace or drop next-auth: 23 fewer accounts in production (139 -> 116)
+  2. replace or drop winston: 23 fewer accounts in production (116 -> 93)
      measure a lead: --replace winston=pino  (pino: a logger with fewer dependencies)
-  3. replace or drop express: 15 more accounts only it brings in production once the ones above are gone (93 -> 78)
+  3. replace or drop express: 15 fewer accounts in production (93 -> 78)
      measure a lead: --replace express=fastify  (fastify: another web framework; measure it, it may bring more accounts)
   139 -> 78 accounts (44% fewer), if a replacement brings no new accounts.
   No small change removes matheuss: it comes in through 6 of your 18 direct dependencies.

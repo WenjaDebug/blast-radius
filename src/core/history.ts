@@ -144,7 +144,7 @@ export function checkRelease(
   const prev = (line.length ? line : before)[(line.length ? line : before).length - 1];
   if (attested === false && prev.attested) {
     out.signals.push("provenance-dropped");
-    out.reasons.push(`${prev.v} (${day(prev.at)}) came with a build record; ${version} did not.`);
+    out.reasons.push(`${prev.v} (${day(prev.at)}) came with provenance; ${version} did not.`);
   }
   if (by && !attested) {
     const mine = before.filter((e) => e.by === by);

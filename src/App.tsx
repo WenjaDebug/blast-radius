@@ -1268,9 +1268,8 @@ export default function App() {
               <h3 className="tips-title">Defences that work against any account</h3>
               <ul>
                 <li>
-                  <details className="defence-tip"><summary><strong>See new accounts before they land.</strong></summary><span className="defence-tip-body"> In CI,{" "}
-                  <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails a pull request that adds an
-                  account that can publish code you run. {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span></details>
+                  <details className="defence-tip"><summary><strong>See new accounts before they land.</strong></summary><span className="defence-tip-body"> The Keyholders GitHub Action fails a pull request that adds an account that can publish code you run
+                  (steps among the policy files above; the command line in <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/cli.md" target="_blank" rel="noreferrer">docs/cli.md</a>). {source?.kind === "example" ? <button className="link inline" onClick={() => { compareExample(); document.getElementById("diff")?.scrollIntoView({ behavior: "smooth" }); }}>Try it on the example</button> : <a href="#diff">Try the diff here</a>}.</span></details>
                 </li>
                 <li>
                   <details className="defence-tip"><summary><strong>Install only what you reviewed.</strong></summary><span className="defence-tip-body"> Commit <code>{advice(graph?.manager).lockfile}</code> and use <code>{advice(graph?.manager).frozen}</code> in CI and deploys, so
@@ -1575,7 +1574,7 @@ export default function App() {
                   <p className="hint">New packages only one account can publish: {list(diff.result.newSingle.map((x) => `${x.name} (${x.account})`))}.</p>
                 )}
                 {diff.result.removed.length > 0 && <p className="hint">Gone: {list(diff.result.removed)}.</p>}
-                <p className="hint">The same check runs in CI with the command line tool: <code className="long">npx {CLI_PACKAGE} {advice(graph?.manager).lockfile} --diff git:origin/main --max-new-accounts 0</code> fails the build when an update adds an account.</p>
+                <p className="hint">The same check runs on every pull request with the Keyholders GitHub Action, or with the command line tool (<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/cli.md" target="_blank" rel="noreferrer">docs/cli.md</a>), and fails when an update adds an account.</p>
                 <QueryPanel names={["added", "removed", "newSingle"]} note="Both lockfiles are loaded into one graph: packages, DEPENDS_ON and MAINTAINS edges carry before and after flags, and the accounts are shared Person nodes. A new account is one with an after MAINTAINS edge and no before one; its chain is the shortest after path from your project to a package it can publish." />
               </div>
             )}

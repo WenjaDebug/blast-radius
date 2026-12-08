@@ -454,7 +454,7 @@ async function main() {
     }
     if (pol.frozen.length) {
       lines.push("", `Pin what nobody tends: ${pol.frozen.length} ${pol.frozen.length === 1 ? "package has" : "packages have"} had no release in two years, and every account that can publish ${pol.frozen.length === 1 ? "it" : "them"} is asleep (the coa and rc pattern).`,
-        `An exact version in ${pm.pin.replace(/^an? /, "")} means a woken key's next release only comes in when someone changes it:`,
+        `An exact version in ${pm.pin} means a woken key's next release only comes in when someone changes it:`,
         `  ${pol.frozen.slice(0, 12).map((f) => `${f.name}@${f.version}`).join(", ")}${pol.frozen.length > 12 ? ` and ${pol.frozen.length - 12} more` : ""}`,
         o.policy ? `  Wrote pins.txt (and a renovate rule that asks for approval) to ${o.policy}/.` : `  --policy <folder> writes the ${pol.files.pins?.file ?? "overrides"} block and a renovate rule that asks for approval.`);
     }
@@ -609,7 +609,7 @@ export function formatFix(f: FixPlan, where = "in production"): string[] {
   const out = ["The changes that cut the most accounts (each step recounted by Relate):"];
   f.steps.forEach((s, i) => {
     const before = i ? f.steps[i - 1].accountsAfter : f.accountsBefore;
-    out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} ${i ? "more " : ""}accounts only it brings ${where}${i ? " once the ones above are gone" : ""} (${before} -> ${s.accountsAfter})`);
+    out.push(`  ${i + 1}. replace or drop ${s.name}: ${s.removes.length} fewer ${s.removes.length === 1 ? "account" : "accounts"} ${where} (${before} -> ${s.accountsAfter})`);
     const alt = ALTERNATIVES[s.name];
     if (alt) out.push(`     measure a lead: --replace ${s.name}=${alt.to}  (${alt.to || "nothing"}: ${alt.why})`);
   });
