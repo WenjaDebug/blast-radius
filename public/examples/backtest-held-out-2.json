@@ -21,7 +21,7 @@
   "example": {
    "release": "@ensdomains/ensjs@4.0.3",
    "reasons": [
-    "4.2.0 came with a build record; 4.0.3 did not.",
+    "4.2.0 came with provenance; 4.0.3 did not.",
     "4.0.3 runs a script at install; 4.2.0 did not."
    ]
   }
@@ -47,8 +47,8 @@
   "example": {
    "release": "@antv/s2@2.8.1",
    "reasons": [
-    "2.7.1 came with a build record; 2.8.1 did not.",
-    "atool had never released @antv/s2 before."
+    "2.7.1 came with provenance; 2.8.1 did not.",
+    "The uploading account had never released @antv/s2 before."
    ]
   }
  }

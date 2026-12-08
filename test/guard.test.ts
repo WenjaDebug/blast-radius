@@ -40,7 +40,7 @@ describe("guardUpdate", () => {
     expect(f.signals.sort()).toEqual(["dormant", "install-script-added", "new-uploader", "young-dependency"]);
     expect(f.youngDep).toBe("fresh");
     expect(f.reach).toBe(2); // lib itself and app, which depends on it
-    expect(reasons(f)).toContain("stranger had never released lib before.");
+    expect(reasons(f)).toContain("The uploading account had never released lib before.");
     expect(fetched).toEqual([["lib"], ["fresh"]]);
   });
 });

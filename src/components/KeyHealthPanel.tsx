@@ -20,11 +20,11 @@ const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 const bar = (v: number, max: number) => ({ "--bar": `${pct(v, max)}%` }) as CSSProperties;
 
 const SIGNAL_SHORT: Record<string, string> = {
-  "provenance-dropped": "build record gone",
+  "provenance-dropped": "provenance gone",
   "new-uploader": "new uploader",
   "key-woke": "key woke up",
   dormant: "years of silence",
-  "lines-at-once": "all lines at once",
+  "lines-at-once": "old and new versions at once",
   "install-script-added": "new install script",
   "young-dependency": "brand-new dependency",
 };
@@ -189,11 +189,11 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
           <details className="kh-more">
             <summary>The seven things it looks for</summary>
             <ul className="points">
-              <li>A build record that disappeared</li>
+              <li>Provenance that disappeared</li>
               <li>An account new to the package</li>
               <li>A key silent for two years</li>
               <li>A package silent for two years</li>
-              <li>Every release line at once</li>
+              <li>Old and new major versions released at once</li>
               <li>A new install script</li>
               <li>A dependency only days old</li>
             </ul>

@@ -82,10 +82,22 @@ export function policy(db: GraphDb, { prod = false, cli = "keyholders", wideCoun
     matchPackageNames: frozen.map((f) => f.name),
     dependencyDashboardApproval: true,
   } as never);
-  const ci = [
-    "# Keyholders: fail a pull request that adds an account that can publish code you run",
-    `- run: npx --yes ${cli} ${pm.lockfile} --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --max-flagged-releases 0 --no-store`,
-  ].join("\n");
+  // A pinned GitHub tarball (the page) becomes the Action at the same commit; any other command stays a run step.
+  const pinned = /github\.com\/([^/]+\/[^/]+)\/tar\.gz\/([0-9a-f]{40})/.exec(cli);
+  const ci = (pinned
+    ? [
+        "# Keyholders: fail a pull request that adds an account",
+        "# (its comment needs permissions: pull-requests: write)",
+        `- uses: ${pinned[1]}@${pinned[2]}`,
+        "  with:",
+        `    lockfile: ${pm.lockfile}`,
+        "    max-new-accounts: 0",
+        "    max-flagged-releases: 0",
+      ]
+    : [
+        "# Keyholders: fail a pull request that adds an account that can publish code you run",
+        `- run: npx --yes ${cli} ${pm.lockfile} --diff "git:origin/\${{ github.base_ref }}" --max-new-accounts 0 --max-flagged-releases 0 --no-store`,
+      ]).join("\n");
   const pins = frozen.length ? pm.pinBlock(Object.fromEntries(frozen.map((f) => [f.name, f.version]))) : undefined;
   // Run once and commit: which install scripts may run.
   const allow = withScripts.length ? pm.scripts(withScripts) : undefined;

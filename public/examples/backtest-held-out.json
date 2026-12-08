@@ -28,7 +28,7 @@
   "example": {
    "release": "@rspack/cli@1.1.7",
    "reasons": [
-    "1.1.6 came with a build record; 1.1.7 did not.",
+    "1.1.6 came with provenance; 1.1.7 did not.",
     "1.1.7 runs a script at install; 1.1.6 did not."
    ]
   }
@@ -46,7 +46,7 @@
   "example": {
    "release": "vant@2.13.3",
    "reasons": [
-    "landluck had never released vant before.",
+    "The uploading account had never released vant before.",
     "2.13.3 runs a script at install; 2.13.2 did not."
    ]
   }
@@ -63,7 +63,7 @@
   "example": {
    "release": "xrpl@2.14.2",
    "reasons": [
-    "mukulljangid last released xrpl on 2021-12-24."
+    "The uploading account had last released xrpl on 2021-12-24."
    ]
   }
  },
@@ -79,7 +79,7 @@
   "example": {
    "release": "rand-user-agent@2.0.84",
    "reasons": [
-    "Line 1 got a release in the three hours before."
+    "Version 1.x also got a release in the three hours before."
    ]
   }
  },
@@ -103,7 +103,7 @@
   "example": {
    "release": "@duckdb/duckdb-wasm@1.29.2",
    "reasons": [
-    "duckdb_admin had never released @duckdb/duckdb-wasm before."
+    "The uploading account had never released @duckdb/duckdb-wasm before."
    ]
   }
  }

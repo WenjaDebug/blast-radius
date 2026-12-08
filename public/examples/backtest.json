@@ -20,7 +20,7 @@
   "example": {
    "release": "event-stream@3.3.6",
    "reasons": [
-    "right9ctrl first released event-stream less than 90 days before, on a package older than two years.",
+    "The uploading account first released event-stream less than 90 days before, on a package older than two years.",
     "It adds flatmap-stream, a package less than 30 days old."
    ]
   }
@@ -38,7 +38,7 @@
   "example": {
    "release": "ua-parser-js@0.8.0",
    "reasons": [
-    "Line 0.7 got a release in the three hours before.",
+    "Version 0.7.x also got a release in the three hours before.",
     "0.8.0 runs a script at install; 0.7.28 did not."
    ]
   }
@@ -58,7 +58,7 @@
    "release": "rc@2.3.9",
    "reasons": [
     "rc had no release since 2018-05-26.",
-    "Line 1 got a release in the three hours before.",
+    "Version 1.x also got a release in the three hours before.",
     "2.3.9 runs a script at install; 1.2.8 did not."
    ]
   }
@@ -77,7 +77,7 @@
   "example": {
    "release": "eslint-config-prettier@10.1.6",
    "reasons": [
-    "10.1.5 came with a build record; 10.1.6 did not.",
+    "10.1.5 came with provenance; 10.1.6 did not.",
     "10.1.6 runs a script at install; 10.1.5 did not."
    ]
   }
@@ -94,7 +94,7 @@
   "example": {
    "release": "nx@20.10.0",
    "reasons": [
-    "20.8.2 came with a build record; 20.10.0 did not."
+    "20.8.2 came with provenance; 20.10.0 did not."
    ]
   }
  },
@@ -112,7 +112,7 @@
   "example": {
    "release": "ansi-styles@6.2.2",
    "reasons": [
-    "qix last released ansi-styles on 2017-06-12.",
+    "The uploading account had last released ansi-styles on 2017-06-12.",
     "ansi-styles had no release since 2022-10-12."
    ]
   }
@@ -147,7 +147,7 @@
   "example": {
    "release": "axios@0.30.4",
    "reasons": [
-    "Line 1 got a release in the three hours before.",
+    "Version 1.x also got a release in the three hours before.",
     "It adds plain-crypto-js, a package less than 30 days old."
    ]
   }

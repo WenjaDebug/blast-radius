@@ -34,7 +34,7 @@ One Cypher statement ([`GUARD_QUERY` in src/core/guard.ts](../src/core/guard.ts)
 
 | Signal | The new version... | Real case |
 |---|---|---|
-| `provenance-dropped` | came without the build record the release before it on the same line had | axios 1.14.1, nx 21.5.0, @rspack/core 1.1.7 |
+| `provenance-dropped` | came without the provenance the release before it on the same line had | axios 1.14.1, nx 21.5.0, @rspack/core 1.1.7 |
 | `new-uploader` | was uploaded by an account that never released the package before, or first did less than 90 days ago on a package older than two years | event-stream 3.3.6, vant 4.9.11 |
 | `key-woke` | was uploaded by an account whose last release of this package is two years old or more | chalk 5.6.1, xrpl 4.2.1 |
 | `dormant` | is the first release after two years or more of silence | coa 2.0.3, rc 1.2.9 |
