@@ -33,6 +33,20 @@ describe("trustDiff", () => {
     expect(d.newSingle).toEqual([{ name: "c", account: "carol" }]);
     expect(d.before).toEqual({ packages: 2, people: 2 });
     expect(d.after).toEqual({ packages: 3, people: 3 });
+    // b and c are new, old is gone, a moved from 1.0.0 to 1.1.0.
+    expect(d.packages).toEqual({ added: 2, removed: 1, changed: 1 });
+  });
+
+  it("counts version moves when no account changes", () => {
+    const before = graph(["a@1.0.0", "b@1.0.0"], [["<root>", "a@1.0.0"], ["a@1.0.0", "b@1.0.0"]]);
+    const after = graph(["a@1.0.1", "b@1.0.0"], [["<root>", "a@1.0.1"], ["a@1.0.1", "b@1.0.0"]]);
+    const g = new GraphDb(newRelate());
+    const m = { maintainers: ["alice"] };
+    loadDiff(g, before, after, { "a@1.0.0": m, "b@1.0.0": m }, { "a@1.0.1": m, "b@1.0.0": m });
+    const d = trustDiff(g);
+    expect(d.added).toEqual([]);
+    expect(d.removed).toEqual([]);
+    expect(d.packages).toEqual({ added: 0, removed: 0, changed: 1 });
   });
 });
 

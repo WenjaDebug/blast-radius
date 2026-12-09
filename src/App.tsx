@@ -20,7 +20,7 @@ import type { Policy } from "./core/policy";
 import { PolicyPanel } from "./components/PolicyPanel";
 import type { FixPlan } from "./core/fixes";
 import { localPublisherCache, localReleaseCache, poolDate, poolFallback } from "./browserCache";
-import type { TrustDiff } from "./core/diff";
+import { sameAccounts, type TrustDiff } from "./core/diff";
 import type { BlastResult, Maintainers, Publishing, RankedPackage, RankedPerson, Replay, SinglePublisher, TrustRow, Uploader } from "./core/graphdb";
 import { QUERIES } from "./core/graphdb";
 import { RelateClient, type Stats } from "./worker/client";
@@ -697,7 +697,7 @@ export default function App() {
 
   const compareRef = (ref: string) => {
     if (!source?.url) return;
-    if (!ref.trim()) { setDiffError("Enter a branch, tag or commit first, for example master."); return; }
+    if (!ref.trim()) { setDiffError("Enter an earlier branch, tag or commit first, for example a release tag."); return; }
     const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
     const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
     void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
@@ -828,6 +828,16 @@ export default function App() {
     () => (graph ? directDependencies(graph, scope === "all").size : 0),
     [graph, scope],
   );
+  const snapProject = source?.snapshot ? PROJECTS.find((p) => p.repo === source.snapshot!.repo) : undefined;
+  // The package the Ask examples follow: the most depended-on one the project
+  // does not use directly (so the chain to it has links), else the top one.
+  const askFocus = useMemo(() => {
+    if (!graph) return null;
+    const direct = directDependencies(graph, scope === "all");
+    const pick = packages.find((p) => !direct.has(p.key)) ?? packages[0];
+    const node = pick ? graph.packages.find((p) => p.key === pick.key) : graph.packages.find((p) => p.key !== ROOT_KEY && !p.workspace);
+    return node ? { key: node.key, name: node.name } : null;
+  }, [graph, scope, packages]);
   // The project's own workspace packages are not on npm: counts of "packages" leave them out, like the rankings do.
   const own = useMemo(() => new Set((graph?.packages ?? []).filter((p) => p.workspace).map((p) => p.key)), [graph]);
   const packagesIn = (keys: string[]) => keys.filter((k) => k !== ROOT_KEY && !own.has(k)).length;
@@ -1546,22 +1556,30 @@ export default function App() {
               )}
               {source?.kind === "repo" && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
-                  <input aria-label="Earlier branch, tag or commit" placeholder="branch, tag or commit" value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
+                  <input aria-label="Earlier branch, tag or commit" placeholder={snapProject?.earlier ? `earlier tag, e.g. ${snapProject.earlier}` : "branch, tag or commit"} value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
                   <button className="secondary" type="submit" disabled={comparing}>{comparing ? "Comparing…" : "Compare"}</button>
                 </form>
+              )}
+              {source?.kind === "repo" && snapProject?.earlier && (
+                <button className="secondary" disabled={comparing} onClick={() => { setBeforeRef(snapProject.earlier!); compareRef(snapProject.earlier!); }}>Compare with release {snapProject.earlier}</button>
               )}
               <label className="file link-like">
                 {source?.kind === "file" ? "Choose the earlier lockfile" : "or choose an earlier lockfile"}
                 <input type="file" accept=".json,.yaml,.yml,.lock,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void compare(f.name, f.text()); e.target.value = ""; }} />
               </label>
             </div>
+            {source?.kind === "repo" && source.snapshot && (
+              <p className="hint diff-note">
+                Loaded here: {source.snapshot.repo} at commit {source.snapshot.commit.slice(0, 7)} ({source.snapshot.takenAt}). Compare it with something older{snapProject?.earlier ? <>, such as release {snapProject.earlier}</> : null}. A branch like master is usually newer, so what it added would show up as gone.
+              </p>
+            )}
             {comparing && status && <p className="status" role="status">{status}</p>}
             {diffError && <p className="error" role="alert">{diffError}</p>}
             {diff && (
               <div className="diff-result">
                 <p className="headline">
                   Compared with {diff.label}: {diff.result.added.length === 0 && diff.result.removed.length === 0
-                    ? <>no account was added or removed{prod ? " in production" : ""}.</>
+                    ? <>no account was added or removed{prod ? " in production" : ""}. {sameAccounts(diff.result.packages)}</>
                     : <>
                         <strong>{diff.result.added.length} {diff.result.added.length === 1 ? "account" : "accounts"} added</strong>
                         {diff.result.removed.length > 0 && <>, {diff.result.removed.length} gone</>}
@@ -1609,7 +1627,7 @@ export default function App() {
           </details>
         </div>
       )}
-      {stats && graph && <AskGraph client={client} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
+      {stats && graph && askFocus && <AskGraph key={graph.projectName} client={client} focus={askFocus} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
         {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
