@@ -322,7 +322,6 @@ button.link.fix-try { margin: 2px 0 0 8px; padding: 0; font-size: 0.85rem; displ
 
 .lede-world { margin: 6px 0 0; max-width: 46rem; color: var(--muted); }
 .lede-world strong { color: var(--text); }
-.headline .recounted { color: var(--green); font-weight: 600; }
 
 /* Policy panel: same card as the fix plan, files as dark blocks. */
 .policy { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 12px; margin: 4px 0 14px; line-height: 1.5; }

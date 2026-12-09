@@ -168,7 +168,7 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
                 <li>What helps here is a release-age delay.</li>
               </ul>
               <p className="aside">
-                In September 2025 the guard flagged 15 of the phished account's 19 releases and missed exactly four of this kind
+                In September 2025 the guard flagged 15 of the phished account's 19 releases (npm keeps no upload time for the 20th, so it is left out) and missed exactly four of this kind
                 (<code>debug</code>, <code>color</code>, <code>color-convert</code>, <code>color-string</code>).
               </p>
             </>

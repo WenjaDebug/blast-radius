@@ -75,7 +75,7 @@ ORDER BY hops DESC
 LIMIT 5`,
   },
   {
-    title: "Licences in this graph",
+    title: "Licenses in this graph",
     query: `MATCH (p:Package) WHERE p.key <> '<root>'
 RETURN coalesce(nullIf(p.license, ''), 'UNKNOWN') AS license, count(*) AS packages
 ORDER BY packages DESC`,
