@@ -418,19 +418,12 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       return { x1, x2, y1, y2 };
     };
     const fit = () => {
-      // Back from Paths, which may have shortened the box: the other drawings take the full height.
-      if (!narrow && !curved && Math.abs(h - height) > 2) { holder.style.height = height + "px"; h = height; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
       if (flat) {
         const rings = scene.view === "rings";
         // Room for the names around the drawing.
         const side = rings ? 14 : narrow ? 46 : 70, top = heads ? 52 : 30, bottom = spread.account ? (curved && narrow ? 58 : 34) : 48;
         if (narrow) {
           const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(540, Math.round(window.innerHeight * 0.74), (scene.layers - 1) * 92 + top + bottom)));
-          if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
-        }
-        if (curved && !narrow) {
-          // A few rows get a shorter box rather than empty bands above and below.
-          const want = Math.round(Math.max(280, Math.min(height, Math.max(0, (scene.slots ?? 1) - 1) * 92 + top + bottom + 90)));
           if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
         }
         sx = (w - side * 2) / 2; sy = (h - top - bottom) / 2;
@@ -832,7 +825,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", upEv);
       el.removeEventListener("pointerleave", leave); el.removeEventListener("pointercancel", leave);
     };
-  }, [scene, spread.account, nameOf, onSelect, phone, narrow, run, height]);
+  }, [scene, spread.account, nameOf, onSelect, phone, narrow, run]);
 
   const others = Math.max(0, total - counted);
   const touch = typeof window !== "undefined" && (window.matchMedia?.("(hover: none)").matches ?? false);
