@@ -384,7 +384,6 @@ a.button-link:hover { border-color: var(--brass); }
 .fold-title button { all: unset; cursor: pointer; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; font: inherit; color: inherit; padding: 6px 0; }
 .fold-title button span { color: var(--brass); font-weight: 400; font-size: 1.3em; line-height: 1; }
 .fold-title button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 4px; }
-@media (min-width: 700px) { .fold-title button span { display: none; } .fold-title button { cursor: default; pointer-events: none; } }
 @media (max-width: 699px) {
   .fold-title { border-top: 1px solid var(--line); padding: 8px 0; }
   .todo:not(.open) :is(.narrow-points, .install-scripts, .fix-stubborn) { display: none; }
@@ -788,11 +787,11 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
 .stage-graph .stage-empty button.link.back-link { margin-bottom: 12px; }
 
 /* Phones: links and folds that stand on their own are at least 24 px tall to tap (WCAG 2.5.8). */
-@media (max-width: 700px) {
+@media (max-width: 699px) {
   summary { padding-top: 4px; padding-bottom: 4px; }
   button.link:not(.inline) { padding-top: 5px; padding-bottom: 5px; }
   button.kr-name { padding-top: 4px; padding-bottom: 4px; }
-  .stage-foot a, p.hint > a { display: inline-block; padding: 5px 0; }
+  .stage-foot a, p.hint > a { padding: 5px 0; }
   .run-row input[type="checkbox"] { width: 20px; height: 20px; }
   .stage-graph button.link.back-link { padding: 4px 0; }
 }

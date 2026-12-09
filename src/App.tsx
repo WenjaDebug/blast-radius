@@ -1127,12 +1127,14 @@ export default function App() {
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
-                  ? <>Good news: {graph.projectName} would have been safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}{focus.incident.id === "what-if" && (() => {
+                  ? <>Good news: {graph.projectName} {focus.incident.id === "what-if" ? "would be" : "would have been"} safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{focus.incident.id !== "what-if" && strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : focus.incident.id !== "what-if" && attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}{focus.incident.id === "what-if" && (() => {
                       // Say which versions would be picked up, so the reader can try one that is.
                       const name = focus.incident.packages[0].name;
                       const names = new Map(graph.packages.map((p) => [p.key, p.name]));
-                      const ranges = [...new Set(graph.edges.filter(([, b, , kind]) => names.get(b) === name && (!prod || kind !== "dev")).map(([, , r]) => r).filter((r): r is string => !!r))];
-                      const next = suggestVersion(graph.packages, name);
+                      const ranges = [...new Set(graph.edges.filter(([, b, , kind]) => names.get(b) === name && (!prod || kind !== "dev")).map(([, , r]) => r).filter((r): r is string => !!r && !!semver.validRange(r)))];
+                      const tried = focus.incident.packages[0].badVersion;
+                      const sv = suggestVersion(graph.packages, name);
+                      const next = sv && sv !== tried && ranges.some((r) => semver.satisfies(sv, r)) ? sv : null;
                       if (!ranges.length) return null;
                       return <> The packages that use {name} ask for {ranges.length > 3 ? `${ranges.slice(0, 3).join(", ")} and ${ranges.length - 3} other ranges` : list(ranges)}{next ? <>; a release such as <button className="link inline" onClick={() => { setWiName(name); setWiVersion(next); void replay(whatIfIncident(name, next)); }}>{name} {next}</button> would be pulled in</> : null}.</>;
                     })()}</>
