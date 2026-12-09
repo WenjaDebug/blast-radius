@@ -150,7 +150,7 @@ export function AskGraph({ client, projectName, scopeLabel, focus }: { client: R
       <ul className="points">
         <li><code className="long">(:Package {"{key, name, version, license, dev}"})-[:DEPENDS_ON {"{range, kind}"}]-&gt;(:Package)</code></li>
         <li><code className="long">(:Person {"{name}"})-[:MAINTAINS]-&gt;(:Package)</code>: the account can publish the next version.</li>
-        <li>Your project is the package with key <code>'&lt;root&gt;'</code>.</li>
+        <li>Your project is the package with key <code>'&lt;root&gt;'</code>, so <code>count(:Package)</code> is one more than the packages counted on the page (and its own workspace packages add to it too).</li>
         <li>The headline counts accounts with a <code>MAINTAINS</code> link. <code>count(:Person)</code> is higher: it also holds accounts that only uploaded or once released a version.</li>
       </ul>
       </details>

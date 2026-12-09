@@ -133,6 +133,9 @@ const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 // (one tap opens it), so the page is short enough to see what is there.
 function Fold({ title, children, closed = false }: { title: string; children: ReactNode; closed?: boolean /* starts folded on every screen, not only on phones */ }) {
   const [open, setOpen] = useState(() => !closed && (typeof window === "undefined" || window.innerWidth >= 700));
+  // On a wide screen these sections stay open: a plain heading, not a button that does nothing.
+  const [wide] = useState(() => typeof window !== "undefined" && window.innerWidth >= 700);
+  if (wide && !closed) return <><h2 className="fold-title plain">{title}</h2><div>{children}</div></>;
   return (
     <>
       <h2 className={closed ? "fold-title always" : "fold-title"}><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}<span aria-hidden="true">{open ? "\u2212" : "+"}</span></button></h2>
@@ -594,9 +597,10 @@ export default function App() {
         home: `https://github.com/${p.repo}/tree/${p.sha}`,
         snapshot: { takenAt, commit: p.sha, repo: p.repo },
       }, p.id);
+      // The address is shareable as soon as the numbers show, not after the release history.
+      setUrlRepo(p.repo);
       await applyReleases(JSON.parse(rel));
       setHistoryId(p.id);
-      setUrlRepo(p.repo);
     } finally {
       endLoad(ctl);
     }
@@ -1123,7 +1127,17 @@ export default function App() {
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
-                  ? <>Good news: {graph.projectName} would have been safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}</>
+                  ? <>Good news: {graph.projectName} {focus.incident.id === "what-if" ? "would be" : "would have been"} safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{focus.incident.id !== "what-if" && strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : focus.incident.id !== "what-if" && attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}{focus.incident.id === "what-if" && (() => {
+                      // Say which versions would be picked up, so the reader can try one that is.
+                      const name = focus.incident.packages[0].name;
+                      const names = new Map(graph.packages.map((p) => [p.key, p.name]));
+                      const ranges = [...new Set(graph.edges.filter(([, b, , kind]) => names.get(b) === name && (!prod || kind !== "dev")).map(([, , r]) => r).filter((r): r is string => !!r && !!semver.validRange(r)))];
+                      const tried = focus.incident.packages[0].badVersion;
+                      const sv = suggestVersion(graph.packages, name);
+                      const next = sv && sv !== tried && ranges.some((r) => semver.satisfies(sv, r)) ? sv : null;
+                      if (!ranges.length) return null;
+                      return <> The packages that use {name} ask for {ranges.length > 3 ? `${ranges.slice(0, 3).join(", ")} and ${ranges.length - 3} other ranges` : list(ranges)}{next ? <>; a release such as <button className="link inline" onClick={() => { setWiName(name); setWiVersion(next); void replay(whatIfIncident(name, next)); }}>{name} {next}</button> would be pulled in</> : null}.</>;
+                    })()}</>
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
                   : focus.kind === "trust" ? <>{focus.row.name} brings in <strong>{count(focus.row.accounts, "account")}</strong> through {count(focus.row.packages, "package")}{focus.row.only.length > 0 ? <>. {focus.row.only.length === focus.row.accounts ? "All of them" : `${focus.row.only.length} of them`} would be gone if you dropped it, because no other dependency brings {focus.row.only.length === 1 ? "that account" : "them"} in: {focus.row.only.length > 4 ? `${focus.row.only.slice(0, 4).join(", ")} and ${focus.row.only.length - 4} more` : list(focus.row.only)}</> : <>, and every one of them also comes in through another dependency, so dropping it alone would not lower the count</>}.</>
                   : <>Nothing to draw here.</>}
