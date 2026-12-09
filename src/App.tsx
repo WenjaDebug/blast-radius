@@ -243,7 +243,7 @@ export default function App() {
   const [source, setSource] = useState<Source | null>(null);
   // A project with no lockfile was resolved from its package.json: advice about
   // "the lockfile" then has to start with committing one.
-  const noLock = /no lockfile/.test(source?.note ?? "");
+  const noLock = source?.kind === "repo" && !source.label.startsWith("npm install") && /no lockfile/.test(source.note ?? "");
   const [repoInput, setRepoInput] = useState("");
   const [tip, setTip] = useState(""); // how an ambiguous entry was read
   const [tipExamples, setTipExamples] = useState(false); // the tip offers inputs to try
@@ -1675,7 +1675,7 @@ export default function App() {
               {source?.kind === "example" && (
                 <button className="secondary" onClick={compareExample}>Compare with the shop before it added next-auth</button>
               )}
-              {source?.kind === "repo" && (
+              {source?.kind === "repo" && !noLock && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
                   <input aria-label="Earlier branch, tag or commit" placeholder={snapProject?.earlier ? `earlier tag, e.g. ${snapProject.earlier}` : "branch, tag or commit"} value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
                   <button className="secondary" type="submit" disabled={comparing}>{comparing ? "Comparing…" : "Compare"}</button>
