@@ -2,6 +2,8 @@
 // queries, so anyone can check our numbers or ask their own question.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { RelateClient } from "../worker/client";
+import { count } from "../core/plural";
+
 import type { ConsoleResult, PlanStep } from "../worker/db.worker";
 
 const ResultGraph = lazy(() => import("./ResultGraph").then((m) => ({ default: m.ResultGraph })));
@@ -99,7 +101,7 @@ function Plan({ step }: { step: PlanStep }) {
       <code>{step.op}</code>
       {step.details && <span className="plan-details"> {step.details}</span>}
       {/* Relate reports no numbers for some operators; three zeros would read as a bug. */}
-      {(step.rows > 0 || step.hits > 0 || step.ms > 0) && <span className="plan-numbers"> · {step.rows} rows · {step.hits} db hits · {fmtMs(step.ms)} ms</span>}
+      {(step.rows > 0 || step.hits > 0 || step.ms > 0) && <span className="plan-numbers"> · {count(step.rows, "row")} · {count(step.hits, "db hit")} · {fmtMs(step.ms)} ms</span>}
       {step.children.length > 0 && <ul>{step.children.map((c, i) => <Plan key={i} step={c} />)}</ul>}
     </li>
   );

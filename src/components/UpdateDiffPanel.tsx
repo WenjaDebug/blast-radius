@@ -3,6 +3,7 @@
 // would have seen. Plain markup; the page's CSS styles it.
 import { useState } from "react";
 import type { TrustDiff } from "../core/diff";
+import { count } from "../core/plural";
 import type { Incident } from "../data/incidents";
 
 const n = (x: number) => x.toLocaleString("en");
@@ -24,7 +25,8 @@ export function UpdateDiffPanel({ update, run }: { update: NonNullable<Incident[
       ) : (
         <>
           <p className="headline">
-            Trust diff: {n(diff.before.packages)} → {n(diff.after.packages)} packages, {n(diff.before.people)} → <strong>{n(diff.after.people)} accounts</strong> ({n(diff.added.length)} new).
+            Trust diff: {n(diff.before.packages)} → {count(diff.after.packages, "package")}, {n(diff.before.people)} → <strong>{count(diff.after.people, "account")}</strong>
+ ({n(diff.added.length)} new).
           </p>
           <ul>
             {diff.added.map((a) => (

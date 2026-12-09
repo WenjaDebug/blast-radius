@@ -63,7 +63,7 @@ export function guardLines(guard) {
   const flagged = known.filter((f) => f.recent !== false);
   const older = known.length - flagged.length;
   const olderLine = older ? [`${plural(older, "more flag")} on versions on npm for ${Number(guard.flagAge) || 7} days or more; the job log lists them.`, ""] : [];
-  if (!flagged.length) return [known.length ? `Release guard: none of the recent new versions was released in an unusual way.` : `Release guard: all ${plural(Number(guard.checked), "new version")} were released the way their packages usually are.`, "", ...olderLine];
+  if (!flagged.length) return [known.length ? `Release guard: none of the recent new versions was released in an unusual way.` : (Number(guard.checked) === 1 ? "Release guard: the one new version was released the way its package usually is." : `Release guard: all ${plural(Number(guard.checked), "new version")} were released the way their packages usually are.`), "", ...olderLine];
   const lines = [`#### Release guard: ${flagged.length} of ${plural(Number(guard.checked), "new version")} released in an unusual way`, "", "Facts from npm's record of each package, not a verdict. Worth a look before merging.", "", "| Release | Uploaded by | What is unusual | Packages that run it |", "| --- | --- | --- | --: |"];
   for (const f of flagged.slice(0, ROWS)) {
     const what = f.signals.filter((s) => s in SIGNALS).map((s) => SIGNALS[s]).join("; ");
@@ -79,7 +79,7 @@ export function formatComment({ diff: d, scope, lockfile, base, max, guard, maxF
   const where = scope === "all" ? "counting dev tools" : "in production";
   const n = d.added.length;
   const lines = [MARKER, `### Keyholders: ${n === 0 ? "no new npm accounts" : `${plural(n, "new npm account")} can publish code this project runs`}`, ""];
-  lines.push(`${code(lockfile)} ${where}: ${d.before.people} → ${d.after.people} accounts, ${d.before.packages} → ${d.after.packages} packages (compared with ${code(base)}).`, "");
+  lines.push(`${code(lockfile)} ${where}: ${d.before.people} → ${plural(d.after.people, "account")}, ${d.before.packages} → ${plural(d.after.packages, "package")} (compared with ${code(base)}).`, "");
   if (n) {
     // Accounts that can publish the same packages share a row (a team on one package).
     const rows = new Map();
@@ -95,7 +95,7 @@ export function formatComment({ diff: d, scope, lockfile, base, max, guard, maxF
       const via = r.chain.length > 1 ? r.chain.slice(0, 8).map(code).join(" → ") + (r.chain.length > 8 ? " → …" : "") : "a direct dependency";
       lines.push(`| ${who} | ${pk} | ${Number(r.reach) || 0} | ${via} |`);
     }
-    if (all.length > ROWS) lines.push("", `And ${all.length - ROWS} more rows; the job log has the full list.`);
+    if (all.length > ROWS) lines.push("", `And ${plural(all.length - ROWS, "more row")}; the job log has the full list.`);
     lines.push("");
   }
   if (d.removed.length) lines.push(`Gone: ${some(d.removed, code)}.`, "");

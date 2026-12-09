@@ -3,8 +3,10 @@
 // Cypher, and thrown away. Plain markup; the page's CSS styles it.
 import { useState } from "react";
 import type { Takeover } from "../core/takeover";
+import { count, noun } from "../core/plural";
 
 const n = (x: number) => x.toLocaleString("en");
+const s = (x: number, one: string, many?: string) => noun(x, one, many);
 
 export function TakeoverPanel({ account, run, reach, publishes, frozen = "npm ci" }: { frozen?: string /* the install that keeps to the lockfile */; account: string; run: (accounts: string[]) => Promise<Takeover | null>; publishes?: number /* what the line above this box says the account can publish */; reach?: number /* the packages the graph above counts for this account */ }) {
   const [state, setState] = useState<{ for: string; t: Takeover | null; busy: boolean } | null>(null);
@@ -35,9 +37,9 @@ export function TakeoverPanel({ account, run, reach, publishes, frozen = "npm ci
   return (
     <div className="takeover">
       <ol className="takeover-steps">
-        <li><span className="step-num">{n(t.releases.length)}</span><span className="step-text">new releases the attacker could publish, in {n(packages)} packages of this project that {account} can publish{publishes !== undefined && packages > publishes ? ", dev tools included" : ""}</span></li>
+        <li><span className="step-num">{n(t.releases.length)}</span><span className="step-text">new {s(t.releases.length, "release")} the attacker could publish, in {count(packages, "package")} of this project that {account} can publish{publishes !== undefined && packages > publishes ? ", dev tools included" : ""}</span></li>
         <li><span className="step-num">{n(p.replaced)}</span><span className="step-text">of them a fresh install or an update would take into production</span></li>
-        <li><span className="step-num">{n(hit)}</span><span className="step-text">production packages would then run the attacker's code{p.direct.length ? `, through ${p.direct.length === 1 ? "1 direct dependency" : `${p.direct.length} direct dependencies`}` : ""}</span></li>
+        <li><span className="step-num">{n(hit)}</span><span className="step-text">production {s(hit, "package")} would then run the attacker's code{p.direct.length ? `, through ${p.direct.length === 1 ? "1 direct dependency" : `${p.direct.length} direct dependencies`}` : ""}</span></li>
         <li className="safe"><span className="step-num">{n(t.locked)}</span><span className="step-text">if you install from the lockfile with <code>{frozen}</code>: it only installs the versions written down</span></li>
       </ol>
       {reach !== undefined && hit < reach && (
@@ -53,7 +55,8 @@ export function TakeoverPanel({ account, run, reach, publishes, frozen = "npm ci
       )}
       {p.direct.length > 0 && <p className="hint">Direct dependencies they come through: {p.direct.join(", ")}.{" "}{t.installTime > p.replaced ? `Counting dev tools, ${n(t.installTime)} of the new releases would be installed on developer machines and in CI, where they could run at install time if the attacker adds an install script.` : "On developer machines and in CI, the same releases could run at install time if the attacker adds an install script."}</p>}
       <p className="hint relate-note">
-        How Relate answered this: the page wrote {n(added.nodes)} new nodes and {n(added.relationships)} relationships into a copy of the graph (each new release, linked from every request whose version range accepts it), asked with Cypher what now reaches production, and threw the copy away.
+        How Relate answered this: the page wrote {count(added.nodes, "new node")} and {count(added.relationships, "relationship")} into a copy
+ of the graph (each new release, linked from every request whose version range accepts it), asked with Cypher what now reaches production, and threw the copy away.
       </p>
     </div>
   );

@@ -502,6 +502,9 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid #3
 .pick.tall { flex-direction: column; gap: 2px; }
 .pick.tall.on { border-color: var(--red); background: rgba(242, 102, 94, 0.08); }
 .pick-sub { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+.pick-reach { color: var(--red); font-size: 0.78rem; font-weight: 600; }
+.pick-reach.safe { color: var(--green); }
+.attack-small { margin-top: 4px; }
 .fix-mini { list-style: none; counter-reset: fx; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .fix-mini li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 0.88rem; }
 .fix-mini strong { color: var(--green); white-space: nowrap; }
@@ -763,6 +766,7 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
 /* ---- Round 32 ---- */
 .stage-graph:focus { outline: none; }
 .stage-graph button.link { white-space: nowrap; }
+.stage-graph button.link.inline { white-space: normal; text-align: left; font-family: inherit; }
 @media (max-width: 500px) {
   .kh-sleep td.num, .kh-sleep td.num .sub { text-align: left; }
 }
