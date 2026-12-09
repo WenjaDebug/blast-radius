@@ -36,6 +36,7 @@ import { installScripts } from "../core/install";
 import { policy as makePolicy } from "../core/policy";
 import { loadOrg, orgReport, type OrgProject } from "../core/org";
 import { advice } from "../core/manager";
+import { count, noun } from "../core/plural";
 
 const HELP = `keyholders: who can ship code into your app?
 
@@ -236,7 +237,7 @@ async function maintainersFor(graph: DependencyGraph): Promise<Maintainers> {
     source: "collaborators", // exact write access today; Node is not limited by CORS
     cache: { get: (k) => known.get(k), set: (k, v) => void known.set(k, v) },
     onProgress: (p: FetchProgress) => {
-      if (p.done !== shown && (p.done - shown >= 200 || p.done === p.total)) { shown = p.done; log(`  npm: ${n(p.done)} of ${n(p.total)} packages`); }
+      if (p.done !== shown && (p.done - shown >= 200 || p.done === p.total)) { shown = p.done; log(`  npm: ${n(p.done)} of ${count(p.total, "package")}`); }
     },
   });
 }
@@ -294,7 +295,7 @@ async function main() {
     if (!m) fail("--offline needs a lockfile file with a maintainers.json next to it (see public/examples)");
     snapshot = { maintainers: m, releases: read("releases.json") ?? {}, history: read("history.json") };
     log(`Offline: accounts${snapshot.history ? ", release history" : ""} and publish facts from the snapshot in ${basename(dir)}/.`);
-  } else log(`Asking npm who can publish each of ${n(full.packages.length - 1)} packages…`);
+  } else log(`Asking npm who can publish each of ${count(full.packages.length - 1, "package")}…`);
   const maintainers = await maintainersFor(full);
   if (o.mcp) {
     if (!existsSync(o.target!)) fail("--mcp needs a package-lock.json file");
@@ -326,7 +327,7 @@ async function main() {
   let logs: Record<string, VersionLog> = {};
   if (historyWanted) {
     const names = [...new Set(full.packages.filter((p) => onRegistry(p) && p.version).map((p) => p.name))];
-    log(`Reading the release history of ${n(names.length)} packages (--no-history skips it)…`);
+    log(`Reading the release history of ${count(names.length, "package")} (--no-history skips it)…`);
     logs = await fetchLogs(names);
   }
   const history = historyWanted ? { asOf, names: historyFromLogs(logs) } : o.history ? snapshot?.history : undefined;
@@ -426,18 +427,18 @@ async function main() {
     const lines = [
       "",
       `Keyholders: ${full.projectName} (${label})${counting ? `, ${counting.replace(/; pick.*/, "")}` : ""}`,
-      `${n(stats.packages)} packages ${where}, ${n(stats.people)} npm accounts can publish one of them.`,
+      `${count(stats.packages, "package")} ${where}, ${count(stats.people, "npm account")} can publish ${noun(stats.packages, "it", "one of them")}.`,
       ...(stats.bundled
         ? [`${n(stats.bundled)} of the packages ship inside another package (bundled); only that package's accounts can change them, so their own accounts are not counted.`]
         : []),
       // A project with no runtime dependencies (Hono, say): say why the count is 0.
       ...(!o.dev && stats.packages === 0 && full.packages.length > 1
-        ? [`Nothing from npm runs in production: every one of the ${n(full.packages.filter((p) => !p.workspace && p.key !== ROOT_KEY).length)} packages in the lockfile is a dev tool. --dev counts them.`]
+        ? [`Nothing from npm runs in production: every one of the ${count(full.packages.filter((p) => !p.workspace && p.key !== ROOT_KEY).length, "package")} in the lockfile is a dev tool. --dev counts them.`]
         : []),
       "",
     ];
     if (top) {
-      lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${stats.packages} packages run (${Math.round(top.share * 100)}%)${direct > 1 ? `, through ${top.direct} of your ${direct} direct dependencies` : ""}.`);
+      lines.push(`If one account were taken over: ${top.person} can publish code that ${top.reach} of ${count(stats.packages, "package")} run (${Math.round(top.share * 100)}%)${direct > 1 ? `, through ${top.direct} of your ${direct} direct dependencies` : ""}.`);
       lines.push("", "Accounts with the widest reach:");
       const world = smallWorld();
       for (const p of people) {
@@ -447,7 +448,7 @@ async function main() {
     }
     // One direct dependency (npm install <name>): "drop it" is not advice.
     if (direct > 1 && pol.slow.length) {
-      lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct dependencies wait ${pol.days.slow} days instead of ${pol.days.all}`,
+      lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct ${noun(pol.direct, "dependency", "dependencies")} wait ${count(pol.days.slow, "day")} instead of ${pol.days.all}`,
         `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
         `  ${pol.slow.map((x) => x.name).join(", ")}`,
         o.policy ? `  Wrote ${policyFiles.join(", ")} to ${o.policy}/.` : `  --policy <folder> writes renovate.json${pol.files.age ? `, the ${pol.files.age.file} setting` : ""} and the CI steps for it.`);
@@ -481,7 +482,7 @@ async function main() {
       const f = basename(storeFile);
       lines.push(
         "",
-        `Wrote the graph to ${f} (all ${n(full.packages.length - 1)} packages; Package.dev marks dev tools). Ask it yourself:`,
+        `Wrote the graph to ${f} (all ${count(full.packages.length - 1, "package")}; Package.dev marks dev tools). Ask it yourself:`,
         `  relate --database ${f} --read-only "MATCH (:Person {name: '${people[0]?.person ?? ""}'})-[:MAINTAINS]->(p:Package) RETURN p.name, p.version ORDER BY p.name"`,
         "Or open it in Neo4j Browser (https://browser.neo4j.io, neo4j://127.0.0.1:7687, user relate, password in the .auth-token file it writes):",
         `  relate serve --bolt 7687 --database ${f} --read-only`,
@@ -521,8 +522,8 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
   if (!a.accounts) return [];
   const idle = a.asleep + a.never;
   const out = [
-    `Sleeping keys: ${n(idle)} of the ${n(a.accounts)} accounts have not released any of these packages in two years (${n(a.asleep)}) or ever (${n(a.never)}), and can still publish them.`,
-    `Code that one of them can publish runs in ${n(a.sleepingReach)} of ${n(a.packages)} packages. A key nobody uses is a key nobody watches: the accounts behind coa and rc (no release for three years) were taken over in November 2021.`,
+    `Sleeping keys: ${n(idle)} of the ${count(a.accounts, "account")} ${noun(idle, "has", "have")} not released any of these packages in two years (${n(a.asleep)}) or ever (${n(a.never)}), and can still publish them.`,
+    `Code that ${noun(idle, "it", "one of them")} can publish runs in ${n(a.sleepingReach)} of ${count(a.packages, "package")}. A key nobody uses is a key nobody watches: the accounts behind coa and rc (no release for three years) were taken over in November 2021.`,
   ];
   if (k.sleeping.length) {
     out.push("Sleeping keys with the widest reach:");
@@ -536,7 +537,7 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
   const s = k.silent?.summary;
   if (s?.pairs) {
     out.push("", `Where a stolen key would go unnoticed: of the ${n(s.pairs)} pairs of an account and a package it can publish, ${n(s.silentPairs)} would release without any history signal of the release guard`,
-      `(the account released the package in the last two years, the package is in use, and it never had a build record to lose). ${n(s.accounts)} accounts, ${n(s.packages)} packages; their code runs in ${n(s.silentReach)} of ${n(a.packages)} packages.`,
+      `(the account released the package in the last two years, the package is in use, and it never had a build record to lose). ${count(s.accounts, "account")}, ${count(s.packages, "package")}; their code runs in ${n(s.silentReach)} of ${count(a.packages, "package")}.`,
       "For these, only a release-age delay and a careful look at each update help. Accounts with the most such reach:");
     for (const t of k.silent!.top) out.push(`  ${t.person.padEnd(22)} reach ${String(t.reach).padStart(4)}, through ${t.packages.slice(0, 4).join(", ")}${t.packages.length > 4 ? ` and ${t.packages.length - 4} more` : ""}`);
   }
@@ -547,20 +548,20 @@ export function formatKeys(k: { activity: KeyActivity; sleeping: SleepingKey[]; 
 export type GuardResult = { checked: number; flagAge: number; flagged: Array<GuardFlag & { reasons: string[]; ageDays: number | null; recent: boolean }> };
 export function formatGuard(g: GuardResult): string[] {
   if (!g.checked) return ["Release guard: no new versions in this update."];
-  if (!g.flagged.length) return [`Release guard: all ${n(g.checked)} new versions were released the way their packages usually are.`];
+  if (!g.flagged.length) return [g.checked === 1 ? "Release guard: the one new version was released the way its package usually is." : `Release guard: all ${n(g.checked)} new versions were released the way their packages usually are.`];
   const recent = g.flagged.filter((f) => f.recent);
   const older = g.flagged.filter((f) => !f.recent);
   const out = [recent.length
-    ? `Release guard: ${n(recent.length)} of ${n(g.checked)} new versions ${g.flagAge ? `released in the last ${g.flagAge} days ` : ""}were released in an unusual way. Facts, not a verdict; look before you merge:`
-    : `Release guard: ${n(g.checked)} new versions; none of those released in the last ${g.flagAge} days was released in an unusual way.`];
+    ? `Release guard: ${n(recent.length)} of ${count(g.checked, "new version")} ${g.flagAge ? `released in the last ${count(g.flagAge, "day")} ` : ""}${noun(recent.length, "was", "were")} released in an unusual way. Facts, not a verdict; look before you merge:`
+    : `Release guard: ${count(g.checked, "new version")}; none of those released in the last ${count(g.flagAge, "day")} was released in an unusual way.`];
   for (const c of recent) {
     const reach = c.reach ? `, runs in ${n(c.reach)} ${c.reach === 1 ? "package" : "packages"} of the project` : "";
     out.push(`  ${c.name}@${c.version}${c.by ? ` (uploaded by ${c.by}, ${since(c.at ?? null)}${reach})` : reach ? ` (${reach.slice(2)})` : ""}: ${c.signals.map((s) => GUARD_TEXT[s]).join("; ")}`);
     for (const r of c.reasons) out.push(`    ${r}`);
   }
   if (older.length) {
-    out.push(`Flags on versions that have been on npm for ${g.flagAge} days or more (an attack is usually found by then; --flag-age 0 counts them):`);
-    for (const c of older) out.push(`  ${c.name}@${c.version} (${c.ageDays} days): ${c.signals.join(", ")}`);
+    out.push(`Flags on versions that have been on npm for ${count(g.flagAge, "day")} or more (an attack is usually found by then; --flag-age 0 counts them):`);
+    for (const c of older) out.push(`  ${c.name}@${c.version} (${c.ageDays === null ? "age unknown" : count(c.ageDays, "day")}): ${c.signals.join(", ")}`);
   }
   return out;
 }
@@ -572,7 +573,7 @@ export function formatRoutes(narrow: Chokepoint[], routes: AccountRoutes[], remo
   const deep = narrow.filter((c) => !c.direct && c.accounts.length >= 2).slice(0, 4);
   if (deep.length) {
     out.push("", "Narrow points below your direct dependencies (every chain to these accounts runs through the one package;", "an `overrides` entry in package.json can pin or replace it):");
-    for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} accounts, ${c.packages} ${c.packages === 1 ? "package" : "packages"}`);
+    for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} ${noun(c.accounts.length, "account")}, ${c.packages} ${c.packages === 1 ? "package" : "packages"}`);
   }
   for (const r of routes) {
     out.push("");
@@ -586,7 +587,7 @@ export function formatRoutes(narrow: Chokepoint[], routes: AccountRoutes[], remo
   }
   if (removal) {
     const missing = removal.asked.filter((k) => !removal.removed.includes(k));
-    out.push("", `Without ${removal.removed.join(", ") || "(nothing)"}: ${removal.packages.length} more ${removal.packages.length === 1 ? "package goes" : "packages go"} with it, ${removal.accounts.length} ${removal.accounts.length === 1 ? "account loses its key" : "accounts lose their key"}; ${n(removal.left.packages)} packages and ${n(removal.left.accounts)} accounts are left.`);
+    out.push("", `Without ${removal.removed.join(", ") || "(nothing)"}: ${removal.packages.length} more ${removal.packages.length === 1 ? "package goes" : "packages go"} with it, ${removal.accounts.length} ${removal.accounts.length === 1 ? "account loses its key" : "accounts lose their key"}; ${count(removal.left.packages, "package")} and ${count(removal.left.accounts, "account")} are left.`);
     if (removal.accounts.length) out.push(`  Off the list: ${removal.accounts.slice(0, 30).join(", ")}${removal.accounts.length > 30 ? `, and ${removal.accounts.length - 30} more` : ""}.`);
     if (missing.length) out.push(`  Not installed (use name@version as in the lockfile): ${missing.join(", ")}.`);
   }
@@ -614,7 +615,7 @@ export function formatFix(f: FixPlan, where = "in production"): string[] {
     if (alt) out.push(`     measure a lead: --replace ${s.name}=${alt.to}  (${alt.to || "nothing"}: ${alt.why})`);
   });
   const last = f.steps.at(-1)!;
-  out.push(`  ${f.accountsBefore} -> ${last.accountsAfter} accounts (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);
+  out.push(`  ${f.accountsBefore} -> ${count(last.accountsAfter, "account")} (${Math.round((100 * (f.accountsBefore - last.accountsAfter)) / Math.max(1, f.accountsBefore))}% fewer), if a replacement brings no new accounts.`);
   if (f.naive) out.push(`  For comparison, dropping the ${f.naive.names.length} that bring the most accounts (${f.naive.names.join(", ")}) would leave ${f.naive.accountsAfter}.`);
   const s = f.stubborn[0];
   if (s && s.through > 1) out.push(`  No small change removes ${s.account}: it comes in through ${s.through} of your ${s.of} direct dependencies.`);
@@ -628,7 +629,7 @@ export function formatTakeover(t: Takeover): string[] {
   if (!t.releases.length) return [...out, "  Nothing to simulate."];
   const p = t.production;
   out.push(
-    `  The attacker publishes ${n(t.releases.length)} new patch releases, one for each release line of the ${n(new Set(t.releases.map((r) => r.name)).size)} packages you have that ${t.accounts.length > 1 ? "these accounts" : "the account"} can publish. With your lockfile and \`npm ci\`, ${t.locked ? `${t.locked} requests` : "none of them"} would be installed.`,
+    `  The attacker publishes ${count(t.releases.length, "new patch release")}, one for each release line of the ${count(new Set(t.releases.map((r) => r.name)).size, "package")} you have that ${t.accounts.length > 1 ? "these accounts" : "the account"} can publish. With your lockfile and \`npm ci\`, ${t.locked ? count(t.locked, "request") : "none of them"} would be installed.`,
     `  A fresh install or an update would take ${n(p.replaced)} of them into production, and ${n(p.dependents)} more production packages depend on those` +
       (p.direct.length ? `, through ${p.direct.length} of your direct dependencies: ${p.direct.join(", ")}.` : "."),
     t.installTime > p.replaced
@@ -637,12 +638,12 @@ export function formatTakeover(t: Takeover): string[] {
   );
   if (p.chains.length) out.push("  Shortest chains:", ...p.chains.map((c) => `    ${c.join(" -> ")}`));
   const same = t.before.nodes === t.after.nodes && t.before.relationships === t.after.relationships;
-  out.push(`  ${same ? "Nothing was kept" : "WARNING: the store changed"}: ${n(t.before.nodes)} nodes and ${n(t.before.relationships)} relationships before, ${n(t.after.nodes)} and ${n(t.after.relationships)} after the rollback.`);
+  out.push(`  ${same ? "Nothing was kept" : "WARNING: the store changed"}: ${count(t.before.nodes, "node")} and ${count(t.before.relationships, "relationship")} before, ${n(t.after.nodes)} and ${n(t.after.relationships)} after the rollback.`);
   return out;
 }
 
 export function formatDiff(d: TrustDiff): string[] {
-  const out = [`Trust diff: ${d.before.people} -> ${d.after.people} accounts (${d.added.length} added, ${d.removed.length} gone), ${d.before.packages} -> ${d.after.packages} packages.`];
+  const out = [`Trust diff: ${d.before.people} -> ${count(d.after.people, "account")} (${d.added.length} added, ${d.removed.length} gone), ${d.before.packages} -> ${count(d.after.packages, "package")}.`];
   if (d.added.length) {
     out.push("New accounts that can publish code you run:");
     for (const a of d.added) {
@@ -681,14 +682,14 @@ async function runOrg(argv: string[]) {
       if (!maintainers) fail(`--offline needs a maintainers.json next to ${file}`);
       history = read("history.json");
     } else {
-      log(`${basename(dir)}: asking npm who can publish ${n(graph.packages.length - 1)} packages…`);
+      log(`${basename(dir)}: asking npm who can publish ${count(graph.packages.length - 1, "package")}…`);
       maintainers = await maintainersFor(graph);
     }
     projects.push({ name: basename(dir), graph, maintainers, history });
   }
   if (!offline) {
     const names = [...new Set(projects.flatMap((p) => p.graph.packages.filter((k) => onRegistry(k) && k.version).map((k) => k.name)))];
-    log(`Reading the release history of ${n(names.length)} packages…`);
+    log(`Reading the release history of ${count(names.length, "package")}…`);
     const h = { asOf: new Date().toISOString(), names: historyFromLogs(await fetchLogs(names)) };
     for (const p of projects) p.history = h;
   }
@@ -704,19 +705,20 @@ async function runOrg(argv: string[]) {
   if (json) { console.log(JSON.stringify({ ...r, ms: { load: Math.round(t1 - t0), queries: Math.round(t2 - t1) } }, null, 2)); return; }
   const s = r.summary;
   const out = [
-    `${s.projects} projects in one Relate graph: ${n(s.names)} production packages (${n(s.packages)} versions), ${n(s.accounts)} npm accounts can publish one of them.`,
+    `${count(s.projects, "project")} in one Relate graph: ${count(s.names, "production package")} (${count(s.packages, "version")}), ${count(s.accounts, "npm account")} can publish ${noun(s.names, "it", "one of them")}.`,
     `${n(r.everywhere)} ${r.everywhere === 1 ? "account" : "accounts"} can ship code into every one of the ${s.projects} projects. ${r.cover.length} ${r.cover.length === 1 ? "account reaches" : "accounts together reach"} all of them: ${r.cover.map((c) => c.person).join(", ")}.`,
     "",
     "Accounts by the number of projects they can ship code into:",
-    ...r.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} of ${s.projects} projects, through ${a.packages} ${a.packages === 1 ? "package" : "packages"} (${a.names.slice(0, 3).join(", ")}${a.names.length > 3 ? ", …" : ""})`),
+    ...r.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} of ${count(s.projects, "project")}, through ${a.packages} ${a.packages === 1 ? "package" : "packages"} (${a.names.slice(0, 3).join(", ")}${a.names.length > 3 ? ", …" : ""})`),
     "",
     "Packages most of the projects install, and how many accounts can publish each:",
-    ...r.shared.map((x) => `  ${x.name.padEnd(30)} ${String(x.projects).padStart(3)} projects, ${x.accounts} ${x.accounts === 1 ? "account" : "accounts"}`),
+    ...r.shared.map((x) => `  ${x.name.padEnd(30)} ${String(x.projects).padStart(3)} ${noun(x.projects, "project")}, ${x.accounts} ${x.accounts === 1 ? "account" : "accounts"}`),
   ];
-  if (r.sleeping) out.push("", `Sleeping keys (no release of any of these packages in two years, or never; history as of ${r.asOf!.slice(0, 10)}): ${n(r.sleeping.accounts)} accounts. Widest:`,
-    ...r.sleeping.reachProjects.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} projects, ${a.packages} ${a.packages === 1 ? "package" : "packages"}, ${a.state === "never" ? "never released one" : "asleep"}`));
-  if (r.silent) out.push("", `Where a stolen key would go unnoticed by the release guard (recent releases, never a build record): ${n(r.silent.accounts)} accounts. Widest:`,
-    ...r.silent.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} projects, through ${a.packages.slice(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}`));
+  if (r.sleeping) out.push("", `Sleeping keys (no release of any of these packages in two years, or never; history as of ${r.asOf!.slice(0, 10)}): ${count(r.sleeping.accounts, "account")}. Widest:`,
+    ...r.sleeping.reachProjects.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} ${noun(a.projects, "project")}, ${a.packages} ${a.packages === 1 ? "package" : "packages"}, ${a.state === "never" ? "never released one" : "asleep"}`));
+  if (r.silent) out.push("", `Where a stolen key would go unnoticed by the release guard (recent releases, never a build record): ${count(r.silent.accounts, "account")}. Widest:`,
+    ...r.silent.top.map((a) => `  ${a.person.padEnd(22)} ${String(a.projects).padStart(3)} ${noun(a.projects, "project")}, through ${a.packages.slice
+(0, 3).join(", ")}${a.packages.length > 3 ? ` and ${a.packages.length - 3} more` : ""}`));
   out.push("", `Built in ${n(Math.round(t1 - t0))} ms, answered in ${n(Math.round(t2 - t1))} ms (Cypher in src/core/org.ts).`);
   console.log(out.join("\n"));
 }

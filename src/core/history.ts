@@ -1,3 +1,4 @@
+import { count } from "./plural";
 // How each key has been used: the release history of every package, per npm
 // account, with dates. Two questions rest on it.
 //
@@ -118,7 +119,7 @@ export interface ReleaseCheck {
   reasons: string[];
 }
 
-const years = (ms: number) => (ms / (365 * DAY)).toFixed(1).replace(/\.0$/, "");
+const years = (ms: number) => { const y = (ms / (365 * DAY)).toFixed(1).replace(/\.0$/, ""); return `${y} ${y === "1" ? "year" : "years"}`; };
 const day = (iso: string) => iso.slice(0, 10);
 
 // Checks one release against the history before it. `override` fills in what
@@ -156,13 +157,13 @@ export function checkRelease(
       // New hands on an old package: the event-stream pattern, where the
       // new owner's first release was harmless and the second was not.
       out.signals.push("new-uploader");
-      out.reasons.push(`${by} first released ${name} on ${day(mine[0].at)}, ${Math.round((Date.parse(at) - Date.parse(mine[0].at)) / DAY)} days earlier; the package is ${years(Date.parse(at) - Date.parse(before[0].at))} years old.`);
+      out.reasons.push(`${by} first released ${name} on ${day(mine[0].at)}, ${count(Math.round((Date.parse(at) - Date.parse(mine[0].at)) / DAY), "day")} earlier; the package is ${years(Date.parse(at) - Date.parse(before[0].at))} old.`);
     } else {
       const last = mine[mine.length - 1];
       const gap = Date.parse(at) - Date.parse(last.at);
       if (gap >= SLEEP_MS) {
         out.signals.push("key-woke");
-        out.reasons.push(`${by} last released ${name} on ${day(last.at)}, ${years(gap)} years earlier.`);
+        out.reasons.push(`${by} last released ${name} on ${day(last.at)}, ${years(gap)} earlier.`);
       }
     }
   }
@@ -170,7 +171,7 @@ export function checkRelease(
   const quiet = Date.parse(at) - Date.parse(last.at);
   if (quiet >= SLEEP_MS && !attested) {
     out.signals.push("dormant");
-    out.reasons.push(`${name} had no release for ${years(quiet)} years (last: ${last.v}, ${day(last.at)}).`);
+    out.reasons.push(`${name} had no release for ${years(quiet)} (last: ${last.v}, ${day(last.at)}).`);
   }
   return out;
 }
