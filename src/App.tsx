@@ -456,7 +456,7 @@ export default function App() {
       const old = p.fromSnapshot ?? 0;
       if (!old && !p.failed) return;
       const n = (x: number) => x.toLocaleString("en");
-      const parts = [`npm did not answer for ${n(old + p.failed)} of ${n(p.total)} ${what}.`];
+      const parts = [`npm did not answer for ${old + p.failed === p.total ? (p.total === 1 ? "the one" : `any of the ${n(p.total)}`) : `${n(old + p.failed)} of ${n(p.total)}`} ${p.total === 1 ? what.replace(/s$/, "") : what}.`];
       if (old) parts.push(`Their accounts come from the snapshot of ${(await poolDate()) ?? "an earlier day"} for ${n(old)} of them.`);
       if (p.failed) parts.push(`${n(p.failed)} ${noun(p.failed, "has", "have")} no account list here and ${noun(p.failed, "is", "are")} not counted, so the real number can be higher.`);
       setAccountNote((cur) => (cur ? cur + " " : "") + parts.join(" "));
@@ -1171,8 +1171,10 @@ export default function App() {
           <h2>If <code>{focus.key}</code> is compromised</h2>
           {focus.blast.projectAffected ? (
             <p>
-              Your project runs its code, and so {focus.blast.dependents === 1 ? "does" : "do"} {count(focus.blast.dependents, "other package")}. It comes in through{" "}
-              {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ")}.
+              Your project runs its code{focus.blast.dependents === 0 ? ", and no other package does" : <>, and so {focus.blast.dependents === 1 ? "does" : "do"} {count(focus.blast.dependents, "other package")}</>}.{" "}
+              {focus.blast.affectedDirect.length === 1 && focus.blast.affectedDirect[0] === focus.key
+                ? "It is one of your direct dependencies."
+                : <>It comes in through {focus.blast.affectedDirect.length} of your direct {noun(focus.blast.affectedDirect.length, "dependency", "dependencies")}: {focus.blast.affectedDirect.map(name).join(", ")}.</>}
             </p>
           ) : (
             <p>It is in the lockfile, but nothing your project depends on uses it, so a compromise would not reach your code.</p>
