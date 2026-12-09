@@ -125,7 +125,7 @@ Single-file Relate stores in [`stores/`](stores/), committed so you can inspect 
 | [`stores/projects.rl`](stores/projects.rl) | Five of the seven projects in docs/numbers.md in one graph, `(:Project)-[:RUNS]->(:Package)`: 37 accounts can publish code that runs in all five. Bundled copies count through their bundler, so Node-RED has 264 `RUNS` edges, fewer than its 385 production packages |
 | [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl) | The worm analysis in [docs/worm-reach.md](docs/worm-reach.md) |
 
-No extra install is needed to read them: after `npm ci`, the native client in `node_modules` opens a store directly.
+A `Person` node is any npm account the graph knows about: the ones that can publish, but also uploaders of installed versions and accounts in the release history, and the stores keep dev tools too. So `MATCH (p:Person) RETURN count(p)` is larger than 169 and differs between the page, the CLI and a store; the accounts that can publish are the ones with a `MAINTAINS` edge to a production package, as in the queries below. No extra install is needed to read them: after `npm ci`, the native client in `node_modules` opens a store directly.
 
 ```sh
 node --input-type=module -e "import { Database } from '@relate/relate'; const db = await Database.open('stores/node-red.rl', { readOnly: true }); const r = await (await db.connect()).query('MATCH (p:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev RETURN count(DISTINCT p) AS accounts', {}); console.log(r.rows)"   # [ { accounts: 169 } ]

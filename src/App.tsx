@@ -1233,7 +1233,7 @@ export default function App() {
               <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 {fix && fix.steps.length > 0 && directCount > 1 ? (
                   <>
-                    <p className="hint">The changes that cut the most accounts, recounted by Relate after each step.</p>
+                    <p className="hint">The changes that cut the most accounts, recounted by Relate after each step. <a href="#fix-plan">Try them on the graph ↓</a></p>
                     <ol className="fix-mini">
                       {fix.steps.map((st, i) => (
                         <li key={st.key}><span>Replace or drop <code>{st.name}</code></span><strong>{i === 0 ? fix.accountsBefore : fix.steps[i - 1].accountsAfter} → {st.accountsAfter}</strong></li>
@@ -1617,7 +1617,7 @@ export default function App() {
               <summary>How to read the columns</summary>
               <ul className="points">
                 <li><strong>Reach:</strong> packages that run the account's code, as a share of all {stats.packages.toLocaleString("en")}.</li>
-                <li><strong>Can publish:</strong> the installed versions it could replace today. A package installed in two versions counts twice.</li>
+                <li><strong>Can publish:</strong> the installed versions it could replace today, so a package installed in two versions counts twice. Where a line says "packages" (the sleeping keys), each package counts once, whatever versions you install.</li>
                 <li>The list of uploaders counts something else: the versions an account actually uploaded.</li>
                 <li>This says nothing about the people themselves.</li>
               </ul>
