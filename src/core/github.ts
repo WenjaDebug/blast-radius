@@ -31,7 +31,7 @@ export function parseRepoInput(input: string): RepoTarget | null {
   if (!s) return null;
   s = s.replace(/^git\+/, "").replace(/^(https?:\/\/)?(www\.)?/, "");
   const raw = s.match(/^raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/);
-  if (raw) return splitFile(raw[1], raw[2], raw[3], raw[4]);
+  if (raw) return /(^|\/)package\.json$/.test(raw[4]) ? { owner: raw[1], repo: raw[2], ref: raw[3], dir: raw[4].replace(/\/?package\.json$/, "") } : splitFile(raw[1], raw[2], raw[3], raw[4]);
   s = s.replace(/^github\.com\//, "").replace(/^git@github\.com:/, "");
   const parts = s.split("/");
   if (parts.length < 2) return null;
@@ -41,6 +41,8 @@ export function parseRepoInput(input: string): RepoTarget | null {
   if (parts.length === 2) return { owner, repo, ref: "HEAD", dir: "" };
   if ((kind === "tree" || kind === "blob") && ref) {
     const path = rest.join("/");
+    // A link to a package.json means its folder: the lockfile sits next to it or above it.
+    if (/(^|\/)package\.json$/.test(path)) return { owner, repo, ref, dir: path.replace(/\/?package\.json$/, "") };
     if (kind === "blob" || /\.(json|ya?ml|lock|lockb)$/.test(path)) return splitFile(owner, repo, ref, path);
     return { owner, repo, ref, dir: path };
   }
@@ -120,7 +122,7 @@ export async function fetchRepoLockfile(
     );
   }
   throw new RepoError(
-    `Found nothing ${where}. Is the repository public and spelled right? For a monorepo, paste the link to the folder with the package-lock.json.`,
+    `Found no package.json or lockfile ${where}. Keyholders reads npm projects (JavaScript and TypeScript). If this is one, check that the repository is public and spelled right; for a monorepo, paste the link to the folder with the package.json.`,
   );
 }
 

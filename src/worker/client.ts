@@ -133,7 +133,7 @@ export class RelateClient {
     }
     await this.restart();
     return {
-      error: `Stopped after ${CONSOLE_LIMIT_MS / 1000} seconds, and the graph was reloaded. A variable-length pattern like -[:DEPENDS_ON*]-> between two unbound nodes enumerates every path; start it from one node, e.g. (:Package {name: 'debug'}), or use ANY SHORTEST.`,
+      error: `Stopped after ${CONSOLE_LIMIT_MS / 1000} seconds, and the graph was reloaded. The query had too many combinations to go through: a variable-length pattern like -[:DEPENDS_ON*]-> between two unbound nodes enumerates every path, and several unconnected MATCH patterns multiply. Start from one node, e.g. (:Package {name: 'debug'}), or use ANY SHORTEST.`,
       rows: 0, ms: CONSOLE_LIMIT_MS, wrote: false,
     };
   }
