@@ -3,7 +3,7 @@
 ## Mode
 
 - **In memory, in the browser:** `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`). It holds two graphs, everything in the lockfile and only what runs in production, and the toggle switches between them.
-- **Single file, for inspection:** the CLI writes every graph as a `.rl` file with the native Node.js client (`@relate/relate`). Committed in [`stores/`](../stores/): `node-red.rl` (the project the demo opens with), `acme-webshop.rl` (the worked example), `projects.rl` (five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`) and `shai-hulud-2.rl` (the worm analysis). A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WASM build.
+- **Single file, for inspection:** the CLI writes every graph it builds as a `.rl` file with the native Node.js client (`@relate/relate`). The committed stores in [`stores/`](../stores/): `node-red.rl` (the project the demo opens with), `acme-webshop.rl` (the worked example), `projects.rl` (five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`) and `shai-hulud-2.rl` (the worm analysis) are written the same way by the build scripts in [`scripts/`](../scripts/). A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WASM build.
 - **Served:** the same file behind `relate serve`: Bolt for Neo4j Browser and any Neo4j driver, the HTTP Query API, and MCP for coding agents ([below](#the-same-graph-in-the-neo4j-ecosystem)).
 
 ## Relate features used
@@ -17,7 +17,7 @@
 | `PROFILE` | The console shows the executed plan: operators, rows, db hits, time | [`src/App.tsx`](../src/App.tsx) | [docs](https://relatedb.ai/docs/reference/cypher/explain-and-profile/) |
 | `renderResult`, `isWasmTrap` | Any console result with nodes or paths is drawn as a graph; a trapped instance is replaced | [`src/worker/db.worker.ts`](../src/worker/db.worker.ts) | [docs](https://relatedb.ai/docs/reference/api/wasm/) |
 | Native Node.js client | The `keyholders` CLI builds the same graph and writes it to a file | [`src/cli/relate-node.ts`](../src/cli/relate-node.ts) | [docs](https://relatedb.ai/docs/guides/embed/node/) |
-| Single-file `.rl` store | `stores/acme-webshop.rl` and every `<project>.rl` the CLI writes | [`stores/`](../stores/) | [docs](https://relatedb.ai/docs/reference/storage/formats/) |
+| Single-file `.rl` store | The four committed stores in `stores/` and every `<project>.rl` the CLI writes | [`stores/`](../stores/) | [docs](https://relatedb.ai/docs/reference/storage/formats/) |
 | Read-only open | The committed store is opened read-only by tests and examples | [`test/store.test.ts`](../test/store.test.ts) | [docs](https://relatedb.ai/docs/guides/storage/read-only-and-follow/) |
 | One graph for two lockfiles: property patterns inside quantified paths (`-[:DEPENDS_ON {after: true}]->+`) | The trust diff: new accounts and the chain each one comes in through | [`src/core/diff.ts`](../src/core/diff.ts) | [docs](https://relatedb.ai/docs/reference/cypher/patterns/) |
 | `relate serve` over Bolt | The store in Neo4j Browser and any Neo4j driver | [below](#the-same-graph-in-the-neo4j-ecosystem) | [docs](https://relatedb.ai/docs/guides/serve/bolt/) |
