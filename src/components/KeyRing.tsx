@@ -4,6 +4,7 @@
 // on a sunflower spiral, so 40 accounts and 1,500 accounts both fill the ring.
 import { useMemo, useState } from "react";
 import type { RankedPerson } from "../core/graphdb";
+import { count } from "../core/plural";
 
 const SIZE = 420;
 const C = SIZE / 2;
@@ -45,7 +46,7 @@ export function KeyRing({ people, total, project, highlight, onPick }: {
   const named = dots.find((d) => d.p.person === highlight) ?? dots[0];
   const shown = hover ?? named?.p;
   const heavy = dots.filter((d) => d.heavy).length;
-  const summary = `${people.length} npm accounts can publish code that ${project} runs. ${heavy} of them can each reach at least 10% of its ${total} packages.`;
+  const summary = `${count(people.length, "npm account")} can publish code that ${project} runs. ${heavy} of them can ${heavy === 1 ? "" : "each "}reach at least 10% of its ${count(total, "package")}.`;
 
   return (
     <figure className="keyring">
@@ -67,7 +68,7 @@ export function KeyRing({ people, total, project, highlight, onPick }: {
             onMouseEnter={() => setHover(d.p)}
             onClick={() => onPick(d.p.person)}
           >
-            <title>{`${d.p.person}: ${d.p.reach} of ${total} packages (${Math.round(d.p.share * 100)}%)`}</title>
+            <title>{`${d.p.person}: ${d.p.reach} of ${count(total, "package")} (${Math.round(d.p.share * 100)}%)`}</title>
           </circle>
         ))}
         {/* The project, as a lock. */}
@@ -81,7 +82,8 @@ export function KeyRing({ people, total, project, highlight, onPick }: {
         {shown ? (
           <>
             <button type="button" className="kr-name" onClick={() => onPick(shown.person)}>{shown.person}</button>{" "}
-            can ship code to <strong>{shown.reach}</strong> of {total} packages ({Math.round(shown.share * 100)}%)
+            can ship code to <strong>{shown.reach}</strong> of {count(total, "package")} (
+{Math.round(shown.share * 100)}%)
           </>
         ) : null}
         <span className="kr-key">The lock is your project. Each dot is one npm account that can publish code it runs; closer and bigger means it reaches more; bright dots reach 10% or more of your packages. The ringed dot is the account drawn above.</span>

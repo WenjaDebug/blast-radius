@@ -119,7 +119,9 @@ For a project you bring yourself, the browser counts the maintainers listed on e
 
 ## Tools and AI use
 
-Relate (`@relate/relate-wasm` 1.5.0, `@relate/relate`, the `relate` CLI), React, Vite, TypeScript, Cytoscape.js, `semver`, `yaml`, `tsx`; data from the public npm registry and GitHub. Built with the help of AI coding assistants, directed and reviewed by the author; the submission description says how.
+Relate (`@relate/relate-wasm` 1.5.0, `@relate/relate`, the `relate` CLI), React, Vite, TypeScript, Cytoscape.js, `semver`, `yaml`, `tsx`; data from the public npm registry and GitHub.
+
+**How this was built.** Keyholders was built in an AI-native workflow with Claude Code: coding agents implemented each feature on its own branch, every change went through a pull request with screenshots and live tests, and separate agents acted as a strict jury each round, whose findings drove the next fixes. All numbers come from public npm and GitHub data.
 
 ## License
 

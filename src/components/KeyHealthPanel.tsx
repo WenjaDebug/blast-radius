@@ -3,6 +3,7 @@
 // projects; for any other project it is in the CLI, because it needs one
 // large npm request per package.
 import { day } from "../core/day";
+import { count, noun } from "../core/plural";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { RelateClient } from "../worker/client";
 import type { HistorySnapshot, KeyActivity, SilentKey, SilentSummary, SleepingKey, Unattended } from "../core/keys";
@@ -106,11 +107,11 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
       {a && a.accounts > 0 && (
         <>
           <p className="headline">
-            <strong>{idle}</strong> of the {a.accounts} accounts that can publish code here have not released any of it in two years
-            {" "}({a.asleep}) or ever ({a.never}). Their keys still work. Code one of them can publish runs in{" "}
-            <strong>{a.sleepingReach}</strong> of {a.packages} packages ({pct(a.sleepingReach, a.packages)}%).
+            <strong>{idle}</strong> of the {count(a.accounts, "account")} that can publish code here {noun(idle, "has", "have")} not released any of it in two years
+            {" "}({a.asleep}) or ever ({a.never}). {idle === 1 ? "Its key still works. Code it" : "Their keys still work. Code one of them"} can publish runs in{" "}
+            <strong>{a.sleepingReach}</strong> of {count(a.packages, "package")} ({pct(a.sleepingReach, a.packages)}%).
           </p>
-          <div className="kh-split" role="img" aria-label={`${a.active} accounts released here in the last two years, ${a.asleep} not in two years, ${a.never} never`}>
+          <div className="kh-split" role="img" aria-label={`${count(a.active, "account")} released here in the last two years, ${a.asleep} not in two years, ${a.never} never`}>
             <span className="kh-active" style={{ flexGrow: a.active }}>{a.active} in use</span>
             <span className="kh-asleep" style={{ flexGrow: a.asleep }}>{a.asleep} asleep</span>
             <span className="kh-never" style={{ flexGrow: a.never }}>{a.never} never used</span>
@@ -161,7 +162,8 @@ export function KeyHealthPanel({ client, historyId, scope, loadCount, onPerson, 
               </p>
               <ul className="points">
                 <li><strong>{keys!.silent.summary.packages} {keys!.silent.summary.packages === 1 ? "package" : "packages"}</strong> here {keys!.silent.summary.packages === 1 ? "is" : "are"} published this way, by {keys!.silent.summary.silentPairs} of the {keys!.silent.summary.pairs} pairs of an account and a package it can publish.</li>
-                <li>Their code runs in {keys!.silent.summary.silentReach} of the {a.packages} packages.</li>
+                <li>Their code runs in {keys!.silent.summary.silentReach} of the {count(a.packages, "package")}.</li>
+
                 <li>The accounts with the widest reach through such keys alone: {keys!.silent.top.slice(0, 3).map((t) => `${t.person} (${t.reach})`).join(", ")}.</li>
                 <li>What helps here is a release-age delay.</li>
               </ul>

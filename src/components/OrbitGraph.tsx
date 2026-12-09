@@ -8,6 +8,7 @@
 // ones are the packages of the spread, the faint ones the rest of the project.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ROOT_KEY } from "../core/lockfile";
+import { count as plural } from "../core/plural";
 import type { Spread } from "./BlastGraph";
 
 const ACCOUNT = "\u0000account";
@@ -139,7 +140,7 @@ function layout(spread: Spread, chains: string[][], others: number): Scene {
 // The two flat views. "paths": only the shortest chains, in layers from the
 // project to the account, every name printed. "rings": every affected package,
 // seen from straight above, the account in the middle and one ring per hop.
-const plural2 = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "package" : "packages"}`;
+const plural2 = (n: number) => plural(n, "package");
 const bareList = (xs: string[]) => { const u = [...new Set(xs)]; return u.length > 3 ? `${u.slice(0, 3).join(", ")} and ${u.length - 3} more` : u.length < 2 ? u.join("") : `${u.slice(0, -1).join(", ")} and ${u.at(-1)}`; };
 
 function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings", tall: boolean): Scene {
@@ -661,17 +662,18 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
   return (
     <div>
       <div ref={box} className="graph orbit" style={{ height }}>
-        <canvas ref={canvas} role="img" aria-label={`${counted} of ${total} packages light up${spread.account ? ` when the account ${spread.account} is taken over` : ""}, ${view === "paths" ? "drawn as chains to" : "around"} ${projectName}.`} />
+        <canvas ref={canvas} role="img" aria-label={`${counted} of ${plural(total, "package")} light${counted === 1 ? "s" : ""} up${spread.account ? ` when the account ${spread.account} is taken over` : ""}, ${view === "paths" ? "drawn as chains to" : "around"} ${projectName}.`} />
       </div>
       <p className="hint graph-caption">
         {pick && pick !== ACCOUNT && pick !== ROOT_KEY
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
           : view === "paths"
             ? !spread.account
-              ? <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} and {shown - inPlay < counted - inPlay ? `${shown - inPlay} of the ${counted - inPlay}` : counted - inPlay === 1 ? "the 1 package" : `all ${counted - inPlay}`} {shown - inPlay < counted - inPlay || counted - inPlay !== 1 ? "packages" : ""} that would load it, and {projectName}{shown < counted ? <>: those on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} to {projectName}. Rings shows all {counted - inPlay}.</> : "."}</>
-              : <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>{counted === 1 ? "The 1 affected package" : `All ${counted.toLocaleString("en")} affected packages`}, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
+              ? <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} and {shown - inPlay < counted - inPlay ? `${shown - inPlay} of the ${plural(counted - inPlay, "package")}` : counted - inPlay === 1 ? "the one package" : `all ${plural(counted - inPlay, "package")}`} that would load it, and {projectName}{shown < counted ? <>: those on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} to {projectName}. Rings shows {counted - inPlay === 1 ? "it" : `all ${counted - inPlay}`}.</> : "."}</>
+              : <>{shown < counted ? <>{shown} of the {plural(counted, "affected package")}, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>{counted === 1 ? "The one affected package" : `All ${plural(counted, "affected package")}`}, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
             : <>{spread.account
-              ? <>All {counted.toLocaleString("en")} affected packages are lit</>
+              ? <>{counted === 1 ? "The one affected package is lit" : `All ${plural(counted, "affected package")} are lit`}</>
+
               : <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} (orange) and the {plural2(counted - inPlay)} that would run it (red)</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>. Each ring is one step further from {spread.account ? "the account" : "the poisoned package"}</> : null}. {touch ? "Tap" : "Click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
       </p>

@@ -267,7 +267,7 @@ export function BlastGraph({ spread, projectName, onSelect, maxHeight = 560, fil
             ? <>{chainCount} of the {allCount} affected packages shown, on the {drawnPaths.length < spread.paths.length ? `${drawnPaths.length} shortest chains` : "shortest chains"}. </>
             : <>The shortest chain through each direct dependency. </>}
         {allCount > chainCount && (
-          <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the shortest chains" : `Show all ${allCount} packages`}</button>
+          <button className="link" onClick={() => setFull(!full)}>{full ? "Show only the shortest chains" : allCount === 1 ? "Show the one package" : `Show all ${allCount} packages`}</button>
         )}
       </p>
       <p className="hint graph-legend">
