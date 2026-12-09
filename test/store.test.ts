@@ -24,10 +24,10 @@ function readOnlyStore(path: string): RelateLike {
   };
 }
 
-describe("stores/acme-webshop.rl", () => {
+describe.each(["acme-webshop", "node-red"])("stores/%s.rl", (name) => {
   it("matches the WebAssembly build on the same example", () => {
-    const store = new GraphDb(readOnlyStore(new URL("../stores/acme-webshop.rl", import.meta.url).pathname));
-    const dir = new URL("../public/examples/acme-webshop/", import.meta.url);
+    const store = new GraphDb(readOnlyStore(new URL(`../stores/${name}.rl`, import.meta.url).pathname));
+    const dir = new URL(`../public/examples/${name}/`, import.meta.url);
     const wasm = new GraphDb(newRelate());
     wasm.load(
       forPlatform(parseLockfile(readFileSync(new URL("package-lock.json", dir), "utf8"))),

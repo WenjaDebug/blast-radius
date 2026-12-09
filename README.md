@@ -103,6 +103,25 @@ npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 
 Quantified paths with `ANY SHORTEST`, `CALL` subqueries, a full-text index, temporal types, explicit transactions for a rolled-back takeover, `PROFILE` in the page's console. The feature table with a file for each row: [docs/relate.md](docs/relate.md). Everything Relate offers and what was tried and dropped: [docs/relate-features.md](docs/relate-features.md).
 
+## Where the data lives
+
+Single-file Relate stores in [`stores/`](stores/), committed so you can inspect the graph without running anything else:
+
+| Store | What is in it |
+| --- | --- |
+| [`stores/node-red.rl`](stores/node-red.rl) | Node-RED, the project the demo opens with: 893 packages (385 in production), the accounts that can publish them and their release history |
+| [`stores/acme-webshop.rl`](stores/acme-webshop.rl) | The example web shop worked through in [docs/numbers.md](docs/numbers.md) |
+| [`stores/projects.rl`](stores/projects.rl) | Five real projects in one graph: 37 accounts can publish code that runs in all five |
+| [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl) | The worm analysis in [docs/worm-reach.md](docs/worm-reach.md) |
+
+```sh
+relate --database stores/node-red.rl --read-only \
+  "MATCH (p:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev RETURN count(DISTINCT p) AS accounts"   # 169
+relate serve --bolt 7687 --database stores/node-red.rl --read-only   # then Neo4j Browser, see docs/neo4j-browser.md
+```
+
+A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WebAssembly build in the page. `npx tsx scripts/build-store.ts node-red` writes them again; the CLI writes a `<project>.rl` for any lockfile you give it.
+
 ## For judges
 
 | Criterion | Where to look |
