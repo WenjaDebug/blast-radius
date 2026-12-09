@@ -53,6 +53,11 @@ export function ResultGraph({ nodes, rels, projectName }: { nodes: GraphNode[]; 
     const onlyDeps = rels.length > 0 && rels.every((r) => r.type === "DEPENDS_ON");
     const drawn = rels.filter((r) => ids.has(String(r.start_node)) && ids.has(String(r.end_node)));
     const placed = onlyDeps && root ? rows(String(root.id), [...ids], drawn.map((r) => [String(r.start_node), String(r.end_node)])) : null;
+    // One node joined to most of the others (an account and what it can
+    // publish): that node in the middle, the rest on a ring, labels apart.
+    const degree = new Map<string, number>();
+    for (const r of drawn) for (const id of [String(r.start_node), String(r.end_node)]) degree.set(id, (degree.get(id) ?? 0) + 1);
+    const star = nodes.length > 5 && Math.max(0, ...degree.values()) >= 0.6 * (nodes.length - 1);
     const cy = cytoscape({
       container: box.current,
       // A handful of nodes would otherwise fill the box at a huge zoom.
@@ -79,7 +84,9 @@ export function ResultGraph({ nodes, rels, projectName }: { nodes: GraphNode[]; 
         ? { name: "preset", positions: placed, fit: true, padding: 30 }
         : onlyDeps && root
         ? { name: "breadthfirst", directed: true, roots: [String(root.id)], spacingFactor: 0.9 }
-        : { name: "cose", animate: false, nodeRepulsion: () => 8000, idealEdgeLength: () => 60 }) as cytoscape.LayoutOptions,
+        : star
+        ? { name: "concentric", concentric: (n: cytoscape.NodeSingular) => n.degree(false), levelWidth: () => 1, minNodeSpacing: 60, padding: 30, animate: false }
+        : { name: "cose", animate: false, nodeRepulsion: () => 40000, idealEdgeLength: () => 110, nodeOverlap: 40, nodeDimensionsIncludeLabels: true, padding: 30 }) as cytoscape.LayoutOptions,
     });
     return () => cy.destroy();
   }, [nodes, rels, projectName]);

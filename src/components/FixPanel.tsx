@@ -37,7 +37,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
   const measuredSteps = swaps.filter(([name]) => inPlan.has(name));
   const otherSwaps = swaps.filter(([name]) => !inPlan.has(name));
   return (
-    <div className="fix-plan">
+    <div className="fix-plan" id="fix-plan">
       <h3>The changes that cut the most accounts here</h3>
       {plan.steps.length === 0 ? (
         <p>No single direct dependency brings more than one account that nothing else brings, so dropping packages will not shrink this number. Locking versions (below) is what helps.</p>
