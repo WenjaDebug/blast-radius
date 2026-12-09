@@ -99,10 +99,13 @@ const plainError = (raw: string, q = "") => {
   return `Relate could not read the query: ${body}${at && (at[1] !== "0" || at[2] !== "0") ? ` (line ${at[1]}, column ${at[2]})` : ""}.`.replace(/\.\.$/, ".");
 };
 // Labels and relationship types a query names, to explain an empty answer.
-const namedIn = (q: string) => ({
-  labels: [...q.matchAll(/\(\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*)/g)].map((x) => x[1]),
-  types: [...q.matchAll(/\[\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*(?:\s*\|\s*[A-Za-z_]\w*)*)/g)].flatMap((x) => x[1].split("|").map((t) => t.trim())),
-});
+const namedIn = (raw: string) => {
+  const q = raw.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+  return {
+    labels: [...q.matchAll(/\(\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*)/g)].map((x) => x[1]),
+    types: [...q.matchAll(/\[\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*(?:\s*\|\s*[A-Za-z_]\w*)*)/g)].flatMap((x) => x[1].split("|").map((t) => t.trim())),
+  };
+};
 const fmtMs = (ms: number) => (ms < 1 ? ms.toFixed(2) : ms < 10 ? ms.toFixed(1) : Math.round(ms).toString());
 
 function Plan({ step }: { step: PlanStep }) {
@@ -128,7 +131,7 @@ export function AskGraph({ client, projectName, scopeLabel, focus }: { client: R
     setRunning(true);
     try {
       const r = await client.console(q, p);
-      if (!r.error && r.rows === 0) r.note = await unknownNames(q);
+      if (!r.error && r.rows === 0) r.note = await unknownNames(q).catch(() => undefined);
       r.query = q;
       setResult(r);
     } catch (e) {
@@ -137,16 +140,14 @@ export function AskGraph({ client, projectName, scopeLabel, focus }: { client: R
       setRunning(false);
     }
   };
-  // An empty answer because of a typo (:Persn) should say so.
-  const schema = useRef<{ labels: string[]; types: string[] } | null>(null);
+  // An empty answer because of a typo (:Persn) should say so. Asked each time:
+  // a loaded project gains release links in the background.
   const unknownNames = async (q: string) => {
     const used = namedIn(q);
     if (!used.labels.length && !used.types.length) return undefined;
-    if (!schema.current) {
-      const col = async (stmt: string) => ((await client.console(stmt, false)).table?.rows ?? []).map((r) => cell(r[0]));
-      schema.current = { labels: await col("CALL db.labels() YIELD label RETURN label"), types: await col("CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType") };
-    }
-    const { labels, types } = schema.current;
+    const col = async (stmt: string) => ((await client.console(stmt, false)).table?.rows ?? []).map((r) => cell(r[0]));
+    const labels = await col("CALL db.labels() YIELD label RETURN label");
+    const types = await col("CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType");
     if (!labels.length) return undefined;
     const badL = [...new Set(used.labels.filter((l) => !labels.includes(l)))];
     const badT = [...new Set(used.types.filter((t) => !types.includes(t)))];

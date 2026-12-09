@@ -240,11 +240,11 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
       let ring = [ROOT_KEY];
       while (ring.length) {
         const next: string[] = [];
-        for (const [a, b] of spread.edges) if (ring.includes(a) && !near.has(b)) { near.set(b, near.get(a)! + 1); next.push(b); }
+        for (const a of ring) for (const b of out.get(a) ?? []) if (keys.has(b) && !near.has(b)) { near.set(b, near.get(a)! + 1); next.push(b); }
         ring = next;
       }
       for (const k of keys) if (near.get(k) === layerOf.get(k)) exactAt.add(k);
-    }
+    } else for (const k of keys) exactAt.add(k);
     for (const k of keys) {
       const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
       const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
