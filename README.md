@@ -101,6 +101,7 @@ npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 (:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON {range, kind}]-(:Package)   // can publish the next version
 (:Person)-[:PUBLISHED]->(:Package)                                         // uploaded the version you run
 (:Person)-[:RELEASED {first, last, releases, attested}]->(:Package)        // release history: is the key in use?
+(:Package)-[:BUNDLES]->(:Package)                                          // ships inside it: only the bundler's accounts can change it
 ```
 
 Quantified paths with `ANY SHORTEST`, `CALL` subqueries, a full-text index, temporal types, explicit transactions for a rolled-back takeover, `PROFILE` in the page's console. The feature table with a file for each row: [docs/relate.md](docs/relate.md). Everything Relate offers and what was tried and dropped: [docs/relate-features.md](docs/relate-features.md).
@@ -138,7 +139,7 @@ A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as 
 
 For a project you bring yourself, the browser counts the maintainers listed on each package's latest release, the CLI npm's exact write-access list, so the page can show more accounts than the CLI; the bundled examples use the exact lists. Everything is resolved for one machine (Linux x64). The blast radius is structural: who *would* run a package's code, not whether a version is vulnerable. All of it: [docs/limitations.md](docs/limitations.md).
 
-**What the graph does not do.** It does not make a coding agent more accurate: in our own [agent evaluation](eval/README.md), an agent with a shell answered about as accurately as the same agent with the graph. The case for Relate here is that one store answers the page, the CLI, CI, Neo4j Browser and an agent with the same queries, and that "what if" is a write in a transaction that is rolled back.
+**What the graph does not do.** It does not make a coding agent more accurate: in our own [agent evaluation](eval/README.md), an agent with a shell answered about as accurately as the same agent with the graph (30 of 30 with the graph, 27 of 30 without, in the first set; the later sets tied). What the graph changed: in the first set a median of 19 seconds a question instead of 51 (npm's maintainer lists were already in the graph), and an agent with nothing but two read-only Cypher tools, no shell and no network, gets the same answers. The case for Relate here is that one store answers the page, the CLI, CI, Neo4j Browser and an agent with the same queries, and that "what if" is a write in a transaction that is rolled back.
 
 ## Tools and AI use
 
