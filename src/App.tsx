@@ -1163,12 +1163,12 @@ export default function App() {
         {stats && graph && top && !noAccounts && (
           <aside className="stage-panel">
             <div className="tabs" role="tablist">
-              {(["accounts", "attacks", ...((ka && ka.accounts > 0) || keySum?.pending ? (["keys"] as const) : []), "fix", "cypher"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab on" : "tab"} disabled={t === "keys" && !ka} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
+              {(["accounts", "attacks", "keys", "fix", "cypher"] as const).map((t) => (
+                <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls="stage-tabpanel" className={tab === t ? "tab on" : "tab"} onClick={() => setTab(t)}>{t === "accounts" ? "Accounts" : t === "attacks" ? "Attacks" : t === "keys" ? "Keys" : t === "fix" ? "Fix" : "Cypher"}</button>
               ))}
             </div>
             {tab === "accounts" && (
-              <div className="tab-body">
+              <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 <p className="hint">The accounts that reach furthest into {graph.projectName}. Pick one to draw what a takeover would reach.</p>
                 <ol className="pick-list">
                   {people.slice(0, typeof window !== "undefined" && window.innerWidth >= 1000 && window.innerHeight >= 860 ? 9 : 7).map((r, i) => (
@@ -1183,7 +1183,7 @@ export default function App() {
               </div>
             )}
             {tab === "attacks" && (
-              <div className="tab-body">
+              <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 <p className="hint">Three real npm takeovers, replayed on this project's graph, the one that reaches furthest here first.</p>
                 <ol className="pick-list">
                   {attacks.map(({ inc, reach }) => (
@@ -1199,8 +1199,18 @@ export default function App() {
                 <p className="hint"><a href="#attacks">Or test your own what-if ↓</a></p>
               </div>
             )}
+            {tab === "keys" && !(ka && keySum?.keys) && (
+              <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
+                {keySum?.pending ? <p className="hint">Reading when each account last released…</p> : (
+                  <p className="hint">
+                    Which keys are still in use needs the release history of every package, one large npm request each, so the page carries it only for the example projects.
+                    For this project, the command-line tool prints the sleeping keys: <code>keyholders package-lock.json</code>. <a href="#keys">Sleeping keys ↓</a>
+                  </p>
+                )}
+              </div>
+            )}
             {tab === "keys" && ka && keySum?.keys && (
-              <div className="tab-body">
+              <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 <p className="hint">A key is an account's right to publish a package. {ka.active} of the {count(ka.accounts, "account")} that hold one here {ka.active === 1 ? "has" : "have"} used it in the last two years. An unused key is an unwatched one. The unused ones with the widest reach:</p>
                 <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
                   <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
@@ -1220,7 +1230,7 @@ export default function App() {
               </div>
             )}
             {tab === "fix" && (
-              <div className="tab-body">
+              <div className="tab-body" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 {fix && fix.steps.length > 0 && directCount > 1 ? (
                   <>
                     <p className="hint">The changes that cut the most accounts, recounted by Relate after each step.</p>
@@ -1236,7 +1246,7 @@ export default function App() {
               </div>
             )}
             {tab === "cypher" && (
-              <div className="tab-body cypher-tab">
+              <div className="tab-body cypher-tab" role="tabpanel" id="stage-tabpanel" aria-labelledby={`tab-${tab}`}>
                 <p className="hint">The statements behind this graph, as sent to Relate. <a href="#ask">Write your own ↓</a></p>
                 <QueryPanel open title="Queries" names={focus?.kind === "incident" ? ["requestsFor", "upstreamOf"] : focus?.kind === "package" ? ["blastCount", "spreadPaths"] : ["personBlast", "spreadPaths"]} />
               </div>
@@ -1754,7 +1764,7 @@ export default function App() {
       <footer>
         {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {count(allStats.all.packages, "package")} and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
 <p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
-        {source?.snapshot && <p><strong>Data.</strong> Publish rights for this example: npm, {day(source.snapshot.takenAt)}.{world ? <> npm-wide figures: {day(world.takenAt)}.</> : null} For your own project the page asks npm live.</p>}
+        {source?.snapshot && <p><strong>Data.</strong> Publish rights for this example: npm, {day(source.snapshot.takenAt)}.{ka?.asOf ? <> Release history: {day(ka.asOf)}.</> : null}{world ? <> npm-wide figures: {day(world.takenAt)}.</> : null} For your own project the page asks npm live.</p>}
         <p><strong>Built with <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>
         <p className="foot-links"><a href="#words" onClick={() => { const d = document.getElementById("words") as HTMLDetailsElement | null; if (d) d.open = true; }}>Words used on this page</a> · <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">Source on GitHub</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT licence</a> · <a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/numbers.md" target="_blank" rel="noreferrer">How the numbers are checked</a></p>
         <details className="foot-more">
