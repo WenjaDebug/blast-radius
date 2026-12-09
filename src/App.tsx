@@ -1114,7 +1114,7 @@ export default function App() {
                       <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
                         <span className="pick-name">{inc.title}</span>
                         <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages poisoned on npm`}, online for {inc.window}</span>
-                        {reach !== null && <span className={reach ? "pick-reach" : "pick-reach safe"}>{reach ? `Here: ${plural(reach, "package")} would have run it` : `Here: misses ${graph.projectName}`}</span>}
+                        {reach !== null && <span className={reach ? "pick-reach" : "pick-reach safe"}>{reach ? `Here: ${plural(reach, "package")} would have run it` : `Would not have reached ${graph.projectName}`}</span>}
                       </button>
                     </li>
                   ))}
@@ -1261,7 +1261,7 @@ export default function App() {
           {focus.publishes > 0 ? (
             <p>
               <code>{focus.person}</code> can publish {focus.publishes} of the package versions you install. Counting everything that depends on them,{" "}
-              {packagesIn(focus.affected)} packages{focus.affected.includes(ROOT_KEY) ? ", and your project," : ""} would run whatever it publishes.
+              {plural(packagesIn(focus.affected), "package")}{focus.affected.includes(ROOT_KEY) ? ", and your project," : ""} would run whatever it publishes.
             </p>
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
