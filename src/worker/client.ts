@@ -116,6 +116,10 @@ export class RelateClient {
   maintained(person: string) { return this.call<string[]>({ op: "maintained", person }); }
   // Any statement, from the console. A watchdog stops it after CONSOLE_LIMIT_MS.
   async console(query: string, profile: boolean): Promise<ConsoleResult> {
+    // The worker answers in order. While the page is still loading (release
+    // history, rankings) the query waits its turn, and that wait must not count
+    // against it: start the watchdog once the work queued before it is done.
+    await this.call<null>({ op: "idle" });
     let timer = 0;
     const stopped = new Promise<"stopped">((resolve) => { timer = window.setTimeout(() => resolve("stopped"), CONSOLE_LIMIT_MS); });
     const running = this.call<ConsoleResult>({ op: "console", query, profile });

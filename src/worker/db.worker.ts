@@ -57,7 +57,8 @@ export type Request =
   | { op: "loadBefore"; graph: DependencyGraph; maintainers: Maintainers }
   | { op: "diff" }
   | { op: "history"; snap: HistorySnapshot }
-  | { op: "keys"; limit?: number };
+  | { op: "keys"; limit?: number }
+  | { op: "idle" };
 
 // "Ask the graph yourself": any statement, as Relate returns it, ready to draw.
 export interface PlanStep { op: string; details: string; rows: number; hits: number; ms: number; children: PlanStep[] }
@@ -183,6 +184,7 @@ function handle(dbs: Record<Scope, GraphDb>, req: Request): unknown {
       return { prod: dbs.prod.stats(), all: dbs.all.stats() };
     }
     case "scope": scope = req.scope; return dbs[scope].stats();
+    case "idle": return null; // answered once every earlier request is done
     case "replay": return g.replay(req.packages);
     case "stats": return g.stats();
     case "blast": return g.blast(req.key);

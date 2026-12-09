@@ -14,7 +14,7 @@ import { GraphDb, type Maintainers } from "../core/graphdb";
 import { fetchRepoLockfile, parseRepoInput } from "../core/github";
 import { DEFAULT_PLATFORM, directDependencies, focusWorkspaces, forPlatform, parseLockfile, productionOnly, ROOT_KEY, workspaceAt, onRegistry, type DependencyGraph } from "../core/lockfile";
 import { fetchMaintainers, fetchReleases, type FetchProgress, type Publishers, type Releases } from "../core/npmMeta";
-import { loadDiff, trustDiff, type TrustDiff } from "../core/diff";
+import { loadDiff, sameAccounts, trustDiff, type TrustDiff } from "../core/diff";
 import { openNativeStore } from "./relate-node";
 import { lockfileAfterChange } from "./whatif";
 import { looksLikePnpm } from "../core/pnpm";
@@ -652,7 +652,7 @@ export function formatDiff(d: TrustDiff): string[] {
   }
   if (d.removed.length) out.push(`Gone: ${d.removed.join(", ")}.`);
   if (d.newSingle.length) out.push(`New packages only one account can publish: ${d.newSingle.map((s) => `${s.name} (${s.account})`).join(", ")}.`);
-  if (!d.added.length && !d.removed.length) out.push("No account was added or removed.");
+  if (!d.added.length && !d.removed.length) out.push(`No account was added or removed. ${sameAccounts(d.packages)}`);
   return out;
 }
 

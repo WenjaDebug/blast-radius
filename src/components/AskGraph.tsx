@@ -1,12 +1,16 @@
 // "Ask the graph yourself": a Cypher console on the same Relate graph the app
 // queries, so anyone can check our numbers or ask their own question.
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { RelateClient } from "../worker/client";
 import type { ConsoleResult, PlanStep } from "../worker/db.worker";
 
 const ResultGraph = lazy(() => import("./ResultGraph").then((m) => ({ default: m.ResultGraph })));
 
-const EXAMPLES: Array<{ title: string; query: string }> = [
+// Four examples follow one package of the loaded project: the one most other
+// packages depend on, preferring one the project does not use directly, so the
+// chain from the project to it has links worth drawing.
+export interface Focus { key: string; name: string }
+const examples = (f: Focus): Array<{ title: string; query: string }> => [
   {
     title: "The headline number",
     query: `// Accounts that can publish a package this project runs
@@ -30,16 +34,16 @@ ORDER BY dependents DESC
 LIMIT 10`,
   },
   {
-    title: "How does the project reach debug?",
-    query: `// Every shortest chain from your project to any copy of debug, drawn
-MATCH path = ALL SHORTEST (:Package {key: '<root>'})-[:DEPENDS_ON]->+(:Package {name: 'debug'})
+    title: `How does the project reach ${f.name}?`,
+    query: `// The five shortest chains from your project to ${f.key}, drawn
+MATCH path = SHORTEST 5 (:Package {key: '<root>'})-[:DEPENDS_ON]->+(:Package {key: '${f.key}'})
 RETURN path`,
   },
   {
-    title: "Who can publish debug?",
-    query: `// The accounts that can publish debug, and everything else they publish here
+    title: `Who can publish ${f.name}?`,
+    query: `// The accounts that can publish ${f.name}, and everything else they publish here
 MATCH (p:Person)-[m:MAINTAINS]->(k:Package)
-WHERE EXISTS { (p)-[:MAINTAINS]->(:Package {name: 'debug'}) }
+WHERE EXISTS { (p)-[:MAINTAINS]->(:Package {name: '${f.name}'}) }
 RETURN p, m, k`,
   },
   {
@@ -52,10 +56,9 @@ ORDER BY shared DESC
 LIMIT 10`,
   },
   {
-    title: "How many ways lead to debug?",
-    query: `// Chains from your project to debug 4, grouped by length, shortest first
-MATCH (root:Package {key: '<root>'}), (t:Package {name: 'debug'})
-WHERE t.version STARTS WITH '4.'
+    title: `How many ways lead to ${f.name}?`,
+    query: `// Chains from your project to ${f.key}, grouped by length, shortest first
+MATCH (root:Package {key: '<root>'}), (t:Package {key: '${f.key}'})
 MATCH p = SHORTEST 3 GROUPS (root)-[:DEPENDS_ON]->+(t)
 RETURN length(p) AS links, count(*) AS chains, collect([n IN nodes(p)[1..] | n.name])[..2] AS examples
 ORDER BY links`,
@@ -100,7 +103,8 @@ function Plan({ step }: { step: PlanStep }) {
   );
 }
 
-export function AskGraph({ client, projectName, scopeLabel }: { client: RelateClient; projectName: string; scopeLabel: string }) {
+export function AskGraph({ client, projectName, scopeLabel, focus }: { client: RelateClient; projectName: string; scopeLabel: string; focus: Focus }) {
+  const EXAMPLES = useMemo(() => examples(focus), [focus]);
   const [query, setQuery] = useState(EXAMPLES[1].query);
   const [profile, setProfile] = useState(false);
   const [result, setResult] = useState<ConsoleResult | null>(null);

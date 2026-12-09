@@ -18,6 +18,9 @@ export interface TrustDiff {
   added: AddedAccount[]; // can publish something after the update and nothing before
   removed: string[];
   newSingle: Array<{ name: string; account: string }>; // newly installed packages only one account can publish
+  // What changed below the accounts, by package name: an update that only moves
+  // versions changes no account, and the page should say so rather than look empty.
+  packages: { added: number; removed: number; changed: number };
 }
 
 const COUNTED = `k.key <> '${ROOT_KEY}' AND NOT coalesce(k.workspace, false)`;
@@ -65,7 +68,39 @@ export const DIFF_QUERIES = {
     WHERE size(accounts) = 1
     RETURN DISTINCT k.name AS name, accounts[0] AS account
     ORDER BY name`,
+  // Per package name: installed only after (added), only before (removed), or
+  // on both sides with a different set of versions (changed).
+  packages: `
+    MATCH (k:Package) WHERE ${COUNTED}
+    WITH k.name AS name,
+         collect(CASE WHEN k.before THEN k.version END) AS was,
+         collect(CASE WHEN k.after THEN k.version END) AS now
+    RETURN sum(CASE WHEN size(was) = 0 THEN 1 ELSE 0 END) AS added,
+           sum(CASE WHEN size(now) = 0 THEN 1 ELSE 0 END) AS removed,
+           sum(CASE WHEN size(was) > 0 AND size(now) > 0 AND (any(v IN now WHERE NOT v IN was) OR any(v IN was WHERE NOT v IN now)) THEN 1 ELSE 0 END) AS changed`,
 };
+
+// The package changes in words: "12 packages moved to another version, 3 are
+// new and 1 is gone", or null when both install the same.
+export function packageChanges(p: TrustDiff["packages"]): string | null {
+  const n = (x: number, one: string, many: string) => `${x.toLocaleString("en")} ${x === 1 ? one : many}`;
+  const parts = [
+    p.changed ? n(p.changed, "package moved to another version", "packages moved to another version") : "",
+    p.added ? n(p.added, p.changed ? "is new" : "package is new", p.changed ? "are new" : "packages are new") : "",
+    p.removed ? n(p.removed, p.changed || p.added ? "is gone" : "package is gone", p.changed || p.added ? "are gone" : "packages are gone") : "",
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
+// The line for an update that adds and removes no account, so it does not read
+// as "nothing changed" when versions did.
+export function sameAccounts(p: TrustDiff["packages"]): string {
+  const moved = packageChanges(p);
+  if (!moved) return "Both lockfiles install the same packages.";
+  const line = moved[0].toUpperCase() + moved.slice(1);
+  return p.changed || p.added ? `${line}, and every account behind them could already publish code here.` : `${line}.`;
+}
 
 // Loads both lockfiles into one graph (replacing what it held).
 export function loadDiff(g: GraphDb, before: DependencyGraph, after: DependencyGraph, mBefore: Maintainers, mAfter: Maintainers): void {
@@ -130,5 +165,6 @@ export function trustDiff(g: GraphDb): TrustDiff {
     added: g.run<AddedAccount>(DIFF_QUERIES.added).map((a) => ({ ...a, packages: [...a.packages].sort() })),
     removed: g.run<{ person: string }>(DIFF_QUERIES.removed).map((r) => r.person),
     newSingle: g.run<{ name: string; account: string }>(DIFF_QUERIES.newSingle),
+    packages: g.run<{ added: number; removed: number; changed: number }>(DIFF_QUERIES.packages)[0] ?? { added: 0, removed: 0, changed: 0 },
   };
 }
