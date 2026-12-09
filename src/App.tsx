@@ -637,6 +637,11 @@ export default function App() {
       try {
         g = await resolveManifest({ name: `a project that installs ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${count(k, "package")}`) });
       } catch (e) {
+        if (e instanceof Error && /Could not reach registry\.npmjs\.org/.test(e.message)) {
+          const down = new Error(`Could not reach registry.npmjs.org to resolve "${spec}". A network filter can block it. Upload the lockfile instead, or try one of the examples above.`);
+          down.name = "RepoError";
+          throw down;
+        }
         if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
         // A bare word is read as an npm package. Most people who see this meant a repository.
         const hint = new Error(`No npm package could be loaded as "${name}". For a GitHub project, enter owner/name or paste its link. A private one cannot be read from here: upload its lockfile instead.`);
@@ -957,7 +962,7 @@ export default function App() {
       total > 1
         ? <>{total} packages get a poisoned version on npm. {graph.projectName} uses {hit.length === 1 ? "one of them" : `${hit.length} of them`}: <strong className="amber">{names}</strong>, the orange dot{hit.length === 1 ? "" : "s"}.</>
         : <>A poisoned version of <strong className="amber">{names}</strong>, the orange dot, goes onto npm. {graph.projectName} uses it.</>,
-      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {count(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> A package does not have to use {via.end} itself: {via.who}, for example, only uses {via.through}, which uses {via.end}.</> : null}</>,
+      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {count(packagesIn(focus.replay.fresh.affected), "package")} in all. The picture draws the ones on the shortest chains.</>}{via && via.who !== graph.projectName ? <> A package does not have to use {via.end} itself: {via.who}, for example, only uses {via.through}, which uses {via.end}.</> : null}</>,
       <>{graph.projectName}, the ringed dot marked "your project", installs {packagesIn(focus.replay.fresh.affected) === 1 ? "it" : "all of them"}, so the attacker's code {whatIf ? "runs" : "would have run"} in {graph.projectName}.</>,
     ];
   })();

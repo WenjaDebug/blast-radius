@@ -73,6 +73,8 @@ export interface ConsoleResult {
   graph?: { nodes: GraphNode[]; rels: GraphRel[] };
   text?: string;
   plan?: PlanStep;
+  note?: string; // the console's own hint, e.g. a label the graph does not have
+  query?: string; // the statement this answers
 }
 const MAX_ROWS = 200;
 const MAX_NODES = 300;

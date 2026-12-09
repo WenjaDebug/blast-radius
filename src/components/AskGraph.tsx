@@ -85,14 +85,24 @@ ORDER BY packages DESC`,
 // Strings come back as Cypher literals ("qix"); show them without the quotes.
 const cell = (c: string) => (/^".*"$/s.test(c) ? JSON.parse(c) as string : c);
 // Relate's parser message, without its prefixes and the doubled position.
-const plainError = (m: string) => {
+const plainError = (raw: string, q = "") => {
+  let m = raw;
   if (/empty query/i.test(m)) return "Write a query first, or pick one of the examples above.";
   // The console's own messages (read-only, stopped) are already plain.
   if (/^(The console is read-only|Stopped after)/.test(m)) return m;
   const at = m.match(/at line (\d+), col (\d+)/);
+  // Relate echoes the query line and a caret under it; the line and column say the same.
+  m = m.split("\n")[0];
+  const first = m.match(/unexpected token "([^"]+)"$/);
+  if (first && !/at line/.test(m)) return `Relate could not read the query: it does not expect "${first[1]}" there.${q.replace(/^\s*(\/\/[^\n]*\n\s*)*/, "").startsWith(first[1]) ? " A query starts with MATCH, RETURN, WITH or CALL; the examples above are a good start." : ""}`;
   const body = m.replace(/^syntax error:\s*/i, "").replace(/parse error:\s*/i, "").replace(/\s*at line \d+, col \d+/g, "").replace(/unexpected token "" \(EOF\)/, "unexpected end of query").trim();
   return `Relate could not read the query: ${body}${at && (at[1] !== "0" || at[2] !== "0") ? ` (line ${at[1]}, column ${at[2]})` : ""}.`.replace(/\.\.$/, ".");
 };
+// Labels and relationship types a query names, to explain an empty answer.
+const namedIn = (q: string) => ({
+  labels: [...q.matchAll(/\(\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*)/g)].map((x) => x[1]),
+  types: [...q.matchAll(/\[\s*[A-Za-z_]?\w*\s*:\s*([A-Za-z_]\w*(?:\s*\|\s*[A-Za-z_]\w*)*)/g)].flatMap((x) => x[1].split("|").map((t) => t.trim())),
+});
 const fmtMs = (ms: number) => (ms < 1 ? ms.toFixed(2) : ms < 10 ? ms.toFixed(1) : Math.round(ms).toString());
 
 function Plan({ step }: { step: PlanStep }) {
@@ -117,12 +127,32 @@ export function AskGraph({ client, projectName, scopeLabel, focus }: { client: R
   const run = async (q = query, p = profile) => {
     setRunning(true);
     try {
-      setResult(await client.console(q, p));
+      const r = await client.console(q, p);
+      if (!r.error && r.rows === 0) r.note = await unknownNames(q);
+      r.query = q;
+      setResult(r);
     } catch (e) {
       setResult({ error: (e as Error).message, rows: 0, ms: 0, wrote: false });
     } finally {
       setRunning(false);
     }
+  };
+  // An empty answer because of a typo (:Persn) should say so.
+  const schema = useRef<{ labels: string[]; types: string[] } | null>(null);
+  const unknownNames = async (q: string) => {
+    const used = namedIn(q);
+    if (!used.labels.length && !used.types.length) return undefined;
+    if (!schema.current) {
+      const col = async (stmt: string) => ((await client.console(stmt, false)).table?.rows ?? []).map((r) => cell(r[0]));
+      schema.current = { labels: await col("CALL db.labels() YIELD label RETURN label"), types: await col("CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType") };
+    }
+    const { labels, types } = schema.current;
+    if (!labels.length) return undefined;
+    const badL = [...new Set(used.labels.filter((l) => !labels.includes(l)))];
+    const badT = [...new Set(used.types.filter((t) => !types.includes(t)))];
+    if (!badL.length && !badT.length) return undefined;
+    const names = [...badL.map((l) => `:${l}`), ...badT.map((t) => `:${t}`)].join(", ");
+    return `There is no ${names} in this graph. Labels: ${labels.join(", ")}. Relationship types: ${types.join(", ")}.`;
   };
   const pick = (q: string) => { setQuery(q); void run(q); };
   // The first answer is there when the section comes into view.
@@ -176,11 +206,14 @@ export function AskGraph({ client, projectName, scopeLabel, focus }: { client: R
       {result && (
         <div className="result" aria-live="polite">
           {result.error ? (
-            <p className="error" role="alert">{plainError(result.error)}</p>
+            <p className="error" role="alert">{plainError(result.error, result.query)}</p>
           ) : (
             <p className="hint">
               {result.rows} {result.rows === 1 ? "row" : "rows"} in {fmtMs(result.ms)} ms.
             </p>
+          )}
+          {!result.error && result.note && (
+            <p className="hint" role="status">{result.note}</p>
           )}
           {result.graph && (
             <>
