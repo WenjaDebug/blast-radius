@@ -18,7 +18,7 @@ export function InstallPanel({ scripts, scopeLabel, manager }: { scripts: Instal
       <h3>Code that runs at npm install</h3>
       <p>
         <strong>{names.length === 1 ? "One package" : `${n(names.length)} packages`} {scopeLabel} {names.length === 1 ? "runs an install script" : "run install scripts"}</strong>,
-        and {n(scripts.accounts.length)} {scripts.accounts.length === 1 ? "account" : "accounts"} can publish {names.length === 1 ? "it" : "them"}.
+        and {scripts.accounts.length === 1 ? "one account" : `${n(scripts.accounts.length)} accounts`} can publish {names.length === 1 ? "it" : "them"}.
         Such a script runs on every machine that installs this project, laptops and CI included, before your app starts.
       </p>
       <p className="aside">The axios takeover in March 2026 delivered its payload this way, through the install script of a new dependency.</p>

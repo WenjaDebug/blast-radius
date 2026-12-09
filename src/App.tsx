@@ -39,6 +39,7 @@ import { INCIDENTS, type Incident } from "./data/incidents";
 import { PROJECTS, type RealProject } from "./data/projects";
 import { suggestVersion, whatIfIncident } from "./core/whatif";
 import semver from "semver";
+import { count, noun } from "./core/plural";
 
 const EXAMPLE = { id: "acme-webshop", title: "the example web shop" };
 // What a first visit shows: a real project from its dated snapshot.
@@ -147,7 +148,7 @@ function RepoBox({ value, onType }: { value: string; onType: (v: string) => void
   return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder={`owner/name, e.g. ${PLACEHOLDER_REPO}`} title="A public GitHub project as owner/name or its link, or the name of an npm package" value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
 }
 
-const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+
 
 // A row's bar: its value as a share of the largest in the table.
 const barStyle = (v: number, max = 0) => ({ "--bar": `${max > 0 ? Math.round((100 * v) / max) : 0}%` }) as CSSProperties;
@@ -456,7 +457,7 @@ export default function App() {
     };
     // Why the count may stand still: npm asked to wait, or the names it
     // skipped are being asked again slowly before the snapshot fills them in.
-    const count = (p: FetchProgress) => {
+    const progress = (p: FetchProgress) => {
       const n = (x: number) => x.toLocaleString("en");
       const base = `${n(p.done)} of ${n(p.total)}`;
       const wait = p.waitMs && p.waitMs > 1500 ? ` npm asked us to wait ${Math.ceil(p.waitMs / 1000)} s.` : "";
@@ -470,9 +471,9 @@ export default function App() {
       const old = p.fromSnapshot ?? 0;
       if (!old && !p.failed) return;
       const n = (x: number) => x.toLocaleString("en");
-      const parts = [`npm did not answer for ${n(old + p.failed)} of ${n(p.total)} ${what}.`];
+      const parts = [`npm did not answer for ${old + p.failed === p.total ? (p.total === 1 ? "the one" : `any of the ${n(p.total)}`) : `${n(old + p.failed)} of ${n(p.total)}`} ${p.total === 1 ? what.replace(/s$/, "") : what}.`];
       if (old) parts.push(`Their accounts come from the snapshot of ${(await poolDate()) ?? "an earlier day"} for ${n(old)} of them.`);
-      if (p.failed) parts.push(`${n(p.failed)} have no account list here and are not counted, so the real number can be higher.`);
+      if (p.failed) parts.push(`${n(p.failed)} ${noun(p.failed, "has", "have")} no account list here and ${noun(p.failed, "is", "are")} not counted, so the real number can be higher.`);
       setAccountNote((cur) => (cur ? cur + " " : "") + parts.join(" "));
     };
     // A big project waits a minute for npm. When the bundled pool knows most
@@ -494,7 +495,7 @@ export default function App() {
     setStatus("Asking npm who can publish each production package…");
     let first;
     try {
-      first = await lookup(prodPkgs, (p) => setStatus(`Asking npm who can publish each production package: ${count(p)}`));
+      first = await lookup(prodPkgs, (p) => setStatus(`Asking npm who can publish each production package: ${progress(p)}`));
     } finally {
       cache.flush();
     }
@@ -505,7 +506,7 @@ export default function App() {
     const blocked = onNpm > 0 && Object.keys(first.maint).length === 0;
     setNoAccounts(blocked);
     if (!onNpm) setAccountNote(devPkgs.length
-      ? `Nothing from npm runs in production here: all ${devPkgs.length.toLocaleString("en")} packages are dev tools (a library, a build or test setup). Their accounts can still reach your machine and CI: count them with "Everything, with dev tools" once that lookup is done.`
+      ? `Nothing from npm runs in production here: ${devPkgs.length === 1 ? "its one package is a dev tool" : `all ${count(devPkgs.length, "package")} are dev tools`} (a library, a build or test setup). Their accounts can still reach your machine and CI: count them with "Everything, with dev tools" once that lookup is done.`
       : "Nothing from npm runs in production here: no other account can ship code into it.");
     if (!blocked) await explain(first.last, "production packages");
     if (blocked || ctl.signal.aborted) return;
@@ -516,7 +517,7 @@ export default function App() {
         if (ctl.signal.aborted) return;
         if (devPkgs.length) {
           setDevPending(true);
-          const second = await lookup(devPkgs, (p) => setReleaseStatus(`Asking npm about dev tools: ${count(p)}`));
+          const second = await lookup(devPkgs, (p) => setReleaseStatus(`Asking npm about dev tools: ${progress(p)}`));
           cache.flush();
           if (ctl.signal.aborted) return;
           loadedMaint.current = { ...first.maint, ...second.maint };
@@ -624,7 +625,7 @@ export default function App() {
       setStatus(`Resolving what npm install ${spec} brings…`);
       let g;
       try {
-        g = await resolveManifest({ name: `a project that installs ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${k.toLocaleString("en")} packages`) });
+        g = await resolveManifest({ name: `a project that installs ${spec}`, dependencies: { [name]: range } }, { signal: ctl.signal, onProgress: (k) => setStatus(`Resolving what npm install ${spec} brings: ${count(k, "package")}`) });
       } catch (e) {
         if (!(e instanceof Error) || !/npm did not answer/.test(e.message)) throw e;
         // A bare word is read as an npm package. Most people who see this meant a repository.
@@ -657,7 +658,8 @@ export default function App() {
         const url = `https://raw.githubusercontent.com/${t.owner}/${t.repo}/${t.ref}/${t.dir ? t.dir + "/" : ""}package.json`;
         const manifest = await (await fetch(url, { signal: ctl.signal })).json();
         setStatus("No lockfile in the repository: resolving its package.json from npm…");
-        const g = await resolveManifest(manifest, { signal: ctl.signal, onProgress: (k) => setStatus(`No lockfile in the repository: resolving its package.json from npm, ${k.toLocaleString("en")} packages`) });
+        const g = await resolveManifest(manifest, { signal: ctl.signal, onProgress: (k) => setStatus(`No lockfile in the repository: resolving its package.json from npm, ${count(k, "package")}`
+) });
         const home = `https://github.com/${t.owner}/${t.repo}`;
         await fromGraph(g, { kind: "repo", label: repoLabel(t), url, home, note: g.note }, ctl);
         setUrlRepo(input.trim());
@@ -708,7 +710,7 @@ export default function App() {
       const have = loadedMaint.current;
       const missing = before.packages.filter((p) => !have[p.key]);
       const cache = localPublisherCache();
-      setStatus(`Asking npm about ${missing.length.toLocaleString("en")} packages that only ${label} has…`);
+      setStatus(`Asking npm about ${count(missing.length, "package")} that only ${label} has…`);
       try {
         maint = { ...have, ...(await fetchMaintainers(missing, { source: "latest", cache, fallback: poolFallback })) };
       } finally {
@@ -875,7 +877,7 @@ export default function App() {
   const strongest = attacks[0]?.reach ? attacks[0] : null;
   // Offered when the attack on screen reaches little or nothing here.
   const strongerAttack = (id: string, reach: number) => strongest && strongest.inc.id !== id && strongest.reach! > reach
-    ? <>The attack that reaches furthest here: <button className="link inline" onClick={() => void replay(strongest.inc)}>{strongest.inc.title}, {plural(strongest.reach!, "package")}</button></>
+    ? <>The attack that reaches furthest here: <button className="link inline" onClick={() => void replay(strongest.inc)}>{strongest.inc.title}, {count(strongest.reach!, "package")}</button></>
     : null;
   const prod = scope === "prod";
   const top = people[0];
@@ -923,7 +925,7 @@ export default function App() {
       total > 1
         ? <>{total} packages get a poisoned version on npm. {graph.projectName} uses {hit.length === 1 ? "one of them" : `${hit.length} of them`}: <strong className="amber">{names}</strong>, the orange dot{hit.length === 1 ? "" : "s"}.</>
         : <>A poisoned version of <strong className="amber">{names}</strong>, the orange dot, goes onto npm. {graph.projectName} uses it.</>,
-      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {plural(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> A package does not have to use {via.end} itself: {via.who}, for example, only uses {via.through}, which uses {via.end}.</> : null}</>,
+      <>On a fresh install, every package that uses {hit.length === 1 ? names : "one of them"} downloads the poisoned version and runs its code as part of its own. {packagesIn(focus.replay.fresh.affected) === 1 ? <>That dot turns <strong className="redtext">red</strong>.</> : <>Those dots turn <strong className="redtext">red</strong>, one step at a time: {count(packagesIn(focus.replay.fresh.affected), "package")}.</>}{via && via.who !== graph.projectName ? <> A package does not have to use {via.end} itself: {via.who}, for example, only uses {via.through}, which uses {via.end}.</> : null}</>,
       <>{graph.projectName}, the ringed dot marked "your project", installs {packagesIn(focus.replay.fresh.affected) === 1 ? "it" : "all of them"}, so the attacker's code {whatIf ? "runs" : "would have run"} in {graph.projectName}.</>,
     ];
   })();
@@ -1005,7 +1007,7 @@ export default function App() {
                 </span>
               </p>
               {beyond !== null && beyond > 0 && directCount > 0
-                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> of them {beyond === 1 ? "publishes" : "publish"} nothing you chose yourself. They come in through the packages your packages depend on.</p>
+                ? <p className="stage-note stage-proof"><strong>{beyond.toLocaleString("en")}</strong> of them {beyond === 1 ? "publishes" : "publish"} nothing you chose yourself. {beyond === 1 ? "It comes" : "They come"} in through the packages your packages depend on.</p>
                 : <p className="stage-note"><code>npm audit</code> lists none of them: it reports known vulnerabilities, not who can publish.</p>}
               {!ka && keySum?.pending && <p className="stage-note stage-keys pending">Reading when each account last released…</p>}
               {ka && ka.accounts > 0 && (
@@ -1041,14 +1043,14 @@ export default function App() {
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
-                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {plural(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 && stats.packages > 1 ? ". No other account here reaches further." : "."}
+                  <strong>{packagesIn(focus.affected).toLocaleString("en")} of {count(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 && stats.packages > 1 ? ". No other account here reaches further." : "."}
                 </p>
               )}
               {focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 && (
                 <p className="hero-graph-sub">
                   {focus.replay.fresh.affected.includes(ROOT_KEY)
-                    ? <><strong>{plural(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "load" : "have loaded"} the poisoned {focus.spread.targets.length === 1 ? bare(focus.spread.targets[0]) : "releases"} and run {focus.spread.targets.length === 1 ? "its" : "their"} code after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
-                    : <>A fresh install would have pulled the malware into {plural(focus.replay.fresh.affected.length, "package")}, none of them used by the project.</>}
+                    ? <><strong>{count(packagesIn(focus.replay.fresh.affected), "package")}</strong> would {focus.incident.id === "what-if" ? "load" : "have loaded"} the poisoned {focus.spread.targets.length === 1 ? bare(focus.spread.targets[0]) : "releases"} and run {focus.spread.targets.length === 1 ? "its" : "their"} code after a fresh install, through {focus.directFresh.length > 4 ? `${focus.directFresh.slice(0, 3).map(bare).join(", ")} and ${focus.directFresh.length - 3} more of your direct dependencies` : list(focus.directFresh.map(bare))}. With the lockfile and <code>npm ci</code>: none.</>
+                    : <>A fresh install would have pulled the malware into {count(focus.replay.fresh.affected.length, "package")}, {focus.replay.fresh.affected.length === 1 ? "not one" : "none of them"} used by the project.</>}
                 </p>
               )}
               {focus?.kind === "incident" && focus.incident.id !== "what-if" && (() => {
@@ -1065,7 +1067,7 @@ export default function App() {
               )}
               <p className="stage-foot">
                 <a href={focus?.kind === "incident" ? "#attack-detail" : "#focus"}>{focus?.kind === "incident" ? (focus.incident.id === "what-if" ? "What would stop it" : "What happened, and what would have stopped it") : "The details behind this graph"} ↓</a>
-                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {allStats.all.packages.toLocaleString("en")} packages · {Math.round(loadMs).toLocaleString("en")}&nbsp;ms</span>}
+                {allStats && loadMs !== null && <span className="stage-engine">Relate {__RELATE_VERSION__} (WebAssembly) in this tab · {count(allStats.all.packages, "package")} · {Math.round(loadMs).toLocaleString("en")}&nbsp;ms</span>}
               </p>
             </>
           ) : focus && graph ? (
@@ -1097,12 +1099,12 @@ export default function App() {
                   {people.slice(0, typeof window !== "undefined" && window.innerWidth >= 1000 && window.innerHeight >= 860 ? 9 : 7).map((r, i) => (
                     <li key={r.person}>
                       <button className={focus?.kind === "person" && focus.person === r.person ? "pick on" : "pick"} style={barStyle(r.reach, people[0].reach)} onClick={() => void showPerson(r.person)}>
-                        <span className="pick-rank">#{i + 1}</span><span className="pick-name">{r.person}</span><span className="pick-num">{plural(r.reach, "package")}</span>
+                        <span className="pick-rank">#{i + 1}</span><span className="pick-name">{r.person}</span><span className="pick-num">{count(r.reach, "package")}</span>
                       </button>
                     </li>
                   ))}
                 </ol>
-                <p className="hint"><a href="#keyring">All {stats.people.toLocaleString("en")} accounts ↓</a></p>
+                <p className="hint"><a href="#keyring">{stats.people === 1 ? "The one account" : `All ${count(stats.people, "account")}`} ↓</a></p>
               </div>
             )}
             {tab === "attacks" && (
@@ -1114,7 +1116,7 @@ export default function App() {
                       <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
                         <span className="pick-name">{inc.title}</span>
                         <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages poisoned on npm`}, online for {inc.window}</span>
-                        {reach !== null && <span className={reach ? "pick-reach" : "pick-reach safe"}>{reach ? `Here: ${plural(reach, "package")} would have run it` : `Would not have reached ${graph.projectName}`}</span>}
+                        {reach !== null && <span className={reach ? "pick-reach" : "pick-reach safe"}>{reach ? `Here: ${count(reach, "package")} would have run it` : `Would not have reached ${graph.projectName}`}</span>}
                       </button>
                     </li>
                   ))}
@@ -1124,7 +1126,7 @@ export default function App() {
             )}
             {tab === "keys" && ka && keySum?.keys && (
               <div className="tab-body">
-                <p className="hint">A key is an account's right to publish a package. {ka.active} of the {ka.accounts} accounts that hold one here have used it in the last two years. An unused key is an unwatched one. The unused ones with the widest reach:</p>
+                <p className="hint">A key is an account's right to publish a package. {ka.active} of the {count(ka.accounts, "account")} that hold one here {ka.active === 1 ? "has" : "have"} used it in the last two years. An unused key is an unwatched one. The unused ones with the widest reach:</p>
                 <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
                   <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
                   <span className="kh-asleep" style={{ flexGrow: ka.asleep }}>{ka.asleep} asleep</span>
@@ -1134,7 +1136,7 @@ export default function App() {
                   {keySum.keys.sleeping.slice(0, 4).map((k) => (
                     <li key={k.person}>
                       <button className={focus?.kind === "person" && focus.person === k.person ? "pick tall on key" : "pick tall key"} onClick={() => void showPerson(k.person)}>
-                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released here" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {plural(k.reach, "package")}</span>
+                        <span className="pick-name">{k.person}</span><span className="pick-sub">{k.state === "never" ? "never released here" : `last release here: ${k.last?.slice(0, 4)}`} · its code runs in {count(k.reach, "package")}</span>
                       </button>
                     </li>
                   ))}
@@ -1154,7 +1156,7 @@ export default function App() {
                     </ol>
                   </>
                 ) : <p className="hint">No single dependency stands out here.</p>}
-                {loner && directCount > 1 && <p className="hint"><button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone brings in {plural(loner.only.length, "account")} that no other dependency does.</p>}
+                {loner && directCount > 1 && <p className="hint"><button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone brings in {count(loner.only.length, "account")} that no other dependency does.</p>}
                 <p className="hint">Against any account: let new releases wait a few days, and install from the lockfile. <a href="#defences">All defences ↓</a></p>
               </div>
             )}
@@ -1197,7 +1199,7 @@ export default function App() {
         <section className="ring-band">
           <KeyRing people={people} total={stats.packages} project={graph.projectName || "your project"} highlight={focus?.kind === "person" ? focus.person : top.person} onPick={(p) => void showPerson(p)} />
           <div className="ring-text">
-            <h2>All {stats.people.toLocaleString("en")} accounts, one dot each</h2>
+            <h2>{stats.people === 1 ? "The one account" : `All ${count(stats.people, "account")}, one dot each`}</h2>
             <p className="hint">Pick one to draw its graph above.</p>
             {worldLine}
           </div>
@@ -1211,8 +1213,10 @@ export default function App() {
           <h2>If <code>{focus.key}</code> is compromised</h2>
           {focus.blast.projectAffected ? (
             <p>
-              Your project runs its code, and so do {focus.blast.dependents} other packages. It comes in through{" "}
-              {focus.blast.affectedDirect.length} of your direct dependencies: {focus.blast.affectedDirect.map(name).join(", ")}.
+              Your project runs its code{focus.blast.dependents === 0 ? ", and no other package does" : <>, and so {focus.blast.dependents === 1 ? "does" : "do"} {count(focus.blast.dependents, "other package")}</>}.{" "}
+              {focus.blast.affectedDirect.length === 1 && focus.blast.affectedDirect[0] === focus.key
+                ? "It is one of your direct dependencies."
+                : <>It comes in through {focus.blast.affectedDirect.length} of your direct {noun(focus.blast.affectedDirect.length, "dependency", "dependencies")}: {focus.blast.affectedDirect.map(name).join(", ")}.</>}
             </p>
           ) : (
             <p>It is in the lockfile, but nothing your project depends on uses it, so a compromise would not reach your code.</p>
@@ -1233,13 +1237,13 @@ export default function App() {
           <h2>What you trust through <code>{focus.row.name}</code></h2>
           <p>
             Installing {focus.row.name} brings {focus.row.packages === 1 ? "only itself" : `${focus.row.packages} packages, itself included`}.{" "}
-            {focus.row.accounts} npm accounts can publish {focus.row.packages === 1 ? "it" : "one of them"}.
+            {count(focus.row.accounts, "npm account")} can publish {focus.row.packages === 1 ? "it" : "one of them"}.
           </p>
           {focus.row.only.length > 0 ? (
             <>
               <p className="headline">
                 <strong>{focus.row.only.length} of them</strong> come in only through {focus.row.name}: none of your other dependencies brings
-                them in. They are {Math.round((100 * focus.row.only.length) / stats.people)}% of the {stats.people} accounts your project trusts.
+                them in. They are {Math.round((100 * focus.row.only.length) / stats.people)}% of the {count(stats.people, "account")} your project trusts.
               </p>
               <p className="accounts">
                 {focus.row.only.map((a) => (
@@ -1260,8 +1264,8 @@ export default function App() {
           <h2>If the npm account <code>{focus.person}</code> were taken over</h2>
           {focus.publishes > 0 ? (
             <p>
-              <code>{focus.person}</code> can publish {focus.publishes} of the package versions you install. Counting everything that depends on them,{" "}
-              {plural(packagesIn(focus.affected), "package")}{focus.affected.includes(ROOT_KEY) ? ", and your project," : ""} would run whatever it publishes.
+              <code>{focus.person}</code> can publish {focus.publishes === 1 ? "one of the package versions" : `${focus.publishes} of the package versions`} you install. Counting everything that depends on {noun(focus.publishes, "it", "them")},{" "}
+              {count(packagesIn(focus.affected), "package")}{focus.affected.includes(ROOT_KEY) ? ", and your project," : ""} would run whatever it publishes.
             </p>
           ) : (
             <p>It is not on the publish list of any of your packages today, so a takeover now would not reach them.</p>
@@ -1347,7 +1351,7 @@ export default function App() {
                 </li>
                 <li>
                   <details className="defence-tip"><summary><strong>Check how the versions you run were published.</strong></summary><span className="defence-tip-body"> <code>npm audit signatures</code>{graph?.manager && graph.manager !== "npm" ? <> (it reads a <code>package-lock.json</code>, so run it in a copy resolved by npm)</> : null} verifies npm's signatures
-                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance} versions that have it</> : " and any provenance"}.</span></details>
+                  {publishing && publishing.checked > 0 ? <> and the provenance of the {publishing.provenance === 1 ? "one version" : `${publishing.provenance} versions`} that {noun(publishing.provenance, "has", "have")} it</> : " and any provenance"}.</span></details>
                 </li>
               </ul>
               {!(policy && directCount > 1) && moreToggle}
@@ -1361,8 +1365,8 @@ export default function App() {
       {stats && graph && (
         <>
           <p className="stats">
-            <strong>{graph.projectName}</strong>: {plural(stats.packages, "package")}{prod ? " in production" : ", dev tools included"},{" "}
-            {stats.dependencies} dependency links, {stats.people} npm accounts. The counts and rankings on this page are Cypher queries on Relate in your
+            <strong>{graph.projectName}</strong>: {count(stats.packages, "package")}{prod ? " in production" : ", dev tools included"},{" "}
+            {count(stats.dependencies, "dependency link")}, {count(stats.people, "npm account")}. The counts and rankings on this page are Cypher queries on Relate in your
             browser; <a href="#ask">ask your own</a>.
           </p>
           <details className="counting">
@@ -1408,7 +1412,7 @@ export default function App() {
               {(() => { const [lead, ...rest] = focus.incident.summary.split(/(?<=[.])\s+(?=[A-Z])/); return <><p>{lead}</p>{rest.length > 0 && <ul className="points">{rest.map((x) => <li key={x}>{x}</li>)}</ul>}</>; })()}
               {focus.replay.byName.hits.length === 0 ? (
                 <p>
-                  {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
+                  {focus.incident.packages.length === 1 ? `${focus.incident.packages[0].name} is not` : focus.incident.packages.length === 2 ? "Neither of the 2 packages is" : `None of the ${focus.incident.packages.length} packages is`} in {prod ? "production" : "this project"}.
                   {focus.incident.tryOn && graph?.projectName !== focus.incident.tryOn.repo.split("/")[1] && <> It reaches production in {focus.incident.tryOn.title}: <button className="link inline" onClick={() => void loadRepo(focus.incident.tryOn!.repo).then(() => replay(focus.incident))}>replay it there</button>.</>}
                 </p>
               ) : (
@@ -1429,17 +1433,17 @@ export default function App() {
                       {focus.incident.id === "what-if" ? <>A fresh <code>npm install</code> while it is online would put the malware</> : <>A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have put the malware</>}
                       {" "}into {prod ? "production" : "your project"} through <strong>{list(focus.directFresh.map(bare))}</strong>:{" "}
                       {focus.replay.fresh.affected.some((k) => k !== ROOT_KEY)
-                        ? <>{plural(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
+                        ? <>{count(packagesIn(focus.replay.fresh.affected), "package")} would {focus.incident.id === "what-if" ? "run" : "have run"} it.</>
                         : <>your project asks for it directly, so your own code would {focus.incident.id === "what-if" ? "load" : "have loaded"} it.</>}
                     </p>
                   ) : (
                     <p className="headline">
                       A fresh <code>npm install</code> while the bad versions were online ({focus.incident.window.split(",")[0]}) would have pulled the malware
-                      into {plural(focus.replay.fresh.affected.length, "package")}, but none of them is used by your project.
+                      into {count(focus.replay.fresh.affected.length, "package")}, but {focus.replay.fresh.affected.length === 1 ? "it is not" : "none of them is"} used by your project.
                     </p>
                   )}
                   {focus.replay.fresh.edges.length > 0 && <p className="hint">
-                    Why only {plural(packagesIn(focus.replay.fresh.affected), "package")}: a package gets the poisoned version only if it asks for a version range that includes it. {focus.replay.fresh.edges.length === 1 ? "One place in this project asks for such a range" : `${focus.replay.fresh.edges.length} places in this project ask for such a range`}.
+                    Why only {count(packagesIn(focus.replay.fresh.affected), "package")}: a package gets the poisoned version only if it asks for a version range that includes it. {focus.replay.fresh.edges.length === 1 ? "One place in this project asks for such a range" : `${focus.replay.fresh.edges.length} places in this project ask for such a range`}.
                     {focus.replay.fresh.unknown > 0 && <> This lockfile does not record the range behind {focus.replay.fresh.unknown} {focus.replay.fresh.unknown === 1 ? "request" : "requests"} for these packages (pnpm writes down only the resolved version), so {focus.replay.fresh.unknown === 1 ? "it is" : "they are"} left out here; the worst case below includes them.</>}
                   </p>}
                   {focus.replay.fresh.edges.length > 0 && <Defence incident={focus.incident} requests={focus.replay.fresh.edges.length} manager={graph?.manager} />}
@@ -1448,10 +1452,10 @@ export default function App() {
                     <summary>Worst case, matching by package name only</summary>
                     <p className="hint">
                       A cruder count, for comparison.{" "}
-                      {focus.replay.byName.hits.length} installed {focus.replay.byName.hits.length === 1 ? "copy" : "copies"} of these packages {focus.replay.byName.hits.length === 1 ? "is" : "are"} in {prod ? "production" : "this project"}. If every
-                      one of them were malicious, {plural(focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length, "other package")} would run
-                      it, through {focus.directByName.length} of your direct dependencies.{" "}
-                      {focus.spread.targets.length === 0 ? "None of those copies sits" : focus.spread.targets.length === 1 ? "Only 1 of those copies sits" : `Only ${focus.spread.targets.length} of those copies sit`}{" "}
+                      {focus.replay.byName.hits.length === 1 ? "1 installed copy of these packages is" : `${focus.replay.byName.hits.length} installed copies of these packages are`} in {prod ? "production" : "this project"}.{" "}
+                      {focus.replay.byName.hits.length === 1 ? "If it were" : "If every one of them were"} malicious, {(() => { const o = focus.replay.byName.affected.filter((k) => k !== ROOT_KEY).length; return o === 0 ? "no other package would run it" : `${count(o, "other package")} would run ${focus.replay.byName.hits.length === 1 ? "it" : "their code"}`; })()},
+                      through {focus.directByName.length} of your direct {noun(focus.directByName.length, "dependency", "dependencies")}.{" "}
+                      {focus.replay.byName.hits.length === 1 ? (focus.spread.targets.length === 0 ? "It does not sit" : "It sits") : focus.spread.targets.length === 0 ? "None of those copies sits" : focus.spread.targets.length === 1 ? "Only 1 of those copies sits" : `Only ${focus.spread.targets.length} of those copies sit`}{" "}
                       behind a version range that could have received the bad release.
                     </p>
                   </details>
@@ -1476,8 +1480,8 @@ export default function App() {
             <section className="published">
               <Fold title="How many of your packages come with provenance" closed>
               <p className="headline">
-                Of the {publishing.packages} packages{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ship inside another package)` : ""}, <strong>{publishing.direct}</strong> were uploaded straight from an npm
-                account, with no public record of where they were built. <strong>{publishing.provenance}</strong> come with provenance, a signed record
+                Of the {count(publishing.packages, "package")}{prod ? " in production" : ""}{stats && stats.bundled > 0 ? ` that come from npm themselves (${stats.bundled} more ${noun(stats.bundled, "ships", "ship")} inside another package)` : ""}, <strong>{publishing.direct}</strong> {noun(publishing.direct, "was", "were")} uploaded straight from an npm
+                account, with no public record of where {noun(publishing.direct, "it was", "they were")} built. <strong>{publishing.provenance}</strong> {noun(publishing.provenance, "comes", "come")} with provenance, a signed record
                 of the repository and workflow that built them{publishing.trusted > 0 ? <>, and {publishing.trusted} of those were published by the workflow itself, through trusted publishing</> : null}.
               </p>
               <details className="more">
@@ -1485,7 +1489,7 @@ export default function App() {
               <p className="hint">
                 The September 2025 malware was uploaded the first way, from the phished maintainer's own account. Anyone with the login or a token of an
                 account that can publish could do the same. Provenance does not prevent that, but it shows where a release came from, so a release
-                without it stands out. It does not show that the code is safe: in August 2026 (ChainDrop, replay above) the malicious keyv release was built by the project's own workflow and carried valid provenance. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${publishing.packages - publishing.checked} packages.` : ""}
+                without it stands out. It does not show that the code is safe: in August 2026 (ChainDrop, replay above) the malicious keyv release was built by the project's own workflow and carried valid provenance. Below: the accounts that uploaded the versions you run.{publishing.checked < publishing.packages ? ` npm had no record for ${count(publishing.packages - publishing.checked, "package")}.` : ""}
               </p>
               </details>
               {uploaders.length > 0 && (
@@ -1494,7 +1498,7 @@ export default function App() {
                     {uploaders.map((u) => (
                       <tr key={u.person} {...rowProps(() => void showPerson(u.person), `Show the account ${u.person}`)} style={barStyle(u.reach, Math.max(...uploaders.map((x) => x.reach)))}>
                         <td>{u.person}{!u.canPublish && <span className="hint"> (not on a publish list today)</span>}</td>
-                        <td className="num">uploaded <strong>{u.uploaded}</strong> {u.uploaded === 1 ? "version" : "versions"} you run<span className="sub">{u.bare === u.uploaded ? "none with provenance" : u.bare > 0 ? `${u.bare} without provenance` : "all with provenance"}, {u.reach} packages run them</span></td>
+                        <td className="num">uploaded <strong>{u.uploaded}</strong> {u.uploaded === 1 ? "version" : "versions"} you run<span className="sub">{u.bare === u.uploaded ? (u.uploaded === 1 ? "no provenance" : "none with provenance") : u.bare > 0 ? `${u.bare} without provenance` : u.uploaded === 1 ? "with provenance" : "all with provenance"}, {u.reach} {noun(u.reach, "package runs", "packages run")} {noun(u.uploaded, "it", "them")}</span></td>
                         <td className="go" aria-hidden>›</td>
                       </tr>
                     ))}
@@ -1514,7 +1518,7 @@ export default function App() {
                 <tbody>
                   {packages.map((p) => (
                     <tr key={p.key} {...rowProps(() => showPackage(p.key), `Show the blast radius of ${p.name}`)} style={barStyle(p.dependents, packages[0]?.dependents)}>
-                      <td>{p.name}</td><td className="num"><strong>{p.dependents}</strong> packages depend on it</td><td className="go" aria-hidden>›</td>
+                      <td>{p.name}</td><td className="num"><strong>{p.dependents}</strong> {noun(p.dependents, "package depends", "packages depend")} on it</td><td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1539,7 +1543,7 @@ export default function App() {
                   {people.slice(0, 10).map((p) => (
                     <tr key={p.person} {...rowProps(() => void showPerson(p.person), `Show what the account ${p.person} could reach`)} style={barStyle(p.reach, people[0]?.reach)}>
                       <td>{p.person}</td>
-                      <td className="num"><strong>{p.reach}</strong> packages ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}</span></td>
+                      <td className="num"><strong>{p.reach}</strong> {noun(p.reach, "package")} ({Math.round(p.share * 100)}%)<span className="sub">can publish {p.packages} installed {p.packages === 1 ? "version" : "versions"}</span></td>
                       <td className="go" aria-hidden>›</td>
                     </tr>
                   ))}
@@ -1559,7 +1563,7 @@ export default function App() {
                 {trust.map((r) => (
                   <tr key={r.key} {...rowProps(() => setFocus({ kind: "trust", row: r }), `Show the accounts you trust through ${r.name}`)} style={barStyle(r.accounts, Math.max(...trust.map((t) => t.accounts)))}>
                     <td>{r.name}</td>
-                    <td className="num"><strong>{r.accounts}</strong> {r.accounts === 1 ? "account" : "accounts"}, {r.only.length} only through it<span className="sub">{plural(r.packages, "package")}</span></td>
+                    <td className="num"><strong>{r.accounts}</strong> {noun(r.accounts, "account")}, {r.only.length} only through it<span className="sub">{count(r.packages, "package")}</span></td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
@@ -1577,7 +1581,7 @@ export default function App() {
                 {single.map((r) => (
                   <tr key={r.key} {...rowProps(() => showPackage(r.key), `Show the blast radius of ${r.name}`)} style={barStyle(r.dependents, single[0]?.dependents)}>
                     <td>{r.name}</td>
-                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> packages depend on it</td>
+                    <td className="num">only <span className="acct">{r.account}</span>, <strong>{r.dependents}</strong> {noun(r.dependents, "package depends", "packages depend")} on it</td>
                     <td className="go" aria-hidden>›</td>
                   </tr>
                 ))}
@@ -1625,7 +1629,8 @@ export default function App() {
                     : <>
                         <strong>{diff.result.added.length} {diff.result.added.length === 1 ? "account" : "accounts"} added</strong>
                         {diff.result.removed.length > 0 && <>, {diff.result.removed.length} gone</>}
-                        {prod ? " in production" : ""}: {diff.result.before.people} to {diff.result.after.people} accounts, {diff.result.before.packages} to {diff.result.after.packages} packages.
+                        {prod ? " in production" : ""}: {diff.result.before.people} to {count(diff.result.after.people, "account")}, {diff.result.before.packages} to {count(diff.result.after.packages, "package")}.
+
                       </>}
                 </p>
                 {diff.result.added.length > 0 && (
@@ -1672,7 +1677,7 @@ export default function App() {
       {stats && graph && askFocus && <AskGraph key={graph.projectName} client={client} focus={askFocus} projectName={graph.projectName} scopeLabel={prod ? "production" : "everything, with dev tools"} />}
 
       <footer>
-        {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {allStats.all.packages.toLocaleString("en")} packages and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
+        {allStats && loadMs !== null && <p className="engine-line">Relate {__RELATE_VERSION__} running in this tab: {count(allStats.all.packages, "package")} and their accounts loaded into two graphs (everything, and production) in {Math.round(loadMs).toLocaleString("en")} ms.</p>}
 <p><strong>Private by design.</strong> Everything runs in this browser tab. Your lockfile is never uploaded; only public package names are looked up on npm.</p>
         {source?.snapshot && <p><strong>Data.</strong> Publish rights for this example: npm, {day(source.snapshot.takenAt)}.{world ? <> npm-wide figures: {day(world.takenAt)}.</> : null} For your own project the page asks npm live.</p>}
         <p><strong>Built with <a href="https://relatedb.ai" target="_blank" rel="noreferrer">Relate</a></strong>, Neo4j's embedded graph database (WebAssembly), for the Relate by Neo4j hackathon 2026.</p>

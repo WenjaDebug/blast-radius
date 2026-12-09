@@ -6,6 +6,7 @@
 // Plain markup; the page's CSS styles it.
 import { useEffect, useState } from "react";
 import type { AccountRoutes, Chokepoint, Without } from "../core/routes";
+import { count } from "../core/plural";
 
 const ROOT = "<root>";
 const short = (key: string) => key.replace(/@[^@]*$/, "");
@@ -77,8 +78,8 @@ export function NarrowPoints({ load, stamp, onPackage, pin = "an `overrides` ent
       <ul>
         {points.map((c) => (
           <li key={c.key}>
-            {onPackage ? <button className="link" onClick={() => onPackage(c.key)}><code>{c.key}</code></button> : <code>{c.key}</code>}: {n(c.accounts.length)} accounts
-            {c.packages > 1 ? ` and ${n(c.packages - 1)} more ${c.packages === 2 ? "package" : "packages"} hang on it` : " hang on it"}
+            {onPackage ? <button className="link" onClick={() => onPackage(c.key)}><code>{c.key}</code></button> : <code>{c.key}</code>}: {count(c.accounts.length, "account")}
+            {c.packages > 1 ? ` and ${n(c.packages - 1)} more ${c.packages === 2 ? "package" : "packages"} hang on it` : c.accounts.length === 1 ? " hangs on it" : " hang on it"}
             <span className="fix-who"> ({c.accounts.slice(0, 5).join(", ")}{c.accounts.length > 5 ? ` and ${n(c.accounts.length - 5)} more` : ""})</span>
           </li>
         ))}
@@ -105,8 +106,9 @@ export function WithoutPanel({ pkg, load, stamp, onPerson }: { pkg: string; load
       {w.accounts.length > 0 ? (
         <p>
           <strong>{n(w.accounts.length)} {w.accounts.length === 1 ? "account loses its key" : "accounts lose their key"}</strong>
-          {w.packages.length > 0 ? <>, and {n(w.packages.length)} more {w.packages.length === 1 ? "package goes" : "packages go"} with it</> : null}: every chain to what they can publish runs through{" "}
-          <code>{short(pkg)}</code>. {n(w.left.accounts)} accounts and {n(w.left.packages)} packages are left.
+          {w.packages.length > 0 ? <>, and {n(w.packages.length)} more {w.packages.length === 1 ? "package goes" : "packages go"} with it</> : null}: every chain to what {w.accounts.length === 1 ? "it" : "they"} can publish runs through{" "}
+          <code>{short(pkg)}</code>. {count(w.left.accounts, "account")} and {count(w.left.packages, "package")} are left.
+
         </p>
       ) : (
         <p>

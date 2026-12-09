@@ -2,6 +2,7 @@
 // replaced by something that brings no new accounts, cut the most accounts,
 // each step recounted by Relate. Plain markup; the page's CSS styles it.
 import { day } from "../core/day";
+import { count } from "../core/plural";
 import { useState } from "react";
 import type { FixPlan } from "../core/fixes";
 import { ALTERNATIVES } from "../data/alternatives";
@@ -48,7 +49,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
                 {recount && <button type="button" className="link fix-try" aria-pressed={applied.includes(s.key)} onClick={() => toggle(s.key)}>{applied.includes(s.key) ? "Put it back" : "Try without it"}</button>}
                 {result && applied.at(-1) === s.key && (
                   <span className="fix-applied" aria-live="polite">
-                    {" "}Relate recounted the graph without {appliedNames.length === 1 ? "it" : appliedNames.join(", ")} in {result.ms < 1 ? "under 1" : n(Math.round(result.ms))} ms: <strong>{n(plan.accountsBefore)} → {n(result.accounts)} accounts</strong>.
+                    {" "}Relate recounted the graph without {appliedNames.length === 1 ? "it" : appliedNames.join(", ")} in {result.ms < 1 ? "under 1" : n(Math.round(result.ms))} ms: <strong>{n(plan.accountsBefore)} → {count(result.accounts, "account")}</strong>.
                   </span>
                 )}
                 {ALTERNATIVES[s.name] && (() => {
@@ -64,13 +65,14 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
             ))}
           </ol>
           <p className="fix-sum">
-            Dropping {plan.steps.length === 1 ? "it" : `these ${plan.steps.length}`} would take the count from {n(plan.accountsBefore)} to <strong>{n(last!.accountsAfter)} accounts</strong>
+            Dropping {plan.steps.length === 1 ? "it" : `these ${plan.steps.length}`} would take the count from {n(plan.accountsBefore)} to <strong>{count(last!.accountsAfter, "account")}</strong>
             {" "}({Math.round((100 * (plan.accountsBefore - last!.accountsAfter)) / Math.max(1, plan.accountsBefore))}% fewer); Relate recounted the graph after every step.
             {" "}A replacement brings its own accounts, so measure it before you switch{measuredSteps.length ? <>: {measuredSteps.map(([name, m], i) => <span key={name}>{i ? "; " : ""}{instead(m.to)} instead of <code>{name}</code> gives {n(m.after)}{m.after > m.before ? <strong>, more than now</strong> : ""}</span>)}.</> : "."}
           </p>
           {plan.naive && (
             <p className="fix-naive">
-              For comparison, dropping the {plan.naive.names.length === 1 ? "dependency" : `${plan.naive.names.length} dependencies`} that bring the most accounts ({plan.naive.names.map((x, i) => <span key={x}>{i ? ", " : ""}<code>{x}</code></span>)}) would leave {n(plan.naive.accountsAfter)}: they share most of their accounts with the rest.
+              For comparison, dropping the {plan.naive.names.length === 1 ? "dependency" : `${plan.naive.names.length} dependencies`} that {plan.naive.names.length === 1 ? "brings" : "bring"} the most accounts
+ ({plan.naive.names.map((x, i) => <span key={x}>{i ? ", " : ""}<code>{x}</code></span>)}) would leave {n(plan.naive.accountsAfter)}: they share most of their accounts with the rest.
             </p>
           )}
         </>
@@ -85,7 +87,8 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
       )}
       {top && top.through > 1 && (
         <p className="fix-stubborn">
-          No small change removes {onPerson ? <button type="button" className="link inline" onClick={() => onPerson(top.account)}>{top.account}</button> : <strong>{top.account}</strong>}: that account comes in through {n(top.through)} of your {n(top.of)} direct dependencies. For accounts like that, the defences below are what helps.
+          No small change removes {onPerson ? <button type="button" className="link inline" onClick={() => onPerson(top.account)}>{top.account}</button> : <strong>{top.account}</strong>}: that account comes in through {n(top.through)} of your {n(top.of)} direct {top.of === 1 ? "dependency" : "dependencies"}.
+ For accounts like that, the defences below are what helps.
         </p>
       )}
     </div>
