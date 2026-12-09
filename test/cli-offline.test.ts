@@ -33,6 +33,7 @@ describe("keyholders --offline", () => {
       { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } },
       { jsonrpc: "2.0", method: "notifications/initialized" },
       { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "sleeping_keys", arguments: {} } },
+      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "simulate_takeover", arguments: { account: "qix" } } },
     ].map((m) => JSON.stringify(m)).join("\n") + "\n";
     const r = spawnSync(process.execPath, ["bin/keyholders.mjs", "public/examples/node-red/package-lock.json", "--offline", "--mcp"], {
       input: msgs, encoding: "utf8", timeout: 120_000, env: { ...process.env, HTTPS_PROXY: dead, https_proxy: dead, HTTP_PROXY: dead, http_proxy: dead },
@@ -42,5 +43,9 @@ describe("keyholders --offline", () => {
     const keys = JSON.parse(reply.result.content[0].text);
     expect(keys.asOf).toBe(JSON.parse(readFileSync("public/examples/node-red/history.json", "utf8")).asOf);
     expect(keys.asleep + keys.never).toBe(114);
+    // A misspelt argument is an error, not an empty answer.
+    const wrong = r.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === 3);
+    expect(wrong.result.isError).toBe(true);
+    expect(wrong.result.content[0].text).toMatch(/unknown argument account; missing accounts/);
   }, 150_000);
 });

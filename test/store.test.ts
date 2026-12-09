@@ -41,3 +41,26 @@ describe.each(["acme-webshop", "node-red"])("stores/%s.rl", (name) => {
     expect(store.rankPeople(5)).toEqual(wasm.rankPeople(5));
   });
 });
+
+describe("stores/projects.rl", () => {
+  it("answers the README's 37 with relationships: accounts that can publish code all five projects run", () => {
+    const store = readOnlyStore(new URL("../stores/projects.rl", import.meta.url).pathname);
+    const res = JSON.parse(store.execute(`MATCH (p:Project) WITH collect(p) AS projects
+      MATCH (m:Person) WHERE all(p IN projects WHERE EXISTS { (p)-[:RUNS]->(:Package)<-[:MAINTAINS]-(m) })
+      RETURN count(m) AS n`));
+    expect(res.error).toBeNull();
+    expect(res.rows[0].n).toBe(37);
+  });
+});
+
+describe("stores/node-red.rl", () => {
+  it("answers the README's why-a-graph query: 87 accounts come in only through chains", () => {
+    const store = readOnlyStore(new URL("../stores/node-red.rl", import.meta.url).pathname);
+    const res = JSON.parse(store.execute(`MATCH (m:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev
+      WITH DISTINCT m
+      WHERE NOT EXISTS { MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package)<-[:MAINTAINS]-(m) WHERE NOT d.dev }
+      RETURN count(m) AS n`));
+    expect(res.error).toBeNull();
+    expect(res.rows[0].n).toBe(87);
+  });
+});

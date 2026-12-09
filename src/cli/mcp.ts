@@ -156,7 +156,21 @@ function allLogs(ctx: McpContext): Promise<Record<string, VersionLog>> {
 }
 const withHistory = new WeakSet<GraphDb>();
 
+// A misspelt argument must not read as an empty answer ("qix reaches nothing").
+function checkArgs(name: string, args: Record<string, unknown>): void {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) return;
+  const schema = tool.inputSchema as { properties?: Record<string, unknown>; required?: string[] };
+  const known = Object.keys(schema.properties ?? {});
+  const unknown = Object.keys(args).filter((k) => !known.includes(k));
+  const missing = (schema.required ?? []).filter((k) => args[k] === undefined || args[k] === null || args[k] === "");
+  if (unknown.length || missing.length) {
+    throw new Error(`${name}: ${[unknown.length ? `unknown argument ${unknown.join(", ")}` : "", missing.length ? `missing ${missing.join(", ")}` : ""].filter(Boolean).join("; ")}. It takes ${known.length ? known.join(", ") : "no arguments"}${schema.required?.length ? ` (required: ${schema.required.join(", ")})` : ""}.`);
+  }
+}
+
 async function call(ctx: McpContext, name: string, args: Record<string, unknown>): Promise<unknown> {
+  checkArgs(name, args);
   if (name === "check_release") {
     const pkg = String(args.package ?? "");
     if (!pkg) throw new Error("name a package");
