@@ -19,7 +19,7 @@ That is the example web shop. Other stores work the same way:
 | Store | What is in it |
 |---|---|
 | `stores/acme-webshop.rl` | The example: 696 packages (175 in production), their accounts, and who uploaded each installed version |
-| `stores/projects.rl` | Five real projects in one graph, with `(:Project)` nodes: the accounts that reach all five |
+| `stores/projects.rl` | Five real projects in one graph, with `(:Project)-[:RUNS]->(:Package)`: the accounts that reach all five |
 | `<your project>.rl` | What the CLI writes for your own lockfile (`keyholders package-lock.json`) |
 | `small-world-2026.rl` | npm's 17,124 high-impact packages (`npx tsx scripts/small-world/build.ts`, about a minute; see [small world](small-world.md)) |
 

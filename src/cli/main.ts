@@ -473,7 +473,7 @@ async function main() {
     }
     if (publishing.checked) {
       lines.push("", `How the versions you run reached npm${stats.bundled ? ` (not counting the ${n(stats.bundled)} bundled)` : ""}: ${publishing.direct} uploaded straight from an account, ${publishing.provenance} with provenance (${publishing.trusted} through trusted publishing).`);
-      if (uploaders.length) lines.push(`Accounts that uploaded the versions you run, widest reach first: ${uploaders.map((u) => `${u.person} (${u.uploaded} ${u.uploaded === 1 ? "version" : "versions"}, reach ${u.reach})`).join(", ")}.`);
+      if (uploaders.length) lines.push(`Accounts that uploaded the versions you run, by how many packages run those uploads: ${uploaders.map((u) => `${u.person} (${count(u.uploaded, "version")}, run by ${count(u.reach, "package")})`).join(", ")}.`);
     }
     if (keys) lines.push("", ...formatKeys(keys));
     if (diff) lines.push("", ...formatDiff(diff));

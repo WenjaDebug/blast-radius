@@ -3,6 +3,9 @@
 // is installed), accounts are shared Person nodes, and every DEPENDS_ON edge
 // lists the projects whose lockfile has it, so a path can be kept inside one
 // project: -[e:DEPENDS_ON WHERE p.name IN e.projects]->+
+// (:Project)-[:RUNS]->(:Package) links each project to every package it runs
+// (in its lockfile, and not only as a bundled copy), so "which accounts reach
+// all five" is a relationship query.
 // Production packages for Linux x64, from lockfiles at pinned commits, with
 // npm's write-access lists as of the build. A package that ships inside
 // another package's tarball in a project lists that project in `bundledIn`
@@ -86,10 +89,12 @@ g.run(
   // No MAINTAINS edge where the package is bundled in every project that has it.
   { rows: [...owners].filter(([key]) => { const r = packages.get(key); return r && r.bundledIn.length < r.projects.length; }).flatMap(([key, people]) => people.map((person) => [person, key])) },
 );
+// What each project runs, as relationships: the package is in its lockfile and not only as a bundled copy.
+g.run("MATCH (p:Project), (k:Package) WHERE p.name IN k.projects AND NOT p.name IN k.bundledIn CREATE (p)-[:RUNS]->(k)");
 store.checkpoint();
 console.log("bundled package versions:", [...packages.values()].filter((r) => r.bundledIn.length).length);
 console.log("accounts that can publish code running in all five:", g.run(`
-  MATCH (m:Person)
-  WHERE all(name IN $names WHERE EXISTS { (m)-[:MAINTAINS]->(k:Package) WHERE name IN k.projects AND NOT name IN k.bundledIn })
-  RETURN count(m) AS n`, { names: PROJECTS.map((p) => p.name) })[0]);
+  MATCH (p:Project) WITH collect(p) AS projects
+  MATCH (m:Person) WHERE all(p IN projects WHERE EXISTS { (p)-[:RUNS]->(:Package)<-[:MAINTAINS]-(m) })
+  RETURN count(m) AS n`)[0]);
 console.log(g.run("MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n"));

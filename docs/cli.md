@@ -163,7 +163,7 @@ keyholders: 21 new accounts, more than the allowed 0.   (exit code 1)
 
 npm resolves the new lockfile in a temporary copy of the project (`--package-lock-only --ignore-scripts`): nothing is installed, no install script runs, and only registry package names are passed on.
 
-For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with five tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`):
+For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with ten tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `chokepoints`, `account_routes` and `without_packages` (paths through the graph), `check_release` and `sleeping_keys` (the release guard and unused keys, below), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`). A misspelt or missing argument is an error, never an empty answer:
 
 ```json
 { "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26", "package-lock.json", "--mcp"] } } }

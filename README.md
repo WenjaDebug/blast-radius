@@ -12,7 +12,15 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 ## Use case
 
-**Who it is for:** developers and maintainers of Node.js projects, security reviewers, and coding agents that add dependencies. **The problem:** in September 2025 one phished npm login put malware into `chalk` and `debug`; in 2026 it happened to `axios` and, through a worm, to `keyv` and its siblings. Nobody installs `debug` on purpose: it arrives four levels down. `npm audit` lists known bugs in the versions you run; it cannot say who is able to publish the next version. **The relationships that matter:** account `MAINTAINS` package, package `DEPENDS_ON` package (with the version range it accepts), and the chains between an account and your project.
+**Who it is for:** developers and maintainers of Node.js projects, security reviewers, and coding agents that add dependencies. **The problem:** in September 2025 one phished npm login put malware into `chalk` and `debug`; in 2026 it happened to `axios` and, through a worm, to `keyv` and its siblings. Nobody installs `debug` on purpose: it arrives four levels down. `npm audit` lists known bugs in the versions you run; it cannot say who is able to publish the next version. **The relationships that matter:** account `MAINTAINS` package, package `DEPENDS_ON` package (with the version range it accepts), and the chains between an account and your project. **Why a graph:** 87 of the 169 accounts that can publish code Node-RED runs publish none of its 57 direct dependencies. `npm ls` and `npm audit` cannot name them; one pattern over the committed store can:
+
+```cypher
+// relate --database stores/node-red.rl --read-only "<this query>"   returns 87
+MATCH (m:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev
+WITH DISTINCT m
+WHERE NOT EXISTS { MATCH (:Package {key: '<root>'})-[:DEPENDS_ON]->(d:Package)<-[:MAINTAINS]-(m) WHERE NOT d.dev }
+RETURN count(m) AS only_through_chains
+```
 
 ## Setup and run (60 seconds)
 
@@ -114,16 +122,18 @@ Single-file Relate stores in [`stores/`](stores/), committed so you can inspect 
 | --- | --- |
 | [`stores/node-red.rl`](stores/node-red.rl) | Node-RED, the project the demo opens with: 893 packages (385 in production), the accounts that can publish them and their release history |
 | [`stores/acme-webshop.rl`](stores/acme-webshop.rl) | The example web shop worked through in [docs/numbers.md](docs/numbers.md) |
-| [`stores/projects.rl`](stores/projects.rl) | Five real projects in one graph: 37 accounts can publish code that runs in all five |
+| [`stores/projects.rl`](stores/projects.rl) | Five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`: 37 accounts can publish code that runs in all five |
 | [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl) | The worm analysis in [docs/worm-reach.md](docs/worm-reach.md) |
 
 ```sh
 relate --database stores/node-red.rl --read-only \
   "MATCH (p:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev RETURN count(DISTINCT p) AS accounts"   # 169
+relate --database stores/projects.rl --read-only \
+  "MATCH (p:Project) WITH collect(p) AS projects MATCH (m:Person) WHERE all(p IN projects WHERE EXISTS { (p)-[:RUNS]->(:Package)<-[:MAINTAINS]-(m) }) RETURN count(m) AS accounts"   # 37
 relate serve --bolt 7687 --database stores/node-red.rl --read-only   # then Neo4j Browser, see docs/neo4j-browser.md
 ```
 
-A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WebAssembly build in the page. `npx tsx scripts/build-store.ts node-red` writes them again; the CLI writes a `<project>.rl` for any lockfile you give it.
+A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WebAssembly build in the page, and that `projects.rl` answers 37. `npx tsx scripts/build-store.ts node-red` writes them again; the CLI writes a `<project>.rl` for any lockfile you give it.
 
 ## For judges
 

@@ -3,7 +3,8 @@
 ## Mode
 
 - **In memory, in the browser:** `@relate/relate-wasm` runs in a dedicated Web Worker (`src/worker/db.worker.ts`). It holds two graphs, everything in the lockfile and only what runs in production, and the toggle switches between them.
-- **Single file, for inspection:** the example graph is committed as `stores/acme-webshop.rl`, written by the native Node.js client (`@relate/relate`). A test checks that it gives the same answers as the WASM build.
+- **Single file, for inspection:** the CLI writes every graph as a `.rl` file with the native Node.js client (`@relate/relate`). Committed in [`stores/`](../stores/): `node-red.rl` (the project the demo opens with), `acme-webshop.rl` (the worked example), `projects.rl` (five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`) and `shai-hulud-2.rl` (the worm analysis). A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WASM build.
+- **Served:** the same file behind `relate serve`: Bolt for Neo4j Browser and any Neo4j driver, the HTTP Query API, and MCP for coding agents ([below](#the-same-graph-in-the-neo4j-ecosystem)).
 
 ## Relate features used
 
