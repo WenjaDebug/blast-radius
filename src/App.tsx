@@ -367,7 +367,7 @@ export default function App() {
         const err = e as Error;
         // A blocked registry is not a bug: say what to do instead.
         const down = err.name === "ResolveError" && /Could not reach registry\.npmjs\.org/.test(err.message);
-        setError(down ? `${err.message} Upload the lockfile instead, or try one of the examples above.` : `${err.name === "RepoError" || err.name === "LockfileError" ? "" : "Something went wrong: "}${err.message}`);
+        setError(down ? `${err.message} This project commits no lockfile, so npm has to resolve it: make one with npm install --package-lock-only in a clone and drop it here, or try one of the examples above.` : `${["RepoError", "LockfileError", "ResolveError"].includes(err.name) ? "" : "Something went wrong: "}${err.message}`);
       }
     } finally {
       setStatus("");
@@ -988,7 +988,7 @@ export default function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
           Keyholders
         </a>
-        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer"><span className="be-long">runs on </span>Relate<span className="be-long"> by Neo4j</span></a>
+        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer" aria-label="runs on Relate by Neo4j"><span className="be-long">runs on </span>Relate<span className="be-long"> by Neo4j</span></a>
         <nav aria-label="Project links">
           <a className="nav-wide" href="#attacks">Attacks</a>
           <a className="nav-wide" href="#keyring">Accounts</a>
