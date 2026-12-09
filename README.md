@@ -94,7 +94,7 @@ ProduceResults  23  123072
 The same statement is the CI gate and the GitHub Action ([pull request #1](https://github.com/WenjaDebug/blast-radius/pull/1) shows its comment):
 
 ```sh
-K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/cff4a93b0e5c5d43496ed34a0da1558ccb21ea26   # one pinned commit of this repository
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/af06895ab7dd28849dc2d08a6c86d2ca24a99c49   # one pinned commit of this repository
 npx -y $K package-lock.json        # or owner/name, or a package name such as express
 npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```

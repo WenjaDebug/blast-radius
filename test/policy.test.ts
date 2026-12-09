@@ -30,7 +30,7 @@ describe("policy from the graph", () => {
     expect(p.files.scripts).toContain("npm approve-scripts sharp");
   });
   it("gives the page's pinned tarball as the Action at the same commit", () => {
-    const sha = "cff4a93b0e5c5d43496ed34a0da1558ccb21ea26";
+    const sha = "af06895ab7dd28849dc2d08a6c86d2ca24a99c49";
     const ci = policy(db, { cli: `https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/${sha}` }).files.ci;
     expect(ci).toContain(`- uses: WenjaDebug/blast-radius@${sha}`);
     expect(ci).toContain("    lockfile: package-lock.json");
