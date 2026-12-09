@@ -221,8 +221,6 @@ export default function App() {
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scripts, setScripts] = useState<InstallScripts | null>(null);
   const [policy, setPolicy] = useState<Policy | null>(null);
-  // "Try without it" in the fix plan: the recount, shown in the headline too.
-  const [recounted, setRecounted] = useState<{ accounts: number; names: string[] } | null>(null);
   const [diff, setDiff] = useState<{ label: string; result: TrustDiff } | null>(null);
   const [beforeRef, setBeforeRef] = useState("");
   // Maintainers of the loaded lockfile, to reuse for an earlier one.
@@ -243,6 +241,9 @@ export default function App() {
   const [wiVersion, setWiVersion] = useState("");
   const [found, setFound] = useState<Array<{ key: string; name: string; version: string }>>([]);
   const [source, setSource] = useState<Source | null>(null);
+  // A project with no lockfile was resolved from its package.json: advice about
+  // "the lockfile" then has to start with committing one.
+  const noLock = source?.kind === "repo" && !source.label.startsWith("npm install") && /no lockfile/.test(source.note ?? "");
   const [repoInput, setRepoInput] = useState("");
   const [tip, setTip] = useState(""); // how an ambiguous entry was read
   const [tipExamples, setTipExamples] = useState(false); // the tip offers inputs to try
@@ -313,7 +314,6 @@ export default function App() {
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
     setFix(await client.fixPlan(3));
-    setRecounted(null);
     setScripts(await client.installScripts());
     setPolicy(await client.policy(CLI_PACKAGE));
     setPublishing(null);
@@ -430,7 +430,6 @@ export default function App() {
     const [fx, sc, po] = [await client.fixPlan(3), await client.installScripts(), await client.policy(CLI_PACKAGE)];
     if (!current()) return;
     setFix(fx);
-    setRecounted(null);
     setScripts(sc);
     setPolicy(po);
   };
@@ -1045,7 +1044,6 @@ export default function App() {
                 <span className="big"><CountUp value={stats.people} /></span>
                 <span className="count-text">
                   {stats.people === 1 ? "npm account can" : "npm accounts can"} publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : allStats?.prod.packages ? ", dev tools included" : " as dev tools"}.
-                  {recounted && <span className="recounted"> ({recounted.accounts} without {recounted.names.join(", ")})</span>}
                 </span>
               </p>
               {beyond !== null && beyond > 0 && directCount > 0
@@ -1070,7 +1068,7 @@ export default function App() {
               )}
               <p className="hero-actions">
                 <button onClick={() => { setTab("attacks"); void replay(strongest?.inc ?? PHISHING); }}>Replay a real attack</button>
-                {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Reset</button>}
+                {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Back to the start</button>}
               </p>
             </>
           ) : (
@@ -1234,7 +1232,7 @@ export default function App() {
                   </>
                 ) : <p className="hint">No single dependency stands out here.</p>}
                 {loner && directCount > 1 && <p className="hint"><button className="link inline" onClick={() => setFocus({ kind: "trust", row: loner })}>{loner.name}</button> alone brings in {count(loner.only.length, "account")} that no other dependency does.</p>}
-                <p className="hint">Against any account: let new releases wait a few days, and install from the lockfile. <a href="#defences">All defences ↓</a></p>
+                <p className="hint">Against any account: let new releases wait a few days, and {noLock ? "commit a lockfile and install from it" : "install from the lockfile"}. <a href="#defences">All defences ↓</a></p>
               </div>
             )}
             {tab === "cypher" && (
@@ -1363,8 +1361,8 @@ export default function App() {
               {focus.uploaded.uploaded !== focus.publishes ? " That counts past uploads, so it differs from what the account can publish today." : ""}
             </p>
           )}
-          {focus.publishes > 0 && <RoutesPanel account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
-          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} frozen={advice(graph?.manager).frozen} />}
+          {focus.publishes > 0 && <RoutesPanel noLock={noLock} account={focus.person} load={loadRoutes} stamp={scope} onPackage={showPackage} />}
+          {focus.publishes > 0 && <TakeoverPanel account={focus.person} run={(a) => client.takeover(a)} reach={packagesIn(focus.affected)} publishes={focus.publishes} frozen={advice(graph?.manager).frozen} noLock={noLock} />}
           <QueryPanel names={["maintained", "personBlast", "spreadPaths", "uploadedBy"]} />
         </section>
       )}
@@ -1409,7 +1407,7 @@ export default function App() {
             <div className={todoOpen ? "todo open" : "todo"}>
               {policy && directCount > 1 && <PolicyPanel policy={policy} scopeLabel={prod ? "production" : "direct"} />}
               {policy && directCount > 1 && moreToggle}
-              {fix && directCount > 1 && <FixPanel onRecount={setRecounted} onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
+              {fix && directCount > 1 && <FixPanel onPerson={(p) => void showPerson(p)} key={`${scope}:${fix.accountsBefore}:${fix.steps.map((s) => s.key).join(",")}`} plan={fix} scopeLabel={prod ? "in production" : "in the project"} measured={prod ? measured : null} recount={(removed) => client.recount(removed)} />}
               {fix && directCount > 1 && <NarrowPoints load={loadNarrow} stamp={fix} onPackage={showPackage} pin={advice(graph?.manager).pin} />}
               {scripts && <InstallPanel scripts={scripts} scopeLabel={prod ? "in production" : "in the project"} manager={graph?.manager} />}
               <h3 className="tips-title">Defences that work against any account</h3>
@@ -1671,13 +1669,13 @@ export default function App() {
           <section className="diff" id="diff">
             <h2>What did an update change?</h2>
             <p className="hint">
-              Compare an earlier lockfile of this project with the one above: which accounts can now publish code you run that could not before.
+              {noLock ? "This project commits no lockfile, so there is no earlier one to compare. Two lockfiles of any project show" : "Compare an earlier lockfile of this project with the one above:"} which accounts can now publish code you run that could not before.
             </p>
             <div className="diff-inputs">
               {source?.kind === "example" && (
                 <button className="secondary" onClick={compareExample}>Compare with the shop before it added next-auth</button>
               )}
-              {source?.kind === "repo" && (
+              {source?.kind === "repo" && !noLock && (
                 <form onSubmit={(e) => { e.preventDefault(); compareRef(beforeRef); }}>
                   <input aria-label="Earlier branch, tag or commit" placeholder={snapProject?.earlier ? `earlier tag, e.g. ${snapProject.earlier}` : "branch, tag or commit"} value={beforeRef} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setBeforeRef(e.target.value)} />
                   <button className="secondary" type="submit" disabled={comparing}>{comparing ? "Comparing…" : "Compare"}</button>

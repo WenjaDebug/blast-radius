@@ -40,6 +40,8 @@ A lockfile is private, so the database runs where the file already is: in the us
 (:Package)-[:BUNDLES]->(:Package {bundled: true})   // ships it inside its own tarball
 (:Person {name})-[:MAINTAINS]->(:Package)   // can publish the next version
 (:Person {name})-[:PUBLISHED]->(:Package)   // uploaded the version you run
+(:Person {name})-[:RELEASED {first, last, releases, attested}]->(:Package)   // release history: is the key in use?
+(:Project {name})-[:RUNS]->(:Package)   // stores/projects.rl only: a package that project runs (bundled copies count through their bundler)
 ```
 
 - The project itself is the `Package` with key `<root>`. Packages are keyed by `name@version`.

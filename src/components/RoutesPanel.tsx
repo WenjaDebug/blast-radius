@@ -15,7 +15,7 @@ const n = (x: number) => x.toLocaleString("en");
 // Backticks in advice text become code.
 const code = (s: string) => s.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 
-export function RoutesPanel({ account, load, stamp, onPackage }: { account: string; load: (account: string) => Promise<AccountRoutes | null>; stamp?: unknown; onPackage?: (key: string) => void }) {
+export function RoutesPanel({ account, load, stamp, onPackage, noLock }: { noLock?: boolean; account: string; load: (account: string) => Promise<AccountRoutes | null>; stamp?: unknown; onPackage?: (key: string) => void }) {
   // The answer is kept with what it answers, so an old one is never shown.
   const [got, setGot] = useState<{ account: string; stamp: unknown; routes: AccountRoutes | null } | null>(null);
   useEffect(() => {
@@ -52,7 +52,7 @@ export function RoutesPanel({ account, load, stamp, onPackage }: { account: stri
         </p>
       ) : (
         <p>
-          <strong>No single package to remove.</strong> {account} has separate ways in, so no one replacement takes it off your list. What helps instead: install from the lockfile and let new releases wait (chapter 02).
+          <strong>No single package to remove.</strong> {account} has separate ways in, so no one replacement takes it off your list. What helps instead: {noLock ? "commit a lockfile, install from it" : "install from the lockfile"} and let new releases wait (chapter 02).
         </p>
       )}
     </div>

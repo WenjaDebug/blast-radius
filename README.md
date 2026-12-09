@@ -122,8 +122,16 @@ Single-file Relate stores in [`stores/`](stores/), committed so you can inspect 
 | --- | --- |
 | [`stores/node-red.rl`](stores/node-red.rl) | Node-RED, the project the demo opens with: 893 packages (385 in production), the accounts that can publish them and their release history |
 | [`stores/acme-webshop.rl`](stores/acme-webshop.rl) | The example web shop worked through in [docs/numbers.md](docs/numbers.md) |
-| [`stores/projects.rl`](stores/projects.rl) | Five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`: 37 accounts can publish code that runs in all five |
+| [`stores/projects.rl`](stores/projects.rl) | Five real projects in one graph, `(:Project)-[:RUNS]->(:Package)`: 37 accounts can publish code that runs in all five. Bundled copies count through their bundler, so Node-RED has 264 `RUNS` edges, fewer than its 385 production packages |
 | [`stores/shai-hulud-2.rl`](stores/shai-hulud-2.rl) | The worm analysis in [docs/worm-reach.md](docs/worm-reach.md) |
+
+No extra install is needed to read them: after `npm ci`, the native client in `node_modules` opens a store directly.
+
+```sh
+node --input-type=module -e "import { Database } from '@relate/relate'; const db = await Database.open('stores/node-red.rl', { readOnly: true }); const r = await (await db.connect()).query('MATCH (p:Person)-[:MAINTAINS]->(k:Package) WHERE NOT k.dev RETURN count(DISTINCT p) AS accounts', {}); console.log(r.rows)"   # [ { accounts: 169 } ]
+```
+
+The same queries with the `relate` command-line tool ([install](https://relatedb.ai/docs/get-started/install); it is not an npm dependency):
 
 ```sh
 relate --database stores/node-red.rl --read-only \
