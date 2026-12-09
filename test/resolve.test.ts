@@ -74,4 +74,9 @@ describe("resolving: what the registry and package.json files really contain", (
     const g = await resolveManifest({ dependencies: { a: "github:o/a", b: "file:../b", c: "workspace:*", util: "^1.0.0" } }, { fetchImpl: serve() });
     expect(g.packages.map((p) => p.key).sort()).toEqual(["<root>", "util@1.2.0"]);
   });
+  it("tells a blocked registry apart from a package npm does not have", async () => {
+    const blocked = (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch;
+    await expect(resolveManifest({ dependencies: { express: "latest" } }, { fetchImpl: blocked })).rejects.toThrow(/Could not reach registry\.npmjs\.org/);
+    await expect(resolveManifest({ dependencies: { "no-such-package": "latest" } }, { fetchImpl })).rejects.toThrow(/npm did not answer/);
+  }, 15_000);
 });

@@ -14,7 +14,7 @@ import type { Spread } from "./BlastGraph";
 const ACCOUNT = "\u0000account";
 const GOLD = "#e3b04b", AMBER = "#fb8c3c", RED = "#f2554c", ROSE = "#ff5d7a";
 
-interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string; reach?: number; layer?: number }
+interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string; reach?: number; layer?: number; exact?: boolean }
 interface Link { a: string; b: string; kind: "dep" | "chain" | "beam" | "mainbeam"; at: number }
 export type View = "paths" | "rings" | "disc";
 interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number; view: View; layers: number; slots?: number }
@@ -189,6 +189,7 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
   const pos = new Map<string, [number, number]>();
   let layers = 0, slots = 0;
   const layerOf = new Map<string, number>();
+  const exactAt = new Set<string>();
   let accountAt: [number, number] = [0, 0];
 
   if (view === "paths") {
@@ -232,6 +233,18 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     const span = Math.max(1, slot - 1);
     slots = slot;
     for (const k of keys) layerOf.set(k, depth.get(k) ?? 0);
+    // A column heading says "N steps away" only if every package in it is that
+    // close to the project and no closer; a package pushed out to keep the arrows one way can be closer, and then the heading says "up to".
+    if (keys.has(ROOT_KEY)) {
+      const near = new Map<string, number>([[ROOT_KEY, 0]]);
+      let ring = [ROOT_KEY];
+      while (ring.length) {
+        const next: string[] = [];
+        for (const a of ring) for (const b of out.get(a) ?? []) if (keys.has(b) && !near.has(b)) { near.set(b, near.get(a)! + 1); next.push(b); }
+        ring = next;
+      }
+      for (const k of keys) if (near.get(k) === layerOf.get(k)) exactAt.add(k);
+    } else for (const k of keys) exactAt.add(k);
     for (const k of keys) {
       const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
       const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
@@ -298,7 +311,7 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     seen.delete(ROOT_KEY);
     return seen.size;
   };
-  const dots: Dot[] = [...keys].map((k) => ({ id: k, x: pos.get(k)![0], y: 0, z: pos.get(k)![1], kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: up.get(k), reach: view === "paths" && k !== ROOT_KEY ? reach(k) : undefined, layer: layerOf.get(k) }));
+  const dots: Dot[] = [...keys].map((k) => ({ id: k, x: pos.get(k)![0], y: 0, z: pos.get(k)![1], kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: up.get(k), reach: view === "paths" && k !== ROOT_KEY ? reach(k) : undefined, layer: layerOf.get(k), exact: exactAt.has(k) }));
   if (spread.account) dots.push({ id: ACCOUNT, x: accountAt[0], y: 0, z: accountAt[1], kind: "account", at: 0.2, direct: false, layer: layers - 1 });
   const ends = new Set(chains.map((p) => p[p.length - 1]));
   const links: Link[] = spread.edges.filter(([a, b]) => keys.has(a) && keys.has(b) && (onChain.has(a + ">" + b) || via.get(a) === b))
@@ -496,12 +509,12 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
 
       // Paths: faint column guides with a heading each, from the account to the project.
       if (heads) {
-        const cols = new Map<number, { x: number; n: number; kind: Dot["kind"] }>();
-        for (const d of scene.dots) { if (d.layer === undefined) continue; const c = cols.get(d.layer); cols.set(d.layer, { x: screen.get(d.id)!.x, n: (c?.n ?? 0) + 1, kind: d.kind }); }
+        const cols = new Map<number, { x: number; n: number; kind: Dot["kind"]; exact: boolean }>();
+        for (const d of scene.dots) { if (d.layer === undefined) continue; const c = cols.get(d.layer); cols.set(d.layer, { x: screen.get(d.id)!.x, n: (c?.n ?? 0) + 1, kind: d.kind, exact: (c?.exact ?? true) && d.exact !== false }); }
         g.font = `650 10.5px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
         g.textAlign = "center";
         for (const [layer, c] of cols) {
-          const label = c.kind === "account" ? "ACCOUNT" : c.kind === "root" ? "YOUR PROJECT" : layer === 1 ? (c.n > 1 ? "DIRECT DEPENDENCIES" : "DIRECT DEPENDENCY") : `${layer} STEPS AWAY`;
+          const label = c.kind === "account" ? "ACCOUNT" : c.kind === "root" ? "YOUR PROJECT" : layer === 1 ? (c.n > 1 ? "DIRECT DEPENDENCIES" : "DIRECT DEPENDENCY") : c.exact ? `${layer} STEPS AWAY` : `UP TO ${layer} STEPS AWAY`;
           const grad = g.createLinearGradient(0, 26, 0, h - 10);
           grad.addColorStop(0, "rgba(148, 163, 184, 0.16)"); grad.addColorStop(1, "rgba(148, 163, 184, 0)");
           g.globalAlpha = fade;

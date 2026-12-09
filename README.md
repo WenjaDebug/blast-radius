@@ -10,7 +10,11 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 <img src="docs/demo.gif" width="900" alt="The first screen on Node-RED, in motion: 169 npm accounts can publish code that it runs in production. The graph plays out the takeover of one account (the packages it can publish in amber, the 70 packages that would run its code in red), then the replay of the September 2025 phishing, an unused key, the fix plan and the Cypher behind the view.">
 
-## In 60 seconds
+## Use case
+
+**Who it is for:** developers and maintainers of Node.js projects, security reviewers, and coding agents that add dependencies. **The problem:** in September 2025 one phished npm login put malware into `chalk` and `debug`; in 2026 it happened to `axios` and, through a worm, to `keyv` and its siblings. Nobody installs `debug` on purpose: it arrives four levels down. `npm audit` lists known bugs in the versions you run; it cannot say who is able to publish the next version. **The relationships that matter:** account `MAINTAINS` package, package `DEPENDS_ON` package (with the version range it accepts), and the chains between an account and your project.
+
+## Setup and run (60 seconds)
 
 1. Open the **[live demo](https://wenjadebug.github.io/blast-radius/)**. A real project, Node-RED, loads by itself from a dated snapshot (385 production packages, 169 accounts), with the account that reaches furthest drawn as a graph.
 2. Click **Replay a real attack**, then pick an account in the **Accounts** or **Keys** tab to watch what a takeover would reach. The **Cypher** tab shows the queries behind the view.
@@ -87,13 +91,11 @@ npx -y $K package-lock.json        # or owner/name, or a package name such as ex
 npx -y $K package-lock.json --diff git:origin/main --max-new-accounts 0
 ```
 
-**What the graph does not do.** It does not make a coding agent more accurate: in our own [agent evaluation](eval/README.md), an agent with a shell answered about as accurately as the same agent with the graph. The case for Relate here is that one store answers the page, the CLI, CI, Neo4j Browser and an agent with the same queries, and that "what if" is a write in a transaction that is rolled back.
-
 ## How it uses Relate
 
-- **Mode.** Embedded twice and served once: in memory in the browser (WASM in a Web Worker), as a single-file `.rl` store written by the native Node.js client in the CLI and in CI, and that same file behind `relate serve` for Bolt, HTTP and MCP.
-- **Why.** A lockfile is private, so the database runs where the file already is. Nothing is uploaded and there is no server.
-- **Model.** Packages, the dependencies between them, and the npm accounts:
+- **Mode:** Embedded twice and served once: in memory in the browser (WASM in a Web Worker), as a single-file `.rl` store written by the native Node.js client in the CLI and in CI, and that same file behind `relate serve` for Bolt, HTTP and MCP.
+- **Why this mode:** A lockfile is private, so the database runs where the file already is. Nothing is uploaded and there is no server.
+- **What the graph models:** Packages, the dependencies between them, and the npm accounts:
 
 ```
 (:Person)-[:MAINTAINS]->(:Package)<-[:DEPENDS_ON {range, kind}]-(:Package)   // can publish the next version
@@ -135,6 +137,8 @@ A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as 
 ## Limitations, in short
 
 For a project you bring yourself, the browser counts the maintainers listed on each package's latest release, the CLI npm's exact write-access list, so the page can show more accounts than the CLI; the bundled examples use the exact lists. Everything is resolved for one machine (Linux x64). The blast radius is structural: who *would* run a package's code, not whether a version is vulnerable. All of it: [docs/limitations.md](docs/limitations.md).
+
+**What the graph does not do.** It does not make a coding agent more accurate: in our own [agent evaluation](eval/README.md), an agent with a shell answered about as accurately as the same agent with the graph. The case for Relate here is that one store answers the page, the CLI, CI, Neo4j Browser and an agent with the same queries, and that "what if" is a write in a transaction that is rolled back.
 
 ## Tools and AI use
 

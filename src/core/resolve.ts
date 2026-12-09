@@ -72,6 +72,8 @@ export async function resolveManifest(
   const { fetchImpl = fetch, signal, onProgress, maxPackages = 4000 } = options;
   const gate = new RateGate();
   const docs = new Map<string, Promise<Packument | null>>();
+  // Whether npm answered at all: a blocked registry is not a missing package.
+  let unreachable = false, reached = false;
   const doc = (name: string) => {
     if (!docs.has(name)) {
       docs.set(name, (async () => {
@@ -84,11 +86,12 @@ export async function resolveManifest(
           } catch (e) {
             // Offline or blocked: one more try after a pause, then this name counts as missing.
             if ((e as Error).name === "AbortError") throw e;
-            if (attempt >= 1) return null;
+            if (attempt >= 1) { unreachable = true; return null; }
             gate.hold(null, attempt);
             continue;
           }
           if (res.status === 429 || res.status >= 500) { gate.hold(res.headers.get("retry-after"), attempt); continue; }
+          reached = true;
           if (!res.ok) return null;
           try {
             const d = (await res.json()) as Packument;
@@ -155,6 +158,7 @@ export async function resolveManifest(
     onProgress?.(nodes.size - 1);
     level = next;
   }
+  if (nodes.size === 1 && missing.length && unreachable && !reached) throw new ResolveError("Could not reach registry.npmjs.org from here. A network filter may block it.");
   if (nodes.size === 1 && missing.length) throw new ResolveError(`npm did not answer for ${missing.slice(0, 3).join(", ")}. Try again in a minute.`);
   const note = [
     "Resolved the way a fresh npm install picks versions (there is no lockfile to read), production dependencies only.",
