@@ -233,7 +233,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     return { ...simulateTakeover(ctx.db, ctx.tx, accounts, 10), note: "A simulation of what an attacker could do with these accounts. It is not a finding about the people behind them." };
   }
   if (name === "trust_diff_install") {
-    const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String).filter(Boolean);
+    const list = (v: unknown) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String).filter(Boolean);
     const specs = list(args.packages);
     const remove = list(args.remove);
     if (!specs.length && !remove.length) throw new Error("name at least one package");
