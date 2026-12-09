@@ -294,14 +294,17 @@ export default function App() {
     setDiff(null);
     await client.scope("prod");
     scopeRef.current = "prod";
+    // Scope, accounts and graph change in one render: the first screen must
+    // never open the previous project's top account on the new graph.
+    const ranked = await client.rankPeople(100000);
     setScope("prod");
+    setPeople(ranked);
     setGraph(g);
     setAllStats(s);
     // The name on the page changes with the numbers, not seconds after them.
     setSource(from);
     setKeySum(null);
     setPackages(await client.rankPackages(10));
-    setPeople(await client.rankPeople(100000));
     setAttackReach(await reachOfAttacks(client));
     setHistoryId(historyFor ?? null);
     setTrust(await client.trustByDirect(8));
@@ -406,8 +409,9 @@ export default function App() {
   })();
 
   // The rankings for the graph the worker is on now.
-  const refreshLists = async () => {
+  const refreshLists = async (current: () => boolean = () => true) => {
     const [pk, pp, tr, sp, pub, up] = await Promise.all([client.rankPackages(10), client.rankPeople(100000), client.trustByDirect(8), client.singlePublisher(8), client.publishing(), client.rankUploaders(8)]);
+    if (!current()) return;
     setPublishing((had) => (had ? pub : had));
     setUploaders((had) => (had.length ? up : had));
     setPackages(pk);
@@ -415,10 +419,12 @@ export default function App() {
     setAttackReach(await reachOfAttacks(client));
     setTrust(tr);
     setSingle(sp);
-    setFix(await client.fixPlan(3));
+    const [fx, sc, po] = [await client.fixPlan(3), await client.installScripts(), await client.policy(CLI_PACKAGE)];
+    if (!current()) return;
+    setFix(fx);
     setRecounted(null);
-    setScripts(await client.installScripts());
-    setPolicy(await client.policy(CLI_PACKAGE));
+    setScripts(sc);
+    setPolicy(po);
   };
 
   // A lockfile from a drop or from GitHub: ask npm who can publish each
@@ -688,6 +694,7 @@ export default function App() {
   const compare = (label: string, text: string | Promise<string>, exampleMaint?: Maintainers) => guard(async () => {
     setStatus(`Reading ${label}…`);
     setDiffError("");
+    setDiff(null);
     setComparing(true);
     try {
       await compareInner(label, text, exampleMaint);
@@ -726,7 +733,7 @@ export default function App() {
 
   const compareRef = (ref: string) => {
     if (!source?.url) return;
-    if (!ref.trim()) { setDiffError("Enter an earlier branch, tag or commit first, for example a release tag."); return; }
+    if (!ref.trim()) { setDiff(null); setDiffError("Enter an earlier branch, tag or commit first, for example a release tag."); return; }
     const parts = source.url.replace("https://raw.githubusercontent.com/", "").split("/");
     const url = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${encodeURIComponent(ref.trim())}/${parts.slice(3).join("/")}`;
     void compare(`the lockfile at ${ref.trim()}`, fetch(url).then((r) => {
@@ -753,16 +760,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
+  const [switching, setSwitching] = useState<Scope | null>(null);
   const switchScope = (next: Scope) => guard(async () => {
-    if (next === scope) return;
+    if (next === scope || switching) return;
+    setSwitching(next);
+    try {
     setStatus("Switching graphs…");
+    // A project loaded while this runs owns the page: drop what this finds.
+    const owner = active.current;
+    const current = () => active.current === owner;
     await client.scope(next);
+    if (!current()) return;
     scopeRef.current = next;
-    await refreshLists();
+    await refreshLists(current);
     const d = await client.diff();
+    if (!current()) return;
     setDiff((cur) => (cur && d ? { ...cur, result: d } : null));
     setFocus(null);
     setScope(next);
+    } finally {
+      setSwitching(null);
+    }
   })();
 
   const directAmong = async (keys: string[]) => ((await client.cypher(
@@ -904,10 +922,20 @@ export default function App() {
             {" "}(<a href="https://github.com/WenjaDebug/blast-radius/blob/main/docs/small-world.md" target="_blank" rel="noreferrer">measured 3 Dec 2026</a>).
           </p>
   );
+  // A package by name, with its version when the project installs more than one.
+  const pkgLabel = (key: string) => {
+    const name = bare(key);
+    const versions = graph ? graph.packages.filter((p) => p.name === name).length : 1;
+    return versions > 1 ? `${name} ${key.slice(name.length + 1)}` : name;
+  };
+  // Every view the reader opens from the first screen has a way back to it, at the top of the graph.
+  const backToTop = top && focus && !(focus.kind === "person" && focus.person === top.person)
+    ? <button type="button" className="link back-link" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>← Back to {top.person}, the account that reaches furthest</button>
+    : null;
   // The graph in the hero: whatever the reader opened last, or the account the headline names.
   const heroGraph: { title: string; spread: Spread } | null =
     focus?.kind === "person" && focus.publishes > 0 ? { title: `If the npm account ${focus.person} were taken over`, spread: focus.spread }
-    : focus?.kind === "package" ? { title: `If ${bare(focus.key)} were compromised`, spread: focus.spread }
+    : focus?.kind === "package" ? { title: `If ${pkgLabel(focus.key)} were compromised`, spread: focus.spread }
     : focus?.kind === "incident" && focus.replay.fresh.edges.length > 0 ? { title: focus.incident.title, spread: focus.spread }
     : null;
   // The replay in four plain steps, so the picture below needs no guessing.
@@ -1032,15 +1060,32 @@ export default function App() {
               </p>
             </>
           ) : (
-            <p className="lede">
-              Every package your app installs can be changed by the people who publish it. Keyholders counts those accounts for your project and shows what one stolen login could reach.
-            </p>
+            <>
+              <p className="lede">
+                Every package your app installs can be changed by the people who publish it. Keyholders counts those accounts for your project and shows what one stolen login could reach.
+              </p>
+              {stats && graph && allStats && people.length === 0 && !noAccounts && !status && (
+                <p className="count">
+                  <span className="big">0</span>
+                  <span className="count-text">
+                    npm accounts can publish code that <strong>{graph.projectName}</strong> runs{prod ? " in production" : ""}: nothing it installs{prod ? " for production" : ""} comes from npm.
+                    {prod && allStats.all.packages > allStats.prod.packages && <> Its dev tools do: <button className="link inline" onClick={() => void switchScope("all")}>count them too</button>.</>}
+                  </span>
+                </p>
+              )}
+            </>
           )}
         </div>
         <div className="stage-graph" id="graph" tabIndex={-1}>
           {heroGraph && graph ? (
             <>
+              {backToTop}
               <h2 className="hero-graph-title">{heroGraph.title}</h2>
+              {focus?.kind === "package" && stats && (
+                <p className="hero-graph-sub">
+                  <strong>{(focus.blast.dependents + 1).toLocaleString("en")} of {count(stats.packages, "package")}</strong> would run the attacker's code: {bare(focus.key)} itself and {count(focus.blast.dependents, "package")} that {focus.blast.dependents === 1 ? "depends" : "depend"} on it{focus.blast.projectAffected ? <>, and with them {graph.projectName}</> : null}.
+                </p>
+              )}
               {focus?.kind === "person" && stats && (
                 <p className="hero-graph-sub">
                   <strong>{packagesIn(focus.affected).toLocaleString("en")} of {count(stats.packages, "package")}</strong> would run the attacker's code{top && focus.person === top.person && stats.people > 1 && stats.packages > 1 ? ". No other account here reaches further." : "."}
@@ -1073,15 +1118,23 @@ export default function App() {
           ) : focus && graph ? (
             // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
             <div className={focus.kind === "trust" ? "stage-empty short" : "stage-empty"}>
+              {backToTop}
               {focus.kind === "incident" && <div className="stage-empty-mark" aria-hidden="true">0</div>}
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
                   ? <>Good news: {graph.projectName} would have been safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}</>
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
-                  : <>The accounts it brings in are listed below.</>}
+                  : focus.kind === "trust" ? <>{focus.row.name} brings in <strong>{count(focus.row.accounts, "account")}</strong> through {count(focus.row.packages, "package")}{focus.row.only.length > 0 ? <>. {focus.row.only.length === focus.row.accounts ? "All of them" : `${focus.row.only.length} of them`} would be gone if you dropped it, because no other dependency brings {focus.row.only.length === 1 ? "that account" : "them"} in: {focus.row.only.length > 4 ? `${focus.row.only.slice(0, 4).join(", ")} and ${focus.row.only.length - 4} more` : list(focus.row.only)}</> : <>, and every one of them also comes in through another dependency, so dropping it alone would not lower the count</>}.</>
+                  : <>Nothing to draw here.</>}
               </p>
-              <p className="stage-foot"><a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a> <button className="link" onClick={() => { setTab("accounts"); if (top) void showPerson(top.person); }}>Back to the account that reaches furthest</button></p>
+              <p className="stage-foot"><a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a></p>
+            </div>
+          ) : stats && graph && !status && engine.ready && !noAccounts && people.length === 0 ? (
+            <div className="stage-empty">
+              <div className="stage-empty-mark" aria-hidden="true">0</div>
+              <h2 className="hero-graph-title">No npm account to draw</h2>
+              <p className="hero-graph-sub">Nothing {graph.projectName} installs{prod ? " for production" : ""} is published on npm, so no account there can ship code into it.</p>
             </div>
           ) : (status || !engine.ready || (stats && !noAccounts)) ? <KeyRing people={[]} total={0} project="" onPick={() => {}} /> : null}
         </div>
@@ -1321,11 +1374,11 @@ export default function App() {
           )}
           {accountNote && !noAccounts && <p className="note account-note">{accountNote}</p>}
           {allStats!.all.packages !== allStats!.prod.packages && <div className="scope" role="group" aria-label="Which packages to count">
-            <button className={prod ? "on" : ""} aria-pressed={prod} onClick={() => void switchScope("prod")}>
-              Production ({allStats!.prod.packages})
+            <button className={prod ? "on" : ""} aria-pressed={prod} disabled={!!switching} onClick={() => void switchScope("prod")}>
+              Production ({allStats!.prod.packages}{switching === "prod" ? ", counting…" : ""})
             </button>
-            <button className={!prod ? "on" : ""} aria-pressed={!prod} disabled={devPending} onClick={() => void switchScope("all")}>
-              Everything, with dev tools ({allStats!.all.packages}{devPending ? ", looking up accounts…" : ""})
+            <button className={!prod ? "on" : ""} aria-pressed={!prod} disabled={devPending || !!switching} onClick={() => void switchScope("all")}>
+              Everything, with dev tools ({allStats!.all.packages}{devPending ? ", looking up accounts…" : switching === "all" ? ", counting…" : ""})
             </button>
           </div>}
           {top && !noAccounts && (

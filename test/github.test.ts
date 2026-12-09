@@ -14,6 +14,12 @@ describe("parseRepoInput", () => {
     expect(parseRepoInput("https://raw.githubusercontent.com/a/b/HEAD/package-lock.json")).toEqual({ owner: "a", repo: "b", ref: "HEAD", dir: "", file: "package-lock.json" });
   });
 
+  it("reads a link to a package.json as its folder", () => {
+    expect(parseRepoInput("https://github.com/expressjs/body-parser/blob/master/package.json")).toEqual({ owner: "expressjs", repo: "body-parser", ref: "master", dir: "" });
+    expect(parseRepoInput("https://github.com/a/b/blob/main/apps/web/package.json")).toEqual({ owner: "a", repo: "b", ref: "main", dir: "apps/web" });
+    expect(parseRepoInput("https://raw.githubusercontent.com/a/b/HEAD/apps/web/package.json")).toEqual({ owner: "a", repo: "b", ref: "HEAD", dir: "apps/web" });
+  });
+
   it("refuses what is not a repository", () => {
     for (const s of ["", "uptime-kuma", "https://gitlab.com/a/b/c/d", "a b/c", "github.com/a/b/issues/3"]) expect(parseRepoInput(s)).toBeNull();
   });

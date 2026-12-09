@@ -87,6 +87,8 @@ const cell = (c: string) => (/^".*"$/s.test(c) ? JSON.parse(c) as string : c);
 // Relate's parser message, without its prefixes and the doubled position.
 const plainError = (m: string) => {
   if (/empty query/i.test(m)) return "Write a query first, or pick one of the examples above.";
+  // The console's own messages (read-only, stopped) are already plain.
+  if (/^(The console is read-only|Stopped after)/.test(m)) return m;
   const at = m.match(/at line (\d+), col (\d+)/);
   const body = m.replace(/^syntax error:\s*/i, "").replace(/parse error:\s*/i, "").replace(/\s*at line \d+, col \d+/g, "").replace(/unexpected token "" \(EOF\)/, "unexpected end of query").trim();
   return `Relate could not read the query: ${body}${at && (at[1] !== "0" || at[2] !== "0") ? ` (line ${at[1]}, column ${at[2]})` : ""}.`.replace(/\.\.$/, ".");
