@@ -780,3 +780,8 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
 }
 #ask .table-scroll { max-height: 440px; overflow: auto; }
 .diff-note { margin-top: 10px; }
+
+/* The way back from any view opened on the first screen. */
+.stage-graph button.link.back-link { align-self: flex-start; padding: 0; margin: 2px 0 6px; font-size: 0.9rem; white-space: normal; text-align: left; max-width: 100%; }
+.stage-graph { scroll-margin-top: 16px; }
+.stage-graph .stage-empty button.link.back-link { margin-bottom: 12px; }
