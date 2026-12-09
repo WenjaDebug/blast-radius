@@ -385,9 +385,6 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const byId = new Map(scene.dots.map((d) => [d.id, d]));
     const namedRank = new Map(scene.named.map((k, i) => [k, i]));
     const labelAlpha = new Map<string, number>();
-    // Each package's place in its row, counted across the screen.
-    const stagger = new Map<string, number>();
-    { const rows = new Map<number, Dot[]>(); for (const d of scene.dots) if (d.layer !== undefined) rows.set(d.layer, [...(rows.get(d.layer) ?? []), d]); for (const ds of rows.values()) [...ds].sort((a, b) => a.x - b.x).forEach((d, i) => stagger.set(d.id, i)); }
     const widths = new Map<string, number>();
     let w = 0, h = 0, dpr = 1;
     const size = () => {
@@ -421,12 +418,19 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       return { x1, x2, y1, y2 };
     };
     const fit = () => {
+      // Back from Paths, which may have shortened the box: the other drawings take the full height.
+      if (!narrow && !curved && Math.abs(h - height) > 2) { holder.style.height = height + "px"; h = height; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
       if (flat) {
         const rings = scene.view === "rings";
         // Room for the names around the drawing.
         const side = rings ? 14 : narrow ? 46 : 70, top = heads ? 52 : 30, bottom = spread.account ? (curved && narrow ? 58 : 34) : 48;
         if (narrow) {
           const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(540, Math.round(window.innerHeight * 0.74), (scene.layers - 1) * 92 + top + bottom)));
+          if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
+        }
+        if (curved && !narrow) {
+          // A few rows get a shorter box rather than empty bands above and below.
+          const want = Math.round(Math.max(280, Math.min(height, Math.max(0, (scene.slots ?? 1) - 1) * 92 + top + bottom + 90)));
           if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
         }
         sx = (w - side * 2) / 2; sy = (h - top - bottom) / 2;
@@ -676,12 +680,14 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
             g.beginPath(); g.arc(p.x, p.y, R * 1.3 + 9, 0, Math.PI * 2); g.stroke();
             g.setLineDash([]); g.lineDashOffset = 0;
           }
-          const fill = g.createRadialGradient(p.x - R * 0.3, p.y - R * 0.35, 0, p.x, p.y, R * 1.3);
-          fill.addColorStop(0, "#26304a"); fill.addColorStop(1, "#0a0f1c");
+          // Solid colour, so orange and red read at a glance; a lit top and a dark rim give it depth.
+          const fill = g.createRadialGradient(p.x - R * 0.35, p.y - R * 0.4, 0, p.x, p.y, R * 1.1);
+          fill.addColorStop(0, d.kind === "account" ? "#ffe3a3" : d.kind === "root" ? "#ffb3c2" : d.kind === "target" ? "#ffc08a" : "#ff9a90");
+          fill.addColorStop(0.55, color); fill.addColorStop(1, d.kind === "account" ? "#a87a24" : d.kind === "root" ? "#b3304b" : d.kind === "target" ? "#c4621f" : "#b8322b");
           g.fillStyle = fill; shape(R); g.fill();
-          g.strokeStyle = color; g.lineWidth = Math.max(1.6, R * 0.26); shape(R); g.stroke();
-          g.fillStyle = color; shape(R * 0.42); g.fill();
-          g.fillStyle = "rgba(255,255,255,0.8)"; g.beginPath(); g.arc(p.x - R * 0.12, p.y - R * 0.14, R * 0.15, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "rgba(7, 11, 20, 0.55)"; g.lineWidth = 1; shape(R); g.stroke();
+          g.strokeStyle = "rgba(255, 255, 255, 0.22)"; g.lineWidth = 1; shape(R + 2.5); g.stroke();
+          g.fillStyle = "rgba(255,255,255,0.85)"; g.beginPath(); g.arc(p.x - R * 0.3, p.y - R * 0.34, R * 0.2, 0, Math.PI * 2); g.fill();
           g.globalCompositeOperation = "lighter";
           continue;
         }
@@ -708,7 +714,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const d = byId.get(k), p = screen.get(k);
         if (!d || !p) continue;
         const strong = d.kind === "account" || d.kind === "root";
-        const fs = strong ? (phone ? 14 : 15) : d.kind === "target" || d.direct ? (phone ? 12 : 13) : phone ? 11 : 12;
+        const fs = strong ? (phone ? 14 : 15) : curved && phone ? 11 : d.kind === "target" || d.direct ? (phone ? 12 : 13) : phone ? 11 : 12;
         g.font = `${strong || d.kind === "target" || d.direct ? 650 : 500} ${fs}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
         const text = nameOf(k);
         const key = fs + text;
@@ -716,13 +722,18 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const tw = widths.get(key)!;
         const gap = curved ? (strong ? 19 : 14) * (scene.dots.length <= 13 ? 1.2 : 1) : (strong ? 13 : 9) * p.s + 4;
         let x = Math.max(4 + tw / 2, Math.min(w - 4 - tw / 2, p.x));
-        // On a phone the names in one row take turns below and above their dots, so neighbours do not collide.
-        const flip = curved && narrow && !strong && (stagger.get(k) ?? 0) % 2 === 1;
-        let y = (d.kind === "account" && !(flat && p.y > h * 0.7)) || flip ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
+        let y = d.kind === "account" && !(flat && p.y > h * 0.7) ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
         if (y > h - 4) y = p.y - gap - fs * 0.35;
         let rect: [number, number, number, number] = [x - tw / 2 - 3, y - fs, x + tw / 2 + 3, y + 4];
         const hits = (r: [number, number, number, number]) => placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
         let free = !hits(rect);
+        // In Paths a name stays below its dot: if a neighbour's name is in the way, it steps one line further down.
+        let stepped = false;
+        if (curved && d.kind !== "account" && y > p.y) for (let step = 1; !free && step <= 2; step++) {
+          const y2 = y + fs * 1.3 * step;
+          const r2: [number, number, number, number] = [rect[0], y2 - fs, rect[2], y2 + 4];
+          if (y2 < h - 2 && !hits(r2)) { y = y2; rect = r2; free = true; stepped = true; }
+        }
         if (!free && d.kind !== "account") {
           // Try above the dot before giving up.
           const y2 = p.y - gap - fs * 0.35;
@@ -734,8 +745,13 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         labelAlpha.set(k, a);
         if (show) placed.push(rect);
         if (a < 0.02) continue;
-        g.globalAlpha = a * (focus && !trail.has(k) && k !== focus && !strong ? 0.4 : 1);
+        g.globalAlpha = a * (focus && !trail.has(k) && k !== focus && !strong ? 0.6 : 1);
         g.textAlign = "center";
+        if (curved && stepped) {
+          // A name pushed down by a neighbour hangs from its dot on a thin line.
+          g.save(); g.globalAlpha *= 0.55; g.strokeStyle = "#aab6cc"; g.lineWidth = 1; g.setLineDash([2, 2]);
+          g.beginPath(); g.moveTo(p.x, p.y + 9); g.lineTo(x, y - fs * 0.92); g.stroke(); g.restore();
+        }
         if (curved) {
           // A quiet pill behind the name, so a thread running underneath never cuts through it.
           const px = 6, top = y - fs * 0.92, bh = fs * 1.32;
@@ -760,7 +776,8 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
           g.font = `500 ${phone ? 10.5 : 11}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
           const nw = g.measureText(note).width;
           const nx = Math.max(4 + nw / 2, Math.min(w - 4 - nw / 2, x));
-          g.strokeText(note, nx, y + 14);
+          if (curved) { g.save(); g.fillStyle = "rgba(9, 13, 24, 0.86)"; g.beginPath(); g.rect(nx - nw / 2 - 4, y + 4, nw + 8, 14); g.fill(); g.restore(); }
+          else g.strokeText(note, nx, y + 14);
           g.fillStyle = d.kind === "root" ? "#e9a9b6" : "#e0a878";
           g.fillText(note, nx, y + 14);
           placed.push([nx - nw / 2 - 3, y + 2, nx + nw / 2 + 3, y + 18]);
@@ -815,7 +832,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", upEv);
       el.removeEventListener("pointerleave", leave); el.removeEventListener("pointercancel", leave);
     };
-  }, [scene, spread.account, nameOf, onSelect, phone, narrow, run]);
+  }, [scene, spread.account, nameOf, onSelect, phone, narrow, run, height]);
 
   const others = Math.max(0, total - counted);
   const touch = typeof window !== "undefined" && (window.matchMedia?.("(hover: none)").matches ?? false);
@@ -842,7 +859,7 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       <p className="hint graph-legend">
         <span className="legend">
           {spread.account && <><span className="legend-item"><i className="dot violet" /> the account</span> <span className="legend-item"><i className="dash" aria-hidden="true">┄</i> can publish</span> </>}
-          <span className="legend-item"><i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"}</span> <span className="legend-item"><i className="dot red" /> would run its code</span> <span className="legend-item"><i className="ringed" aria-hidden="true">◎</i> your project</span>{view !== "disc" ? <> <span className="legend-item"><i className="arrow" aria-hidden="true">➤</i> the way the code travels</span>{view === "paths" && scene.dots.length > 4 ? <> <span className="legend-item"><i className="dot red big" /> bigger: more packages run it</span></> : null}</> : others > 0 ? <> <span className="legend-item">faint dots: not affected</span></> : null}
+          <span className="legend-item"><i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"}</span> <span className="legend-item"><i className="dot red" /> would run its code</span> <span className="legend-item"><i className="ringed" aria-hidden="true">◎</i> your project</span>{view !== "disc" ? <> <span className="legend-item"><i className="arrow" aria-hidden="true">➤</i> the way the code travels</span>{view === "paths" && scene.dots.length > 4 ? <> <span className="legend-item"><i className="size-pair" aria-hidden="true"><b /><b /></i> bigger: more packages run it</span></> : null}</> : others > 0 ? <> <span className="legend-item">faint dots: not affected</span></> : null}
         </span>
       </p>
       {/* Paths is the picture; the other two drawings stay one tap away for anyone who wants every package at once. */}
