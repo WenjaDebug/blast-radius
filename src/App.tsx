@@ -119,6 +119,14 @@ const CLI_PACKAGE = "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/
 type SmallWorld = { takenAt: string; highImpact: number; half: string[]; accounts: Record<string, [reach: number, rank: number]> };
 let smallWorldOnce: Promise<SmallWorld | null> | null = null;
 const smallWorld = () => (smallWorldOnce ??= fetch("small-world-reach.json").then((r) => (r.ok ? (r.json() as Promise<SmallWorld>) : null)).catch(() => null));
+// Per replayed attack: the packages a fresh install would have run it in, or
+// none when the project itself is not reached.
+const reachOfAttacks = async (client: RelateClient) => Object.fromEntries(await Promise.all(INCIDENTS.map(async (inc) => {
+  const r = await client.replay(inc.packages);
+  return [inc.id, r.fresh.affected.includes(ROOT_KEY) ? r.fresh.affected : []] as const;
+})));
+// The example the empty address box names; Check on an empty box loads it.
+const PLACEHOLDER_REPO = "louislam/uptime-kuma";
 const PHISHING = INCIDENTS.find((i) => i.id === "npm-phishing-2025-09")!;
 
 // A long section under its heading: open on a wide screen, folded on a phone
@@ -137,7 +145,7 @@ function Fold({ title, children, closed = false }: { title: string; children: Re
 function RepoBox({ value, onType }: { value: string; onType: (v: string) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => { setText(value); onType(value); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value]);
-  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder="owner/name, e.g. node-red/node-red" title="A public GitHub project as owner/name or its link, or the name of an npm package" value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
+  return <input id="repo" type="text" inputMode="url" enterKeyHint="go" placeholder={`owner/name, e.g. ${PLACEHOLDER_REPO}`} title="A public GitHub project as owner/name or its link, or the name of an npm package" value={text} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onChange={(e) => { setText(e.target.value); onType(e.target.value); }} />;
 }
 
 
@@ -193,6 +201,9 @@ export default function App() {
   const stats = allStats?.[scope] ?? null;
   const [packages, setPackages] = useState<RankedPackage[]>([]);
   const [people, setPeople] = useState<RankedPerson[]>([]);
+  // Per replayed attack: the packages a fresh install would have run it in
+  // (empty when the project itself is not reached), to order the list.
+  const [attackReach, setAttackReach] = useState<Record<string, string[]>>({});
   const [trust, setTrust] = useState<TrustRow[]>([]);
   const [single, setSingle] = useState<SinglePublisher[]>([]);
   const [publishing, setPublishing] = useState<Publishing | null>(null);
@@ -231,6 +242,7 @@ export default function App() {
   const [source, setSource] = useState<Source | null>(null);
   const [repoInput, setRepoInput] = useState("");
   const [tip, setTip] = useState(""); // how an ambiguous entry was read
+  const [tipExamples, setTipExamples] = useState(false); // the tip offers inputs to try
   const [repoHits, setRepoHits] = useState<string[]>([]); // GitHub repositories named like a bare word that was typed
   // A bare word is read as an npm package; most people meant a repository, so offer the ones with that name.
   const suggestRepos = (word: string) => {
@@ -290,6 +302,7 @@ export default function App() {
     setKeySum(null);
     setPackages(await client.rankPackages(10));
     setPeople(await client.rankPeople(100000));
+    setAttackReach(await reachOfAttacks(client));
     setHistoryId(historyFor ?? null);
     setTrust(await client.trustByDirect(8));
     setSingle(await client.singlePublisher(8));
@@ -338,6 +351,7 @@ export default function App() {
   const guard = (action: () => Promise<void>) => async () => {
     setError("");
     setTip("");
+    setTipExamples(false);
     setRepoHits([]);
     try {
       await action();
@@ -398,6 +412,7 @@ export default function App() {
     setUploaders((had) => (had.length ? up : had));
     setPackages(pk);
     setPeople(pp);
+    setAttackReach(await reachOfAttacks(client));
     setTrust(tr);
     setSingle(sp);
     setFix(await client.fixPlan(3));
@@ -581,8 +596,20 @@ export default function App() {
     }
   })();
 
+  // Nothing or something unreadable in the box: say what goes there and offer inputs to try.
+  const askForInput = (text: string) => {
+    setError("");
+    setTip(text);
+    setTipExamples(true);
+    document.getElementById("repo")?.focus();
+  };
   const loadRepo = (input: string, live = false) => {
-    if (!parseRepoInput(input) && NPM_NAME.test(input.trim())) return loadPackage(input.trim());
+    if (!parseRepoInput(input)) {
+      // npm names are lower case; "Express" means express.
+      const name = input.trim().toLowerCase();
+      if (NPM_NAME.test(name) && !/\s/.test(name)) return loadPackage(name);
+      if (!/github\.com|\//.test(input)) { askForInput(`"${input.trim()}" is not a GitHub project or an npm package name. Enter owner/name, paste a GitHub link, or type a package name.`); return Promise.resolve(); }
+    }
     const snap = live ? undefined : snapshotFor(input);
     return snap ? loadSnapshot(snap) : loadLive(input);
   };
@@ -843,6 +870,15 @@ export default function App() {
   // The project's own workspace packages are not on npm: counts of "packages" leave them out, like the rankings do.
   const own = useMemo(() => new Set((graph?.packages ?? []).filter((p) => p.workspace).map((p) => p.key)), [graph]);
   const packagesIn = (keys: string[]) => keys.filter((k) => k !== ROOT_KEY && !own.has(k)).length;
+  // The replayed attacks, the one that reaches furthest into this project first
+  // (the list order stays as written while the counts are still coming).
+  const attacks = INCIDENTS.map((inc) => ({ inc, reach: attackReach[inc.id] ? packagesIn(attackReach[inc.id]) : null }))
+    .sort((a, b) => (b.reach ?? -1) - (a.reach ?? -1));
+  const strongest = attacks[0]?.reach ? attacks[0] : null;
+  // Offered when the attack on screen reaches little or nothing here.
+  const strongerAttack = (id: string, reach: number) => strongest && strongest.inc.id !== id && strongest.reach! > reach
+    ? <>The attack that reaches furthest here: <button className="link inline" onClick={() => void replay(strongest.inc)}>{strongest.inc.title}, {count(strongest.reach!, "package")}</button></>
+    : null;
   const prod = scope === "prod";
   const top = people[0];
   const [todoOpen, setTodoOpen] = useState(false);
@@ -919,7 +955,7 @@ export default function App() {
         </nav>
       </header>
       <div className="loader scope-bar">
-        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (typed.current.trim()) void loadRepo(typed.current); else setTip("Type a GitHub project (owner/name) or an npm package name first."); }}>
+        <form className="repo" onSubmit={(e) => { e.preventDefault(); if (typed.current.trim()) void loadRepo(typed.current); else void loadRepo(PLACEHOLDER_REPO); /* an empty box loads the example its placeholder names */ }}>
           <label htmlFor="repo">Check your own project</label>
           <div className="repo-row">
             <RepoBox value={repoInput} onType={(v) => { typed.current = v; }} />
@@ -953,7 +989,7 @@ export default function App() {
             {loading && <> <button type="button" className="small cancel" onClick={() => loading.abort()}>Cancel</button></>}
           </p>
         )}
-        {tip && !error && <p className="tip" role="status">{tip}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
+        {tip && !error && <p className="tip" role="status">{tip}{tipExamples && <> For example:{" "}{["louislam/uptime-kuma", "https://github.com/jellyfin/jellyfin-web", "express"].map((x) => <button key={x} type="button" className="chip" onClick={() => { setTipExamples(false); setTip(""); void loadRepo(x); }}>{x}</button>)}</>}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
         {error && <p className="error" role="alert">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}</p>}
         {warning && <p className="error">{warning}</p>}
       </div>
@@ -991,7 +1027,7 @@ export default function App() {
                 <p className="stage-note live-note">Counted live, so the number is higher than in the stored example: the browser can only read the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out.</p>
               )}
               <p className="hero-actions">
-                <button onClick={() => { setTab("attacks"); void replay(PHISHING); }}>Replay a real attack</button>
+                <button onClick={() => { setTab("attacks"); void replay(strongest?.inc ?? PHISHING); }}>Replay a real attack</button>
                 {focus && !(focus.kind === "person" && focus.person === top.person) && <button className="ghost" onClick={() => { setTab("accounts"); void showPerson(top.person); }}>Reset</button>}
               </p>
             </>
@@ -1017,6 +1053,11 @@ export default function App() {
                     : <>A fresh install would have pulled the malware into {count(focus.replay.fresh.affected.length, "package")}, {focus.replay.fresh.affected.length === 1 ? "not one" : "none of them"} used by the project.</>}
                 </p>
               )}
+              {focus?.kind === "incident" && focus.incident.id !== "what-if" && (() => {
+                const reach = focus.replay.fresh.affected.includes(ROOT_KEY) ? packagesIn(focus.replay.fresh.affected) : 0;
+                const other = reach > 0 && reach <= 3 ? strongerAttack(focus.incident.id, reach) : null;
+                return other ? <p className="hint attack-small">Only {reach === 1 ? "one package" : `${reach} packages`} here would have run it, so the picture is small. {other}</p> : null;
+              })()}
               <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView === "paths" && source?.label.startsWith("npm install ") ? "rings" : graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               {story && (
                 <><p className="story-title">What the picture shows, step by step</p>
@@ -1036,7 +1077,7 @@ export default function App() {
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
-                  ? <>No package in {graph.projectName} accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so nothing would be pulled in and there is no chain to draw.</>
+                  ? <>Good news: {graph.projectName} would have been safe. No package in it accepts {focus.incident.packages.length === 1 ? "this version" : "these versions"}{prod ? " in production" : ""}, so a fresh install pulls nothing in and there is no chain to draw.{strongerAttack(focus.incident.id, 0) ? <> {strongerAttack(focus.incident.id, 0)}</> : attacks.every((a) => a.reach === 0) ? <> None of the {attacks.length} replayed attacks reaches {graph.projectName}; <a href="#attacks">test your own what-if</a> with any package it uses.</> : null}</>
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
                   : <>The accounts it brings in are listed below.</>}
               </p>
@@ -1068,13 +1109,14 @@ export default function App() {
             )}
             {tab === "attacks" && (
               <div className="tab-body">
-                <p className="hint">Three real npm takeovers, replayed on this project's graph.</p>
+                <p className="hint">Three real npm takeovers, replayed on this project's graph, the one that reaches furthest here first.</p>
                 <ol className="pick-list">
-                  {INCIDENTS.map((inc) => (
+                  {attacks.map(({ inc, reach }) => (
                     <li key={inc.id}>
                       <button className={focus?.kind === "incident" && focus.incident.id === inc.id ? "pick tall on" : "pick tall"} onClick={() => void replay(inc)}>
                         <span className="pick-name">{inc.title}</span>
                         <span className="pick-sub">{inc.packages.length === 1 ? inc.packages[0].name : `${inc.packages.length} packages poisoned on npm`}, online for {inc.window}</span>
+                        {reach !== null && <span className={reach ? "pick-reach" : "pick-reach safe"}>{reach ? `Here: ${count(reach, "package")} would have run it` : `Would not have reached ${graph.projectName}`}</span>}
                       </button>
                     </li>
                   ))}
@@ -1351,7 +1393,7 @@ export default function App() {
           <div className="part" id="attacks"><h2 className="part-kicker">Replay attacks</h2><span className="part-sub">Real npm takeovers, run on this project's graph</span></div>
           <section className="incidents">
             <p className="chapter-lead">Pick an attack. Keyholders checks which of your packages would have installed the poisoned release, and draws them above.</p>
-            {INCIDENTS.map((inc) => (
+            {attacks.map(({ inc }) => (
               <button key={inc.id} className="secondary" onClick={() => void replay(inc)}>{inc.title}</button>
             ))}
             <form className="whatif" onSubmit={(e) => { e.preventDefault(); runWhatIf(); }}>
