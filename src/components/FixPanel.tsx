@@ -20,8 +20,11 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
   // "Try without it": the steps the reader applied, recounted by Relate on the spot.
   const [applied, setApplied] = useState<string[]>([]);
   const [result, setResult] = useState<{ accounts: number; ms: number } | null>(null);
+  // The steps build on each other, as the numbers in each line do: trying step 3
+  // takes away steps 1 to 3, and putting step 2 back keeps only step 1.
   const toggle = (key: string) => {
-    const next = applied.includes(key) ? applied.filter((k) => k !== key) : [...applied, key];
+    const at = plan.steps.findIndex((s) => s.key === key);
+    const next = plan.steps.slice(0, applied.includes(key) ? at : at + 1).map((s) => s.key);
     setApplied(next);
     if (!next.length || !recount) { setResult(null); onRecount?.(null); return; }
     const names = plan.steps.filter((s) => next.includes(s.key)).map((s) => s.name);
@@ -49,7 +52,7 @@ export function FixPanel({ plan, scopeLabel, measured, recount, onPerson, onReco
                 {recount && <button type="button" className="link fix-try" aria-pressed={applied.includes(s.key)} onClick={() => toggle(s.key)}>{applied.includes(s.key) ? "Put it back" : "Try without it"}</button>}
                 {result && applied.at(-1) === s.key && (
                   <span className="fix-applied" aria-live="polite">
-                    {" "}Relate recounted the graph without {appliedNames.length === 1 ? "it" : appliedNames.join(", ")} in {result.ms < 1 ? "under 1" : n(Math.round(result.ms))} ms: <strong>{n(plan.accountsBefore)} → {count(result.accounts, "account")}</strong>.
+                    {" "}Relate recounted the graph without {appliedNames.length === 1 ? "it" : `${appliedNames.slice(0, -1).join(", ")} and ${appliedNames.at(-1)}`} in {result.ms < 1 ? "under 1" : n(Math.round(result.ms))} ms: <strong>{n(plan.accountsBefore)} → {count(result.accounts, "account")}</strong>.
                   </span>
                 )}
                 {ALTERNATIVES[s.name] && (() => {

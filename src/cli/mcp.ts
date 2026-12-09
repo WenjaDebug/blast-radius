@@ -96,17 +96,17 @@ const TOOLS = [
   {
     name: "without_packages",
     description:
-      "The project without some installed packages (keys as name@version): which other packages are no longer installed because every chain to them ran through a removed one, which npm accounts no longer hold a key, and what is left. Nothing is changed; the graph is walked along chains that avoid the packages.",
+      "The project without some installed packages (keys as name@version, or a bare name for every installed version of it): which other packages are no longer installed because every chain to them ran through a removed one, which npm accounts no longer hold a key, and what is left. Nothing is changed; the graph is walked along chains that avoid the packages.",
     inputSchema: {
       type: "object",
-      properties: { packages: { type: "array", items: { type: "string" }, description: "package keys, e.g. [\"winston@3.19.0\"]" }, dev: { type: "boolean", description: "count dev tools too (default: production only)" } },
+      properties: { packages: { type: "array", items: { type: "string" }, description: "package keys or names, e.g. [\"winston@3.19.0\"] or [\"mqtt\"]" }, dev: { type: "boolean", description: "count dev tools too (default: production only)" } },
       required: ["packages"],
     },
   },
   {
     name: "check_release",
     description:
-      "Call this before updating or installing a specific version. The release guard: how this version reached npm compared with the package's own history. Flags a release that came without the build record (provenance or trusted publishing) the release before it on the same line had, one uploaded by an account that never released the package before (or only in the last 90 days), one whose uploader had not released the package for two years, and the first release after two years of silence. Facts from npm's public record, not a verdict. In a backtest on 10 real takeovers (2018-2026), 6 had releases it flags; on ordinary releases it flags about 1 in 28 (docs/backtest.md).",
+      "Call this before updating or installing a specific version. The release guard: how this version reached npm compared with the package's own history. Flags a release that came without the build record (provenance or trusted publishing) the release before it on the same line had, one uploaded by an account that never released the package before (or only in the last 90 days), one whose uploader had not released the package for two years, and the first release after two years of silence. Facts from npm's public record, not a verdict. In a backtest on real takeovers (2018-2026) it flags 8 of the 10 it was designed from and 7 of 12 it had never seen; on real update pull requests it flags about 1 in 50 (docs/backtest.md).",
     inputSchema: {
       type: "object",
       properties: { package: { type: "string", description: "npm package name, e.g. \"axios\"" }, version: { type: "string", description: "exact version, e.g. \"1.14.1\"; default: the latest release" } },
@@ -217,10 +217,15 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
       if (!r) throw new Error(`no package this project installs${args.dev ? "" : " in production"} can be published by ${args.account}`);
       return r;
     }
-    const keys = (Array.isArray(args.packages) ? args.packages : [args.packages]).map(String).filter(Boolean);
-    if (!keys.length) throw new Error("name at least one package key (name@version)");
+    const asked = (Array.isArray(args.packages) ? args.packages : [args.packages]).filter((v) => v != null).map(String).filter(Boolean);
+    if (!asked.length) throw new Error("name at least one package (name@version or a bare name)");
+    // A bare name ("mqtt", "@scope/name") stands for every installed version of it.
+    const bare = (k: string) => k.lastIndexOf("@") <= 0;
+    const names = asked.filter(bare);
+    const byName = names.length ? g.run<{ key: string; name: string }>("MATCH (k:Package) WHERE k.name IN $names RETURN k.key AS key, k.name AS name", { names }) : [];
+    const keys = [...new Set(asked.flatMap((k) => (bare(k) ? byName.filter((r) => r.name === k).map((r) => r.key) : [k])))];
     const w = without(g, keys);
-    const unknown = keys.filter((k) => !w.removed.includes(k));
+    const unknown = asked.filter((k) => (bare(k) ? !byName.some((r) => r.name === k) : !w.removed.includes(k)));
     return unknown.length ? { ...w, notInstalled: unknown } : w;
   }
   if (name === "fix_plan") {
