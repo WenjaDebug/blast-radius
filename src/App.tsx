@@ -1056,7 +1056,7 @@ export default function App() {
                 const other = reach > 0 && reach <= 3 ? strongerAttack(focus.incident.id, reach) : null;
                 return other ? <p className="hint attack-small">Only {reach === 1 ? "one package" : `${reach} packages`} here would have run it, so the picture is small. {other}</p> : null;
               })()}
-              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView === "paths" && source?.label.startsWith("npm install ") ? "rings" : graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
+              <Suspense fallback={<p className="hint">Drawing the graph…</p>}><OrbitGraph view={graphView} own={own} total={stats?.packages ?? 0} spread={heroGraph.spread} projectName={graph.projectName} onSelect={showPackage} maxHeight={Math.max(340, Math.min(560, window.innerHeight - 380))} /></Suspense>
               {story && (
                 <><p className="story-title">What the picture shows, step by step</p>
                 <ol className="steps story">

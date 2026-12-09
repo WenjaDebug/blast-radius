@@ -13,10 +13,10 @@ import type { Spread } from "./BlastGraph";
 const ACCOUNT = "\u0000account";
 const GOLD = "#e3b04b", AMBER = "#fb8c3c", RED = "#f2554c", ROSE = "#ff5d7a";
 
-interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string }
+interface Dot { id: string; x: number; y: number; z: number; kind: "root" | "target" | "hit" | "account"; at: number; direct: boolean; parent?: string; reach?: number; layer?: number }
 interface Link { a: string; b: string; kind: "dep" | "chain" | "beam" | "mainbeam"; at: number }
 export type View = "paths" | "rings" | "disc";
-interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number; view: View; layers: number }
+interface Scene { dots: Dot[]; links: Link[]; named: string[]; end: number; stars: Array<[number, number, number]>; height: number; view: View; layers: number; slots?: number }
 
 // A small seeded generator: the same project always draws the same sky.
 function rng(seed: number) {
@@ -186,7 +186,8 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
   }
   const direct = new Set(out.get(ROOT_KEY) ?? []);
   const pos = new Map<string, [number, number]>();
-  let layers = 0;
+  let layers = 0, slots = 0;
+  const layerOf = new Map<string, number>();
   let accountAt: [number, number] = [0, 0];
 
   if (view === "paths") {
@@ -228,6 +229,8 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     const deepest = Math.max(1, ...depth.values());
     layers = deepest + (spread.account ? 2 : 1);
     const span = Math.max(1, slot - 1);
+    slots = slot;
+    for (const k of keys) layerOf.set(k, depth.get(k) ?? 0);
     for (const k of keys) {
       const c = slot <= 1 ? 0 : ((cross.get(k) ?? 0) / span) * 2 - 1;
       const l = ((depth.get(k) ?? 0) / (layers - 1)) * 2 - 1;
@@ -286,8 +289,16 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
     layers = hops + 2;
   }
 
-  const dots: Dot[] = [...keys].map((k) => ({ id: k, x: pos.get(k)![0], y: 0, z: pos.get(k)![1], kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: up.get(k) }));
-  if (spread.account) dots.push({ id: ACCOUNT, x: accountAt[0], y: 0, z: accountAt[1], kind: "account", at: 0.2, direct: false });
+  // How many packages would run a package's code: itself and everything that depends on it, the project left out.
+  const reach = (k: string) => {
+    const seen = new Set<string>([k]);
+    let front = [k];
+    while (front.length) { const next: string[] = []; for (const b of front) for (const a of into.get(b) ?? []) if (!seen.has(a)) { seen.add(a); next.push(a); } front = next; }
+    seen.delete(ROOT_KEY);
+    return seen.size;
+  };
+  const dots: Dot[] = [...keys].map((k) => ({ id: k, x: pos.get(k)![0], y: 0, z: pos.get(k)![1], kind: k === ROOT_KEY ? "root" : targets.has(k) ? "target" : "hit", at: when(k), direct: direct.has(k), parent: up.get(k), reach: view === "paths" && k !== ROOT_KEY ? reach(k) : undefined, layer: layerOf.get(k) }));
+  if (spread.account) dots.push({ id: ACCOUNT, x: accountAt[0], y: 0, z: accountAt[1], kind: "account", at: 0.2, direct: false, layer: layers - 1 });
   const ends = new Set(chains.map((p) => p[p.length - 1]));
   const links: Link[] = spread.edges.filter(([a, b]) => keys.has(a) && keys.has(b) && (onChain.has(a + ">" + b) || via.get(a) === b))
     .map(([a, b]) => ({ a, b, kind: onChain.has(a + ">" + b) ? "chain" : "dep", at: Math.max(when(a), when(b)) - 0.1 }));
@@ -307,7 +318,7 @@ function layoutFlat(spread: Spread, chains: string[][], view: "paths" | "rings",
   }
   if (!chains.length) for (const k of few ? [...targets].slice(0, 4) : targets) add(k);
   if (keys.size <= 12) for (const k of keys) add(k);
-  return { dots, links, named, end: lead + hops * step + 0.9, stars: [], height: 0, view, layers };
+  return { dots, links, named, end: lead + hops * step + 0.9, stars: [], height: 0, view, layers, slots };
 }
 
 // A soft round light, drawn once and stamped for every dot.
@@ -373,6 +384,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const byId = new Map(scene.dots.map((d) => [d.id, d]));
     const namedRank = new Map(scene.named.map((k, i) => [k, i]));
     const labelAlpha = new Map<string, number>();
+    // Each package's place in its row, counted across the screen.
+    const stagger = new Map<string, number>();
+    { const rows = new Map<number, Dot[]>(); for (const d of scene.dots) if (d.layer !== undefined) rows.set(d.layer, [...(rows.get(d.layer) ?? []), d]); for (const ds of rows.values()) [...ds].sort((a, b) => a.x - b.x).forEach((d, i) => stagger.set(d.id, i)); }
     const widths = new Map<string, number>();
     let w = 0, h = 0, dpr = 1;
     const size = () => {
@@ -392,6 +406,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
     const screen = new Map<string, { x: number; y: number; s: number }>();
     let radius = 1, cx = 0, cy = 0, sx = 1, sy = 1;
     const flat = scene.view !== "disc";
+    // Paths: curved threads of light, and column headings on a wide screen.
+    const curved = scene.view === "paths";
+    const heads = curved && !narrow && !!spread.account;
     // The drawing's outline at rest, in units of the disc's radius: what has to fit the box.
     const outline = () => {
       const save = [radius, cx, cy] as const;
@@ -406,13 +423,19 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       if (flat) {
         const rings = scene.view === "rings";
         // Room for the names around the drawing.
-        const side = rings ? 14 : narrow ? 46 : 70, top = 30, bottom = spread.account ? 34 : 48;
+        const side = rings ? 14 : narrow ? 46 : 70, top = heads ? 52 : 30, bottom = spread.account ? (curved && narrow ? 58 : 34) : 48;
         if (narrow) {
           const want = Math.round(rings ? Math.min(w, 520) : Math.max(300, Math.min(540, Math.round(window.innerHeight * 0.74), (scene.layers - 1) * 92 + top + bottom)));
           if (Math.abs(want - h) > 2) { holder.style.height = want + "px"; h = want; el.height = Math.round(h * dpr); el.style.height = h + "px"; }
         }
         sx = (w - side * 2) / 2; sy = (h - top - bottom) / 2;
         if (rings) sx = sy = Math.min(sx, sy);
+        else {
+          // A short chain stays compact in the middle instead of stretching across the box.
+          const cols = Math.max(1, scene.layers - 1), rows = Math.max(0, (scene.slots ?? 1) - 1);
+          if (narrow) { sy = Math.min(sy, cols * 70); sx = Math.min(sx, Math.max(40, rows * 62)); }
+          else { sx = Math.min(sx, cols * 135); sy = Math.min(sy, Math.max(36, rows * 46)); }
+        }
         cx = w / 2; cy = top + (h - top - bottom) / 2;
         radius = rings ? sx : 230;
         return;
@@ -473,9 +496,96 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
       if (focus && focus !== ACCOUNT) { let k: string | undefined = focus; while (k && !trail.has(k)) { trail.add(k); k = byId.get(k)?.parent; } }
       const quiet = focus && focus !== ACCOUNT ? 0.28 : 1;
 
+      // Paths: faint column guides with a heading each, from the account to the project.
+      if (heads) {
+        const cols = new Map<number, { x: number; n: number; kind: Dot["kind"] }>();
+        for (const d of scene.dots) { if (d.layer === undefined) continue; const c = cols.get(d.layer); cols.set(d.layer, { x: screen.get(d.id)!.x, n: (c?.n ?? 0) + 1, kind: d.kind }); }
+        g.font = `650 10.5px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+        g.textAlign = "center";
+        for (const [layer, c] of cols) {
+          const label = c.kind === "account" ? "ACCOUNT" : c.kind === "root" ? "YOUR PROJECT" : layer === 1 ? (c.n > 1 ? "DIRECT DEPENDENCIES" : "DIRECT DEPENDENCY") : `${layer} STEPS AWAY`;
+          const grad = g.createLinearGradient(0, 26, 0, h - 10);
+          grad.addColorStop(0, "rgba(148, 163, 184, 0.16)"); grad.addColorStop(1, "rgba(148, 163, 184, 0)");
+          g.globalAlpha = fade;
+          g.strokeStyle = grad; g.lineWidth = 1; g.setLineDash([2, 5]);
+          g.beginPath(); g.moveTo(c.x, 26); g.lineTo(c.x, h - 10); g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = c.kind === "account" ? "rgba(244, 210, 138, 0.75)" : c.kind === "root" ? "rgba(255, 211, 220, 0.75)" : "rgba(170, 182, 204, 0.7)";
+          g.fillText(label, Math.max(60, Math.min(w - 60, c.x)), 18);
+        }
+        g.globalAlpha = 1;
+      }
+
       // Links.
       const many = scene.links.length > 500;
-      for (const l of scene.links) {
+      if (curved) for (const l of scene.links) {
+        const a = screen.get(l.a), b = screen.get(l.b);
+        if (!a || !b) continue;
+        const on = ease((t - l.at) / 0.6);
+        if (on <= 0) continue;
+        const beam = l.kind === "beam" || l.kind === "mainbeam";
+        const hot = trail.has(l.a) && trail.has(l.b) || (beam && trail.has(l.b));
+        const from = beam ? a : b, to = beam ? b : a;
+        // A soft S-curve: it leaves and arrives along the direction the picture reads.
+        const c1 = narrow ? { x: from.x, y: from.y + (to.y - from.y) * 0.5 } : { x: from.x + (to.x - from.x) * 0.5, y: from.y };
+        const c2 = narrow ? { x: to.x, y: to.y - (to.y - from.y) * 0.5 } : { x: to.x - (to.x - from.x) * 0.5, y: to.y };
+        const at = (u: number) => { const v = 1 - u; return { x: v * v * v * from.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * to.x, y: v * v * v * from.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * to.y }; };
+        const path = new Path2D();
+        path.moveTo(from.x, from.y);
+        const n = 28;
+        let len = 0, last: { x: number; y: number } = from;
+        for (let i = 1; i <= n; i++) { const q = at((i / n) * on); path.lineTo(q.x, q.y); len += Math.hypot(q.x - last.x, q.y - last.y); last = q; }
+        const color = beam ? GOLD : RED;
+        const dim = hot ? 1 : quiet;
+        // The glow under the thread, then the thread itself.
+        g.globalCompositeOperation = "lighter";
+        g.strokeStyle = color;
+        g.globalAlpha = (beam ? 0.05 : 0.07) * dim * (hot ? 2.2 : 1); g.lineWidth = beam ? 6 : 9; g.stroke(path);
+        g.globalAlpha = (beam ? 0.08 : 0.16) * dim * (hot ? 1.8 : 1); g.lineWidth = beam ? 2.5 : 3.6; g.stroke(path);
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = hot ? 1 : (l.kind === "chain" ? 0.85 : l.kind === "mainbeam" ? 0.7 : 0.25) * quiet;
+        g.strokeStyle = beam ? "#f0c66a" : "#ff6b5e";
+        g.lineWidth = hot ? 2.2 : beam ? 1.3 : 1.7;
+        if (beam) { g.setLineDash([5, 5]); g.lineDashOffset = still ? 0 : -t * 14; }
+        g.stroke(path);
+        g.setLineDash([]); g.lineDashOffset = 0;
+        // An arrowhead halfway says which way the code travels.
+        if (l.kind === "chain" && on >= 1) {
+          const m = at(0.52), m2 = at(0.56), ang = Math.atan2(m2.y - m.y, m2.x - m.x), q = 6;
+          g.fillStyle = "#ff6b5e";
+          g.beginPath();
+          g.moveTo(m.x + Math.cos(ang) * q, m.y + Math.sin(ang) * q);
+          g.lineTo(m.x + Math.cos(ang + 2.5) * q, m.y + Math.sin(ang + 2.5) * q);
+          g.lineTo(m.x + Math.cos(ang - 2.5) * q, m.y + Math.sin(ang - 2.5) * q);
+          g.closePath(); g.fill();
+        }
+        // Light running along the thread: a flash at its tip while it grows, then a steady stream.
+        if (l.kind === "chain" || l.kind === "mainbeam") {
+          g.globalCompositeOperation = "lighter";
+          const sprite = beam ? lights.gold : lights.red;
+          if (on < 1) {
+            const r = 12;
+            g.globalAlpha = 0.95 * dim;
+            g.drawImage(sprite, last.x - r, last.y - r, r * 2, r * 2);
+          } else if (!still) {
+            const seed = ((l.a.length * 7 + l.b.length * 13) % 10) / 10;
+            const count = Math.max(1, Math.min(3, Math.round(len / 90)));
+            for (let i = 0; i < count; i++) {
+              const ph = ((t * 70) / Math.max(40, len) + seed + i / count) % 1;
+              for (let j = 0; j < 4; j++) {
+                const u = ph - j * (9 / Math.max(40, len));
+                if (u < 0) continue;
+                const q = at(u), r = (beam ? 6 : 7) * (1 - j * 0.2);
+                g.globalAlpha = (beam ? 0.55 : 0.8) * dim * (1 - j * 0.24) * Math.min(1, ph * 6, (1 - ph) * 6);
+                g.drawImage(sprite, q.x - r, q.y - r, r * 2, r * 2);
+              }
+              if (!beam) { const q = at(ph); g.globalAlpha = 0.85 * dim * Math.min(1, ph * 6, (1 - ph) * 6); g.fillStyle = "#ffe4dc"; g.beginPath(); g.arc(q.x, q.y, 1.3, 0, 6.3); g.fill(); }
+            }
+          }
+          g.globalCompositeOperation = "source-over";
+        }
+      }
+      else for (const l of scene.links) {
         const a = screen.get(l.a), b = screen.get(l.b);
         if (!a || !b) continue;
         const on = ease((t - l.at) / 0.5);
@@ -525,7 +635,9 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const on = lit(d);
         const hot = trail.has(d.id) || focus === d.id;
         const big = d.kind === "account" ? 8.5 : d.kind === "root" ? 8 : d.kind === "target" ? 5.6 : d.direct ? 4.6 : 3.4;
-        const r = big * p.s * (hot ? 1.25 : 1) * Math.max(0.72, Math.min(1.1, radius / 210)) * (scene.dots.length <= 13 ? 1.35 : 1);
+        // In Paths a package that more of the project runs is drawn bigger.
+        const weight = curved && d.reach ? 0.85 + 0.5 * Math.min(1, Math.log10(d.reach) / 1.7) : 1;
+        const r = big * p.s * (hot ? 1.25 : 1) * Math.max(0.72, Math.min(1.1, radius / 210)) * (scene.dots.length <= 13 ? 1.35 : 1) * weight * (curved ? (scene.dots.length <= 4 ? 1.45 : 1.12) : 1);
         if (on <= 0) {
           // Not reached yet: still one of the faint dots.
           g.globalAlpha = 0.5 * fade; g.fillStyle = "#8fa3c7"; g.beginPath(); g.arc(p.x, p.y, 1.3, 0, 6.3); g.fill();
@@ -538,7 +650,41 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         g.drawImage(d.kind === "account" ? lights.gold : d.kind === "root" ? lights.rose : d.kind === "target" ? lights.amber : lights.red, p.x - glow, p.y - glow, glow * 2, glow * 2);
         g.globalCompositeOperation = "source-over";
         g.globalAlpha = on * (d.kind === "hit" && !hot ? Math.max(0.55, quiet) : 1);
-        g.fillStyle = d.kind === "account" ? GOLD : d.kind === "root" ? ROSE : d.kind === "target" ? AMBER : RED;
+        const color = d.kind === "account" ? GOLD : d.kind === "root" ? ROSE : d.kind === "target" ? AMBER : RED;
+        if (curved) {
+          // A badge: dark core, coloured rim, bright heart. It pops in when the code arrives.
+          const pop = 1 + 0.35 * Math.sin(Math.min(1, (t - d.at) / 0.35) * Math.PI) * (still ? 0 : 1);
+          const R = r * 1.25 * pop;
+          const shape = (k: number) => {
+            g.beginPath();
+            if (d.kind === "account") { g.moveTo(p.x, p.y - k * 1.3); g.lineTo(p.x + k * 1.3, p.y); g.lineTo(p.x, p.y + k * 1.3); g.lineTo(p.x - k * 1.3, p.y); g.closePath(); }
+            else g.arc(p.x, p.y, k, 0, Math.PI * 2);
+          };
+          if (d.kind === "root" && !still && t > d.at) {
+            // Ripples where the code lands.
+            for (let j = 0; j < 2; j++) {
+              const ph = ((t - d.at) * 0.45 + j * 0.5) % 1;
+              g.globalAlpha = on * 0.4 * (1 - ph);
+              g.strokeStyle = ROSE; g.lineWidth = 1.4;
+              g.beginPath(); g.arc(p.x, p.y, R + 5 + ph * 30, 0, Math.PI * 2); g.stroke();
+            }
+            g.globalAlpha = on;
+          }
+          if (d.kind === "account" && !still) {
+            g.strokeStyle = "rgba(227, 176, 75, 0.45)"; g.lineWidth = 1; g.setLineDash([3, 4]); g.lineDashOffset = -t * 8;
+            g.beginPath(); g.arc(p.x, p.y, R * 1.3 + 9, 0, Math.PI * 2); g.stroke();
+            g.setLineDash([]); g.lineDashOffset = 0;
+          }
+          const fill = g.createRadialGradient(p.x - R * 0.3, p.y - R * 0.35, 0, p.x, p.y, R * 1.3);
+          fill.addColorStop(0, "#26304a"); fill.addColorStop(1, "#0a0f1c");
+          g.fillStyle = fill; shape(R); g.fill();
+          g.strokeStyle = color; g.lineWidth = Math.max(1.6, R * 0.26); shape(R); g.stroke();
+          g.fillStyle = color; shape(R * 0.42); g.fill();
+          g.fillStyle = "rgba(255,255,255,0.8)"; g.beginPath(); g.arc(p.x - R * 0.12, p.y - R * 0.14, R * 0.15, 0, Math.PI * 2); g.fill();
+          g.globalCompositeOperation = "lighter";
+          continue;
+        }
+        g.fillStyle = color;
         g.beginPath();
         if (d.kind === "account") { g.moveTo(p.x, p.y - r * 1.25); g.lineTo(p.x + r * 1.25, p.y); g.lineTo(p.x, p.y + r * 1.25); g.lineTo(p.x - r * 1.25, p.y); g.closePath(); }
         else g.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -567,9 +713,11 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         const key = fs + text;
         if (!widths.has(key)) widths.set(key, g.measureText(text).width);
         const tw = widths.get(key)!;
-        const gap = (strong ? 13 : 9) * p.s + 4;
+        const gap = curved ? (strong ? 19 : 14) * (scene.dots.length <= 13 ? 1.2 : 1) : (strong ? 13 : 9) * p.s + 4;
         let x = Math.max(4 + tw / 2, Math.min(w - 4 - tw / 2, p.x));
-        let y = d.kind === "account" && !(flat && p.y > h * 0.7) ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
+        // On a phone the names in one row take turns below and above their dots, so neighbours do not collide.
+        const flip = curved && narrow && !strong && (stagger.get(k) ?? 0) % 2 === 1;
+        let y = (d.kind === "account" && !(flat && p.y > h * 0.7)) || flip ? p.y - gap - fs * 0.35 : p.y + gap + fs * 0.75;
         if (y > h - 4) y = p.y - gap - fs * 0.35;
         let rect: [number, number, number, number] = [x - tw / 2 - 3, y - fs, x + tw / 2 + 3, y + 4];
         const hits = (r: [number, number, number, number]) => placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
@@ -587,12 +735,26 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
         if (a < 0.02) continue;
         g.globalAlpha = a * (focus && !trail.has(k) && k !== focus && !strong ? 0.4 : 1);
         g.textAlign = "center";
+        if (curved) {
+          // A quiet pill behind the name, so a thread running underneath never cuts through it.
+          const px = 6, top = y - fs * 0.92, bh = fs * 1.32;
+          g.save();
+          g.globalAlpha *= 0.88;
+          g.fillStyle = "rgba(9, 13, 24, 0.86)";
+          g.strokeStyle = d.kind === "account" ? "rgba(227, 176, 75, 0.35)" : d.kind === "root" ? "rgba(255, 93, 122, 0.35)" : k === focus ? "rgba(255, 255, 255, 0.3)" : "rgba(148, 163, 184, 0.14)";
+          g.lineWidth = 1;
+          g.beginPath();
+          const x0 = x - tw / 2 - px, x1 = x + tw / 2 + px, rr = bh / 2;
+          g.moveTo(x0 + rr, top); g.lineTo(x1 - rr, top); g.arc(x1 - rr, top + rr, rr, -Math.PI / 2, Math.PI / 2); g.lineTo(x0 + rr, top + bh); g.arc(x0 + rr, top + rr, rr, Math.PI / 2, Math.PI * 1.5); g.closePath();
+          g.fill(); g.stroke();
+          g.restore();
+        }
         g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(7, 11, 20, 0.92)";
-        g.strokeText(text, x, y);
+        if (!curved) g.strokeText(text, x, y);
         g.fillStyle = d.kind === "account" ? "#f4d28a" : d.kind === "root" ? "#ffd3dc" : d.kind === "target" ? "#ffd0a8" : "#e8ecf4";
         g.fillText(text, x, y);
         // Say what the two ends are, where the picture has room for words.
-        const note = d.kind === "root" ? (/^a project that installs /.test(projectName) ? "" : "your project") : flat && d.kind === "target" && !spread.account ? "poisoned version" : "";
+        const note = d.kind === "root" ? (/^a project that installs /.test(projectName) || heads ? "" : "your project") : flat && d.kind === "target" && !spread.account ? "poisoned version" : curved && k === focus && d.reach ? `${d.reach.toLocaleString("en")} ${d.reach === 1 ? "package runs" : "packages run"} its code` : "";
         if (note) {
           g.font = `500 ${phone ? 10.5 : 11}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
           const nw = g.measureText(note).width;
@@ -668,25 +830,28 @@ export function OrbitGraph({ spread, projectName, onSelect, maxHeight = 520, own
           ? <><strong>{nameOf(pick) || bare(pick)}</strong>: its way to {projectName} is lit. <button className="link" onClick={() => onSelect?.(pick)}>Open this package</button></>
           : view === "paths"
             ? !spread.account
-              ? <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} and {shown - inPlay < counted - inPlay ? `${shown - inPlay} of the ${counted - inPlay}` : counted - inPlay === 1 ? "the 1 package" : `all ${counted - inPlay}`} {shown - inPlay < counted - inPlay || counted - inPlay !== 1 ? "packages" : ""} that would load it, and {projectName}{shown < counted ? <>: those on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} to {projectName}. Rings shows all {counted - inPlay}.</> : "."}</>
+              ? <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} and {shown - inPlay < counted - inPlay ? `${shown - inPlay} of the ${counted - inPlay}` : counted - inPlay === 1 ? "the 1 package" : `all ${counted - inPlay}`} {shown - inPlay < counted - inPlay || counted - inPlay !== 1 ? "packages" : ""} that would load it, and {projectName}{shown < counted ? <>: those on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} to {projectName}.</> : "."}</>
               : <>{shown < counted ? <>{shown} of the {counted.toLocaleString("en")} affected packages, on the {chains.length > 1 ? `${chains.length} shortest chains` : "shortest chain"} from {projectName} to {spread.account ? "the account" : "the compromised package"}.</> : <>{counted === 1 ? "The 1 affected package" : `All ${counted.toLocaleString("en")} affected packages`}, from {projectName} to {spread.account ? "the account" : "the compromised package"}.</>}</>
             : <>{spread.account
               ? <>All {counted.toLocaleString("en")} affected packages are lit</>
               : <>{bareList(scene.dots.filter((d) => d.kind === "target").map((d) => nameOf(d.id)))} (orange) and the {plural2(counted - inPlay)} that would run it (red)</>}{view === "disc" && others > 0 ? <>, among the {others.toLocaleString("en")} others of {projectName}</> : null}{view === "rings" ? <>. Each ring is one step further from {spread.account ? "the account" : "the poisoned package"}</> : null}. {touch ? "Tap" : "Click"} a dot for its name{view === "disc" ? ", drag to turn" : ""}.</>}
         {" "}<button className="link" onClick={() => setRun((n) => n + 1)}>Play again</button>
       </p>
-      <p className="hint graph-views" role="group" aria-label="How the graph is drawn">
-        <span>View:</span>
-        {(["paths", "rings", "disc"] as const).map((v) => (
-          <button key={v} type="button" className={view === v ? "view on" : "view"} aria-pressed={view === v} disabled={v === "paths" && !chains.length} onClick={() => setView(v)}>{v === "paths" ? "Paths" : v === "rings" ? "Rings" : "Disc"}</button>
-        ))}
-      </p>
       <p className="hint graph-legend">
         <span className="legend">
           {spread.account && <><span className="legend-item"><i className="dot violet" /> the account</span> <span className="legend-item"><i className="dash" aria-hidden="true">┄</i> can publish</span> </>}
-          <span className="legend-item"><i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"}</span> <span className="legend-item"><i className="dot red" /> would run its code</span> <span className="legend-item"><i className="ringed" aria-hidden="true">◎</i> your project</span>{view !== "disc" ? <> <span className="legend-item"><i className="arrow" aria-hidden="true">➤</i> the way the code travels</span></> : others > 0 ? <> <span className="legend-item">faint dots: not affected</span></> : null}
+          <span className="legend-item"><i className="dot amber" /> {spread.account ? "a package it can publish" : "the poisoned package"}</span> <span className="legend-item"><i className="dot red" /> would run its code</span> <span className="legend-item"><i className="ringed" aria-hidden="true">◎</i> your project</span>{view !== "disc" ? <> <span className="legend-item"><i className="arrow" aria-hidden="true">➤</i> the way the code travels</span>{view === "paths" && scene.dots.length > 4 ? <> <span className="legend-item"><i className="dot red big" /> bigger: more packages run it</span></> : null}</> : others > 0 ? <> <span className="legend-item">faint dots: not affected</span></> : null}
         </span>
       </p>
+      {/* Paths is the picture; the other two drawings stay one tap away for anyone who wants every package at once. */}
+      <details className="hint graph-views" open={view !== "paths" || undefined}>
+        <summary>Other drawings</summary>
+        <span role="group" aria-label="How the graph is drawn">
+          {(["paths", "rings", "disc"] as const).map((v) => (
+            <button key={v} type="button" className={view === v ? "view on" : "view"} aria-pressed={view === v} disabled={v === "paths" && !chains.length} onClick={() => setView(v)}>{v === "paths" ? "Paths" : v === "rings" ? "Rings: every package" : "Disc: the whole project"}</button>
+          ))}
+        </span>
+      </details>
     </div>
   );
 }
