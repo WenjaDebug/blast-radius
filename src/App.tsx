@@ -363,7 +363,12 @@ export default function App() {
       await action();
     } catch (e) {
       if ((e as Error).name === "AbortError") setError("Stopped. The graph below is the one you had before.");
-      else setError(`${(e as Error).name === "RepoError" || (e as Error).name === "LockfileError" ? "" : "Something went wrong: "}${(e as Error).message}`);
+      else {
+        const err = e as Error;
+        // A blocked registry is not a bug: say what to do instead.
+        const down = err.name === "ResolveError" && /Could not reach registry\.npmjs\.org/.test(err.message);
+        setError(down ? `${err.message} This project commits no lockfile, so npm has to resolve it: make one with npm install --package-lock-only in a clone and drop it here, or try one of the examples above.` : `${["RepoError", "LockfileError", "ResolveError"].includes(err.name) ? "" : "Something went wrong: "}${err.message}`);
+      }
     } finally {
       setStatus("");
     }
@@ -983,10 +988,10 @@ export default function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="6.5" fill="none" stroke="#e3b04b" strokeWidth="3.2" /><path d="M17.5 16h11M24.5 16v5.5M28.5 16v4" stroke="#e3b04b" strokeWidth="3.2" strokeLinecap="round" fill="none" /></svg>
           Keyholders
         </a>
-        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer">runs on Relate by Neo4j</a>
+        <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer" aria-label="runs on Relate by Neo4j"><span className="be-long">runs on </span>Relate<span className="be-long"> by Neo4j</span></a>
         <nav aria-label="Project links">
-          <a href="#attacks">Attacks</a>
-          <a href="#keyring">Accounts</a>
+          <a className="nav-wide" href="#attacks">Attacks</a>
+          <a className="nav-wide" href="#keyring">Accounts</a>
           <a href="#ask-part">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
