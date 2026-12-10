@@ -3,14 +3,14 @@ import { writeClause } from "../src/core/readonly";
 
 describe("console write guard", () => {
   it("refuses writing clauses", () => {
-    expect(writeClause("MATCH (n) DETACH DELETE n")).toBe("DETACH");
+    expect(writeClause("MATCH (n) DETACH DELETE n")).toBe("DELETE");
     expect(writeClause("match (p:Package) set p.name = 'x'")).toBe("SET");
     expect(writeClause("CREATE (:Package {name: 'evil'})")).toBe("CREATE");
     expect(writeClause("DROP INDEX package_names")).toBe("DROP");
     expect(writeClause("MATCH (n) CALL (n) { DELETE n } IN TRANSACTIONS")).toBe("DELETE");
     // A comment marker inside a string must not hide the rest of the line.
-    expect(writeClause("WITH '//' AS s MATCH (n) DETACH DELETE n")).toBe("DETACH");
-    expect(writeClause("WITH '/*' AS s MATCH (n) DETACH DELETE n RETURN '*/'")).toBe("DETACH");
+    expect(writeClause("WITH '//' AS s MATCH (n) DETACH DELETE n")).toBe("DELETE");
+    expect(writeClause("WITH '/*' AS s MATCH (n) DETACH DELETE n RETURN '*/'")).toBe("DELETE");
     expect(writeClause("WITH \"it's\" AS s MATCH (n) SET n.x = 1")).toBe("SET");
   });
 
