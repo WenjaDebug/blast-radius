@@ -1064,7 +1064,7 @@ export default function App() {
                 </p>
               )}
               {source?.kind === "file" && (
-                <p className="stage-note live-note">Counted live: the browser reads the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out, so the number can be higher than the command-line tool gives for the same lockfile.</p>
+                <p className="stage-note live-note">Counted live: the browser reads the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out, so the number can be higher than the command-line tool gives for the same lockfile. The examples above use npm's exact lists: Node-RED's own lockfile, uploaded, shows more accounts than the 169 of its example.</p>
               )}
               {source?.kind === "repo" && !source.snapshot && !source.label.startsWith("npm install ") && REPOS.some((r) => source.home?.includes(r.repo)) && (
                 <p className="stage-note live-note">Counted live, so the number is higher than in the stored example: the browser can only read the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out.</p>
