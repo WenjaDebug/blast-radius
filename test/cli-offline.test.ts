@@ -35,6 +35,7 @@ describe("keyholders --offline", () => {
       { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "sleeping_keys", arguments: {} } },
       { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "simulate_takeover", arguments: { account: "qix" } } },
       { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "without_packages", arguments: { packages: ["mqtt", "no-such-package-here"] } } },
+      { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "simulate_takeover", arguments: { accounts: ["no-such-account-here"] } } },
     ].map((m) => JSON.stringify(m)).join("\n") + "\n";
     const r = spawnSync(process.execPath, ["bin/keyholders.mjs", "public/examples/node-red/package-lock.json", "--offline", "--mcp"], {
       input: msgs, encoding: "utf8", timeout: 120_000, env: { ...process.env, HTTPS_PROXY: dead, https_proxy: dead, HTTP_PROXY: dead, http_proxy: dead },
@@ -52,5 +53,7 @@ describe("keyholders --offline", () => {
     const w = JSON.parse(r.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === 4).result.content[0].text);
     expect(w.removed.some((k: string) => k.startsWith("mqtt@"))).toBe(true);
     expect(w.notInstalled).toEqual(["no-such-package-here"]);
+    // An account that publishes nothing here is an error, as in account_routes.
+    expect(r.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === 5).result.isError).toBe(true);
   }, 150_000);
 });
