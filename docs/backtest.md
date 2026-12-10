@@ -12,7 +12,7 @@ For every package you install, npm's public record lists every version ever rele
 (:Package {created, lastRelease, releases})
 ```
 
-`keyState` is set by one Cypher statement with Relate's temporal types (`last < datetime($asOf) - duration({years: 2})`), so the console can ask `MATCH (m:Person {keyState: 'asleep'})-[:MAINTAINS]->(p) RETURN m.name, p.name` directly. Code: [`src/core/history.ts`](../src/core/history.ts), [`src/core/keys.ts`](../src/core/keys.ts).
+`keyState` is set by one Cypher statement with Relate's temporal types (`last < datetime($asOf) - duration({years: 2})`), so the console can ask `MATCH (m:Person {keyState: 'asleep'})-[:MAINTAINS]->(p) RETURN m.name, p.name` directly. The page's graph holds production packages only; the committed `stores/node-red.rl` also holds dev tools, so the same query counts more there. Code: [`src/core/history.ts`](../src/core/history.ts), [`src/core/keys.ts`](../src/core/keys.ts).
 
 ## Sleeping keys
 

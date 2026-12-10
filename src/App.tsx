@@ -989,8 +989,8 @@ export default function App() {
         </a>
         <a className="brand-engine" href="https://relatedb.ai" target="_blank" rel="noreferrer" aria-label="runs on Relate by Neo4j"><span className="be-long">runs on </span>Relate<span className="be-long"> by Neo4j</span></a>
         <nav aria-label="Project links">
-          <a className="nav-wide" href="#attacks">Attacks</a>
           <a className="nav-wide" href="#keyring">Accounts</a>
+          <a className="nav-wide" href="#attacks">Attacks</a>
           <a href="#ask-part">Ask<span className="nav-long"> the graph</span></a>
           <a href="https://github.com/WenjaDebug/blast-radius" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
@@ -1062,6 +1062,9 @@ export default function App() {
                     : source.snapshot ? <><a href={source.home} target="_blank" rel="noreferrer">{REPOS.find((r) => r.repo === source.snapshot!.repo)?.title.replace(/ \(.*\)$/, "") ?? source.label}</a>, a real open-source project</>
                     : <>{source.label}</>}
                 </p>
+              )}
+              {source?.kind === "file" && (
+                <p className="stage-note live-note">Counted live: the browser reads the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out, so the number can be higher than the command-line tool gives for the same lockfile.</p>
               )}
               {source?.kind === "repo" && !source.snapshot && !source.label.startsWith("npm install ") && REPOS.some((r) => source.home?.includes(r.repo)) && (
                 <p className="stage-note live-note">Counted live, so the number is higher than in the stored example: the browser can only read the maintainers listed on each package's latest release, and that list can include accounts npm's exact publish lists leave out.</p>
@@ -1233,7 +1236,7 @@ export default function App() {
                     </li>
                   ))}
                 </ol>
-                {keySum.takeovers > 0 && <p className="hint">When a silent key releases again, the release guard notices: on the day of the attack it flags <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers it had never seen. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
+                {keySum.takeovers > 0 && <p className="hint">The release guard checks every new release against this history (who released it before, with which build record): on the day of the attack it flags <strong>{keySum.hit} of {keySum.takeovers}</strong> real takeovers it had never seen. <a href="#keys">Sleeping keys and the guard ↓</a></p>}
               </div>
             )}
             {tab === "fix" && (

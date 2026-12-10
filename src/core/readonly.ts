@@ -5,7 +5,7 @@
 // ignoring string literals, backquoted names and comments. The worker also
 // checks Relate's write counters afterwards and reloads the graph if a write
 // got through (a procedure, say).
-const WRITE = /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV|ALTER|GRANT|REVOKE)\b|\bIN\s+TRANSACTIONS\b|\bCALL\s+db\.(create|checkpoint)/i;
+const WRITE = /\b(CREATE|MERGE|DELETE|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV|ALTER|GRANT|REVOKE)\b|\bIN\s+TRANSACTIONS\b|\bCALL\s+db\.(create|checkpoint)/i;
 
 // One left-to-right pass, so a "//" inside a string is not taken for a
 // comment and a quote inside a comment does not open a string.
