@@ -1129,9 +1129,10 @@ export default function App() {
             </>
           ) : focus && graph ? (
             // Something is open that has no graph to draw: say so, instead of a placeholder that looks like loading.
-            <div className={focus.kind === "trust" ? "stage-empty short" : "stage-empty"}>
+            <div className="stage-empty">
               {backToTop}
               {focus.kind === "incident" && <div className="stage-empty-mark" aria-hidden="true">0</div>}
+              {focus.kind === "trust" && focus.row.only.length > 0 && <div className="stage-empty-mark trust-mark" aria-hidden="true">−{focus.row.only.length}</div>}
               <h2 className="hero-graph-title">{focus.kind === "incident" ? focus.incident.title : focus.kind === "trust" ? `What you trust through ${focus.row.name}` : focus.kind === "person" ? `The npm account ${focus.person}` : "Nothing to draw"}</h2>
               <p className="hero-graph-sub">
                 {focus.kind === "incident"
@@ -1147,10 +1148,16 @@ export default function App() {
                       return <> The packages that use {name} ask for {ranges.length > 3 ? `${ranges.slice(0, 3).join(", ")} and ${ranges.length - 3} other ranges` : list(ranges)}{next ? <>; a release such as <button className="link inline" onClick={() => { setWiName(name); setWiVersion(next); void replay(whatIfIncident(name, next)); }}>{name} {next}</button> would be pulled in</> : null}.</>;
                     })()}</>
                   : focus.kind === "person" ? <>This account can publish none of the packages counted here.</>
-                  : focus.kind === "trust" ? <>{focus.row.name} brings in <strong>{count(focus.row.accounts, "account")}</strong> through {count(focus.row.packages, "package")}{focus.row.only.length > 0 ? <>. {focus.row.only.length === focus.row.accounts ? "All of them" : `${focus.row.only.length} of them`} would be gone if you dropped it, because no other dependency brings {focus.row.only.length === 1 ? "that account" : "them"} in: {focus.row.only.length > 4 ? `${focus.row.only.slice(0, 4).join(", ")} and ${focus.row.only.length - 4} more` : list(focus.row.only)}</> : <>, and every one of them also comes in through another dependency, so dropping it alone would not lower the count</>}.</>
+                  : focus.kind === "trust" ? <>{focus.row.name} brings in <strong>{count(focus.row.accounts, "account")}</strong> through {count(focus.row.packages, "package")}{focus.row.only.length > 0 ? <>. {focus.row.only.length === focus.row.accounts ? "All of them" : `${focus.row.only.length} of them`} would be gone if you dropped it, because no other dependency brings {focus.row.only.length === 1 ? "that account" : "them"} in</> : <>, and every one of them also comes in through another dependency, so dropping it alone would not lower the count</>}.</>
                   : <>Nothing to draw here.</>}
               </p>
-              <p className="stage-foot"><a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a></p>
+              {focus.kind === "trust" && focus.row.only.length > 0 && (
+                <ul className="trust-only">
+                  {focus.row.only.slice(0, 12).map((p) => <li key={p}><button className="link inline" onClick={() => void showPerson(p)}>{p}</button></li>)}
+                  {focus.row.only.length > 12 && <li>and {focus.row.only.length - 12} more</li>}
+                </ul>
+              )}
+              <p className="stage-foot">{focus.kind === "trust" && fix?.steps.some((st) => st.name === focus.row.name) ? <a href="#fix-plan">Try it without {focus.row.name} ↓</a> : null}<a href={focus.kind === "incident" ? "#attack-detail" : "#focus"}>The details ↓</a></p>
             </div>
           ) : stats && graph && !status && engine.ready && !noAccounts && people.length === 0 ? (
             <div className="stage-empty">
@@ -1215,7 +1222,7 @@ export default function App() {
                 <div className="kh-split" role="img" aria-label={`${ka.active} in use, ${ka.asleep} asleep, ${ka.never} never used`}>
                   <span className="kh-active" style={{ flexGrow: ka.active }}>{ka.active} in use</span>
                   <span className="kh-asleep" style={{ flexGrow: ka.asleep }}>{ka.asleep} asleep</span>
-                  <span className="kh-never" style={{ flexGrow: ka.never }}>{ka.never} never</span>
+                  <span className="kh-never" style={{ flexGrow: ka.never }}>{ka.never} never used</span>
                 </div>
                 <ol className="pick-list">
                   {keySum.keys.sleeping.slice(0, 4).map((k) => (
@@ -1236,7 +1243,7 @@ export default function App() {
                     <p className="hint">The changes that cut the most accounts, recounted by Relate after each step. <a href="#fix-plan">Try them on the graph ↓</a></p>
                     <ol className="fix-mini">
                       {fix.steps.map((st, i) => (
-                        <li key={st.key}><span>Replace or drop <code>{st.name}</code></span><strong>{i === 0 ? fix.accountsBefore : fix.steps[i - 1].accountsAfter} → {st.accountsAfter}</strong></li>
+                        <li key={st.key}><span>Replace or drop {(() => { const row = trust.find((r) => r.name === st.name); return row ? <button className="link inline" onClick={() => setFocus({ kind: "trust", row })}><code>{st.name}</code></button> : <code>{st.name}</code>; })()}</span><strong>{i === 0 ? fix.accountsBefore : fix.steps[i - 1].accountsAfter} → {st.accountsAfter}</strong></li>
                       ))}
                     </ol>
                   </>
