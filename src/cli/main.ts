@@ -453,7 +453,7 @@ async function main() {
     // One direct dependency (npm install <name>): "drop it" is not advice.
     if (direct > 1 && pol.slow.length) {
       lines.push("", `First, a policy to commit: updates of ${pol.slow.length} of your ${pol.direct} direct ${noun(pol.direct, "dependency", "dependencies")} wait ${count(pol.days.slow, "day")} instead of ${pol.days.all}`,
-        `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? " or another wide-reaching account" : ""}, or one account alone can publish them):`,
+        `(they bring in ${pol.wide.slice(0, 3).join(", ")}${pol.wide.length > 3 ? ` or ${pol.wide.length - 3} other wide-reaching ${pol.wide.length - 3 === 1 ? "account" : "accounts"}` : ""}, or one account alone can publish them):`,
         `  ${pol.slow.map((x) => x.name).join(", ")}`,
         o.policy ? `  Wrote ${policyFiles.join(", ")} to ${o.policy}/.` : `  --policy <folder> writes renovate.json${pol.files.age ? `, the ${pol.files.age.file} setting` : ""} and the CI steps for it.`);
     }

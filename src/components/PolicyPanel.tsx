@@ -34,7 +34,7 @@ export function PolicyPanel({ policy, scopeLabel }: { policy: Policy; scopeLabel
       <ul className="points">
         <li>
           <strong>{n(slow.length)} of your {n(direct)} {scopeLabel} {direct === 1 ? "dependency" : "dependencies"} would wait {count(days.slow, "day")}.</strong>{" "}
-          {slow.length === 1 ? "It brings" : "They bring"} in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? ` or ${n(wide.length - 3)} other wide-reaching accounts` : ""}{lone ? slow.length === 1 ? ", or only one account can publish it" : lone === slow.length ? ", or only one account can publish each of them" : <>, or only one account can publish them ({n(lone)} of the {n(slow.length)})</> : null}.
+          {slow.length === 1 ? "It brings" : "They bring"} in code from {wide.slice(0, 3).join(", ")}{wide.length > 3 ? `, or ${n(wide.length - 3)} other wide-reaching ${wide.length - 3 === 1 ? "account" : "accounts"}` : ""}{lone ? slow.length === 1 ? ", or only one account can publish it" : lone === slow.length ? ", or only one account can publish each of them" : <>, or only one account can publish them ({n(lone)} of the {n(slow.length)})</> : null}.
         </li>
         <li><strong>Every other dependency would wait {count(days.all, "day")}</strong> before your update bot (Renovate) offers a new release.</li>
         <li><strong>A change that brings in a new account would be stopped by the automatic checks (CI)</strong> until someone has looked at it.</li>
