@@ -41,12 +41,12 @@ export function QueryPanel({ names, note, title = "Show the Cypher behind this",
       {note && <p className="hint">{note}</p>}
       {names.map((n) => names.length > 1 ? (
         <details key={n} className="one-query" open={open && names.length <= 2}>
-          <summary>{TITLES[n] ?? n} {TITLES[n] && <code>{n}</code>}</summary>
+          <summary>{TITLES[n] ?? n} {TITLES[n] && <code title="Its name in the source code">query: {n}</code>}</summary>
           <pre>{tidy(QUERIES[n])}</pre>
         </details>
       ) : (
         <div key={n}>
-          <p className="hint query-title">{TITLES[n] ? <><strong>{TITLES[n]}</strong> <code>{n}</code></> : <code>{n}</code>}</p>
+          <p className="hint query-title">{TITLES[n] ? <><strong>{TITLES[n]}</strong> <code title="Its name in the source code">query: {n}</code></> : <code>{n}</code>}</p>
           <pre>{tidy(QUERIES[n])}</pre>
         </div>
       ))}

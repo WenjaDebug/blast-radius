@@ -228,6 +228,7 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     const keys = [...new Set(asked.flatMap((k) => (bare(k) ? byName.filter((r) => r.name === k).map((r) => r.key) : [k])))];
     const w = without(g, keys);
     const unknown = asked.filter((k) => (bare(k) ? !byName.some((r) => r.name === k) : !w.removed.includes(k)));
+    if (unknown.length === asked.length) throw new Error(`not installed${args.dev ? "" : " in production"}: ${unknown.join(", ")}`);
     return unknown.length ? { ...w, notInstalled: unknown } : w;
   }
   if (name === "fix_plan") {
@@ -237,7 +238,10 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
   if (name === "simulate_takeover") {
     const accounts = (Array.isArray(args.accounts) ? args.accounts : [args.accounts]).map(String).filter(Boolean);
     if (!accounts.length) throw new Error("name at least one npm account");
-    return { ...simulateTakeover(ctx.db, ctx.tx, accounts, 10), note: "A simulation of what an attacker could do with these accounts. It is not a finding about the people behind them." };
+    const t = simulateTakeover(ctx.db, ctx.tx, accounts, 10);
+    // Like account_routes: an account that publishes nothing here is an error, not a zero.
+    if (t.unknown.length === accounts.length) throw new Error(`no package this project installs can be published by ${accounts.join(", ")}`);
+    return { ...t, note: "A simulation of what an attacker could do with these accounts. It is not a finding about the people behind them." };
   }
   if (name === "trust_diff_install") {
     const list = (v: unknown) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String).filter(Boolean);
