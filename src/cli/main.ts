@@ -306,6 +306,10 @@ async function main() {
     const store = openNativeStore(file);
     const db = new GraphDb(store);
     db.load(full, maintainers);
+    // With a snapshot next to the lockfile, read_cypher sees the same model as
+    // the .rl the CLI writes: who uploaded each version, and the release history.
+    if (snapshot) db.addReleases(snapshot.releases);
+    if (o.history && snapshot?.history) addHistory(db, snapshot.history);
     store.checkpoint();
     const queries = new GuardedQueries(file);
     const cleanup = () => { queries.close(); rmSync(dir, { recursive: true, force: true }); };
