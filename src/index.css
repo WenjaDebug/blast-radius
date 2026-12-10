@@ -803,3 +803,8 @@ ol.how-line li::before { content: counter(how); color: var(--brass); font-weight
   .run-row input[type="checkbox"] { width: 20px; height: 20px; }
   .stage-graph button.link.back-link { padding: 4px 0; }
 }
+
+/* ---- Round 39: what a dependency alone brings in ---- */
+.stage-empty-mark.trust-mark { color: var(--green); }
+.trust-only { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 560px; }
+.trust-only li { color: var(--muted); }

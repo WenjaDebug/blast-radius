@@ -8,6 +8,8 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 **Live demo: https://wenjadebug.github.io/blast-radius/** · Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
+**For judges:** a [60-second check](#setup-and-run-60-seconds) with the output to expect, and [where each criterion is answered](#for-judges).
+
 <img src="docs/demo.gif" width="900" alt="The first screen on Node-RED, in motion: 169 npm accounts can publish code that it runs in production. The graph plays out the takeover of one account (the packages it can publish in amber, the 70 packages that would run its code in red), then the replay of the September 2025 phishing, an unused key, the fix plan and the Cypher behind the view.">
 
 ## Use case
@@ -33,6 +35,8 @@ Or on a clone, with Node.js 22 or newer and no keys, accounts or database:
 ```sh
 git clone https://github.com/WenjaDebug/blast-radius.git && cd blast-radius && npm install
 npm run keyholders -- public/examples/node-red/package-lock.json --offline   # the same answers, without network
+#   → 385 packages in production, 169 npm accounts can publish one of them.
+#   → If one account were taken over: isaacs can publish code that 70 of 385 packages run (18%) ...
 npm test        # includes the check of every number on this page
 npm run dev     # the page at http://localhost:5173
 ```

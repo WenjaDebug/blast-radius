@@ -292,7 +292,7 @@ async function main() {
     const dir = existsSync(o.target ?? "") ? dirname(resolve(o.target!)) : "";
     const read = (f: string) => (dir && existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8")) : undefined);
     const m = read("maintainers.json");
-    if (!m) fail("--offline needs a lockfile file with a maintainers.json next to it (see public/examples)");
+    if (!m) fail("--offline needs a lockfile on disk with a maintainers.json next to it (see public/examples)");
     snapshot = { maintainers: m, releases: read("releases.json") ?? {}, history: read("history.json") };
     log(`Offline: accounts${snapshot.history ? ", release history" : ""} and publish facts from the snapshot in ${basename(dir)}/.`);
   } else log(`Asking npm who can publish each of ${count(full.packages.length - 1, "package")}…`);
