@@ -16,7 +16,7 @@ const TITLES: Partial<Record<string, string>> = {
   requestsFor: "Who asks for these packages, and which versions do they accept?",
   upstreamOf: "Everything that depends on them, through any chain",
   maintained: "The packages this account can publish",
-  personBlast: "Every package that would run its code",
+  personBlast: "Every package that would run its code (the list also holds your project itself, one more than the count shown)",
   spreadPaths: "One shortest chain per direct dependency",
   uploadedBy: "Versions this account uploaded",
   rankPackages: "Packages most others depend on",
