@@ -3,7 +3,7 @@
 The same answers without a browser, with the native Relate client. No clone needed (Node.js 22 or newer):
 
 ```sh
-K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5   # one pinned commit of this repository
+K=https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e   # one pinned commit of this repository
 npx -y $K package-lock.json     # your lockfile
 npx -y $K louislam/uptime-kuma  # or a public GitHub project
 npx -y $K express               # or a package name, before you add it
@@ -30,7 +30,7 @@ The CLI asks npm for the exact write-access list of each package (the browser ca
 **Trust diff, for updates and CI.** `--diff` compares with an earlier lockfile, a file or a git revision, and `--max-new-accounts` fails the run when an update brings in more accounts than you allow. Both lockfiles go into one Relate graph, with `before` and `after` flags on packages and edges and shared `Person` nodes, so the new accounts and the chain each one comes in through are one Cypher query ([`src/core/diff.ts`](../src/core/diff.ts)). On the example, before and after it added `next-auth`:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5 public/examples/acme-webshop/package-lock.json \
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e public/examples/acme-webshop/package-lock.json \
   --diff public/examples/acme-webshop/package-lock.before.json --max-new-accounts 0 --no-store
 ```
 
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: WenjaDebug/blast-radius@ef28feb77010b85acf9335f0dfb1632f3618b1a5
+      - uses: WenjaDebug/blast-radius@bf63c26f9699c68f12dd1c3b4019fffae344345e
         with:
           lockfile: package-lock.json   # or pnpm-lock.yaml, yarn.lock
           max-new-accounts: 0           # leave empty to report only
@@ -81,7 +81,7 @@ Accounts that can publish the same packages share a row, and the comment shows a
 Without the action, the same check is one line after `actions/checkout` (with `fetch-depth: 0`) and `actions/setup-node` (Node 22):
 
 ```yaml
-- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5 package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
+- run: npx --yes https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e package-lock.json --diff "git:origin/${{ github.base_ref }}" --max-new-accounts 0 --no-store
 ```
 
 Does it fire on every update? On Uptime Kuma's last 30 lockfile changes, `--max-new-accounts 0` would have stopped 3: a dependency update that brought in `ssh2` (16 accounts), a branch merge (39) and a new feature (15); the 27 others added no account. `--max-new-reach 10` (fail only when a new account could reach more than 10 packages) would have stopped just the merge ([details](ci-gate.md)).
@@ -148,7 +148,7 @@ For a `pnpm-lock.yaml` the same lines read `allowBuilds:` with `"sharp@0.33.5": 
 Agents add dependencies on their own. Keyholders can answer, before the install, which accounts it would add:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5 package-lock.json --add mongoose --max-new-accounts 0
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e package-lock.json --add mongoose --max-new-accounts 0
 ```
 
 ```text
@@ -166,7 +166,7 @@ npm resolves the new lockfile in a temporary copy of the project (`--package-loc
 For an agent that speaks MCP, `--mcp` serves the project's graph over stdio with ten tools: `trust_diff_install` (the same answer as `--add`, as JSON), `simulate_takeover` (below), `fix_plan` (above), `chokepoints`, `account_routes` and `without_packages` (paths through the graph), `check_release` and `sleeping_keys` (the release guard and unused keys, below), `get_schema` and `read_cypher` (read-only Cypher on the graph, as with `relate serve --mcp`; with the snapshot of an example project, `--offline`, the graph also holds `PUBLISHED` and `RELEASED`, as in the `.rl` the CLI writes; for any other lockfile it holds packages, dependencies and accounts, and `sleeping_keys` reads the history from npm). A misspelt or missing argument is an error, never an empty answer:
 
 ```json
-{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5", "package-lock.json", "--mcp"] } } }
+{ "mcpServers": { "keyholders": { "command": "npx", "args": ["--yes", "https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e", "package-lock.json", "--mcp"] } } }
 ```
 
 One line in the project's agent instructions (`AGENTS.md` or similar) makes it part of the routine: *"Before `npm install <package>`, call `trust_diff_install` and show me the accounts it would add."*
@@ -217,7 +217,7 @@ With `--diff`, every version the update brings is checked against its package's 
 `--takeover <account>` asks what an attacker could do with an account today. Inside one explicit Relate transaction it writes the attack into the graph: a new patch release of every package the account can publish (one per release line you have, as `(:Package {malicious: true})` nodes `PUBLISHED` by the account), and a `DEPENDS_ON` edge from every request whose version range accepts one (the one step that is not Cypher: semver). Ordinary Cypher then answers the questions on the changed graph, and the transaction is rolled back:
 
 ```sh
-npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/ef28feb77010b85acf9335f0dfb1632f3618b1a5 package-lock.json --takeover dougwilson
+npx -y https://codeload.github.com/WenjaDebug/blast-radius/tar.gz/bf63c26f9699c68f12dd1c3b4019fffae344345e package-lock.json --takeover dougwilson
 ```
 
 ```text
