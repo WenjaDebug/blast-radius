@@ -573,7 +573,7 @@ export function formatRoutes(narrow: Chokepoint[], routes: AccountRoutes[], remo
   const deep = narrow.filter((c) => !c.direct && c.accounts.length >= 2).slice(0, 4);
   if (deep.length) {
     out.push("", "Narrow points below your direct dependencies (every chain to these accounts runs through the one package;", "an `overrides` entry in package.json can pin or replace it):");
-    for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} ${noun(c.accounts.length, "account")}, ${c.packages} ${c.packages === 1 ? "package" : "packages"}`);
+    for (const c of deep) out.push(`  ${c.key.padEnd(34)} ${String(c.accounts.length).padStart(3)} ${noun(c.accounts.length, "account")}${c.packages > 1 ? `, and ${c.packages - 1} more ${c.packages === 2 ? "package" : "packages"} hang on it` : ""}`);
   }
   for (const r of routes) {
     out.push("");

@@ -1031,7 +1031,7 @@ export default function App() {
           </p>
         )}
         {tip && !error && <p className="tip" role="status">{tip}{tipExamples && <> For example:{" "}{["louislam/uptime-kuma", "https://github.com/jellyfin/jellyfin-web", "express"].map((x) => <button key={x} type="button" className="chip" onClick={() => { setTipExamples(false); setTip(""); void loadRepo(x); }}>{x}</button>)}</>}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>} <button type="button" className="link" onClick={() => setTip("")}>Dismiss</button></p>}
-        {error && <p className="error" role="alert">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}</p>}
+        {error && <p className="error" role="alert">{error}{repoHits.length > 0 && <> On GitHub with that name:{" "}{repoHits.map((h) => <button key={h} type="button" className="chip" onClick={() => void loadRepo(h)}>{h}</button>)}</>}{!graph && <> <button type="button" className="link inline" onClick={() => { setError(""); void loadRepo(DEFAULT_REPO); }}>Open the Node-RED example instead</button></>}</p>}
         {warning && <p className="error">{warning}</p>}
       </div>
       <section className="stage" aria-live="polite">
