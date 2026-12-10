@@ -8,7 +8,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 **Live demo: https://wenjadebug.github.io/blast-radius/** · Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) (Nov 11 to Dec 11, 2026).
 
-**For judges:** a [60-second check](#setup-and-run-60-seconds) with the output to expect, and [where each criterion is answered](#for-judges).
+**For judges:** a [60-second check](#setup-and-run-60-seconds) with the output to expect, and [where each criterion is answered](#for-judges), right below it.
 
 <img src="docs/demo.gif" width="900" alt="The first screen on Node-RED, in motion: 169 npm accounts can publish code that it runs in production. The graph plays out the takeover of one account (the packages it can publish in amber, the 70 packages that would run its code in red), then the replay of the September 2025 phishing, an unused key, the fix plan and the Cypher behind the view.">
 
@@ -40,6 +40,16 @@ npm run keyholders -- public/examples/node-red/package-lock.json --offline   # t
 npm test        # includes the check of every number on this page
 npm run dev     # the page at http://localhost:5173
 ```
+
+## For judges
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context | [One question, one Cypher statement](#one-question-one-cypher-statement), [docs/relate.md](docs/relate.md), the **Cypher** tab and **Ask the graph** on the page |
+| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), the CLI, a GitHub Action, an MCP server and an install hook for coding agents: [docs/cli.md](docs/cli.md). npm, pnpm, Yarn and Bun lockfiles, monorepos. Tests and CI on every push. |
+| Usefulness | A fix plan computed from the graph, a CI gate for updates that add accounts, sleeping keys and the release guard: [docs/numbers.md](docs/numbers.md), [many projects at once](docs/org.md) |
+| Documentation | This page, then [docs/](docs/): [numbers](docs/numbers.md), [findings](docs/findings.md), [backtest](docs/backtest.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md) |
+| Creativity | The people layer on top of the package graph, and the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md) |
 
 ## The numbers
 
@@ -146,16 +156,6 @@ relate serve --bolt 7687 --database stores/node-red.rl --read-only   # then Neo4
 ```
 
 A test checks that `node-red.rl` and `acme-webshop.rl` give the same answers as the WebAssembly build in the page, and that `projects.rl` answers 37. `npx tsx scripts/build-store.ts node-red` writes them again; the CLI writes a `<project>.rl` for any lockfile you give it.
-
-## For judges
-
-| Criterion | Where to look |
-| --- | --- |
-| Relate and connected context | [One question, one Cypher statement](#one-question-one-cypher-statement), [docs/relate.md](docs/relate.md), the **Cypher** tab and **Ask the graph** on the page |
-| Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), the CLI, a GitHub Action, an MCP server and an install hook for coding agents: [docs/cli.md](docs/cli.md). npm, pnpm, Yarn and Bun lockfiles, monorepos. Tests and CI on every push. |
-| Usefulness | A fix plan computed from the graph, a CI gate for updates that add accounts, sleeping keys and the release guard: [docs/numbers.md](docs/numbers.md), [many projects at once](docs/org.md) |
-| Documentation | This page, then [docs/](docs/): [numbers](docs/numbers.md), [findings](docs/findings.md), [backtest](docs/backtest.md), [small world 2026](docs/small-world.md), [limitations](docs/limitations.md), [agent evaluation](eval/README.md), [AGENTS.md](AGENTS.md) |
-| Creativity | The people layer on top of the package graph, and the same question for npm as a whole: [9 accounts reach half of its high-impact packages](docs/small-world.md) |
 
 ## Limitations, in short
 

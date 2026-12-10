@@ -182,6 +182,8 @@ async function call(ctx: McpContext, name: string, args: Record<string, unknown>
     // how many of its packages run the release when this version is installed.
     const r = await guardUpdate(new GraphDb(openNativeStore(":memory:")), productionOnly(ctx.graph), [{ key: `${pkg}@${version}`, name: pkg, version }], { [pkg]: log });
     const c = r.flagged[0] ?? { name: pkg, version, signals: [] };
+    // npm takes malicious versions down; what is left of them is a date, not an uploader.
+    if (log.find((e) => e.v === version)?.removed) return { ...c, removed: true, reasons: [], meaning: [], note: `npm has removed ${pkg}@${version}, which it does for malicious or broken releases. Its uploader and build record are no longer public, so the guard cannot read this release; treat a removed version as one not to install. The backtest (docs/backtest.md) used the records from the day of each attack.` };
     return { ...c, reasons: r.flagged[0] ? reasons(r.flagged[0]) : [], meaning: c.signals.map((x) => GUARD_TEXT[x]), note: "Facts from npm's record of this package's releases, not a verdict. A flagged release is worth a look before you take it; most flagged releases are harmless." };
   }
   if (name === "sleeping_keys") {
