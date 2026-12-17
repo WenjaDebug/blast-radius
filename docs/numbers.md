@@ -76,7 +76,7 @@ Ask the user before installing it.                                  (exit code 2
 | Which accounts an update adds | no | no | yes (trust diff, CI gate) |
 | Which keys have not been used in years, and a new version released in an unusual way | no | no | yes (sleeping keys, release guard) |
 
-## Questions a judge might ask
+## Questions you might ask
 
 **Isn't this `npm ls`?** `npm ls` lists packages. It does not know who can publish them, which is the question here.
 

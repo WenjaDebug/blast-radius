@@ -12,7 +12,7 @@ Keyholders turns a lockfile into one graph of packages *and the npm accounts tha
 
 [![Watch the 2-minute Keyholders demo on YouTube](docs/video-thumbnail.jpg)](https://youtu.be/96AsihFHDA0)
 
-**For judges:** a [60-second check](#setup-and-run-60-seconds) with the output to expect, and [where each criterion is answered](#for-judges), right below it.
+**Quick tour:** a [60-second check](#setup-and-run-60-seconds) with the output to expect, and [where to look for each part](#where-to-look), right below it.
 
 <img src="docs/demo.gif" width="900" alt="The first screen on Node-RED, in motion: 169 npm accounts can publish code that it runs in production. The graph plays out the takeover of one account (the packages it can publish in amber, the 70 packages that would run its code in red), then the replay of the September 2025 phishing, an unused key, the fix plan and the Cypher behind the view.">
 
@@ -45,9 +45,9 @@ npm test        # includes the check of every number on this page
 npm run dev     # the page at http://localhost:5173
 ```
 
-## For judges
+## Where to look
 
-| Criterion | Where to look |
+| Topic | Where to look |
 | --- | --- |
 | Relate and connected context | [One question, one Cypher statement](#one-question-one-cypher-statement), [docs/relate.md](docs/relate.md), the **Cypher** tab and **Ask the graph** on the page |
 | Functionality | The [live demo](https://wenjadebug.github.io/blast-radius/), the CLI, a GitHub Action, an MCP server and an install hook for coding agents: [docs/cli.md](docs/cli.md). npm, pnpm, Yarn and Bun lockfiles, monorepos. Tests and CI on every push. |
