@@ -2,7 +2,7 @@
 
 Priority order. Done items move to the bottom with the date.
 
-## Must have (judges see these)
+## Must have
 
 1. **"What if?" incident form**: package plus malicious version (and optional account), through the same semver-per-edge replay, for the day of the next incident.
 2. **Incidents as graph data**: `(:Incident)-[:HIJACKED {badVersion}]->(:Package)`, `(:Incident)-[:VIA]->(:Person)`, so the console and an MCP agent can ask about them.

@@ -2,24 +2,24 @@
 
 Read this before changing anything. Humans: see README.md.
 
-## Goal and deadline
+## Background and goal
 
-Hackathon entry for the Relate by Neo4j Hackathon. Submission closes
-**Friday 11 Dec 2026, 18:00 PST** (Sat 12 Dec 03:00 Zurich). Plan to be done
-Friday 11 Dec, 18:00 Zurich. The judges score (out of 100):
+Keyholders started as an entry for the Relate by Neo4j Hackathon (submitted
+11 Dec 2026; judging is over). Its scoring criteria still describe what the
+project aims for:
 
-1. Relate and connected context (30): graph relationships carry the use case; the project runs as described.
-2. Functionality and completeness (25)
-3. Usefulness (20)
-4. Documentation and reproducibility (15)
-5. Creativity (10)
+1. Relate and connected context: graph relationships carry the use case; the project runs as described.
+2. Functionality and completeness
+3. Usefulness
+4. Documentation and reproducibility
+5. Creativity
 
-So: a judge must be able to open the demo link, click one button and see it work. Reliability beats features.
+So: a visitor must be able to open the demo link, click one button and see it work. Reliability beats features.
 
 ## Rules that must hold
 
 - Public GitHub repo with the topic `relate` (and `relate-neo4j-hackathon`).
-- All work is new since 11 Nov 2026. No code copied from other projects without disclosure in README.
+- No code copied from other projects without disclosure in README.
 - Significant AI use is disclosed in README ("Tools and AI use").
 - Never commit API keys, tokens, IP addresses, local file paths, e-mail addresses or anything else that points to the author or a machine. The app needs no keys.
 - AI use is disclosed once for the whole project, in the README and the submission, not per commit. Commit author is the repository owner.
